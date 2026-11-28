@@ -23,6 +23,7 @@ import {
   overrideSourceValue,
 } from './localization';
 import { hash32 } from './hash';
+import { sameContent } from '@/lib/projectCanvas';
 
 /** How much of the base string stands in for a layer with no name. */
 const LABEL_LIMIT = 40;
@@ -321,32 +322,83 @@ export interface LocaleTextWrite {
   locale: string;
   /** '' clears the override, so the element falls back to the base string. */
   value: string;
+  /** 'manual' (the default) for a string a person typed or imported, 'auto' for one a machine run drafted. */
+  origin?: 'auto' | 'manual';
+  /**
+   * The base text this translates and the language's own text it replaces ('' for
+   * none), as they read when it was written. landLocaleTextWrites lands the write
+   * only while both still read so.
+   */
+  wroteOver?: { source: string; destination: string };
+}
+
+/** Writes put into a document as it is now, and the ones left out. */
+export interface LandedLocaleTexts {
+  /** The document with the writes that still apply. By reference when none changed anything. */
+  artboards: ArtboardState[];
+  /** The writes that landed, including any that matched what was there already. */
+  landed: LocaleTextWrite[];
+  /** The writes left out, because their layer, their language or a text they were written over changed. */
+  changed: LocaleTextWrite[];
 }
 
 /**
- * Writes translated strings into the base document, marked manual: a person
- * typed or reviewed every one of these, so "Update translations" must never
- * refresh them without an explicit opt-in.
+ * Writes translated strings into the base document. A string a person typed or
+ * reviewed is marked manual, so "Update translations" must never refresh it
+ * without an explicit opt-in; one a machine run drafted is marked auto.
  *
  * Returns the input BY REFERENCE when nothing actually differs, so a Save with
  * no edits does not push a history entry full of identical boards. This is the
- * single write path for both the translation table and the CSV import, so the
- * two cannot disagree about what origin and sourceHash a hand-typed string gets.
+ * single write path for the translation table, the CSV import and every machine
+ * run, so none of them can disagree about what origin and sourceHash a string
+ * gets.
  */
 export function applyLocaleTextWrites(
   artboards: ArtboardState[],
   writes: LocaleTextWrite[]
 ): ArtboardState[] {
-  if (writes.length === 0) return artboards;
+  return writeLocaleTexts(artboards, writes, false).artboards;
+}
 
+/**
+ * Writes made a while ago (a machine run's drafts once its engine answers, the
+ * translation table's strings on Save) put into `artboards`, the document as it
+ * is now. Each lands only where its layer is still on its artboard, its
+ * language is still in the project, and the base text it translates and the
+ * language's text it replaces (`wroteOver`) still read as they did. Anything
+ * else that happened in the meantime stays as it is now: an undo, a deleted or
+ * pasted layer, a collaborator's edit, a string typed somewhere else. Writing
+ * back the document the work began with put every one of those back.
+ */
+export function landLocaleTextWrites(
+  artboards: ArtboardState[],
+  writes: LocaleTextWrite[]
+): LandedLocaleTexts {
+  return writeLocaleTexts(artboards, writes, true);
+}
+
+function writeLocaleTexts(
+  artboards: ArtboardState[],
+  writes: LocaleTextWrite[],
+  land: boolean
+): LandedLocaleTexts {
+  const landed: LocaleTextWrite[] = [];
+  const changed: LocaleTextWrite[] = [];
+  if (writes.length === 0) return { artboards, landed, changed };
+
+  const inProject = land ? new Set(getProjectLocales(artboards).map((entry) => entry.code)) : null;
   const byBoard = new Map<string, LocaleTextWrite[]>();
   for (const write of writes) {
     const list = byBoard.get(write.artboardId);
     if (list) list.push(write);
     else byBoard.set(write.artboardId, [write]);
   }
+  if (land) {
+    const boards = new Set(artboards.map((board) => board.id));
+    for (const [artboardId, list] of byBoard) if (!boards.has(artboardId)) changed.push(...list);
+  }
 
-  let changed = false;
+  let anyChanged = false;
   const next = artboards.map((board) => {
     const list = byBoard.get(board.id);
     if (!list) return board;
@@ -357,20 +409,25 @@ export function applyLocaleTextWrites(
 
     for (const write of list) {
       const el = elements.get(write.elementId);
-      if (!el || el.type !== 'text') continue;
       const current = localized?.[write.locale]?.[write.elementId];
-      if ((current?.content ?? '') === write.value) continue;
-
-      if (!boardChanged) {
-        localized = { ...(board.localized || {}) };
-        boardChanged = true;
+      if (!el || el.type !== 'text' || (inProject && !inProject.has(write.locale))) {
+        if (land) changed.push(write);
+        continue;
       }
-      const map = { ...(localized![write.locale] || {}) };
+      if (
+        land &&
+        write.wroteOver &&
+        (el.content !== write.wroteOver.source || (current?.content ?? '') !== write.wroteOver.destination)
+      ) {
+        changed.push(write);
+        continue;
+      }
 
+      const origin = write.origin ?? 'manual';
       let override: ElementLocaleOverride | undefined = { ...(current || {}) };
       if (write.value === '') delete override.content;
       else override.content = write.value;
-      override.origin = 'manual';
+      override.origin = origin;
       // Same source as unprojectArtboards hashes, so the staleness check and
       // the writer can never disagree about which base value this came from.
       const source = overrideSourceValue(el, override);
@@ -378,6 +435,19 @@ export function applyLocaleTextWrites(
       else override.sourceHash = hash32(source);
       if (isOverrideEmpty(override)) override = undefined;
 
+      // A typed string equal to what is stored changes nothing and keeps its
+      // origin. A machine string always refreshes its sourceHash, so a stale
+      // translation the engine words the same way stops reading as stale.
+      if (origin === 'manual' ? (current?.content ?? '') === write.value : sameContent(override, current)) {
+        landed.push(write);
+        continue;
+      }
+
+      if (!boardChanged) {
+        localized = { ...(board.localized || {}) };
+        boardChanged = true;
+      }
+      const map = { ...(localized![write.locale] || {}) };
       if (override) map[write.elementId] = override;
       else delete map[write.elementId];
 
@@ -385,10 +455,11 @@ export function applyLocaleTextWrites(
       // normalizeLocalization leaves behind.
       if (Object.keys(map).length > 0) localized![write.locale] = map;
       else delete localized![write.locale];
+      landed.push(write);
     }
 
     if (!boardChanged) return board;
-    changed = true;
+    anyChanged = true;
     if (!localized || Object.keys(localized).length === 0) {
       const { localized: _dropped, ...rest } = board;
       return rest as ArtboardState;
@@ -396,7 +467,7 @@ export function applyLocaleTextWrites(
     return { ...board, localized };
   });
 
-  return changed ? next : artboards;
+  return { artboards: anyChanged ? next : artboards, landed, changed };
 }
 
 /** Applies the rows the user ticked in the import review. */

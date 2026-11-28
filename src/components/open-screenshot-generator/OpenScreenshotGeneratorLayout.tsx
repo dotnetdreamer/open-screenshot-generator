@@ -74,7 +74,9 @@ import {
   translateIntoLocales,
   translateTextsWith,
   writeInPlace,
+  type TranslateIntoLocaleResult,
   type TranslateLocalesProgress,
+  type TranslateLocalesResult,
   type TranslateTextsResult,
 } from '@/lib/i18n/translate';
 import {
@@ -86,7 +88,15 @@ import {
   resolveEngines,
   type TranslateEngine,
 } from '@/lib/i18n/engines';
-import { applyCsvImport, buildTranslationRows, planCsvImport, toCsv } from '@/lib/i18n/translationCsv';
+import {
+  applyCsvImport,
+  buildTranslationRows,
+  landLocaleTextWrites,
+  planCsvImport,
+  toCsv,
+  type LandedLocaleTexts,
+  type LocaleTextWrite,
+} from '@/lib/i18n/translationCsv';
 import { applyLocalizedText } from '@/lib/mcp/localizedText';
 import { positionWith, sizeWith } from '@/lib/mcp/geometry';
 // The language tools' pure half. Everything they do is a function of the base
@@ -542,6 +552,16 @@ const UNSAVED_RESULT_REASONS: Record<CommitRefusal, string> = {
 
 /** Why a rename or a named version asked for while a project opens was turned down. */
 const PROJECT_STILL_OPENING = 'A project is still opening. Try again once it is open.';
+
+/** How the strings of a translation run or of the translations table went in (commitTranslationWrites). */
+interface TranslationLanding extends LandedLocaleTexts {
+  /**
+   * saved: committed as one step. unchanged: nothing left to write. gone:
+   * another document is on the canvas, so nothing was written. refused: the
+   * commit was turned down, and commitRefusalRef says why.
+   */
+  outcome: 'saved' | 'unchanged' | 'gone' | 'refused';
+}
 
 /** The desktop menu's tab commands, emitted to one window (settings.rs). */
 const TAB_COMMAND_EVENT = 'abs-tab-command';
@@ -2904,6 +2924,34 @@ export function OpenScreenshotGeneratorLayout() {
   );
 
   /**
+   * Strings a translation run or the translations table wrote, put into the
+   * project as it is now, as one undo step. A run reads the project when it
+   * begins and its engine answers seconds or a minute later; the table holds
+   * its strings until Save. In between, an undo, a deleted or pasted layer, a
+   * collaborator's edit or a string typed elsewhere can land, and committing
+   * the document the work began with put every one of them back. So each
+   * string lands only where its layer, its language, the base text it
+   * translates and the text it replaces are as they were when it was written
+   * (landLocaleTextWrites), onto the newest document, through the newest
+   * commit. `serial` is the canvas the work began on: once another document
+   * has gone onto it, nothing lands.
+   */
+  const commitTranslationWrites = useCallback(
+    (writes: LocaleTextWrite[], serial: number, change: HistoryChange): TranslationLanding => {
+      const latest = artboardsRef.current;
+      if (canvasSerialRef.current !== serial) {
+        return { outcome: 'gone', artboards: latest, landed: [], changed: writes };
+      }
+      const landing = landLocaleTextWrites(latest, writes);
+      if (landing.artboards === latest) return { outcome: 'unchanged', ...landing };
+      return handleArtboardsUpdateRef.current(landing.artboards, change)
+        ? { outcome: 'saved', ...landing }
+        : { outcome: 'refused', ...landing };
+    },
+    []
+  );
+
+  /**
    * Whether handleArtboardsUpdate would take a commit now. The handlers that
    * edit through an Artboard component ask this first, because the component
    * reports success itself and keeps its own copy of the elements, so a
@@ -3279,14 +3327,16 @@ export function OpenScreenshotGeneratorLayout() {
 
   /**
    * One translation run into one language, shared by the switcher's "Update
-   * translations" and by the translation table's buttons. It never commits:
-   * the caller decides, because the table holds its result until Save.
+   * translations", the artboard and Properties translate buttons and the
+   * translation table's buttons. It never commits: the caller decides, because
+   * the table holds its result until Save. `serial` is the canvas the run began
+   * on, for commitTranslationWrites.
    */
   const runLocaleTranslation = useCallback(async (
     locale: string,
     only: 'empty' | 'stale' | 'all',
     scope?: { artboardIds?: string[]; elementIds?: string[]; includeManual?: boolean }
-  ): Promise<ArtboardState[] | null> => {
+  ): Promise<{ result: TranslateIntoLocaleResult; serial: number } | null> => {
     const controller = new AbortController();
     translateAbortRef.current = controller;
     setIsCancellingTranslate(false);
@@ -3310,6 +3360,7 @@ export function OpenScreenshotGeneratorLayout() {
         });
         return null;
       }
+      const serial = canvasSerialRef.current;
       const result = await translateIntoLocale(artboardsRef.current, locale, {
         engines,
         only,
@@ -3317,26 +3368,7 @@ export function OpenScreenshotGeneratorLayout() {
         signal: controller.signal,
         onProgress: showTranslateProgress,
       });
-      toast(
-        result.rateLimited
-          ? {
-              title: 'Translation stopped early',
-              description: `Translated ${result.translated}, ${result.failed} left. Wait a minute and run it again.`,
-              variant: 'destructive',
-            }
-          : {
-              title: `Translated ${result.translated} ${result.translated === 1 ? 'string' : 'strings'}`,
-              description:
-                [
-                  result.failed ? `${result.failed} did not come back` : '',
-                  result.failed && result.error ? result.error.replace(/\.$/, '') : '',
-                  result.skipped ? `${result.skipped} you edited were left alone` : '',
-                ]
-                  .filter(Boolean)
-                  .join('. ') || undefined,
-            }
-      );
-      return result.artboards;
+      return { result, serial };
     } catch (error) {
       // Cancelling is a choice, not a failure, so it does not get an error toast.
       if (controller.signal.aborted) return null;
@@ -3352,6 +3384,46 @@ export function OpenScreenshotGeneratorLayout() {
       setIsCancellingTranslate(false);
     }
   }, [showTranslateProgress, toast]);
+
+  /**
+   * What a one-language run came to, in one toast. `saved` is how many of its
+   * strings went in, and `changed` how many were left out because their layer
+   * or text changed while the engine worked.
+   */
+  const toastTranslated = useCallback((result: TranslateIntoLocaleResult, saved: number, changed: number) => {
+    toast(
+      result.rateLimited
+        ? {
+            title: 'Translation stopped early',
+            description: `Translated ${saved}, ${result.failed} left. Wait a minute and run it again.`,
+            variant: 'destructive',
+          }
+        : {
+            title: `Translated ${saved} ${saved === 1 ? 'string' : 'strings'}`,
+            description:
+              [
+                result.failed ? `${result.failed} did not come back` : '',
+                result.failed && result.error ? result.error.replace(/\.$/, '') : '',
+                result.skipped ? `${result.skipped} you edited were left alone` : '',
+                changed ? `${changed} changed during the translation and were left as they are` : '',
+              ]
+                .filter(Boolean)
+                .join('. ') || undefined,
+          }
+    );
+  }, [toast]);
+
+  /** A one-language run's strings saved as one step (commitTranslationWrites), and said so. */
+  const saveLocaleRun = useCallback((run: { result: TranslateIntoLocaleResult; serial: number }, change: HistoryChange) => {
+    const landing = commitTranslationWrites(run.result.writes, run.serial, change);
+    if (landing.outcome === 'gone') {
+      toast({ title: 'The translation was not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+    } else if (landing.outcome === 'refused') {
+      toastUnsavedResult('The translation was not saved');
+    } else {
+      toastTranslated(run.result, landing.landed.length, landing.changed.length);
+    }
+  }, [commitTranslationWrites, toast, toastTranslated, toastUnsavedResult]);
 
   /**
    * What the artboard toolbar's and the Properties panel's translate buttons do
@@ -3376,13 +3448,9 @@ export function OpenScreenshotGeneratorLayout() {
       });
       return;
     }
-    const next = await runLocaleTranslation(locale, 'all', { ...scope, includeManual: true });
-    if (next && next !== artboardsRef.current) {
-      if (!handleArtboardsUpdate(next, namedChange(label, 'translate', localeLabel(locale)))) {
-        toastUnsavedResult('The translation was not saved');
-      }
-    }
-  }, [handleArtboardsUpdate, runLocaleTranslation, toast, toastUnsavedResult]);
+    const run = await runLocaleTranslation(locale, 'all', { ...scope, includeManual: true });
+    if (run) saveLocaleRun(run, namedChange(label, 'translate', localeLabel(locale)));
+  }, [runLocaleTranslation, saveLocaleRun, toast]);
 
   /** Asks the running translation to stop. The dialog stays up until it has. */
   const handleCancelTranslation = useCallback(() => {
@@ -3401,59 +3469,84 @@ export function OpenScreenshotGeneratorLayout() {
     // Passing undefined strips `localization` off every board, which puts a
     // project whose last language was just removed back to being byte-identical
     // to one that never had any.
-    let boards = normalizeLocalization(
+    const boards = normalizeLocalization(
       setLocalization(artboardsRef.current, next.locales.length > 0 ? next : undefined)
     );
-    let missed: { strings: number; rateLimited: boolean; error?: string } | null = null;
-    if (opts.machineTranslate && opts.addedLocales.length > 0) {
-      const controller = new AbortController();
-      translateAbortRef.current = controller;
-      setIsCancellingTranslate(false);
-      setTranslateProgress({
-        localeLabel: opts.addedLocales.map(localeLabel).join(', '),
-        done: 0,
-        total: 0,
-        localesDone: 0,
-        localeCount: opts.addedLocales.length,
-        phase: 'starting',
-      });
-      try {
-        // Every language in one run: an AI of the user's own takes several at
-        // once, and our server still gets one request at a time. A language
-        // that fails never costs the user the languages themselves, since the
-        // config commits below either way.
-        const engines = await resolveEngines();
-        if (engines.length > 0 && !controller.signal.aborted) {
-          const run = await translateIntoLocales(boards, opts.addedLocales, {
-            engines,
-            only: 'empty',
-            signal: controller.signal,
-            onProgress: showTranslateProgress,
-          });
-          boards = run.artboards;
-          const failed = run.locales.reduce((sum, entry) => sum + entry.failed, 0);
-          const reason = run.locales.find((entry) => entry.error)?.error;
-          if (!controller.signal.aborted && (failed > 0 || reason)) {
-            missed = { strings: failed, rateLimited: run.locales.some((entry) => entry.rateLimited), error: reason };
-          }
-          for (const entry of run.locales) {
-            if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
-          }
-        }
-      } finally {
-        translateAbortRef.current = null;
-        setTranslateProgress(null);
-        setIsCancellingTranslate(false);
-      }
-    }
-    const landed = handleArtboardsUpdate(
-      boards,
-      namedChange('Add Languages', 'translate', `${next.locales.length} languages`)
-    );
-    if (!landed) {
+    // The languages go in at once, as a step of their own: they are what the
+    // person picked, and drafting them below can take a minute. Held back until
+    // the drafts came in, they were committed with the document as it was when
+    // the run began, which put back whatever was undone, deleted or edited
+    // meanwhile. A language that fails to draft never costs the language.
+    if (!handleArtboardsUpdate(boards, namedChange('Add Languages', 'translate', `${next.locales.length} languages`))) {
       toastUnsavedResult('The languages were not saved');
       return;
     }
+    // Viewing a language that was just removed would show a projection of a
+    // locale the project no longer has.
+    const viewing = activeLocaleRef.current;
+    if (viewing && !next.locales.some((entry) => entry.code === viewing)) {
+      handleSelectLocale(null);
+    }
+    if (!opts.machineTranslate || opts.addedLocales.length === 0) return;
+
+    // The drafts are the second step: read off the project with its new
+    // languages, saved onto the project as it is when the engine answers.
+    let missed: { strings: number; rateLimited: boolean; error?: string } | null = null;
+    let landing: TranslationLanding | null = null;
+    const controller = new AbortController();
+    translateAbortRef.current = controller;
+    setIsCancellingTranslate(false);
+    setTranslateProgress({
+      localeLabel: opts.addedLocales.map(localeLabel).join(', '),
+      done: 0,
+      total: 0,
+      localesDone: 0,
+      localeCount: opts.addedLocales.length,
+      phase: 'starting',
+    });
+    try {
+      // Every language in one run: an AI of the user's own takes several at
+      // once, and our server still gets one request at a time.
+      const engines = await resolveEngines();
+      if (engines.length > 0 && !controller.signal.aborted) {
+        const serial = canvasSerialRef.current;
+        const run = await translateIntoLocales(artboardsRef.current, opts.addedLocales, {
+          engines,
+          only: 'empty',
+          signal: controller.signal,
+          onProgress: showTranslateProgress,
+        });
+        const failed = run.locales.reduce((sum, entry) => sum + entry.failed, 0);
+        const reason = run.locales.find((entry) => entry.error)?.error;
+        if (!controller.signal.aborted && (failed > 0 || reason)) {
+          missed = { strings: failed, rateLimited: run.locales.some((entry) => entry.rateLimited), error: reason };
+        }
+        for (const entry of run.locales) {
+          if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
+        }
+        landing = commitTranslationWrites(
+          run.writes,
+          serial,
+          namedChange('Translate', 'translate', opts.addedLocales.map(localeLabel).join(', '))
+        );
+      }
+    } finally {
+      translateAbortRef.current = null;
+      setTranslateProgress(null);
+      setIsCancellingTranslate(false);
+    }
+    if (landing?.outcome === 'gone') {
+      toast({ title: 'The translations were not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+      return;
+    }
+    if (landing?.outcome === 'refused') {
+      toastUnsavedResult('The translations were not saved');
+      return;
+    }
+    const changed = landing?.changed.length ?? 0;
+    const alsoChanged = changed
+      ? ` ${changed} more changed during the translation and ${changed === 1 ? 'was' : 'were'} left as ${changed === 1 ? 'it is' : 'they are'}.`
+      : '';
     if (missed) {
       // The engine's own reason says what to do (sign in, wait, type them in),
       // so the table's button is only offered when there is none.
@@ -3463,21 +3556,25 @@ export function OpenScreenshotGeneratorLayout() {
           : missed.strings > 0
             ? `${missed.strings} ${missed.strings === 1 ? 'string was' : 'strings were'} not translated`
             : 'Some languages were not translated',
-        description: missed.rateLimited
-          ? 'Wait a minute, then use Translate empty in the translations table.'
-          : missed.error ?? 'Use Translate empty in the translations table to try again.',
+        description:
+          (missed.rateLimited
+            ? 'Wait a minute, then use Translate empty in the translations table.'
+            : missed.error ?? 'Use Translate empty in the translations table to try again.') + alsoChanged,
         variant: 'destructive',
       });
+    } else if (changed) {
+      toast({
+        title: `${changed} ${changed === 1 ? 'string was' : 'strings were'} left as ${changed === 1 ? 'it is' : 'they are'}`,
+        description: 'They changed during the translation. Use Translate empty in the translations table to draft them.',
+      });
     }
-    // Viewing a language that was just removed would show a projection of a
-    // locale the project no longer has.
-    const viewing = activeLocaleRef.current;
-    if (viewing && !next.locales.some((entry) => entry.code === viewing)) {
-      handleSelectLocale(null);
-    }
-  }, [handleArtboardsUpdate, handleSelectLocale, showTranslateProgress, toast, toastUnsavedResult]);
+  }, [commitTranslationWrites, handleArtboardsUpdate, handleSelectLocale, showTranslateProgress, toast, toastUnsavedResult]);
 
+  // The canvas the translations table opened on: its strings are saved only
+  // into that document (commitTranslationWrites).
+  const translationTableSerialRef = useRef(0);
   const handleOpenTranslations = useCallback((filter: 'all' | 'untranslated' = 'all') => {
+    translationTableSerialRef.current = canvasSerialRef.current;
     setTranslationTableLocale(activeLocaleRef.current);
     setTranslationTableFilter(filter);
     setIsTranslationTableOpen(true);
@@ -3494,21 +3591,42 @@ export function OpenScreenshotGeneratorLayout() {
       });
       return;
     }
-    const next = await runLocaleTranslation(locale, 'stale');
-    if (next && next !== artboardsRef.current) {
-      if (!handleArtboardsUpdate(next, namedChange('Update Translations', 'translate', localeLabel(locale)))) {
-        toastUnsavedResult('The translation was not saved');
-      }
-    }
-  }, [handleArtboardsUpdate, runLocaleTranslation, toast, toastUnsavedResult]);
+    const run = await runLocaleTranslation(locale, 'stale');
+    if (run) saveLocaleRun(run, namedChange('Update Translations', 'translate', localeLabel(locale)));
+  }, [runLocaleTranslation, saveLocaleRun, toast]);
+
+  // The translation table's buttons. Nothing is saved here: the table shows
+  // the run and keeps its strings, which go in with everything else on Save.
+  const runTableTranslation = useCallback(async (locale: string, only: 'empty' | 'stale') => {
+    const run = await runLocaleTranslation(locale, only);
+    if (!run) return null;
+    toastTranslated(run.result, run.result.translated, 0);
+    return { artboards: run.result.artboards, writes: run.result.writes };
+  }, [runLocaleTranslation, toastTranslated]);
 
   // One commit for a whole bulk-entry session, so undo restores all of it. The
-  // table closes on Save, so a commit turned down has to say so here.
-  const handleSaveTranslations = useCallback((next: ArtboardState[], editedCount: number) => {
-    if (!handleArtboardsUpdate(next, namedChange('Edit Translations', 'translate', `${editedCount} strings`))) {
+  // table holds its strings until Save, so they go into the project as it is
+  // then (commitTranslationWrites), and the table closes on Save, so what did
+  // not go in has to be said here.
+  const handleSaveTranslations = useCallback((writes: LocaleTextWrite[], editedCount: number) => {
+    const landing = commitTranslationWrites(
+      writes,
+      translationTableSerialRef.current,
+      namedChange('Edit Translations', 'translate', `${editedCount} strings`)
+    );
+    if (landing.outcome === 'gone') {
+      toast({ title: 'The translations were not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+    } else if (landing.outcome === 'refused') {
       toastUnsavedResult('The translations were not saved');
+    } else if (landing.changed.length > 0) {
+      const count = landing.changed.length;
+      toast({
+        title: `${count} ${count === 1 ? 'string was' : 'strings were'} not saved`,
+        description: 'Their layer or text changed in the project while the table was open. Open the table again to see them as they are now.',
+        variant: 'destructive',
+      });
     }
-  }, [handleArtboardsUpdate, toastUnsavedResult]);
+  }, [commitTranslationWrites, toast, toastUnsavedResult]);
 
   /** Drops one override key, handing that row back to the base language. */
   const handleResetLocaleField = useCallback((
@@ -9145,85 +9263,71 @@ export function OpenScreenshotGeneratorLayout() {
       return;
     }
 
-    const newArtboards = [];
+    // One request per text, in order. Each answer is kept against the text it
+    // was asked for, and they all go in at the end the way the path above
+    // does it: onto the project as it is then (writeInPlace), as one step.
+    // The Translate dialog stays up through the run, and the keyboard still
+    // reaches the canvas behind it; written over the document the run began
+    // with, an undo, a deletion or a paste made meanwhile was put back. An
+    // artboard is stamped with the language only when all of its text made
+    // it across, or a half-translated one would poison the next run's source.
+    const translations: Array<string | null> = textElements.map(() => null);
     let successCount = 0;
     let failCount = 0;
     let rateLimitHit = false;
 
-    for (const ab of artboards) {
-      if (!modifiedIds.has(ab.id)) {
-        newArtboards.push(ab);
-        continue;
-      }
-
-      const updatedElements = [];
-      // Only stamp the artboard's language when every one of its text elements
-      // made it across, otherwise a half-translated artboard would lie about
-      // what language it is in and poison the next run's source.
-      let fullyTranslated = true;
-      for (const el of ab.elements) {
-        if (rateLimitHit) {
-          updatedElements.push(el);
-          fullyTranslated = false;
-          continue;
+    for (const [index, item] of textElements.entries()) {
+      if (rateLimitHit) break;
+      try {
+        const result = await translateText(item.content, targetLanguage, effectiveSource);
+        translations[index] = result.text;
+        successCount++;
+        // With source 'auto' the server tells us what it saw; reuse it for
+        // the remaining elements so one detection covers the whole run.
+        if (effectiveSource === AUTO_DETECT && result.detectedLanguage) {
+          effectiveSource = result.detectedLanguage;
         }
-
-        if (el.type === 'text') {
-          try {
-            const result = await translateText(el.content, targetLanguage, effectiveSource);
-            updatedElements.push({ 
-              ...el, 
-              content: result.text,
-              ...(targetFont ? { fontFamily: targetFont } : {})
-            });
-            successCount++;
-            // With source 'auto' the server tells us what it saw; reuse it for
-            // the remaining elements so one detection covers the whole run.
-            if (effectiveSource === AUTO_DETECT && result.detectedLanguage) {
-              effectiveSource = result.detectedLanguage;
-            }
-          } catch (e: any) {
-            console.error("Failed to translate element", el.id, e);
-            updatedElements.push(el);
-            fullyTranslated = false;
-            if (e.status === 429) {
-              rateLimitHit = true;
-            } else {
-              failCount++;
-            }
-          }
+      } catch (e: any) {
+        console.error("Failed to translate element", item.elementId, e);
+        if (e.status === 429) {
+          rateLimitHit = true;
         } else {
-          updatedElements.push(el);
+          failCount++;
         }
       }
-      newArtboards.push({
-        ...ab,
-        elements: updatedElements,
-        language: fullyTranslated ? targetLanguage : undefined,
-      });
     }
+    const { artboards: next, written } = writeInPlace(artboardsRef.current, textElements, translations, {
+      artboardIds: modifiedIds,
+      language: targetLanguage,
+      fontFamily: targetFont,
+    });
+    const changedMeanwhile = successCount - written;
+    const leftAlone = changedMeanwhile > 0 ? ` ${changedMeanwhile} changed during the translation and kept that change.` : '';
 
     if (rateLimitHit) {
-      if (
-        successCount > 0 &&
-        !handleArtboardsUpdate(newArtboards, namedChange('Translate', 'translate', `${successCount} text layers`))
-      ) {
+      if (written > 0 && !handleArtboardsUpdate(next, namedChange('Translate', 'translate', `${written} text layers`))) {
         toastUnsavedResult('The translation was not saved');
         return;
       }
       toast({
         title: "Rate limit exceeded",
-        description: `Successfully translated ${successCount} element(s) before hitting the rate limit. Please wait a minute before trying again.`,
+        description: `Translated ${written} element(s) before hitting the rate limit. Please wait a minute before trying again.${leftAlone}`,
         variant: "destructive"
       });
-    } else if (successCount > 0) {
-      if (!handleArtboardsUpdate(newArtboards, namedChange('Translate', 'translate', `${successCount} text layers`))) {
+    } else if (written > 0) {
+      if (!handleArtboardsUpdate(next, namedChange('Translate', 'translate', `${written} text layers`))) {
         toastUnsavedResult('The translation was not saved');
         return;
       }
       toast({
         title: "Translation complete",
-        description: `Successfully translated ${successCount} text element(s).${failCount > 0 ? ` Failed to translate ${failCount} element(s).` : ''}`
+        description: `Translated ${written} text element(s).${failCount > 0 ? ` Failed to translate ${failCount} element(s).` : ''}${leftAlone}`
+      });
+    } else if (successCount > 0) {
+      toast({
+        title: 'The text was not translated',
+        description: 'It changed during the translation, so it was left as it is.',
+        variant: 'destructive',
       });
     } else if (failCount > 0) {
       toast({
@@ -9320,7 +9424,18 @@ export function OpenScreenshotGeneratorLayout() {
       (el) => el.type === 'text' && el.id !== elementId
     );
 
-    // The project as it is now, since the translation took a while.
+    // The project as it is now, since the translation took a while, and only
+    // over the text that was sent: an edit or a deletion made meanwhile, by
+    // a key pressed behind the dialog or by a collaborator, keeps the change.
+    const sentTo = artboardsRef.current.find((ab) => ab.id === owner.id)?.elements.find((el) => el.id === elementId);
+    if (!sentTo || sentTo.type !== 'text' || sentTo.content !== element.content) {
+      toast({
+        title: 'The text was not translated',
+        description: 'It changed during the translation, so it was left as it is.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const landed = handleArtboardsUpdate(
       artboardsRef.current.map((ab) =>
         ab.id !== owner.id
@@ -11117,11 +11232,11 @@ const generateRandomProjectName = (): string => {
 
   /**
    * The MCP translate path: run the engines over one or more languages against
-   * a single snapshot and hand the boards back UNCOMMITTED, so the caller
-   * decides whether this was the whole tool (translate_locales) or one step of
-   * a bigger one (add_locales drafting the languages it just added). Every
-   * language lands in the same document, so one commit carries all of them and
-   * one undo takes all of them back.
+   * a single snapshot and hand the drafts back UNCOMMITTED, so the caller saves
+   * them (commitTranslationWrites) as the whole tool (translate_locales) or as
+   * one step of a bigger one (add_locales drafting the languages it just
+   * added). Every language goes into the same commit, so one undo takes all of
+   * them back. Null when no engine is set up.
    *
    * The progress dialog and the abort ref are the ones the app's own translate
    * buttons use: a run started from outside the app still shows the user what
@@ -11137,7 +11252,7 @@ const generateRandomProjectName = (): string => {
       artboardIds?: string[];
       elementIds?: string[];
     }
-  ): Promise<{ artboards: ArtboardState[]; result: McpTranslateRunResult }> => {
+  ): Promise<TranslateLocalesResult | null> => {
     const controller = new AbortController();
     translateAbortRef.current = controller;
     setIsCancellingTranslate(false);
@@ -11153,9 +11268,7 @@ const generateRandomProjectName = (): string => {
       const engines = await resolveEngines();
       // Not an error here. The tool turns "no engine" into the instruction that
       // actually helps a model: write the strings yourself and send them back.
-      if (engines.length === 0) {
-        return { artboards: boards, result: { engine: null, runs: [], completion: [] } };
-      }
+      if (engines.length === 0) return null;
       const run = await translateIntoLocales(boards, locales, {
         engines,
         only: options.only,
@@ -11166,30 +11279,49 @@ const generateRandomProjectName = (): string => {
         signal: controller.signal,
         onProgress: showTranslateProgress,
       });
-      const runs: McpTranslateRun[] = run.locales.map((entry) => {
+      for (const entry of run.locales) {
         if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
-        return {
-          locale: entry.locale,
-          translated: entry.translated,
-          failed: entry.failed,
-          skipped: entry.skipped,
-          rateLimited: entry.rateLimited,
-          ...(entry.error ? { error: entry.error } : {}),
-        };
-      });
-      return {
-        artboards: run.artboards,
-        result: {
-          engine: run.engine,
-          runs,
-          completion: locales.map((locale) => ({ locale, ...localeCompletion(run.artboards, locale) })),
-        },
-      };
+      }
+      return run;
     } finally {
       translateAbortRef.current = null;
       setTranslateProgress(null);
       setIsCancellingTranslate(false);
     }
+  };
+
+  /**
+   * A run's figures as a design tool reports them, once its strings were saved
+   * (`landing`): each language's `translated` is what went in, `changed` what
+   * was left out because its layer or text changed during the run, and the
+   * completion is read off `boards`, the document saved. With `notSaved`, none
+   * of the run went in and every language says why.
+   */
+  const mcpTranslateResult = (
+    run: TranslateLocalesResult,
+    locales: string[],
+    boards: ArtboardState[],
+    landing: TranslationLanding | null,
+    notSaved?: string
+  ): McpTranslateRunResult => {
+    const count = (writes: LocaleTextWrite[], locale: string) => writes.filter((write) => write.locale === locale).length;
+    const runs: McpTranslateRun[] = run.locales.map((entry) => {
+      const error = notSaved ?? entry.error;
+      return {
+        locale: entry.locale,
+        translated: notSaved || !landing ? 0 : count(landing.landed, entry.locale),
+        changed: notSaved || !landing ? 0 : count(landing.changed, entry.locale),
+        failed: entry.failed,
+        skipped: entry.skipped,
+        rateLimited: entry.rateLimited,
+        ...(error ? { error } : {}),
+      };
+    });
+    return {
+      engine: run.engine,
+      runs,
+      completion: locales.map((locale) => ({ locale, ...localeCompletion(boards, locale) })),
+    };
   };
 
   // Two frames, which is how long the canvas takes to repaint after a state
@@ -12293,29 +12425,52 @@ const generateRandomProjectName = (): string => {
 
     addLocales: async ({ locales, baseLocale, autoFont, autoFit, machineTranslate }) => {
       const added = addProjectLocales(artboards, locales, { autoFont, autoFit, baseLocale });
+      // The languages go in at once, as a step of their own, the way the
+      // language manager adds them. Held back until the drafts came in, they
+      // were committed with the document as it was when the call began, which
+      // put back whatever was undone, deleted or edited during the run.
+      if (added.artboards !== artboards) {
+        commitForTool(
+          added.artboards,
+          namedChange('Add Languages', 'translate', `${added.result.locales.length} languages`)
+        );
+      }
       let boards = added.artboards;
       let translation: McpTranslateRunResult | undefined;
       // Only the languages that were actually added get drafted. Re-running the
       // engine over a language that was already there would spend the whole
-      // rate-limit budget refreshing copy nobody asked about.
+      // rate-limit budget refreshing copy nobody asked about. The drafts are the
+      // second step, saved onto the project as it is when the engine answers.
       if (machineTranslate && added.result.added.length > 0) {
-        const run = await runMcpTranslation(boards, added.result.added, { only: 'empty' });
-        boards = run.artboards;
-        translation = run.result;
+        const serial = canvasSerialRef.current;
+        const run = await runMcpTranslation(artboardsRef.current, added.result.added, { only: 'empty' });
+        if (!run) {
+          translation = { engine: null, runs: [], completion: [] };
+        } else {
+          const landing = commitTranslationWrites(
+            run.writes,
+            serial,
+            namedChange('Translate', 'translate', added.result.added.map((code) => localeName(code)).join(', '))
+          );
+          if (landing.outcome === 'gone' || landing.outcome === 'refused') {
+            const exporting = landing.outcome === 'refused' && commitRefusalRef.current === 'exporting';
+            translation = mcpTranslateResult(
+              run,
+              added.result.added,
+              boards,
+              null,
+              exporting
+                ? 'An export ran while this language was drafted, so its drafts were not saved. The language itself was added. Call translate_locales once the export finishes.'
+                : 'Another project was opened while this language was drafted, so its drafts were not saved. The language itself was added.'
+            );
+          } else {
+            boards = landing.artboards;
+            translation = mcpTranslateResult(run, added.result.added, boards, landing);
+          }
+        }
       }
-      // Built from this render's document, so committed through this render's
-      // handleArtboardsUpdate (commitForTool's default). When another project
-      // went onto the canvas during the run, that turns the commit down and
-      // the call answers with an error. The newest handleArtboardsUpdate would
-      // take these boards as an edit of the project open now.
-      if (boards !== artboards) {
-        commitForTool(
-          boards,
-          namedChange('Add Languages', 'translate', `${added.result.locales.length} languages`)
-        );
-      }
-      // Recounted against the committed boards, so the completion figures
-      // include whatever the draft just wrote.
+      // Recounted against the saved boards, so the completion figures include
+      // whatever the draft just wrote.
       const result = { ...added.result, locales: localeConfigEntries(boards) };
       return translation ? { ...result, translation } : result;
     },
@@ -12356,21 +12511,25 @@ const generateRandomProjectName = (): string => {
       return applied.result;
     },
     translateLocales: async ({ locales, only, includeManual, guidance, artboardIds, elementIds }) => {
-      const run = await runMcpTranslation(artboards, locales, {
+      // Saved onto the project as it is when the engine answers, as one step
+      // (commitTranslationWrites), the way add_locales saves its drafts.
+      const serial = canvasSerialRef.current;
+      const run = await runMcpTranslation(artboardsRef.current, locales, {
         only: only ?? 'empty',
         includeManual,
         guidance,
         artboardIds,
         elementIds,
       });
-      // Committed the way add_locales commits its draft, for the same reason.
-      if (run.artboards !== artboards) {
-        commitForTool(
-          run.artboards,
-          namedChange('Translate', 'translate', locales.map((code) => localeName(code)).join(', '))
-        );
-      }
-      return run.result;
+      if (!run) return { engine: null, runs: [], completion: [] };
+      const landing = commitTranslationWrites(
+        run.writes,
+        serial,
+        namedChange('Translate', 'translate', locales.map((code) => localeName(code)).join(', '))
+      );
+      if (landing.outcome === 'gone') throw new Error(TOOL_COMMIT_REFUSALS.opening);
+      if (landing.outcome === 'refused') throw toolCommitRefused();
+      return mcpTranslateResult(run, locales, landing.artboards, landing);
     },
 
     exportTranslationsCsv: ({ locales }) => {
@@ -13673,9 +13832,9 @@ const generateRandomProjectName = (): string => {
             initialLocale={translationTableLocale}
             initialFilter={translationTableFilter}
             onSave={handleSaveTranslations}
-            // Deliberately does NOT commit: the dialog adopts the result as its
-            // new snapshot and it lands with everything else on Save.
-            onMachineTranslate={(locale, only) => runLocaleTranslation(locale, only)}
+            // Deliberately does NOT commit: the dialog shows the run and keeps
+            // its strings, and they go in with everything else on Save.
+            onMachineTranslate={runTableTranslation}
           />
 
           <SettingsDialog

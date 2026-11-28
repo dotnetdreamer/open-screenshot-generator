@@ -276,7 +276,14 @@ export interface McpLocaleState {
 /** What one machine translation run did to one language. */
 export interface McpTranslateRun {
   locale: string;
+  /** Saved into the project. */
   translated: number;
+  /**
+   * Translated but not saved, because its layer or text changed while the
+   * engine worked (an undo, a deletion, a collaborator's edit), and that change
+   * is kept.
+   */
+  changed: number;
   /** Asked for and did not come back. */
   failed: number;
   /** In scope and deliberately left alone, because a person wrote it. */

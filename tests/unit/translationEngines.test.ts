@@ -35,6 +35,7 @@ import {
   translateTextsWith,
   writeInPlace,
 } from '@/lib/i18n/translate';
+import { applyLocaleTextWrites, landLocaleTextWrites } from '@/lib/i18n/translationCsv';
 
 const LANGUAGES = ['de-DE', 'fr-FR', 'ja', 'es-ES', 'it'];
 
@@ -136,6 +137,54 @@ test('Claude Code translates five languages three at a time, and the base text n
   assert.equal(one.localized?.['de-DE']?.t1?.origin, 'auto');
   assert.ok(one.localized?.['de-DE']?.t1?.sourceHash, 'a staleness hash comes with every string');
   assert.equal(boards[0].localized, undefined, 'the input document is not changed in place');
+});
+
+test('a run hands back its drafts with the texts it read, and they land on the project as it is when the engine answers', async () => {
+  await setUp(true, false);
+  const begin = project(['de-DE']);
+  let release!: () => void;
+  const answered = new Promise<void>((resolve) => (release = resolve));
+  answers.abs_claude_prompt = async (args) => {
+    await answered;
+    return reply(args);
+  };
+  const run = translateIntoLocale(begin, 'de-DE', { only: 'empty' });
+
+  // While the engine works: t3 is deleted, t1's base text is edited, a layer
+  // is pasted, and somebody types German for t2.
+  const [one, two] = begin;
+  const latest = [
+    {
+      ...one,
+      elements: [{ ...one.elements[0], content: 'Track each habit' }, one.elements[1], { ...one.elements[1], id: 'pasted' }],
+      localized: { 'de-DE': { t2: { content: 'Los geht es', origin: 'manual' as const } } },
+    },
+    { ...two, elements: [two.elements[1]] },
+  ] as ArtboardState[];
+  release();
+  const result = await run;
+
+  assert.deepEqual(
+    result.writes.map((write) => [write.elementId, write.origin, write.wroteOver]),
+    [
+      ['t1', 'auto', { source: 'Track every habit', destination: '' }],
+      ['t2', 'auto', { source: 'Get started', destination: '' }],
+      ['t4', 'auto', { source: 'Get started', destination: '' }],
+      ['t3', 'auto', { source: 'Never break a streak', destination: '' }],
+    ]
+  );
+  const landing = landLocaleTextWrites(latest, result.writes);
+  assert.deepEqual(landing.landed.map((write) => write.elementId), ['t4']);
+  assert.deepEqual(landing.changed.map((write) => write.elementId).sort(), ['t1', 't2', 't3']);
+  const [after1, after2] = landing.artboards;
+  assert.deepEqual(after1.elements.map((el) => el.id), ['t1', 't2', 'pasted'], 'the deletion and the paste stay');
+  assert.deepEqual(after2.elements.map((el) => el.id), ['t4']);
+  assert.equal((after1.elements[0] as TextElementProps).content, 'Track each habit', 'the base edit stays');
+  assert.equal(after1.localized?.['de-DE']?.t1, undefined, 'no translation of the old text');
+  assert.equal(after1.localized?.['de-DE']?.t2?.content, 'Los geht es', 'the typed German stays');
+  assert.equal(after2.localized?.['de-DE']?.t4?.content, '[de-DE] Get started');
+  // What the run shows is its drafts written into the document it began with.
+  assert.deepEqual(result.artboards, applyLocaleTextWrites(begin, result.writes));
 });
 
 test('when Claude Code fails, Codex translates what it left, at low effort', async () => {

@@ -16,7 +16,6 @@
 
 import type {
   ArtboardState,
-  ElementLocaleOverride,
   TextElementProps,
 } from '@/types/artboard';
 import {
@@ -24,12 +23,11 @@ import {
   getProjectLocales,
   isStaleOverride,
   localizableTextElements,
-  overrideSourceValue,
 } from './localization';
 import { getLocaleDef, localeName } from './locales';
-import { hash32 } from './hash';
 import { isOwnEngine, resolveEngines, type ChunkLanguage, type TranslateEngine } from './engines';
 import { runTranslation, type TranslationJob } from './translateRun';
+import { applyLocaleTextWrites, type LocaleTextWrite } from './translationCsv';
 
 export { availableEngines, type TranslateEngine } from './engines';
 
@@ -77,7 +75,15 @@ export interface LocaleTranslation {
 }
 
 export interface TranslateLocalesResult {
+  /** The document the run began with, its drafts written in. For showing the run, never for saving it. */
   artboards: ArtboardState[];
+  /**
+   * Every string the run drafted, each with the base text it translates and the
+   * language's text it replaces as they read when the run began. The engine
+   * answers seconds or a minute later, so these are what gets saved, with
+   * landLocaleTextWrites, onto the document as it is by then.
+   */
+  writes: LocaleTextWrite[];
   /** One entry per requested language that the project has, in order. */
   locales: LocaleTranslation[];
   /** The engine that wrote most, else the first one tried. Null when none is set up. */
@@ -252,9 +258,9 @@ export async function translateIntoLocales(
         })
       : [];
 
-  // --- write the overrides ---------------------------------------------------
+  // --- the drafts --------------------------------------------------------------
 
-  const perBoard = new Map<number, Map<string, Record<string, ElementLocaleOverride>>>();
+  const writes: LocaleTextWrite[] = [];
   const tally = new Map<TranslateEngine, number>();
 
   plans.forEach((plan, planIndex) => {
@@ -265,27 +271,19 @@ export async function translateIntoLocales(
       if (value === undefined || !value.trim()) return;
       for (const target of group.targets) {
         const board = artboards[target.boardIndex];
-        let locales = perBoard.get(target.boardIndex);
-        if (!locales) {
-          locales = new Map();
-          perBoard.set(target.boardIndex, locales);
-        }
-        let map = locales.get(plan.locale);
-        if (!map) {
-          map = { ...(board.localized?.[plan.locale] || {}) };
-          locales.set(plan.locale, map);
-        }
-        const next: ElementLocaleOverride = {
-          ...(map[target.elementId] || {}),
-          content: value,
+        // Read off the document the run began with, so a draft saved later
+        // lands only where neither text has changed since.
+        writes.push({
+          artboardId: board.id,
+          elementId: target.elementId,
+          locale: plan.locale,
+          value,
           origin: 'auto',
-        };
-        // Hashed through the same helper the staleness check reads, so the two can
-        // never disagree about which base string this came from.
-        const sourceValue = overrideSourceValue(target.element, next);
-        if (sourceValue === undefined) delete next.sourceHash;
-        else next.sourceHash = hash32(sourceValue);
-        map[target.elementId] = next;
+          wroteOver: {
+            source: target.element.content,
+            destination: board.localized?.[plan.locale]?.[target.elementId]?.content ?? '',
+          },
+        });
         result.translated++;
       }
     });
@@ -311,21 +309,14 @@ export async function translateIntoLocales(
     }
   }
 
-  const final: TranslateLocalesResult = {
-    artboards,
+  return {
+    // Through the one write path every string goes through, so the drafts read
+    // here exactly as they will once saved.
+    artboards: applyLocaleTextWrites(artboards, writes),
+    writes,
     locales: requested.map((locale) => results.get(locale)!),
     engine,
   };
-  if (perBoard.size === 0) return final;
-
-  final.artboards = artboards.map((board, index) => {
-    const locales = perBoard.get(index);
-    if (!locales) return board;
-    const localized = { ...(board.localized || {}) };
-    for (const [locale, map] of locales) localized[locale] = map;
-    return { ...board, localized };
-  });
-  return final;
 }
 
 // --- one language ---------------------------------------------------------------
@@ -333,7 +324,10 @@ export async function translateIntoLocales(
 export type TranslateIntoLocaleOptions = TranslateLocalesOptions;
 
 export interface TranslateIntoLocaleResult {
+  /** For showing the run, as in TranslateLocalesResult. */
   artboards: ArtboardState[];
+  /** What gets saved, as in TranslateLocalesResult. */
+  writes: LocaleTextWrite[];
   translated: number;
   /** Asked for and did not come back. */
   failed: number;
@@ -359,12 +353,13 @@ export async function translateIntoLocale(
 ): Promise<TranslateIntoLocaleResult> {
   const result = await translateIntoLocales(artboards, [locale], options);
   const entry = result.locales[0];
-  if (!entry) return { artboards, translated: 0, failed: 0, skipped: 0, rateLimited: false };
+  if (!entry) return { artboards, writes: [], translated: 0, failed: 0, skipped: 0, rateLimited: false };
   if (entry.error && entry.translated === 0 && !entry.rateLimited && !options.signal?.aborted) {
     throw new Error(entry.error);
   }
   return {
     artboards: result.artboards,
+    writes: result.writes,
     translated: entry.translated,
     failed: entry.failed,
     skipped: entry.skipped,
