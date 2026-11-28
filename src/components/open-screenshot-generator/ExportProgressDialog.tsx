@@ -30,8 +30,9 @@ export interface PngExportProgress {
   // reads exactly as it always did.
   localeLabel?: string;
   // 'preparing' covers the canvas swap and settle before a format's first
-  // capture, where there is no single board to name yet.
-  phase: 'preparing' | 'rendering' | 'saving';
+  // capture, where there is no single board to name yet. 'pictures' is a
+  // board waiting for its template pictures to download.
+  phase: 'preparing' | 'pictures' | 'rendering' | 'saving';
 }
 
 interface ExportProgressDialogProps {
@@ -53,7 +54,7 @@ export function ExportProgressDialog({
   const steps = Math.max(1, (progress?.fileCount ?? 1) * 2);
   const done = progress
     ? (progress.fileIndex - 1) * 2 +
-      (progress.phase === 'saving' ? 1.5 : progress.phase === 'rendering' ? 0.5 : 0)
+      (progress.phase === 'saving' ? 1.5 : progress.phase === 'rendering' ? 0.5 : progress.phase === 'pictures' ? 0.25 : 0)
     : 0;
   const value = Math.min(100, Math.round((done / steps) * 100));
 
@@ -63,7 +64,9 @@ export function ExportProgressDialog({
       ? `Preparing the ${progress.formatLabel ?? 'canvas'} layout`
       : progress.phase === 'saving'
         ? `Saving "${progress.boardName}"`
-        : `Rendering "${progress.boardName}"`;
+        : progress.phase === 'pictures'
+          ? `Waiting for the pictures in "${progress.boardName}" to download`
+          : `Rendering "${progress.boardName}"`;
 
   return (
     <Dialog

@@ -4,10 +4,11 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "node scripts/build-cutout.mjs && next dev --turbopack -p 9002",
+    "postinstall": "patch-package --error-on-fail && node scripts/patches-cache.mjs",
+    "dev": "npm run postinstall && node scripts/build-cutout.mjs && next dev --turbopack -p 9002",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "node scripts/gen-ai-catalog.mjs && node scripts/build-cutout.mjs && next build",
+    "build": "npm run postinstall && node scripts/gen-ai-catalog.mjs && node scripts/build-cutout.mjs && next build",
     "gen:ai-catalog": "node scripts/gen-ai-catalog.mjs",
     "build:cutout": "node scripts/build-cutout.mjs",
     "start": "npm run dev",

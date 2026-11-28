@@ -591,10 +591,7 @@ fn write_png<R: Runtime>(
 
     // Keep the caller to a file name: no separators, no traversal, always .png.
     let base = file_name.rsplit(['/', '\\']).next().unwrap_or_default();
-    // `is_char_boundary` is not optional: slicing 4 bytes off the end of a name
-    // like "Écran.png" would land mid-codepoint and panic, and the release
-    // profile aborts on panic, so one artboard named in a non-ASCII language
-    // would take the whole app down.
+    // Four bytes from the end of a Unicode name can fall inside a character.
     let base = match base.len().checked_sub(4) {
         Some(cut) if base.is_char_boundary(cut) && base[cut..].eq_ignore_ascii_case(".png") => &base[..cut],
         _ => base,

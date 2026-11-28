@@ -231,6 +231,13 @@ in editable templates, not standalone downloads.
 | plumfolio-invest-screen-quiz.png | 303512281, 168466766, 133944415, 244803340, 555020605, 342057151, 488338515 | App screen with small round head crops of those portraits beside the answers (section 1) | plumfolio-invest.json |
 | ringnote-calls-screen-call.png, echoline-recorder-screen-call.png | 244803340 | App screens with a round head crop of portrait-as244803340 as the caller (section 1) | ringnote-calls.json, echoline-recorder.json |
 | loopmate-gigs-expert.png | 572592392 | The same cutout as portraits/portrait-as572592392.png at a larger size, for the one artboard where it fills the width (section 1) | loopmate-gigs.json |
+| expertly-woman.png | 568605361 | Crop of the library photo girls-as568605361.png (section 1) | none now: kept for projects made with Expertly AI, a template since removed |
+| expertly-avatar-1.png | 622285813 | Head crop of girls-as622285813.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-2.png | 488088494 | Head crop of guys-as488088494.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-3.png | 176708273 | Head crop of guys-as176708273.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-4.png | 299117684 | Head crop of guys-as299117684.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-5.png | 405130341 | Head crop of education-as405130341.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-6.png | 625425247 | Head crop of guys-as625425247.png (section 1) | none now: kept for projects made with Expertly AI |
 | loopmate-gigs-face-1.png to loopmate-gigs-face-5.png | 133944415, 244803340, 168466766, 342057151, 488338515 | Round head crops of those portrait cutouts, still cut out, one per file in that order; the colour under each face is its own shape layer (section 1) | loopmate-gigs.json |
 | loopmate-gigs-screen-online.png | 203786863 | App screen with a small round head crop of portrait-as203786863 as the profile picture (section 1) | loopmate-gigs.json |
 

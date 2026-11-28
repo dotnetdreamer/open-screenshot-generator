@@ -1,0 +1,52 @@
+diff --git a/node_modules/html-to-image/es/dataurl.js b/node_modules/html-to-image/es/dataurl.js
+index d6032be..1de9716 100644
+--- a/node_modules/html-to-image/es/dataurl.js
++++ b/node_modules/html-to-image/es/dataurl.js
+@@ -78,6 +78,10 @@
+         if (msg) {
+             console.warn(msg);
+         }
++        // Let the caller identify a missing picture before its URL is lost in the clone.
++        if (!dataURL && !options.onImageErrorHandler && options.onResourceFetchError) {
++            options.onResourceFetchError(resourceUrl);
++        }
+         // Patched: a failure is not remembered, so the next capture asks again
+         // instead of failing until the page reloads.
+         return dataURL;
+diff --git a/node_modules/html-to-image/es/types.d.ts b/node_modules/html-to-image/es/types.d.ts
+index a832baf..856ec13 100644
+--- a/node_modules/html-to-image/es/types.d.ts
++++ b/node_modules/html-to-image/es/types.d.ts
+@@ -93,4 +93,6 @@
+      * An event handler for the error event when any image in html has problem with loading.
+      */
+     onImageErrorHandler?: OnErrorEventHandler;
++    /** Called when a resource fetch fails without a placeholder or image error handler. Throw to stop capture. */
++    onResourceFetchError?: (url: string) => void;
+ }
+diff --git a/node_modules/html-to-image/lib/dataurl.js b/node_modules/html-to-image/lib/dataurl.js
+index 2c94a9b..a4b69fa 100644
+--- a/node_modules/html-to-image/lib/dataurl.js
++++ b/node_modules/html-to-image/lib/dataurl.js
+@@ -141,6 +141,10 @@
+                     if (msg) {
+                         console.warn(msg);
+                     }
++                    // Let the caller identify a missing picture before its URL is lost in the clone.
++                    if (!dataURL && !options.onImageErrorHandler && options.onResourceFetchError) {
++                        options.onResourceFetchError(resourceUrl);
++                    }
+                     // Patched: a failure is not remembered, so the next capture asks again
+                     // instead of failing until the page reloads.
+                     return [2 /*return*/, dataURL];
+diff --git a/node_modules/html-to-image/lib/types.d.ts b/node_modules/html-to-image/lib/types.d.ts
+index a832baf..856ec13 100644
+--- a/node_modules/html-to-image/lib/types.d.ts
++++ b/node_modules/html-to-image/lib/types.d.ts
+@@ -93,4 +93,6 @@
+      * An event handler for the error event when any image in html has problem with loading.
+      */
+     onImageErrorHandler?: OnErrorEventHandler;
++    /** Called when a resource fetch fails without a placeholder or image error handler. Throw to stop capture. */
++    onResourceFetchError?: (url: string) => void;
+ }

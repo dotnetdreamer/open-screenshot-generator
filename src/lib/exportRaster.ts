@@ -35,6 +35,7 @@ import type { Options } from 'html-to-image/lib/types';
 import { resolveFontEmbedCss } from '@/lib/fontEmbed';
 import { encodeOpaquePngDataUrl } from '@/lib/pngOpaque';
 import { applyPerspectiveWarps, preparePerspectiveWarps } from '@/lib/perspectiveCapture';
+import { MissingPicturesError, templatePicturePath, waitForArtboardPictures } from '@/lib/templatePictures';
 
 /** Exactly what html-to-image's toSvg returns. Anything else and we bail. */
 const SVG_DATA_URL_PREFIX = 'data:image/svg+xml;charset=utf-8,';
@@ -142,7 +143,21 @@ async function withEmbeddedFonts(node: HTMLElement, options: Options): Promise<O
  * through here so none of them can quietly lose images on macOS again.
  */
 export async function captureNodeToPng(node: HTMLElement, options: Options = {}): Promise<string> {
-  const capture = await withEmbeddedFonts(node, options);
+  // A picture still on its way is a hole in the capture (a phone's screen
+  // stays hidden until its picture loads), and template pictures can be
+  // downloading or out of reach (templatePictures.ts). Wait for every picture
+  // first, and refuse rather than save an artboard with one missing.
+  const missing = await waitForArtboardPictures(node);
+  if (missing.length) throw new MissingPicturesError(missing);
+  const capture = await withEmbeddedFonts(node, {
+    // The live image can already be on screen when fetching it again for the
+    // clone fails. Report the original URL while the rasterizer still has it.
+    onResourceFetchError(url) {
+      const path = templatePicturePath(url, window.location.href);
+      if (path) throw new MissingPicturesError([path]);
+    },
+    ...options,
+  });
   const width = options.width || nodeWidth(node);
   const height = options.height || nodeHeight(node);
   const ratio = options.pixelRatio || window.devicePixelRatio || 1;

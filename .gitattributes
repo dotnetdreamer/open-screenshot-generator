@@ -8,6 +8,9 @@ public/data/ai/catalog.txt text eol=lf
 # in \r, so pin them the same way.
 *.sh text eol=lf
 
+# patch-package copies added lines into the installed package.
+patches/*.patch text eol=lf
+
 # The Claude Code agent's system prompt and skills, and the Codex agent's
 # prompt, are compiled into the desktop app with include_str!. Pinned so a
 # Windows build ships the same bytes as a Mac or Linux one.
