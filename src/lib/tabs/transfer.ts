@@ -34,7 +34,7 @@ import type {
 } from '@/types/artboard';
 import { unionBounds } from '@/lib/elementGeometry';
 import { dropElementOverrides, getLocalization, getProjectLocales, isOverrideEmpty } from '@/lib/i18n/localization';
-import { acceptsKey, ALWAYS_LOCAL_KEYS, isDetachableKey, resolveElementForLocale } from '@/lib/i18n/project';
+import { acceptsKey, ALWAYS_LOCAL_KEYS, isDetachableKey, MEDIA_DETAILS, resolveElementForLocale } from '@/lib/i18n/project';
 import { DEFAULT_BASE_LOCALE } from '@/lib/i18n/locales';
 import { sameContent } from '@/lib/projectCanvas';
 
@@ -199,6 +199,18 @@ function overrideAgainst(
     // A property it had no value for is stored as null, unset, so it keeps
     // drawing the default rather than whatever the new base sets.
     values[key] = viewValues[key] === undefined ? null : copyOf(viewValues[key]);
+  }
+
+  // A screenshot or recording of its own holds what describes it, the size
+  // and length matching the new base's included, so a later change to the
+  // base's never redescribes it (withLanguageMedia).
+  for (const [media, details] of Object.entries(MEDIA_DETAILS)) {
+    if (values[media] === undefined) continue;
+    for (const key of details) {
+      if (override.detached?.includes(key)) continue;
+      (override.detached ??= []).push(key);
+      values[key] = viewValues[key] === undefined ? null : copyOf(viewValues[key]);
+    }
   }
   return override;
 }

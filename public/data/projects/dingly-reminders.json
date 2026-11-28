@@ -1,0 +1,1991 @@
+{
+  "id": "template_dingly_reminders",
+  "name": "Dingly Reminders",
+  "description": "App Store & Play Store screenshots for a reminders, to-do, habit or calendar app. Chunky rounded Fredoka headlines in white on a pixel-art sky and on black. A chrome repeat sign and a gold bell run across the seams, tilted schedule pills list the repeat options, giant words carry on from one screenshot into the next over a stack of early reminder notifications, and pixel clouds, trees, a dove and a house fill the sky. Four phones take your own screenshots. Every part sits in named, editable layer groups, with each cloud, tree, bell and sky colour on a layer of its own.",
+  "previewImage": "/data/projects/previews/dingly-reminders.png",
+  "timestamp": "2026-11-25T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "dg-board-1",
+      "name": "Never Forget Anything",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2F8CF0",
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F8CF0",
+        "color2": "#8CCBF8",
+        "angle": 180
+      },
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b1-haze-1",
+          "type": "shape",
+          "name": "Haze",
+          "position": {
+            "x": -300,
+            "y": 1600
+          },
+          "size": {
+            "width": 1800,
+            "height": 1800
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "dg-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "dg-b1-cloud-small-2",
+          "type": "image",
+          "name": "Cloud, small",
+          "position": {
+            "x": 30,
+            "y": 900
+          },
+          "size": {
+            "width": 280,
+            "height": 161.21
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-3.png",
+          "imageAlt": "Cloud, small",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b1-cloud-left-3",
+          "type": "image",
+          "name": "Cloud, left",
+          "position": {
+            "x": -230,
+            "y": 1100
+          },
+          "size": {
+            "width": 820,
+            "height": 404.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-1.png",
+          "imageAlt": "Cloud, left",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b1-cloud-right-4",
+          "type": "image",
+          "name": "Cloud, right",
+          "position": {
+            "x": 720,
+            "y": 1300
+          },
+          "size": {
+            "width": 620,
+            "height": 315.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-2.png",
+          "imageAlt": "Cloud, right",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b1-dove-5",
+          "type": "image",
+          "name": "Dove",
+          "position": {
+            "x": 930,
+            "y": 880
+          },
+          "size": {
+            "width": 190,
+            "height": 133.7
+          },
+          "rotation": -8,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-dove.png",
+          "imageAlt": "Dove",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-dove",
+          "groupName": "Dove"
+        },
+        {
+          "id": "dg-b1-headline-6",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 40,
+            "y": 110
+          },
+          "size": {
+            "width": 1126,
+            "height": 693
+          },
+          "rotation": -7,
+          "scale": 1,
+          "content": "Never\nforget\nanything!",
+          "fontSize": 66.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "letterSpacing": -1.33,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 30,
+            "color": "rgba(14,60,140,0.25)"
+          },
+          "groupId": "dg-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "dg-b1-phone-7",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 70,
+            "y": 1110
+          },
+          "size": {
+            "width": 940,
+            "height": 1967.89
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#1B1C20",
+          "screenshotSrc": "/data/projects/dingly-reminders-screen-scheduled.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b1-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "dg-b1-tree-8",
+          "type": "image",
+          "name": "Tree",
+          "position": {
+            "x": -130,
+            "y": 2050
+          },
+          "size": {
+            "width": 360,
+            "height": 550
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-tree-round.png",
+          "imageAlt": "Tree",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-trees",
+          "groupName": "Trees"
+        },
+        {
+          "id": "dg-b1-hedge-9",
+          "type": "image",
+          "name": "Hedge",
+          "position": {
+            "x": -120,
+            "y": 2440
+          },
+          "size": {
+            "width": 1460,
+            "height": 316.33
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-hedge.png",
+          "imageAlt": "Hedge",
+          "objectFit": "contain",
+          "groupId": "dg-b1-g-trees",
+          "groupName": "Trees"
+        },
+        {
+          "id": "dg-b1-repeat-sign-10",
+          "type": "image",
+          "name": "Repeat sign",
+          "position": {
+            "x": 760,
+            "y": 1010
+          },
+          "size": {
+            "width": 1000,
+            "height": 781.16
+          },
+          "rotation": 8,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-chrome-repeat.png",
+          "imageAlt": "Repeat sign",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 60,
+            "color": "rgba(10,40,100,0.35)"
+          },
+          "spanArtboards": true,
+          "groupId": "dg-b1-g-repeat-sign",
+          "groupName": "Repeat sign"
+        }
+      ]
+    },
+    {
+      "id": "dg-board-2",
+      "name": "Your Schedule Your Way",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#000000",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b2-capsule-1",
+          "type": "shape",
+          "name": "Capsule",
+          "position": {
+            "x": -80,
+            "y": 70
+          },
+          "size": {
+            "width": 960,
+            "height": 160
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A3A3E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 80,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "dg-b2-g-pill-monthly",
+          "groupName": "Pill, monthly"
+        },
+        {
+          "id": "dg-b2-day-icon-2",
+          "type": "shape",
+          "name": "Day icon",
+          "position": {
+            "x": -25.47,
+            "y": 89.8
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#FFD60A",
+          "strokeWidth": 6,
+          "borderRadius": 16,
+          "groupId": "dg-b2-g-pill-monthly",
+          "groupName": "Pill, monthly"
+        },
+        {
+          "id": "dg-b2-day-icon-top-3",
+          "type": "shape",
+          "name": "Day icon, top",
+          "position": {
+            "x": -23.85,
+            "y": 89.84
+          },
+          "size": {
+            "width": 80,
+            "height": 18
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFD60A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 16,
+          "groupId": "dg-b2-g-pill-monthly",
+          "groupName": "Pill, monthly"
+        },
+        {
+          "id": "dg-b2-day-4",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": -25.89,
+            "y": 105.79
+          },
+          "size": {
+            "width": 80,
+            "height": 64
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "18",
+          "fontSize": 13.44,
+          "color": "#FFD60A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "groupId": "dg-b2-g-pill-monthly",
+          "groupName": "Pill, monthly"
+        },
+        {
+          "id": "dg-b2-schedule-1-5",
+          "type": "text",
+          "name": "Schedule 1",
+          "position": {
+            "x": 82.92,
+            "y": 72.93
+          },
+          "size": {
+            "width": 746,
+            "height": 160
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "Every month on the 18th",
+          "fontSize": 19.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.4,
+          "groupId": "dg-b2-g-pill-monthly",
+          "groupName": "Pill, monthly"
+        },
+        {
+          "id": "dg-b2-capsule-6",
+          "type": "shape",
+          "name": "Capsule",
+          "position": {
+            "x": 380,
+            "y": 320
+          },
+          "size": {
+            "width": 1000,
+            "height": 180
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A3A3E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 90,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "dg-b2-g-pill-weekdays",
+          "groupName": "Pill, weekdays"
+        },
+        {
+          "id": "dg-b2-day-icon-7",
+          "type": "shape",
+          "name": "Day icon",
+          "position": {
+            "x": 443.16,
+            "y": 323.82
+          },
+          "size": {
+            "width": 90,
+            "height": 90
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#FFD60A",
+          "strokeWidth": 7,
+          "borderRadius": 18,
+          "groupId": "dg-b2-g-pill-weekdays",
+          "groupName": "Pill, weekdays"
+        },
+        {
+          "id": "dg-b2-day-icon-top-8",
+          "type": "shape",
+          "name": "Day icon, top",
+          "position": {
+            "x": 446.82,
+            "y": 324.01
+          },
+          "size": {
+            "width": 90,
+            "height": 20
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFD60A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 18,
+          "groupId": "dg-b2-g-pill-weekdays",
+          "groupName": "Pill, weekdays"
+        },
+        {
+          "id": "dg-b2-day-9",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 442.22,
+            "y": 341.77
+          },
+          "size": {
+            "width": 90,
+            "height": 72
+          },
+          "rotation": 6,
+          "scale": 1,
+          "content": "26",
+          "fontSize": 15.12,
+          "color": "#FFD60A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "groupId": "dg-b2-g-pill-weekdays",
+          "groupName": "Pill, weekdays"
+        },
+        {
+          "id": "dg-b2-schedule-2-10",
+          "type": "text",
+          "name": "Schedule 2",
+          "position": {
+            "x": 562.66,
+            "y": 326.53
+          },
+          "size": {
+            "width": 759,
+            "height": 180
+          },
+          "rotation": 6,
+          "scale": 1,
+          "content": "Mon, Wed, Fri",
+          "fontSize": 24,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.48,
+          "groupId": "dg-b2-g-pill-weekdays",
+          "groupName": "Pill, weekdays"
+        },
+        {
+          "id": "dg-b2-capsule-11",
+          "type": "shape",
+          "name": "Capsule",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1060,
+            "height": 240
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A3A3E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 120,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "dg-b2-g-pill-every-2-days",
+          "groupName": "Pill, every 2 days"
+        },
+        {
+          "id": "dg-b2-day-icon-12",
+          "type": "shape",
+          "name": "Day icon",
+          "position": {
+            "x": 143.48,
+            "y": 683.82
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#FFD60A",
+          "strokeWidth": 10,
+          "borderRadius": 24,
+          "groupId": "dg-b2-g-pill-every-2-days",
+          "groupName": "Pill, every 2 days"
+        },
+        {
+          "id": "dg-b2-day-icon-top-13",
+          "type": "shape",
+          "name": "Day icon, top",
+          "position": {
+            "x": 139.38,
+            "y": 684
+          },
+          "size": {
+            "width": 120,
+            "height": 26
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFD60A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 24,
+          "groupId": "dg-b2-g-pill-every-2-days",
+          "groupName": "Pill, every 2 days"
+        },
+        {
+          "id": "dg-b2-day-14",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 144.52,
+            "y": 707.77
+          },
+          "size": {
+            "width": 120,
+            "height": 96
+          },
+          "rotation": -5,
+          "scale": 1,
+          "content": "22",
+          "fontSize": 20.16,
+          "color": "#FFD60A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "groupId": "dg-b2-g-pill-every-2-days",
+          "groupName": "Pill, every 2 days"
+        },
+        {
+          "id": "dg-b2-schedule-3-15",
+          "type": "text",
+          "name": "Schedule 3",
+          "position": {
+            "x": 304.68,
+            "y": 582.68
+          },
+          "size": {
+            "width": 738,
+            "height": 240
+          },
+          "rotation": -5,
+          "scale": 1,
+          "content": "Every 2 days",
+          "fontSize": 34.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.7,
+          "groupId": "dg-b2-g-pill-every-2-days",
+          "groupName": "Pill, every 2 days"
+        },
+        {
+          "id": "dg-b2-capsule-16",
+          "type": "shape",
+          "name": "Capsule",
+          "position": {
+            "x": 440,
+            "y": 950
+          },
+          "size": {
+            "width": 940,
+            "height": 170
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A3A3E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 85,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "dg-b2-g-pill-hourly",
+          "groupName": "Pill, hourly"
+        },
+        {
+          "id": "dg-b2-icon-17",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 500.75,
+            "y": 947.47
+          },
+          "size": {
+            "width": 85,
+            "height": 85
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD60A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 6 A44 44 0 1 1 49.99 6 Z M50 18 A32 32 0 1 0 50.01 18 Z M46 28 H54 V52 L68 62 L63 69 L46 57 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          },
+          "groupId": "dg-b2-g-pill-hourly",
+          "groupName": "Pill, hourly"
+        },
+        {
+          "id": "dg-b2-schedule-4-18",
+          "type": "text",
+          "name": "Schedule 4",
+          "position": {
+            "x": 613.55,
+            "y": 957.31
+          },
+          "size": {
+            "width": 712,
+            "height": 170
+          },
+          "rotation": 7,
+          "scale": 1,
+          "content": "Every hour",
+          "fontSize": 23.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.47,
+          "groupId": "dg-b2-g-pill-hourly",
+          "groupName": "Pill, hourly"
+        },
+        {
+          "id": "dg-b2-capsule-19",
+          "type": "shape",
+          "name": "Capsule",
+          "position": {
+            "x": 400,
+            "y": 1230
+          },
+          "size": {
+            "width": 940,
+            "height": 170
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A3A3E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 85,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "dg-b2-g-pill-fortnightly",
+          "groupName": "Pill, fortnightly"
+        },
+        {
+          "id": "dg-b2-icon-20",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 460.02,
+            "y": 1311.12
+          },
+          "size": {
+            "width": 85,
+            "height": 85
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD60A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M18 6 H82 V16 H74 C74 34 60 42 56 50 C60 58 74 66 74 84 H82 V94 H18 V84 H26 C26 66 40 58 44 50 C40 42 26 34 26 16 H18 Z M36 84 H64 C62 72 52 66 50 62 C48 66 38 72 36 84 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          },
+          "groupId": "dg-b2-g-pill-fortnightly",
+          "groupName": "Pill, fortnightly"
+        },
+        {
+          "id": "dg-b2-schedule-5-21",
+          "type": "text",
+          "name": "Schedule 5",
+          "position": {
+            "x": 573.67,
+            "y": 1223.73
+          },
+          "size": {
+            "width": 712,
+            "height": 170
+          },
+          "rotation": -6,
+          "scale": 1,
+          "content": "Every 2 weeks",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.42,
+          "groupId": "dg-b2-g-pill-fortnightly",
+          "groupName": "Pill, fortnightly"
+        },
+        {
+          "id": "dg-b2-headline-22",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 40,
+            "y": 1840
+          },
+          "size": {
+            "width": 1126,
+            "height": 624
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "Your\nschedule,\nyour way!",
+          "fontSize": 58.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.92,
+          "letterSpacing": -1.18,
+          "groupId": "dg-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "dg-b2-bell-23",
+          "type": "image",
+          "name": "Bell",
+          "position": {
+            "x": 1085,
+            "y": 1010
+          },
+          "size": {
+            "width": 480,
+            "height": 548.96
+          },
+          "rotation": -18,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-bell-gold-swing.png",
+          "imageAlt": "Bell",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "spanArtboards": true,
+          "groupId": "dg-b2-g-bell",
+          "groupName": "Bell"
+        }
+      ]
+    },
+    {
+      "id": "dg-board-3",
+      "name": "Early Reminders",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2F8CF0",
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F8CF0",
+        "color2": "#8CCBF8",
+        "angle": 180
+      },
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b3-haze-1",
+          "type": "shape",
+          "name": "Haze",
+          "position": {
+            "x": 200,
+            "y": 1500
+          },
+          "size": {
+            "width": 1700,
+            "height": 1700
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.2,
+          "blur": 220,
+          "groupId": "dg-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "dg-b3-cloud-top-2",
+          "type": "image",
+          "name": "Cloud, top",
+          "position": {
+            "x": 900,
+            "y": 70
+          },
+          "size": {
+            "width": 380,
+            "height": 193.58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-2.png",
+          "imageAlt": "Cloud, top",
+          "objectFit": "contain",
+          "groupId": "dg-b3-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b3-cloud-bank-3",
+          "type": "image",
+          "name": "Cloud bank",
+          "position": {
+            "x": 0,
+            "y": 2150
+          },
+          "size": {
+            "width": 2400,
+            "height": 501.27
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-bank.png",
+          "imageAlt": "Cloud bank",
+          "objectFit": "contain",
+          "spanArtboards": true,
+          "spanBehind": true,
+          "groupId": "dg-b3-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b3-headline-4",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 40,
+            "y": 120
+          },
+          "size": {
+            "width": 2300,
+            "height": 872
+          },
+          "rotation": -5,
+          "scale": 1,
+          "content": "Early\nreminders",
+          "fontSize": 120,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 0.88,
+          "letterSpacing": -2.4,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 30,
+            "color": "rgba(14,60,140,0.25)"
+          },
+          "spanArtboards": true,
+          "groupId": "dg-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "dg-b3-phone-5",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 330,
+            "y": 1110
+          },
+          "size": {
+            "width": 820,
+            "height": 1716.67
+          },
+          "rotation": 4,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#1B1C20",
+          "screenshotSrc": "/data/projects/dingly-reminders-screen-early.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b3-g-phone",
+          "groupName": "Phone"
+        }
+      ]
+    },
+    {
+      "id": "dg-board-4",
+      "name": "No More Panic",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2F8CF0",
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F8CF0",
+        "color2": "#8CCBF8",
+        "angle": 180
+      },
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b4-haze-1",
+          "type": "shape",
+          "name": "Haze",
+          "position": {
+            "x": -200,
+            "y": 1200
+          },
+          "size": {
+            "width": 1600,
+            "height": 1600
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.2,
+          "blur": 220,
+          "groupId": "dg-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "dg-b4-cloud-2",
+          "type": "image",
+          "name": "Cloud",
+          "position": {
+            "x": 560,
+            "y": 1260
+          },
+          "size": {
+            "width": 760,
+            "height": 374.93
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-1.png",
+          "imageAlt": "Cloud",
+          "objectFit": "contain",
+          "groupId": "dg-b4-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b4-subheadline-3",
+          "type": "text",
+          "name": "Subheadline",
+          "position": {
+            "x": 60,
+            "y": 1000
+          },
+          "size": {
+            "width": 1090,
+            "height": 196
+          },
+          "rotation": -8,
+          "scale": 1,
+          "content": "No more panic!",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 0.98,
+          "letterSpacing": -0.84,
+          "groupId": "dg-b4-g-subheadline",
+          "groupName": "Subheadline"
+        },
+        {
+          "id": "dg-b4-card-4",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 170,
+            "y": 1330
+          },
+          "size": {
+            "width": 870,
+            "height": 205
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 52,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b4-g-notification-back",
+          "groupName": "Notification, back"
+        },
+        {
+          "id": "dg-b4-bell-tile-5",
+          "type": "shape",
+          "name": "Bell tile",
+          "position": {
+            "x": 206,
+            "y": 1371
+          },
+          "size": {
+            "width": 123,
+            "height": 123
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#EEF0F4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 32,
+          "groupId": "dg-b4-g-notification-back",
+          "groupName": "Notification, back"
+        },
+        {
+          "id": "dg-b4-bell-6",
+          "type": "shape",
+          "name": "Bell",
+          "position": {
+            "x": 230.6,
+            "y": 1393.14
+          },
+          "size": {
+            "width": 73.8,
+            "height": 76.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#111317",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 10 C34 10 26 22 26 38 V56 L16 70 H84 L74 56 V38 C74 22 66 10 50 10 Z M42 78 A8 8 0 0 0 58 78 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "dg-b4-g-notification-back",
+          "groupName": "Notification, back"
+        },
+        {
+          "id": "dg-b4-title-7",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 362,
+            "y": 1364.6
+          },
+          "size": {
+            "width": 642,
+            "height": 72.82
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Pack gym bag",
+          "fontSize": 18.2,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.27,
+          "groupId": "dg-b4-g-notification-back",
+          "groupName": "Notification, back"
+        },
+        {
+          "id": "dg-b4-line-1-8",
+          "type": "text",
+          "name": "Line 1",
+          "position": {
+            "x": 362,
+            "y": 1437.42
+          },
+          "size": {
+            "width": 642,
+            "height": 62.98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Gym workout 🏋️",
+          "fontSize": 15.74,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.24,
+          "groupId": "dg-b4-g-notification-back",
+          "groupName": "Notification, back"
+        },
+        {
+          "id": "dg-b4-card-9",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 110,
+            "y": 1520
+          },
+          "size": {
+            "width": 990,
+            "height": 225
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 58,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b4-g-notification-middle",
+          "groupName": "Notification, middle"
+        },
+        {
+          "id": "dg-b4-bell-tile-10",
+          "type": "shape",
+          "name": "Bell tile",
+          "position": {
+            "x": 150,
+            "y": 1565
+          },
+          "size": {
+            "width": 135,
+            "height": 135
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#EEF0F4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 35,
+          "groupId": "dg-b4-g-notification-middle",
+          "groupName": "Notification, middle"
+        },
+        {
+          "id": "dg-b4-bell-11",
+          "type": "shape",
+          "name": "Bell",
+          "position": {
+            "x": 177,
+            "y": 1589.3
+          },
+          "size": {
+            "width": 81,
+            "height": 83.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#111317",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 10 C34 10 26 22 26 38 V56 L16 70 H84 L74 56 V38 C74 22 66 10 50 10 Z M42 78 A8 8 0 0 0 58 78 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "dg-b4-g-notification-middle",
+          "groupName": "Notification, middle"
+        },
+        {
+          "id": "dg-b4-title-12",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 321,
+            "y": 1557.98
+          },
+          "size": {
+            "width": 739,
+            "height": 79.92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Get changed",
+          "fontSize": 19.98,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "groupId": "dg-b4-g-notification-middle",
+          "groupName": "Notification, middle"
+        },
+        {
+          "id": "dg-b4-line-1-13",
+          "type": "text",
+          "name": "Line 1",
+          "position": {
+            "x": 321,
+            "y": 1637.9
+          },
+          "size": {
+            "width": 739,
+            "height": 69.12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Gym workout 🏋️",
+          "fontSize": 17.28,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.26,
+          "groupId": "dg-b4-g-notification-middle",
+          "groupName": "Notification, middle"
+        },
+        {
+          "id": "dg-b4-card-14",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 70,
+            "y": 1720
+          },
+          "size": {
+            "width": 1066,
+            "height": 330
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 64,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-bell-tile-15",
+          "type": "shape",
+          "name": "Bell tile",
+          "position": {
+            "x": 114,
+            "y": 1810
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#EEF0F4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 39,
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-bell-16",
+          "type": "shape",
+          "name": "Bell",
+          "position": {
+            "x": 144,
+            "y": 1837
+          },
+          "size": {
+            "width": 90,
+            "height": 93
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#111317",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 10 C34 10 26 22 26 38 V56 L16 70 H84 L74 56 V38 C74 22 66 10 50 10 Z M42 78 A8 8 0 0 0 58 78 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-title-17",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 304,
+            "y": 1763.8
+          },
+          "size": {
+            "width": 788,
+            "height": 88.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Leave now",
+          "fontSize": 22.2,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.33,
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-line-1-18",
+          "type": "text",
+          "name": "Line 1",
+          "position": {
+            "x": 304,
+            "y": 1852.6
+          },
+          "size": {
+            "width": 788,
+            "height": 76.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Gym workout 🏋️",
+          "fontSize": 19.2,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.29,
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-line-2-19",
+          "type": "text",
+          "name": "Line 2",
+          "position": {
+            "x": 304,
+            "y": 1929.4
+          },
+          "size": {
+            "width": 788,
+            "height": 76.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Today, 12:15",
+          "fontSize": 19.2,
+          "color": "#111317",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.29,
+          "groupId": "dg-b4-g-notification-front",
+          "groupName": "Notification, front"
+        },
+        {
+          "id": "dg-b4-bell-20",
+          "type": "image",
+          "name": "Bell",
+          "position": {
+            "x": 770,
+            "y": 1190
+          },
+          "size": {
+            "width": 420,
+            "height": 533.97
+          },
+          "rotation": 12,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-bell-gold.png",
+          "imageAlt": "Bell",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b4-g-bell",
+          "groupName": "Bell"
+        },
+        {
+          "id": "dg-b4-tree-tall-21",
+          "type": "image",
+          "name": "Tree, tall",
+          "position": {
+            "x": -40,
+            "y": 2010
+          },
+          "size": {
+            "width": 250,
+            "height": 550
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-tree-tall.png",
+          "imageAlt": "Tree, tall",
+          "objectFit": "contain",
+          "groupId": "dg-b4-g-village",
+          "groupName": "Village"
+        },
+        {
+          "id": "dg-b4-house-22",
+          "type": "image",
+          "name": "House",
+          "position": {
+            "x": 330,
+            "y": 2160
+          },
+          "size": {
+            "width": 560,
+            "height": 474.78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-house.png",
+          "imageAlt": "House",
+          "objectFit": "contain",
+          "groupId": "dg-b4-g-village",
+          "groupName": "Village"
+        },
+        {
+          "id": "dg-b4-tree-23",
+          "type": "image",
+          "name": "Tree",
+          "position": {
+            "x": 900,
+            "y": 2070
+          },
+          "size": {
+            "width": 330,
+            "height": 504.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-tree-round.png",
+          "imageAlt": "Tree",
+          "objectFit": "contain",
+          "groupId": "dg-b4-g-village",
+          "groupName": "Village"
+        },
+        {
+          "id": "dg-b4-hedge-24",
+          "type": "image",
+          "name": "Hedge",
+          "position": {
+            "x": -130,
+            "y": 2450
+          },
+          "size": {
+            "width": 1460,
+            "height": 316.33
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-hedge.png",
+          "imageAlt": "Hedge",
+          "objectFit": "contain",
+          "groupId": "dg-b4-g-village",
+          "groupName": "Village"
+        }
+      ]
+    },
+    {
+      "id": "dg-board-5",
+      "name": "Turn Emails Into Reminders",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#000000",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b5-glow-1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 300,
+            "y": 1400
+          },
+          "size": {
+            "width": 1500,
+            "height": 1500
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#1D4FA8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.35,
+          "blur": 230,
+          "groupId": "dg-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "dg-b5-headline-2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 70,
+            "y": 170
+          },
+          "size": {
+            "width": 1066,
+            "height": 348
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "Turn emails\ninto reminders",
+          "fontSize": 45,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -0.9,
+          "groupId": "dg-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "dg-b5-paper-plane-3",
+          "type": "image",
+          "name": "Paper plane",
+          "position": {
+            "x": 820,
+            "y": 600
+          },
+          "size": {
+            "width": 320,
+            "height": 247.76
+          },
+          "rotation": -10,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-paper-plane-blue.png",
+          "imageAlt": "Paper plane",
+          "objectFit": "contain",
+          "groupId": "dg-b5-g-paper-plane",
+          "groupName": "Paper plane"
+        },
+        {
+          "id": "dg-b5-phone-4",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 250,
+            "y": 880
+          },
+          "size": {
+            "width": 860,
+            "height": 1800.41
+          },
+          "rotation": 10,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#2A2C31",
+          "screenshotSrc": "/data/projects/dingly-reminders-screen-email.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,0,0,0.7)"
+          },
+          "groupId": "dg-b5-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "dg-b5-bell-5",
+          "type": "image",
+          "name": "Bell",
+          "position": {
+            "x": -40,
+            "y": 1960
+          },
+          "size": {
+            "width": 300,
+            "height": 381.41
+          },
+          "rotation": -20,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-bell-gold.png",
+          "imageAlt": "Bell",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,0,0,0.7)"
+          },
+          "groupId": "dg-b5-g-bell",
+          "groupName": "Bell"
+        }
+      ]
+    },
+    {
+      "id": "dg-board-6",
+      "name": "Share Lists With Family",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2F8CF0",
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F8CF0",
+        "color2": "#8CCBF8",
+        "angle": 180
+      },
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dg-b6-haze-1",
+          "type": "shape",
+          "name": "Haze",
+          "position": {
+            "x": 200,
+            "y": 1600
+          },
+          "size": {
+            "width": 1700,
+            "height": 1700
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "dg-b6-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "dg-b6-cloud-left-2",
+          "type": "image",
+          "name": "Cloud, left",
+          "position": {
+            "x": -200,
+            "y": 760
+          },
+          "size": {
+            "width": 640,
+            "height": 326.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-2.png",
+          "imageAlt": "Cloud, left",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b6-cloud-right-3",
+          "type": "image",
+          "name": "Cloud, right",
+          "position": {
+            "x": 640,
+            "y": 1080
+          },
+          "size": {
+            "width": 760,
+            "height": 374.93
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-cloud-1.png",
+          "imageAlt": "Cloud, right",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-clouds",
+          "groupName": "Clouds"
+        },
+        {
+          "id": "dg-b6-dove-1-4",
+          "type": "image",
+          "name": "Dove 1",
+          "position": {
+            "x": 900,
+            "y": 640
+          },
+          "size": {
+            "width": 190,
+            "height": 133.7
+          },
+          "rotation": -6,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-dove.png",
+          "imageAlt": "Dove 1",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-doves",
+          "groupName": "Doves"
+        },
+        {
+          "id": "dg-b6-dove-2-5",
+          "type": "image",
+          "name": "Dove 2",
+          "position": {
+            "x": 760,
+            "y": 760
+          },
+          "size": {
+            "width": 120,
+            "height": 84.44
+          },
+          "rotation": 4,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-dove.png",
+          "imageAlt": "Dove 2",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-doves",
+          "groupName": "Doves"
+        },
+        {
+          "id": "dg-b6-headline-6",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 443
+          },
+          "rotation": -5,
+          "scale": 1,
+          "content": "Share lists\nwith family",
+          "fontSize": 58.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.92,
+          "letterSpacing": -1.18,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 30,
+            "color": "rgba(14,60,140,0.25)"
+          },
+          "groupId": "dg-b6-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "dg-b6-phone-7",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 1110
+          },
+          "size": {
+            "width": 900,
+            "height": 1884.15
+          },
+          "rotation": -3,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#1B1C20",
+          "screenshotSrc": "/data/projects/dingly-reminders-screen-family.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,60,140,0.28)"
+          },
+          "groupId": "dg-b6-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "dg-b6-tree-8",
+          "type": "image",
+          "name": "Tree",
+          "position": {
+            "x": 940,
+            "y": 2120
+          },
+          "size": {
+            "width": 330,
+            "height": 504.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-tree-round.png",
+          "imageAlt": "Tree",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-trees",
+          "groupName": "Trees"
+        },
+        {
+          "id": "dg-b6-hedge-9",
+          "type": "image",
+          "name": "Hedge",
+          "position": {
+            "x": -127,
+            "y": 2460
+          },
+          "size": {
+            "width": 1460,
+            "height": 316.33
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/pixel/pixel-hedge.png",
+          "imageAlt": "Hedge",
+          "objectFit": "contain",
+          "groupId": "dg-b6-g-trees",
+          "groupName": "Trees"
+        }
+      ]
+    }
+  ]
+}

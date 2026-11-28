@@ -45,6 +45,8 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'peakready-training.json',
+      'dingly-reminders.json',
       'loopmate-gigs.json',
       'ringnote-calls.json',
       'plumfolio-invest.json',

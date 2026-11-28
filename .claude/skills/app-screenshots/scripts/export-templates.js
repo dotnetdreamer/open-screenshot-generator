@@ -8,6 +8,8 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'peakready-training', card: 'Peakready Athlete Training', boards: 6 },
+  { slug: 'dingly-reminders', card: 'Dingly Reminders', boards: 6 },
   { slug: 'ringnote-calls', card: 'Ringnote Call Recorder', boards: 5 },
   { slug: 'plumfolio-invest', card: 'Plumfolio Invest', boards: 5 },
   { slug: 'echoline-recorder', card: 'Echoline Call Recorder', boards: 5 },

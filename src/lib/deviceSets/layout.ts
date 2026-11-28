@@ -635,6 +635,8 @@ interface Ctx {
   r: Reading;
   /** The hero's box in the design, before any of its frames changed shape. */
   heroBefore: Bounds | null;
+  /** The hero's box as read, with its frames swapped, before a computer was made smaller. */
+  heroRead: Bounds | null;
   /**
    * The devices' own box in the design, where one of them has become another
    * kind of device and so another shape. Null when every frame keeps its box.
@@ -1085,12 +1087,17 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
       }
       if (span <= 0 || span2 <= 0) return false;
       const hangs = overhang(hero, r.width, r.height);
+      // The side edges it hangs off are the ones it hung off as read. Made
+      // smaller about its middle (computersOnArtboard), a MacBook wider than
+      // the artboard stopped crossing one side and was pinned to the other:
+      // Inboxly's came out cut at the right edge.
+      const sides = ctx.heroRead ? overhang(ctx.heroRead, r.width, r.height) : hangs;
       // A frame that changed shape shows as much height as the design's did.
       const shownBefore = intersect(was!, boardBox).height;
       const shownNow = intersect(hero, boardBox).height;
       const fill = shownBefore > 0 && shownNow > 0 ? shownBefore / shownNow : 1;
       const kH = (span2 / span) * fill;
-      const kW = hangs.left || hangs.right
+      const kW = sides.left || sides.right
         ? sx
         : (W2 - (Math.max(0, hero.x) + Math.max(0, r.width - (hero.x + hero.width))) * Math.min(sx, ft)) / hero.width;
       const k = Math.max(0.05, Math.min(kH, kW));
@@ -1106,8 +1113,8 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
       // whichever edge the box happened to cross further.
       const framesHung = ctx.framesBefore ? overhang(ctx.framesBefore, r.width, r.height) : null;
       let x2: number;
-      if (hangs.right && !hangs.left && (!framesHung || framesHung.right)) x2 = W2 + (hero.x + hero.width - r.width) * k - width2;
-      else if (hangs.left && !hangs.right && (!framesHung || framesHung.left)) x2 = hero.x * k;
+      if (sides.right && !sides.left && (!framesHung || framesHung.right)) x2 = W2 + (hero.x + hero.width - r.width) * k - width2;
+      else if (sides.left && !sides.right && (!framesHung || framesHung.left)) x2 = hero.x * k;
       else x2 = W2 / 2 + (hero.x + hero.width / 2 - r.width / 2) * sx - width2 / 2;
       // Down: likewise for the top and bottom, otherwise the same gaps.
       let y2: number;
@@ -1269,27 +1276,162 @@ function keepEdges(elements: ArtboardElement[], before: ArtboardElement, refitte
 }
 
 /**
- * After a frame changed shape (a phone became an iPad), what sat on it or was
- * grouped with it keeps its place on the frame, as a share of the frame's
- * width and height: a badge on a phone's top corner goes to the iPad's top
- * corner. Sizes stay. Pictures already fitted to the new screen are left alone.
+ * What rides on a frame in the design: a layer at least a quarter on it, or
+ * grouped with it. Pictures the swap fitted to the new screen are not riders,
+ * they are the frame's own.
  */
-function followFrame(elements: ArtboardElement[], before: ArtboardElement, refitted: Set<string>): ArtboardElement[] {
+function ridersOf(elements: ArtboardElement[], frame: ArtboardElement, refitted: Set<string>): Set<string> {
+  const seat = elementVisualBounds(frame);
+  const riders = new Set<string>();
+  for (const el of elements) {
+    if (el.id === frame.id || refitted.has(el.id) || !hasCanvasBox(el) || isDevice(el)) continue;
+    if (coveredBy(elementVisualBounds(el), seat) >= 0.25 || (!!frame.groupId && el.groupId === frame.groupId)) riders.add(el.id);
+  }
+  return riders;
+}
+
+/**
+ * After a frame changed shape (a phone became an iPad), its riders (ridersOf)
+ * keep their place on the frame, as a share of the frame's width and height: a
+ * badge on a phone's top corner goes to the iPad's top corner. Sizes stay.
+ */
+function followFrame(elements: ArtboardElement[], before: ArtboardElement, riders: ReadonlySet<string>): ArtboardElement[] {
   const after = elements.find((el) => el.id === before.id);
   if (!after) return elements;
   const from = elementVisualBounds(before);
   const to = elementVisualBounds(after);
   if (from.width <= 0 || from.height <= 0) return elements;
   return elements.map((el) => {
-    if (el.id === before.id || refitted.has(el.id) || !hasCanvasBox(el) || isDevice(el)) return el;
+    if (!riders.has(el.id)) return el;
     const box = elementVisualBounds(el);
-    const rides = coveredBy(box, from) >= 0.25 || (!!before.groupId && el.groupId === before.groupId);
-    if (!rides) return el;
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
     const nx = to.x + ((cx - from.x) / from.width) * to.width;
     const ny = to.y + ((cy - from.y) / from.height) * to.height;
     return { ...el, position: { x: el.position.x + nx - cx, y: el.position.y + ny - cy } };
+  });
+}
+
+/**
+ * A frame that became a computer never runs off the bottom of the artboard: a
+ * MacBook cut off there loses the keyboard under its screen, and an iMac its
+ * stand, which is what makes either read as a Mac. So a computer that runs off
+ * the bottom is made smaller, the same shape, its top where it was (or at the
+ * top edge, when it ran off that too), until its base sits on the bottom edge.
+ * The layouts size it up again to show as much as the phone showed.
+ *
+ * The picture it is part of is made smaller with it, as one piece: the layers
+ * of the hero that touch it, directly or through each other, and what
+ * continues onto the next artboard with it (what rode the phone there, its
+ * screen, and what is grouped with it). Each
+ * layer keeps its place in the picture and takes k times its size, and a
+ * text's type shrinks with its box (planBoard multiplies the patch's fontScale
+ * by `shrink`, since a layout scales type from the design's own size). Made
+ * smaller with only what sat on the phone, the computer broke its picture up:
+ * the other layers kept their size and were run into. Blogio's caption, read
+ * as on the turned phone, was carried down under the phone beside it, and
+ * Zeeb's rating ended up on the laurel that went with the MacBook. A picture
+ * apart from it is left: made smaller with the whole hero, the phone hanging
+ * from the top of Droply's artboard was pulled down across the headline
+ * between the two.
+ *
+ * One that runs off the top keeps hanging from it as the phone did, keyboard
+ * or stand in view: made smaller to fit the part of a phone that peeked in from
+ * the top, it came out the size of an icon. One that rises out of a ground the
+ * design drew over the phone's foot is left too (standsOnGround). Off a side
+ * edge nothing changes: the layouts already keep a frame that changed kind on
+ * its side only when the design hung the phone there.
+ *
+ * Returns the layers moved, and how much smaller each became.
+ */
+function computersOnArtboard(
+  read: Reading,
+  swapped: SwappedFrames,
+  size: Size
+): { moved: Map<string, ArtboardElement>; shrink: Map<string, number> } {
+  const moved = new Map<string, ArtboardElement>();
+  const shrink = new Map<string, number>();
+  const byId = new Map(swapped.elements.map((el) => [el.id, el]));
+  const now = (id: string) => moved.get(id) ?? byId.get(id);
+  const hero = read.hero.map((item) => item.el.id);
+  const crossing = read.crossing.map((item) => item.el.id);
+  // The hero layers that touch the frame, directly or through each other, as read.
+  const boxes = new Map(read.hero.map((item) => [item.el.id, item.box]));
+  const pictureOf = (id: string): string[] => {
+    const picture = new Set([id]);
+    const queue = [id];
+    while (queue.length > 0) {
+      const at = boxes.get(queue.pop()!)!;
+      for (const other of hero) {
+        if (picture.has(other) || area(intersect(at, boxes.get(other)!)) <= 0) continue;
+        picture.add(other);
+        queue.push(other);
+      }
+    }
+    return [...picture];
+  };
+  for (const [id, deviceType] of swapped.frames) {
+    if (getDeviceDescriptor(deviceType).category !== 'desktop' || swapped.grounded.has(id)) continue;
+    // What continues onto the next artboard with it: what rode on it, its
+    // screen, and what is grouped with it there.
+    const carried = swapped.carried.get(id);
+    const withIt = crossing.filter((other) => other === id || carried?.has(other) || read.riding.get(other)?.el.id === id);
+    // Each layer once: a gesture is in the hero and among what crosses at once
+    // (readBoard puts every gesture in the hero), and listed twice it shrank twice.
+    const group = new Set(boxes.has(id) ? [...pictureOf(id), ...withIt] : withIt);
+    const device = now(id);
+    if (!device || group.size === 0) continue;
+    const box = elementVisualBounds(device);
+    const bottom = box.y + box.height;
+    // Only a base that runs off the bottom edge is brought back onto the artboard.
+    if (bottom <= size.height + 0.5) continue;
+    // Its top stays where it is, or comes down to the top edge if it ran off
+    // that too: hanging from the top alone, the layouts would pin it there.
+    const top = Math.max(0, box.y);
+    const height2 = Math.min(size.height, bottom) - top;
+    if (height2 < 1) continue;
+    const k = Math.min(1, height2 / box.height);
+    if (k > 0.999) continue;
+    const origin = { x: box.x + (box.width * (1 - k)) / 2, y: top };
+    for (const member of group) {
+      const el = now(member);
+      if (!el) continue;
+      const scale = el.scale || 1;
+      const cx = origin.x + (el.position.x + (el.size.width * scale) / 2 - box.x) * k;
+      const cy = origin.y + (el.position.y + (el.size.height * scale) / 2 - box.y) * k;
+      const sized = { width: el.size.width * k, height: el.size.height * k };
+      moved.set(member, { ...el, size: sized, position: { x: cx - (sized.width * scale) / 2, y: cy - (sized.height * scale) / 2 } });
+      shrink.set(member, (shrink.get(member) ?? 1) * k);
+    }
+  }
+  return { moved, shrink };
+}
+
+/**
+ * Whether the design hides the frame's foot behind a ground of its own: a
+ * shape or picture in the frame's group, drawn over it, at least as wide as
+ * the part of the frame on the artboard, from inside the frame down to the
+ * bottom edge. The phone rises out of it, and a computer in its place does the
+ * same, its base hidden by design, so computersOnArtboard leaves it. Made smaller,
+ * it took the ground line and the footnote on the ground up onto its screen.
+ */
+function standsOnGround(elements: ArtboardElement[], frame: ArtboardElement, size: Size): boolean {
+  if (!frame.groupId) return false;
+  const box = elementVisualBounds(frame);
+  if (box.y + box.height <= size.height + 0.5) return false;
+  const left = Math.max(0, box.x);
+  const right = Math.min(size.width, box.x + box.width);
+  const index = elements.indexOf(frame);
+  return elements.some((el, i) => {
+    if (i <= index || el.groupId !== frame.groupId || el.type === 'text' || isDevice(el) || el.hidden || !hasCanvasBox(el)) return false;
+    const ground = elementVisualBounds(el);
+    return (
+      ground.x <= left + 1 &&
+      ground.x + ground.width >= right - 1 &&
+      ground.y + ground.height >= size.height - 1 &&
+      ground.y > box.y &&
+      ground.y < size.height
+    );
   });
 }
 
@@ -1328,18 +1470,29 @@ export function layoutsFor(board: ArtboardState, target: Size): DeviceLayout[] {
   return list;
 }
 
+/** The board's layers once its frames are swapped, and what the swap fitted to them. */
+interface SwappedFrames {
+  elements: ArtboardElement[];
+  frames: Map<string, DeviceType>;
+  overlayRadii: Map<string, number>;
+  overlayCorners: Map<string, Partial<Record<CornerKey, number>>>;
+  fittedToFrame: Set<string>;
+  leftOut: Set<string>;
+  /** A frame became another kind of device, with another box. */
+  reshaped: boolean;
+  /** What rode on each frame (ridersOf) and what the swap fitted to it, by the frame's id. */
+  carried: Map<string, Set<string>>;
+  /** Frames that rise out of a ground the design drew over the phone's foot (standsOnGround). */
+  grounded: Set<string>;
+}
+
 /**
- * Works out where every element of `board` goes on a `target` sized artboard.
- * `frames` swaps device frames first (element id to the new device), so the
- * layout is worked out for the frames the artboard will show.
+ * Swaps the frames in the design's own space, so the hero is measured with
+ * them. A computer keeps hanging off the edges the phone hung off: planBoard
+ * reads the board that way, and only then brings it onto the artboard
+ * (computersOnArtboard).
  */
-export function planBoard(
-  board: ArtboardState,
-  target: Size,
-  layout: DeviceLayout | 'auto',
-  options: { measure?: TextMeasure | null; frames?: Map<string, DeviceType> } = {}
-): BoardPlan {
-  // Swap the frames in the design's own space, so the hero is measured with them.
+function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | undefined): SwappedFrames {
   let elements = board.elements;
   const frames = new Map<string, DeviceType>();
   const overlayRadii = new Map<string, number>();
@@ -1349,7 +1502,9 @@ export function planBoard(
   // A frame that became another kind of device has another box. One that
   // became another phone has the one it had.
   let reshaped = false;
-  for (const [id, deviceType] of options.frames ?? []) {
+  const carried = new Map<string, Set<string>>();
+  const grounded = new Set<string>();
+  for (const [id, deviceType] of wanted ?? []) {
     const before = elements.find((el) => el.id === id);
     const swapped = swapDeviceInElements(elements, id, deviceType);
     if (!before || !swapped) continue;
@@ -1385,7 +1540,10 @@ export function planBoard(
       }
       if (Object.keys(corners).length > 0) overlayCorners.set(el.id, corners);
     });
-    elements = followFrame(keepEdges(swapped, before, refitted, board.size), before, refitted);
+    const riders = ridersOf(swapped, before, refitted);
+    carried.set(id, new Set([...riders, ...refitted]));
+    if (standsOnGround(elements, before, board.size)) grounded.add(id);
+    elements = followFrame(keepEdges(swapped, before, refitted, board.size), before, riders);
     frames.set(id, deviceType);
   }
   // What was made for the phone and cannot be made to fit what it became (the
@@ -1393,10 +1551,65 @@ export function planBoard(
   // layout is worked out without it, so the frame is sized and placed as what
   // it now is, alone.
   if (leftOut.size > 0) elements = elements.filter((el) => !leftOut.has(el.id));
-  const swappedBoard: ArtboardState = elements === board.elements ? board : { ...board, elements };
+  return { elements, frames, overlayRadii, overlayCorners, fittedToFrame, leftOut, reshaped, carried, grounded };
+}
 
-  const reading = readBoard(swappedBoard, fittedToFrame);
-  const chosen = layout === 'auto' ? pickLayout(reading, target) : layout;
+/**
+ * `read` with its hero, and what continues onto the next artboard, at the boxes
+ * `moved` gives them: the board as read before a computer was made smaller,
+ * with the picture it is part of at its new size (computersOnArtboard).
+ */
+function withFittedHero(read: Reading, moved: ReadonlyMap<string, ArtboardElement>): Reading {
+  const take = (item: Item): Item => {
+    const el = moved.get(item.el.id);
+    return el ? { el, box: elementVisualBounds(el) } : item;
+  };
+  const hero = read.hero.map(take);
+  const crossing = read.crossing.map(take);
+  const now = new Map([...hero, ...crossing].map((item) => [item.el.id, item]));
+  const riding = new Map([...read.riding].map(([id, carrier]) => [id, now.get(carrier.el.id) ?? carrier]));
+  const heroBox = hero.length > 0 ? union(hero.map((item) => item.box)) : null;
+  return { ...read, hero, heroBox, crossing, riding };
+}
+
+/**
+ * Works out where every element of `board` goes on a `target` sized artboard.
+ * `frames` swaps device frames first (element id to the new device), so the
+ * layout is worked out for the frames the artboard will show.
+ */
+export function planBoard(
+  board: ArtboardState,
+  target: Size,
+  layout: DeviceLayout | 'auto',
+  options: { measure?: TextMeasure | null; frames?: Map<string, DeviceType> } = {}
+): BoardPlan {
+  const swapped = swapFrames(board, options.frames);
+  const { frames, fittedToFrame, leftOut, reshaped } = swapped;
+  let { elements, overlayRadii, overlayCorners } = swapped;
+  // The board as read: the frames swapped as they hung. The automatic layout
+  // is picked from it, and a layout is judged against it (looksRight).
+  const asRead: ArtboardState = elements === board.elements ? board : { ...board, elements };
+  const pickFrom = readBoard(asRead, fittedToFrame);
+  // A computer brought onto the artboard changes how big its picture is, not
+  // how the board reads: only the hero and what crosses to the next artboard
+  // take their new boxes. Read off the smaller boxes, the text beside the
+  // devices could be stacked over them, two rows swapped places, and a glow
+  // was taken for the picture the board is about.
+  const lifted = computersOnArtboard(pickFrom, swapped, board.size);
+  let reading = pickFrom;
+  if (lifted.moved.size > 0) {
+    reading = withFittedHero(pickFrom, lifted.moved);
+    elements = elements.map((el) => lifted.moved.get(el.id) ?? el);
+    // A corner shrinks with its screen.
+    const smaller = <T,>(values: Map<string, T>, times: (value: T, k: number) => T) =>
+      new Map([...values].map(([id, value]) => [id, lifted.shrink.has(id) ? times(value, lifted.shrink.get(id)!) : value]));
+    overlayRadii = smaller(overlayRadii, (radius, k) => radius * k);
+    overlayCorners = smaller(overlayCorners, (corners, k) =>
+      Object.fromEntries(Object.entries(corners).map(([key, value]) => [key, (value as number) * k]))
+    );
+  }
+  const swappedBoard: ArtboardState = elements === board.elements ? board : { ...board, elements };
+  const chosen = layout === 'auto' ? pickLayout(pickFrom, target) : layout;
   const sx = target.width / board.size.width;
   const sy = target.height / board.size.height;
   const ft = Math.sqrt(sx * sy);
@@ -1413,6 +1626,7 @@ export function planBoard(
   const ctx: Ctx = {
     r: reading,
     heroBefore: before.length > 0 ? union(before) : null,
+    heroRead: pickFrom.heroBox,
     framesBefore: reshaped && devicesBefore.length > 0 ? union(devicesBefore) : null,
     W2: target.width,
     H2: target.height,
@@ -1440,7 +1654,7 @@ export function planBoard(
     if (!placed) continue;
     placeBackdrops(ctx);
     placeCrossing(ctx);
-    if (looksRight(swappedBoard, ctx)) {
+    if (looksRight(asRead, pickFrom, ctx)) {
       used = attempt;
       break;
     }
@@ -1460,6 +1674,13 @@ export function planBoard(
     const patch = ctx.patches.get(id);
     if (patch) patch.corners = corners;
   }
+  // A text made smaller with its computer came into the layout with a box k
+  // times as big; its type, scaled by the patch from the design's own size,
+  // shrinks by the same k.
+  for (const [id, k] of lifted.shrink) {
+    const patch = ctx.patches.get(id);
+    if (patch?.fontScale !== undefined) patch.fontScale *= k;
+  }
   // Fell back: shrunk to fit because no rebuilt layout that was tried fits.
   return {
     layout: used,
@@ -1476,9 +1697,14 @@ export function planBoard(
  * scaled one: text that showed whole still does, anything else that showed
  * whole still mostly shows, and no text runs into the devices further than
  * it did in the design.
+ *
+ * `board` and `read` are the design as read, before a computer was brought
+ * onto the artboard (computersOnArtboard). Judged after it, a caption the
+ * smaller picture had moved half off the artboard no longer counted as
+ * showing whole, and a stacked layout that cut it off passed.
  */
-function looksRight(board: ArtboardState, ctx: Ctx): boolean {
-  const before: Bounds = { x: 0, y: 0, width: ctx.r.width, height: ctx.r.height };
+function looksRight(board: ArtboardState, read: Reading, ctx: Ctx): boolean {
+  const before: Bounds = { x: 0, y: 0, width: read.width, height: read.height };
   const frame: Bounds = { x: -2, y: -2, width: ctx.W2 + 4, height: ctx.H2 + 4 };
   const after = new Map<string, Bounds>();
   for (const el of board.elements) {
@@ -1500,8 +1726,8 @@ function looksRight(board: ArtboardState, ctx: Ctx): boolean {
   }
   // Text set again runs into no other text, and no further into a device,
   // than it did in the design.
-  const textsBefore = ctx.r.rows.flatMap((row) => row.texts);
-  const devicesBefore = ctx.r.hero.filter((item) => isDevice(item.el));
+  const textsBefore = read.rows.flatMap((row) => row.texts);
+  const devicesBefore = read.hero.filter((item) => isDevice(item.el));
   for (const text of textsBefore) {
     const box = after.get(text.el.id);
     if (!box) continue;

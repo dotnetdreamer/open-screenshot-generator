@@ -28,6 +28,7 @@ import {
   slotOwners,
   suggestedFormat,
   type FillOptions,
+  type PlaceableShot,
 } from '@/lib/intake/autoFill';
 import { persistIntakeShots, toPlaceable, type PersistedShot } from '@/lib/intake/intakeAssets';
 import {
@@ -330,23 +331,25 @@ export function QuickStartScreen({
    */
   // Keyed, not cleared in an effect. The cache is read during RENDER, and an
   // effect runs after the commit, so clearing it there left the render that
-  // follows a removal reading maps built for the old shot count.
-  const ownersCache = useRef<{ key: number; byTemplate: Map<string, Map<string, number>> }>({
-    key: -1,
+  // follows a removal reading maps built for the old set. Keyed on the set
+  // itself, not its count: a watch screenshot swapped for a phone one keeps the
+  // count and moves the mapping.
+  const ownersCache = useRef<{ key: PlaceableShot[] | null; byTemplate: Map<string, Map<string, number>> }>({
+    key: null,
     byTemplate: new Map(),
   });
   const ownersFor = useCallback(
     (template: Project): Map<string, number> => {
-      if (ownersCache.current.key !== shots.length) {
-        ownersCache.current = { key: shots.length, byTemplate: new Map() };
+      if (ownersCache.current.key !== placeable) {
+        ownersCache.current = { key: placeable, byTemplate: new Map() };
       }
       const cached = ownersCache.current.byTemplate.get(template.id);
       if (cached) return cached;
-      const built = slotOwners(template, shots.length, 'trim');
+      const built = slotOwners(template, placeable, 'trim');
       ownersCache.current.byTemplate.set(template.id, built);
       return built;
     },
-    [shots.length]
+    [placeable]
   );
 
   /**
@@ -417,7 +420,17 @@ export function QuickStartScreen({
           nameOverride: appName.trim() || `${template.name} Copy`,
         });
 
-        if (result.trimmed > 0) {
+        // Said once, in one toast (only one shows at a time): the screenshots
+        // this design had no frame for, as well as the artboards removed. The
+        // card's "Fits n of N" said it before the click; this says it after.
+        const left = placeable.length - result.placed;
+        if (left > 0) {
+          const removed = result.trimmed > 0 ? ` and ${result.trimmed} unused artboards removed` : '';
+          toast({
+            title: 'Project created',
+            description: `${result.placed} of ${placeable.length} screenshots placed${removed}. The design has no frame for ${left === 1 ? 'one of them' : `the other ${left}`}.`,
+          });
+        } else if (result.trimmed > 0) {
           toast({
             title: 'Project created',
             description: `${result.placed} screenshots placed, ${result.trimmed} unused artboards removed`,

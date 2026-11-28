@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ElementPalette } from './ElementPalette';
 import { Toolbar } from './Toolbar';
-import { CanvasArea, applyCanvasStructuralChange, type CanvasStructuralChange } from './CanvasArea';
+import { CanvasArea, applyCanvasStructuralChange, type CanvasDropTarget, type CanvasStructuralChange } from './CanvasArea';
 import { PreviewTimelineBar } from './PreviewTimelineBar';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { PreviewDialog, type PreviewLocaleOption, type PreviewMode } from './PreviewDialog';
@@ -61,9 +61,11 @@ import {
   attachProperty,
   clearLocaleFontSizeCache,
   detachProperty,
+  keepLanguageMediaDetails,
   projectArtboards,
   resolveElementForLocale,
   unprojectArtboards,
+  withoutLanguageField,
   type DetachableKey,
 } from '@/lib/i18n/project';
 import {
@@ -219,7 +221,7 @@ import { McpServerStatus } from './McpServerStatus';
 import { agentUsableTemplates } from '@/lib/ai/templateCatalog';
 import { loadProjectTemplates } from '@/services/projectService';
 import { TEMPLATE_CATEGORIES, type TemplateCategory } from '@/lib/templateCategories';
-import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
+import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, frameTakesScreenshot, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
 import { boardsOnDevice, mirrorSetFormats, ownFormatOf, projectForDevice, projectSetFormats, type PlanCache } from '@/lib/deviceSets/sets';
 import { facesReady, measureText } from '@/lib/deviceSets/measure';
 import { deviceSetTarget } from '@/lib/deviceSets/targets';
@@ -265,7 +267,7 @@ import { QuickStartScreen } from './start/quickstart/QuickStartScreen';
 import { GraphicsPromoCard } from './start/graphics/GraphicsPromoCard';
 import { GraphicsStartScreen } from './start/graphics/GraphicsStartScreen';
 import { DialogDropLayer } from './start/quickstart/DialogDropLayer';
-import { saveImageAsset, saveImageBlobAsset } from '@/lib/mcp/assetStore';
+import { pictureSize, saveImageAsset, saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import type { UploadedScreenshot } from '@/lib/ai/imageUtils';
 import { claudeAgent, useClaudeAgent } from '@/lib/claudeCode/store';
 import { buildAttachmentNote, buildFirstRunBrief, defaultStartText } from '@/lib/claudeCode/prompt';
@@ -1155,8 +1157,9 @@ export function OpenScreenshotGeneratorLayout() {
   const [localeEditScope, setLocaleEditScope] = useState<'local' | 'shared'>('local');
   const localeEditScopeRef = useRef<'local' | 'shared'>('local');
   useEffect(() => { localeEditScopeRef.current = localeEditScope; }, [localeEditScope]);
-  // The base document, readable without waiting for a re-render. Frozen during
-  // an export so the temporary canvas list can never be mistaken for the
+  // The base document, readable without waiting for a re-render: every commit
+  // sets it as it is made (handleArtboardsUpdate), not only the render. Frozen
+  // during an export so the temporary canvas list can never be mistaken for the
   // project. commitView, the MCP tools and Duplicate project all read this.
   const artboardsRef = useRef<ArtboardState[]>(artboards);
   if (!isExportingRef.current) artboardsRef.current = artboards;
@@ -2384,12 +2387,18 @@ export function OpenScreenshotGeneratorLayout() {
    * stops there instead of emptying a project that is already saved.
    */
   const pushToHistory = (newArtboardsState: ArtboardState[], change?: HistoryChange, startsProject = false) => {
-    const trimmed = history.slice(0, historyIndex + 1);
+    // The stack as it stands, an entry pushed earlier in this task included:
+    // read from the last drawing, two commits made before React drew the first
+    // became one undo step.
+    const trimmed = historyRef.current.slice(0, historyIndexRef.current + 1);
     const previous = trimmed[trimmed.length - 1];
     const described = change ?? describeArtboardsChange(previous?.artboards ?? [], newArtboardsState);
     if (startsProject) {
-      setHistory([makeHistoryEntry(newArtboardsState, described ?? namedChange('New Document', 'open'))]);
+      const first = [makeHistoryEntry(newArtboardsState, described ?? namedChange('New Document', 'open'))];
+      setHistory(first);
       setHistoryIndex(0);
+      historyRef.current = first;
+      historyIndexRef.current = 0;
       return;
     }
     // Nothing actually moved (a re-save, a no-op update): leave the stack alone
@@ -2421,6 +2430,8 @@ export function OpenScreenshotGeneratorLayout() {
 
     setHistory(next);
     setHistoryIndex(next.length - 1);
+    historyRef.current = next;
+    historyIndexRef.current = next.length - 1;
   };
 
   // Add the missing handleDeleteProject function
@@ -2803,8 +2814,17 @@ export function OpenScreenshotGeneratorLayout() {
       return false;
     }
     commitRefusalRef.current = null;
-    const repositionedArtboards = calculateArtboardPositions(updatedArtboards);
+    // A language's own screenshot or recording keeps its size and length when
+    // this commit changes the base one's (keepLanguageMediaDetails).
+    const repositionedArtboards = calculateArtboardPositions(
+      keepLanguageMediaDetails(artboardsRef.current, updatedArtboards)
+    );
     setArtboards(repositionedArtboards); // Update React state first
+    // The document is this one for whatever reads it next, before React draws
+    // it: two drops whose files finished reading in the same moment both read
+    // the boards from the last drawing, and the second commit lost the first
+    // one's picture. pushToHistory does the same for the undo stack.
+    artboardsRef.current = repositionedArtboards;
     noteVersionCheckpoint(repositionedArtboards);
     // Into the room, if there is one. A no-op otherwise, and cheap when there
     // is: the CRDT is handed the whole document but writes only what differs.
@@ -3507,12 +3527,14 @@ export function OpenScreenshotGeneratorLayout() {
       const override = forLocale?.[elementId];
       if (!forLocale || !override || override[field] === undefined) return board;
       changed = true;
-      const { [field]: _dropped, origin, sourceHash, ...rest } = override;
+      // A screenshot or recording goes back with what described it; a language
+      // that had none of its own keeps its own trim and sound.
+      const kept = withoutLanguageField(override, field);
       const nextForLocale = { ...forLocale };
       // Nothing localizable left means the element is fully inherited again, so
       // the row goes rather than lingering as an empty marker.
-      if (Object.keys(rest).length === 0) delete nextForLocale[elementId];
-      else nextForLocale[elementId] = { ...rest, origin, sourceHash };
+      if (!kept) delete nextForLocale[elementId];
+      else nextForLocale[elementId] = kept;
       const localized = { ...board.localized };
       if (Object.keys(nextForLocale).length > 0) localized[locale] = nextForLocale;
       else delete localized[locale];
@@ -4357,14 +4379,35 @@ export function OpenScreenshotGeneratorLayout() {
    * Screenshots dragged from the desktop straight onto the canvas.
    *
    * The in-editor door to the same idea as the start dialog: the files land in
-   * the empty device frames this project already has, in reading order, and
-   * anything left over becomes an image element where it was dropped.
+   * the device frames this project already has. The frame under the pointer
+   * comes first, whatever it shows, so dropping on a frame replaces its
+   * screenshot; then the free frames in reading order, a watch face taking
+   * only a watch screenshot. Each frame keeps the new picture's size. Anything
+   * left over becomes an image element where it was dropped.
    *
    * Deliberately NOT a useCallback: it is only ever called from an inline arrow
    * on CanvasArea, so a stable identity buys nothing, and a dependency array
    * here froze a stale `currentProjectName` into the closure. Dropping a file
    * right after renaming a project then wrote the OLD name back into the Dexie
    * row and broadcast it to every peer in a live session.
+   *
+   * Reading the files takes a moment, and anything can change meanwhile, so
+   * what the drop is for is noted at the drop itself: what lay under the
+   * pointer (`target`, read by CanvasArea; looked up after the read, a scroll
+   * had put another artboard there), the document on the canvas, the language
+   * on screen, and the drop's place in line. Once the files are read it works
+   * on the document as it is then (artboardsRef, the active artboard's ref,
+   * handleArtboardsUpdateRef), so an edit made meanwhile stays. Three rules
+   * follow from that:
+   * - A drop whose document has left the canvas places nothing. Placed anyway,
+   *   a picture dropped on one project's phone went into the first free phone
+   *   of the project opened while it was read.
+   * - In another language than the base one, the frames are picked by what they
+   *   show in that language, and a screenshot goes in as that language's, the
+   *   way a frame's own upload does (commitView). Written to the base, it
+   *   changed the English screenshot under the French one on screen.
+   * - A frame that a later drop has filled, in that language, keeps that drop's
+   *   picture. A slow first drop on a frame replaced the quicker second one.
    *
    * Three things here are load-bearing. Every file is stored once through
    * saveImageBlobAsset and referenced as `asset:<id>`, never inlined as base64,
@@ -4376,24 +4419,61 @@ export function OpenScreenshotGeneratorLayout() {
    * inset, matching DeviceFrameElement and the properties panel; insetting a
    * predefined frame reveals its black screen as a fake bezel.
    */
-  const handleCanvasImageDrop = async (files: File[], point: Point) => {
-    if (files.length === 0 || artboards.length === 0) return;
+  // How many canvas drops there have been, and for each frame in each language
+  // the number of the drop that last put a picture in it.
+  const canvasDropCountRef = useRef(0);
+  const canvasDropFilledRef = useRef(new Map<string, number>());
+  const handleCanvasImageDrop = async (listing: Promise<File[]>, target: CanvasDropTarget) => {
+    const serial = canvasSerialRef.current;
+    // The language the drop is made in: one added to the project and on
+    // screen, or null for the base one. Everything below uses this one value:
+    // read again later, a drop made in French while French had no screenshot of
+    // its own yet counted as a base-language drop.
+    const shown = activeLocaleRef.current;
+    const language = shown && getProjectLocales(artboardsRef.current).some((entry) => entry.code === shown) ? shown : null;
+    const autoDetach = !!language && localeEditScopeRef.current === 'local';
+    const dropNumber = ++canvasDropCountRef.current;
+    const files = await listing.catch(() => [] as File[]);
+    if (files.length === 0 || artboardsRef.current.length === 0) return;
     {
       const stored = await Promise.all(
         files.map(async (file) => {
           try {
             const asset = await saveImageBlobAsset(file, { name: file.name });
-            return asset.ref;
+            return { ref: asset.ref, width: asset.width ?? 0, height: asset.height ?? 0 };
           } catch {
             return null;
           }
         })
       );
-      const refs = stored.filter((ref: string | null): ref is string => !!ref);
-      if (refs.length === 0) {
+      const pictures = stored.filter(
+        (picture): picture is { ref: string; width: number; height: number } => !!picture
+      );
+      if (pictures.length === 0) {
         toast({ title: "Those images could not be read", variant: "destructive" });
         return;
       }
+      // Another document went on the canvas while the files were read: another
+      // project, or this one opened again. The drop was for the one before.
+      if (canvasSerialRef.current !== serial) {
+        toast({ title: 'The screenshots were not placed', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+        return;
+      }
+      // The document as it is now that the files are read, and as the language
+      // the drop was made in shows it.
+      const artboards = artboardsRef.current;
+      // That language was taken out of the project meanwhile. Projected in a
+      // language it no longer has, the board is the base one, and the drop
+      // replaced the English screenshot.
+      if (language && !getProjectLocales(artboards).some((entry) => entry.code === language)) {
+        toast({
+          title: 'The screenshots were not placed',
+          description: `${localeName(language)} was removed from the project while they were read.`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      const view = projectArtboards(artboards, language);
 
       // Which frames may be written to, in reading order, empty ones first.
       //
@@ -4402,36 +4482,74 @@ export function OpenScreenshotGeneratorLayout() {
       // started from a template has no empty frame at all and this gesture
       // would silently do nothing. A shipped placeholder is a public path
       // ("/data/projects/..."); anything the USER put there is an `asset:<id>`
-      // reference, a data URL or a blob URL. So placeholders are fair game and
-      // the user's own screenshots are never overwritten.
+      // reference, a data URL or a blob URL. So placeholders are fair game, and
+      // the user's own screenshot is replaced only in the frame it was dropped on.
       const isPlaceholder = (src: string | undefined): boolean =>
         !src || src.startsWith('/');
 
-      const targets: string[] = [];
-      const placeholders: string[] = [];
-      for (const board of artboards) {
+      // The frame that was under the pointer, the top one of the layers there
+      // that is a frame still: a caption or a card can lie over the phone, and
+      // a neighbour's frame that carries on across the seam counts as that frame.
+      const deviceIds = new Set<string>();
+      for (const board of view) {
+        for (const element of board.elements) if (element.type === 'device') deviceIds.add(element.id);
+      }
+      const pointedId = target.elementIds.find((id) => deviceIds.has(id)) ?? null;
+
+      // The frame under the pointer takes a picture whatever it shows, the
+      // user's own screenshot included: dropping on a frame is how its
+      // screenshot is replaced. Every other frame is filled only while it is
+      // empty or shows the template's demo screen.
+      let pointed: DeviceFrameElementProps | null = null;
+      const empty: DeviceFrameElementProps[] = [];
+      const placeholders: DeviceFrameElementProps[] = [];
+      for (const board of view) {
         for (const element of board.elements) {
           if (element.type !== 'device') continue;
           const device = element as DeviceFrameElementProps;
-          if (!device.screenshotSrc) targets.push(device.id);
-          else if (isPlaceholder(device.screenshotSrc)) placeholders.push(device.id);
+          if (device.id === pointedId) pointed = device;
+          else if (!isPlaceholder(device.screenshotSrc)) continue;
+          else if (!device.screenshotSrc) empty.push(device);
+          else placeholders.push(device);
         }
       }
-      const fillOrder = [...targets, ...placeholders].slice(0, refs.length);
-      const assignment = new Map(fillOrder.map((id, index) => [id, refs[index]]));
+      const order = [...(pointed ? [pointed] : []), ...empty, ...placeholders];
+      // Each picture takes the first free frame of its own kind: a watch face
+      // takes a watch screenshot only, and every other frame takes the rest.
+      const assignment = new Map<string, (typeof pictures)[number]>();
+      const leftover: string[] = [];
+      for (const picture of pictures) {
+        const frame = order.find(
+          (device) => !assignment.has(device.id) && frameTakesScreenshot(device.deviceType, picture.width, picture.height)
+        );
+        if (frame) assignment.set(frame.id, picture);
+        else leftover.push(picture.ref);
+      }
+      // A frame a later drop has filled in this language keeps that drop's
+      // picture. This one's goes nowhere else: it was meant for that frame.
+      const filledKey = (id: string) => `${language ?? ''}\n${id}`;
+      for (const id of [...assignment.keys()]) {
+        if ((canvasDropFilledRef.current.get(filledKey(id)) ?? 0) > dropNumber) assignment.delete(id);
+      }
       const filled = assignment.size;
 
-      const next = artboards.map((board) => {
+      const nextView = view.map((board) => {
         let changed = false;
         const elements = board.elements.map((element) => {
           if (element.type !== 'device') return element;
           const device = element as DeviceFrameElementProps;
-          const ref = assignment.get(device.id);
-          if (!ref) return element;
+          const picture = assignment.get(device.id);
+          if (!picture) return element;
           changed = true;
           return {
             ...device,
-            screenshotSrc: ref,
+            screenshotSrc: picture.ref,
+            // The new picture's size, as the frame's own upload stores it. The
+            // demo's size left in place told Every device a square picture
+            // was a phone's, and the iPad kept a phone frame. Unknown is
+            // unknown, never the size of what was there before.
+            naturalScreenshotWidth: picture.width > 0 ? picture.width : undefined,
+            naturalScreenshotHeight: picture.height > 0 ? picture.height : undefined,
             screenshotObjectFit: device.screenshotObjectFit ?? 'cover',
             // A predefined device gets the full screen area; only 'custom'
             // takes the 5% inset. Insetting a predefined frame reveals its
@@ -4445,32 +4563,25 @@ export function OpenScreenshotGeneratorLayout() {
         });
         return changed ? { ...board, elements } : board;
       });
+      // Into the document as an edit made in that language (unprojectArtboards
+      // returns the view itself in the base language).
+      const next = [...(filled > 0 ? unprojectArtboards(artboards, language, nextView, { autoDetach }) : artboards)];
 
       // Anything with no frame to go in becomes a plain image element on the
       // board under the pointer, which is what dropping a picture on a canvas
       // usually means.
       //
       // Built into the SAME array rather than through handleAddElementToArtboard,
-      // and this is the part that has to stay that way. That helper commits
-      // through handleCanvasStructuralChange, which rebuilds the whole document
-      // from `artboardsRef.current`, and that ref is only refreshed in the
-      // render body. Nothing re-renders inside this synchronous block, so each
-      // such call would rebuild from the PRE-DROP boards: the frame fills above
-      // would be silently reverted and every leftover but the last discarded.
+      // which commits once per element: a folder of twenty would be twenty
+      // commits and twenty undo entries, each a deep copy of the project.
       // One array, one commit, one undo entry.
-      const leftover = refs.slice(filled);
       let placedImages = 0;
       if (leftover.length > 0) {
-        const targetId =
-          document
-            .elementsFromPoint(point.x, point.y)
-            .map((el) => el.closest('[data-artboard-dom-id]'))
-            .find((el): el is Element => !!el)
-            ?.getAttribute('data-artboard-dom-id') ??
-          activeArtboardId ??
-          next[0]?.id ??
-          null;
-        const boardIndex = next.findIndex((board) => board.id === targetId);
+        // The artboard under the pointer, or, if it was deleted meanwhile, the active one.
+        const boardIndex =
+          [target.artboardId, activeArtboardIdRef.current, next[0]?.id]
+            .map((id) => (id ? next.findIndex((board) => board.id === id) : -1))
+            .find((index) => index >= 0) ?? -1;
         if (boardIndex >= 0) {
           const board = next[boardIndex];
           const stamp = Date.now();
@@ -4499,20 +4610,21 @@ export function OpenScreenshotGeneratorLayout() {
         }
       }
 
-      if (filled > 0 || placedImages > 0) {
-        const total = filled + placedImages;
-        const landed = handleArtboardsUpdate(
-          next,
-          namedChange(
-            total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`,
-            'add'
-          )
-        );
-        if (!landed) {
-          toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : 'The images were not added');
-          return;
-        }
+      // Every picture was for a frame a later drop has filled since.
+      if (filled === 0 && placedImages === 0) return;
+      const total = filled + placedImages;
+      const landed = handleArtboardsUpdateRef.current(
+        next,
+        namedChange(
+          total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`,
+          'add'
+        )
+      );
+      if (!landed) {
+        toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : 'The images were not added');
+        return;
       }
+      for (const id of assignment.keys()) canvasDropFilledRef.current.set(filledKey(id), dropNumber);
 
       toast({
         title: filled > 0 ? "Screenshots placed" : "Images added",
@@ -5059,13 +5171,13 @@ export function OpenScreenshotGeneratorLayout() {
   // than errors, so one bad id cannot lose a whole design. The
   // create_project_from_template and apply_template tools both fill through
   // here, so the two cannot drift apart.
-  const fillTemplateSlots = (
+  const fillTemplateSlots = async (
     boards: ArtboardState[],
     fills: {
       texts?: Array<{ elementId: string; content: string }>;
       screenshots?: Array<{ elementId: string; src: string }>;
     }
-  ): string[] => {
+  ): Promise<string[]> => {
     const warnings: string[] = [];
     const findElement = (elementId: string): ArtboardElement | null => {
       for (const ab of boards) {
@@ -5088,8 +5200,18 @@ export function OpenScreenshotGeneratorLayout() {
       if (el.type !== 'device') { warnings.push(`"${elementId}" is a ${el.type} element, not a device frame; skipped.`); continue; }
       el.screenshotSrc = src;
       // Match the device element's own upload handler; screenshotRect is left
-      // alone so the template author's crop survives.
+      // alone so the template author's crop survives. The size is the new
+      // screenshot's, never the sample's it replaces, and none when it cannot
+      // be told.
       el.screenshotObjectFit = el.screenshotObjectFit ?? 'cover';
+      const size = await pictureSize(src);
+      if (size) {
+        el.naturalScreenshotWidth = size.width;
+        el.naturalScreenshotHeight = size.height;
+      } else {
+        delete el.naturalScreenshotWidth;
+        delete el.naturalScreenshotHeight;
+      }
       filled.add(el.id);
     }
 
@@ -5140,7 +5262,7 @@ export function OpenScreenshotGeneratorLayout() {
     const updatedArtboards = calculateArtboardPositions(
       JSON.parse(JSON.stringify(template.projectData)) as ArtboardState[]
     );
-    const warnings = fillTemplateSlots(updatedArtboards, {
+    const warnings = await fillTemplateSlots(updatedArtboards, {
       texts: options?.texts,
       screenshots: options?.screenshots,
     });
@@ -10946,8 +11068,8 @@ const generateRandomProjectName = (): string => {
   // The Rust transport bridges each MCP request here; this object is the tool
   // implementation. Rebuilt every render so the bridge (which reads it per
   // request via the ref) always closes over the latest state and handlers.
-  const resolveBoardId = (artboardId?: string) =>
-    artboardId || activeArtboardId || (artboards[0]?.id ?? null);
+  const resolveBoardId = (artboardId?: string, boards: ArtboardState[] = artboards) =>
+    artboardId || activeArtboardId || (boards[0]?.id ?? null);
 
   // Summarise artboards that are not (yet) in React state — a project the tools
   // just created or opened, whose setArtboards has not re-rendered us. Those
@@ -11299,6 +11421,25 @@ const generateRandomProjectName = (): string => {
     if (!commit(next, change)) throw toolCommitRefused();
   };
 
+  /**
+   * The document for a tool that writes after a wait of its own: add_element,
+   * add_elements, update_element and set_locale_override read the size of a
+   * new screenshot or recording before they write. The serial runner hands a
+   * call the api of the render it begins in, so this render's canvas is the one
+   * the call began on. While the canvas still holds it, the newest document is
+   * that project's, and building on it keeps an edit made during the wait.
+   * Built on this render's `artboards`, the commit put every board back the way
+   * it was and the edit was gone. Another document on the canvas stops the
+   * call. What is built is committed with commitNewest.
+   */
+  const newestToolDocument = (): ArtboardState[] => {
+    if (!canvasStillHolds(renderedCanvas, canvasSerialRef.current)) throw new Error(TOOL_COMMIT_REFUSALS.opening);
+    return artboardsRef.current;
+  };
+  /** commitForTool through the newest handleArtboardsUpdate, for boards built on newestToolDocument. */
+  const commitNewest = (next: ArtboardState[], change?: HistoryChange): void =>
+    commitForTool(next, change, handleArtboardsUpdateRef.current);
+
   // Every mutating tool below writes the BASE document and commits through
   // commitForTool. None of them may ever be switched to viewArtboards:
   // update_element through a projection would turn a colour change into a
@@ -11553,21 +11694,23 @@ const generateRandomProjectName = (): string => {
       const board = artboards.find((ab) => ab.id === boardId);
       return board ? summarizePreviewTimeline(board) : null;
     },
+    // Called once the tool has read the new media's size (newestToolDocument).
     addElement: ({ artboardId, type, subType, props }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board) throw new Error('No artboard to add to. Create one first with create_artboard.');
       const element = buildMcpElement(type, subType, props ?? {}, board);
       if (!element) throw new Error(`Could not create a "${type}" element (shapes and devices need a subType).`);
-      commitForTool(
-        artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, element] } : ab))
-      );
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, element] } : ab)));
       setActiveArtboardId(boardId);
       return { id: element.id };
     },
+    // Called once the tool has read every entry's media (newestToolDocument).
     addElements: ({ artboardId, elements }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board) throw new Error('No artboard to add to. Create one first with create_artboard.');
       // Build every element before touching state: one bad entry aborts the
       // whole call, so a batch can never leave a half-populated board.
@@ -11580,15 +11723,15 @@ const generateRandomProjectName = (): string => {
         // batch would collide without the index.
         return { ...element, id: `${element.id}_${i}` } as ArtboardElement;
       });
-      commitForTool(
-        artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, ...built] } : ab))
-      );
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, ...built] } : ab)));
       setActiveArtboardId(boardId);
       return { ids: built.map((el) => el.id) };
     },
+    // Called once the tool has read the new media's size (newestToolDocument).
     updateElement: ({ artboardId, elementId, props }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board || !board.elements.some((el) => el.id === elementId)) return false;
       const newElements = board.elements.map((el) =>
         el.id === elementId
@@ -11603,7 +11746,7 @@ const generateRandomProjectName = (): string => {
             } as ArtboardElement)
           : el
       );
-      commitForTool(artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: newElements } : ab)));
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: newElements } : ab)));
       return true;
     },
     deleteElement: ({ artboardId, elementId }) => {
@@ -11991,7 +12134,7 @@ const generateRandomProjectName = (): string => {
       const copy = calculateArtboardPositions(
         JSON.parse(JSON.stringify(template.projectData)) as ArtboardState[]
       );
-      const warnings = fillTemplateSlots(copy, { texts, screenshots });
+      const warnings = await fillTemplateSlots(copy, { texts, screenshots });
       let boards = normalizeLocalization(
         ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(copy)))
       );
@@ -12258,14 +12401,22 @@ const generateRandomProjectName = (): string => {
       };
     },
 
+    // Called once the tool has read the new media's size (newestToolDocument).
     setLocaleOverride: (input) => {
-      const applied = applyLocaleOverride(artboards, {
+      const boards = newestToolDocument();
+      // Taken out of the project during that wait. Written anyway, the override
+      // would sit under a language the project no longer has, and come back if
+      // the language were added again.
+      if (!getProjectLocales(boards).some((entry) => entry.code === input.locale)) {
+        throw new Error(`${localeName(input.locale)} was removed from the project while this call ran, so nothing was changed.`);
+      }
+      const applied = applyLocaleOverride(boards, {
         ...input,
         artboardId: input.artboardId ?? undefined,
       });
       if ('error' in applied) throw new Error(applied.error);
-      if (applied.artboards !== artboards) {
-        commitForTool(
+      if (applied.artboards !== boards) {
+        commitNewest(
           applied.artboards,
           namedChange('Detach For Language', 'translate', localeLabel(input.locale))
         );
@@ -12790,7 +12941,7 @@ const generateRandomProjectName = (): string => {
                 onAddElementToArtboard={handleAddElementToArtboard}
                 onAddPreviewScene={handleAddPreviewScene}
                 onAddCreativeLook={handleAddCreativeLook}
-                onDropImageFiles={(files, point) => void handleCanvasImageDrop(files, point)}
+                onDropImageFiles={(listing, target) => void handleCanvasImageDrop(listing, target)}
                 activeArtboardId={activeArtboardId}
                 setActiveArtboardId={handleArtboardSelection}
                 selectedElementIdOnActiveArtboard={selectedElementIdOnActiveArtboard}

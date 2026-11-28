@@ -27,6 +27,7 @@ const MAX_SCREENS = 6;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
+  'peakready-training', 'dingly-reminders',
   'ringnote-calls', 'plumfolio-invest', 'echoline-recorder', 'lulu-wingwoman', 'hushwave-sleep', 'loopmate-gigs',
   'parsnap-golf', 'tenpost-ai-photos', 'askadeck-questions',
   'gabwise-skills', 'owedly-settlements', 'kinloom-family', 'kanapon-japanese',

@@ -5,7 +5,7 @@
  * project owner's Adobe account and background-removed; filenames embed the
  * Stock asset ID (<group>-as<ID>.png). Badges: official vendor marketing
  * badges from each store's badge program. Mascots, 3D objects, stickers,
- * products, cards, drawings and line art: illustrations drawn for this
+ * pixel art, products, cards, drawings and line art: illustrations drawn for this
  * project's templates, which also use them, so a template and the palette
  * share one file. Three cards build on library photos, and every sketch is a
  * pencil or painted version of one (see the license record). Emoji are Noto
@@ -287,6 +287,10 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-gloss-ring', label: 'Glossy ring', src: '/elements/images/objects/object-gloss-ring.png', defaultSize: { width: 430, height: 303 } },
       { id: 'object-gloss-ribbon', label: 'Glossy ribbon', src: '/elements/images/objects/object-gloss-ribbon.png', defaultSize: { width: 430, height: 211 } },
       { id: 'object-gloss-orb', label: 'Glossy green ball', src: '/elements/images/objects/object-gloss-orb.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'object-bell-gold', label: 'Gold bell', src: '/elements/images/objects/object-bell-gold.png', defaultSize: { width: 338, height: 430 } },
+      { id: 'object-bell-gold-swing', label: 'Gold bell, swinging', src: '/elements/images/objects/object-bell-gold-swing.png', defaultSize: { width: 376, height: 430 } },
+      { id: 'object-chrome-repeat', label: 'Chrome repeat arrows', src: '/elements/images/objects/object-chrome-repeat.png', defaultSize: { width: 430, height: 336 } },
+      { id: 'object-sneaker', label: 'Running shoe', src: '/elements/images/objects/object-sneaker.png', defaultSize: { width: 430, height: 263 } },
     ],
   },
   {
@@ -331,6 +335,22 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'sticker-avatar-boy', label: 'Avatar, boy', src: '/elements/images/stickers/sticker-avatar-boy.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-avatar-girl', label: 'Avatar, girl', src: '/elements/images/stickers/sticker-avatar-girl.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-avatar-grandma', label: 'Avatar, grandma', src: '/elements/images/stickers/sticker-avatar-grandma.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-sneaker', label: 'Running shoe', src: '/elements/images/stickers/sticker-sneaker.png', defaultSize: { width: 430, height: 271 } },
+    ],
+  },
+  {
+    id: 'pixel-art',
+    label: 'Pixel art',
+    items: [
+      { id: 'pixel-cloud-1', label: 'Pixel cloud, big', src: '/elements/images/pixel/pixel-cloud-1.png', defaultSize: { width: 430, height: 212 } },
+      { id: 'pixel-cloud-2', label: 'Pixel cloud', src: '/elements/images/pixel/pixel-cloud-2.png', defaultSize: { width: 430, height: 219 } },
+      { id: 'pixel-cloud-3', label: 'Pixel cloud, small', src: '/elements/images/pixel/pixel-cloud-3.png', defaultSize: { width: 430, height: 248 } },
+      { id: 'pixel-cloud-bank', label: 'Pixel cloud bank', src: '/elements/images/pixel/pixel-cloud-bank.png', defaultSize: { width: 430, height: 90 } },
+      { id: 'pixel-tree-round', label: 'Pixel tree', src: '/elements/images/pixel/pixel-tree-round.png', defaultSize: { width: 281, height: 430 } },
+      { id: 'pixel-tree-tall', label: 'Pixel tree, tall', src: '/elements/images/pixel/pixel-tree-tall.png', defaultSize: { width: 195, height: 430 } },
+      { id: 'pixel-hedge', label: 'Pixel hedge', src: '/elements/images/pixel/pixel-hedge.png', defaultSize: { width: 430, height: 93 } },
+      { id: 'pixel-house', label: 'Pixel house', src: '/elements/images/pixel/pixel-house.png', defaultSize: { width: 430, height: 365 } },
+      { id: 'pixel-dove', label: 'Pixel dove', src: '/elements/images/pixel/pixel-dove.png', defaultSize: { width: 430, height: 303 } },
     ],
   },
   {
