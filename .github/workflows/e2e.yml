@@ -64,8 +64,9 @@ jobs:
             tests/e2e/.artifacts
           retention-days: 7
 
-  # The static export is what a desktop release actually loads
-  # (tauri.conf.json frontendDist: "../out"), so it is worth proving the suite
+  # The static export is what a desktop release loads (tauri.conf.json builds
+  # it from out-desktop/, the same files without the template pictures, which
+  # the app downloads from the web editor), so it is worth proving the suite
   # passes against the built bundle and not only against Turbopack's dev server.
   # Manual, because a full `next build` is slow.
   e2e-static:

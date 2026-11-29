@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
 import { captureNodeToPng } from '@/lib/exportRaster';
+import { MissingPicturesError, collectTemplatePictures, pendingTemplatePictures, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
@@ -2191,6 +2192,34 @@ export function OpenScreenshotGeneratorLayout() {
     };
     // On mount only; the command is one-shot on the Rust side.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Template pictures come from the web (templatePictures.ts). One that failed
+  // while offline is asked for again when the app is back online or in front,
+  // so the canvas recovers without a reload.
+  useEffect(() => watchForReconnect(), []);
+
+  // The desktop app downloads, once per launch and after start-up, the
+  // template pictures that saved projects use. A project made in a version
+  // that carried every picture then keeps working offline after an update,
+  // once the app has been opened online.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const paths = new Set<string>();
+        await db.projects.each((project) => collectTemplatePictures(project, paths));
+        if (cancelled || !paths.size) return;
+        const { invoke } = await import('@tauri-apps/api/core');
+        const missing = await invoke<string[]>('abs_web_files_missing', { paths: [...paths] });
+        if (!cancelled) await prefetchTemplatePictures(missing);
+      })().catch((error) => console.warn('Could not download the pictures saved projects use', error));
+    }, 10_000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   // --- 1. On mount, check for projectId in URL and set as activeProjectId ---
@@ -6416,6 +6445,35 @@ export function OpenScreenshotGeneratorLayout() {
       // Cancellation lands between files: a half-written PNG helps nobody, and
       // each capture is short enough that finishing it is barely a wait.
       if (pngExportCancelRef.current) break;
+      // Template pictures can still be downloading (templatePictures.ts). The
+      // capture waits for them anyway; saying so here keeps the dialog from
+      // looking stuck, and Cancel still works while it waits.
+      const artboardNode = document.querySelector(`[data-artboard-dom-id="${artboard.id}"]`);
+      if (artboardNode && pendingTemplatePictures(artboardNode)) {
+        progress?.report({
+          fileIndex: progress.startIndex + index,
+          boardName: artboard.name,
+          formatLabel: progress.formatLabel,
+          localeLabel: progress.localeLabel,
+          phase: 'pictures',
+        });
+        let waiting = true;
+        const stopped = new Promise<null>((resolve) => {
+          const check = () => (!waiting || pngExportCancelRef.current ? resolve(null) : void setTimeout(check, 200));
+          check();
+        });
+        const missing = await Promise.race([waitForArtboardPictures(artboardNode), stopped]);
+        waiting = false;
+        if (pngExportCancelRef.current) break;
+        // Still missing after the wait: say so now. Capturing would only wait
+        // all over again, past any Cancel pressed meanwhile.
+        if (missing?.length) {
+          const error = new MissingPicturesError(missing);
+          console.error("Error exporting artboard:", artboard.name, error);
+          toast({ title: `"${artboard.name}" wasn't exported`, description: error.message, variant: "destructive" });
+          continue;
+        }
+      }
       progress?.report({
         fileIndex: progress.startIndex + index,
         boardName: artboard.name,
@@ -6426,6 +6484,8 @@ export function OpenScreenshotGeneratorLayout() {
       try {
         const imageDataUrl = await captureArtboardDataUrl(artboard);
         if (!imageDataUrl) continue; // board is not mounted, already reported
+        // Cancel pressed while this artboard was being captured: write nothing.
+        if (pngExportCancelRef.current) break;
 
         // Prefix with the canvas position (zero-padded so 10+ boards sort correctly)
         const canvasIndex = order?.indexById[artboard.id] ?? index + 1;
@@ -6477,8 +6537,8 @@ export function OpenScreenshotGeneratorLayout() {
       } catch (error) {
         console.error("Error exporting artboard:", artboard.name, error);
         toast({
-          title: "Export Error",
-          description: `Failed to export artboard "${artboard.name}". See console for details.`,
+          title: `"${artboard.name}" wasn't exported`,
+          description: error instanceof MissingPicturesError ? error.message : 'Try exporting it again.',
           variant: "destructive",
         });
       }

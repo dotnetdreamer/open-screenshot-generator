@@ -577,8 +577,7 @@ mod mac {
     /// stream (None is /dev/null), and is closed when the script ends, so a
     /// reader on the other end sees EOF. `ended` hears how it ended.
     ///
-    /// An Objective-C exception comes back as an error: unwinding into Rust,
-    /// it would abort the app.
+    /// A launch exception from Foundation comes back as an error.
     fn execute(
         script: &Path,
         args: &[String],
