@@ -142,6 +142,125 @@ const NEVER_WRITTEN_TO_BASE = new Set<string>([...ALWAYS_LOCAL_KEYS, 'id', 'type
 /** Board properties the view is not allowed to speak for. */
 const BOARD_KEYS_NOT_FROM_VIEW = new Set<string>(['elements', 'localized', 'localization']);
 
+/** The size of a device frame's screenshot. */
+export const SCREENSHOT_SIZE_KEYS = ['naturalScreenshotWidth', 'naturalScreenshotHeight'] as const;
+
+/**
+ * A recording's size, length, trim and sound, all set for that one clip, and
+ * the path a clip with no stored recording plays from (videoSrc), which an
+ * upload clears: shared, a French upload took the English clip's path away.
+ */
+export const CLIP_DETAIL_KEYS = ['naturalVideoWidth', 'naturalVideoHeight', 'durationSeconds', 'trimStart', 'trimEnd', 'keepAudio', 'videoSrc'] as const;
+
+/**
+ * What describes a frame's own media: a language with a screenshot or a
+ * recording of its own holds these for itself, the way capture holds a
+ * recording's (capture/place.ts), so they never follow the base media
+ * (unprojectElement, keepLanguageMediaDetails).
+ */
+export const MEDIA_DETAILS: Readonly<Record<'screenshotSrc' | 'mediaId', readonly string[]>> = {
+  screenshotSrc: SCREENSHOT_SIZE_KEYS,
+  mediaId: CLIP_DETAIL_KEYS,
+};
+
+/**
+ * `ov` with this language showing `value` as its own `media`, each detail held
+ * at the value `details` gives, else null (unknown or unset): never a value that
+ * described other media, such as the last clip's length and trim.
+ */
+export function withLanguageMedia(
+  ov: ElementLocaleOverride | undefined,
+  media: keyof typeof MEDIA_DETAILS,
+  value: string,
+  details: Readonly<Record<string, unknown>>
+): ElementLocaleOverride {
+  const next = { ...(ov ?? {}) } as unknown as Record<string, unknown>;
+  next[media] = value;
+  const keys = MEDIA_DETAILS[media];
+  next.detached = Array.from(new Set([...((ov?.detached as string[] | undefined) ?? []), ...keys]));
+  for (const key of keys) next[key] = details[key] === undefined ? null : details[key];
+  return next as unknown as ElementLocaleOverride;
+}
+
+/**
+ * `ov` without this language's own `media` and what described it, so the base
+ * media shows with its own details. A language that has none of its own keeps
+ * everything: a trim it set while showing the English recording is an edit of
+ * its own, not part of a recording it does not have.
+ */
+export function withoutLanguageMedia(
+  ov: ElementLocaleOverride | undefined,
+  media: keyof typeof MEDIA_DETAILS
+): ElementLocaleOverride | undefined {
+  if (!ov || (ov as unknown as Record<string, unknown>)[media] === undefined) return ov;
+  let next: ElementLocaleOverride | undefined = { ...ov };
+  delete (next as unknown as Record<string, unknown>)[media];
+  for (const key of MEDIA_DETAILS[media]) {
+    if (!next) break;
+    next = isDetached(next, key) ? attachProperty(next, key) : next;
+  }
+  return isEmptyOverride(next) ? undefined : next;
+}
+
+/**
+ * `ov` without what this language holds of its own for `field`, as the
+ * Properties panel's reset chip asks. A screenshot or recording goes with what
+ * described it (withoutLanguageMedia); anything else goes on its own, and the
+ * row with it once only the translation's bookkeeping is left. Undefined when
+ * the row goes.
+ */
+export function withoutLanguageField(
+  ov: ElementLocaleOverride | undefined,
+  field: 'content' | 'fontFamily' | 'screenshotSrc' | 'imageSrc' | 'mediaId'
+): ElementLocaleOverride | undefined {
+  if (!ov || (ov as unknown as Record<string, unknown>)[field] === undefined) return ov;
+  if (field === 'screenshotSrc' || field === 'mediaId') return withoutLanguageMedia(ov, field);
+  const { [field]: _dropped, origin, sourceHash, ...rest } = ov;
+  return Object.keys(rest).length === 0 ? undefined : { ...rest, origin, sourceHash };
+}
+
+/**
+ * When a detail of a frame's base media changes (a screenshot's size, a
+ * recording's length or trim), a language with media of its own that does not
+ * hold that detail keeps the value it was shown with. The value was the base
+ * one only by inheritance, so an English replacement changed the size each
+ * such French screenshot was described with. Media stored in a language holds
+ * its details from the start (unprojectElement); this keeps those written
+ * before that, or without them. Returns `next` itself when nothing needed keeping.
+ */
+export function keepLanguageMediaDetails(previous: ArtboardState[], next: ArtboardState[]): ArtboardState[] {
+  const before = new Map(previous.map((board) => [board.id, board]));
+  let changed = false;
+  const result = next.map((board) => {
+    const prior = board.localized ? before.get(board.id) : undefined;
+    if (!prior || !board.localized) return board;
+    const priorElements = new Map(prior.elements.map((el) => [el.id, el]));
+    let localized = board.localized;
+    for (const el of board.elements) {
+      const was = priorElements.get(el.id) as unknown as Record<string, unknown> | undefined;
+      if (!was) continue;
+      const now = el as unknown as Record<string, unknown>;
+      for (const [media, details] of Object.entries(MEDIA_DETAILS) as ['screenshotSrc' | 'mediaId', readonly string[]][]) {
+        if (!acceptsKey(el, media)) continue;
+        const moved = details.filter((key) => !sameValue(was[key], now[key]));
+        if (moved.length === 0) continue;
+        for (const [locale, overrides] of Object.entries(localized)) {
+          const ov = overrides?.[el.id];
+          if (!ov || (ov as unknown as Record<string, unknown>)[media] === undefined) continue;
+          const keep = moved.filter((key) => !isDetached(ov, key));
+          if (keep.length === 0) continue;
+          const kept = { ...ov, detached: [...(ov.detached ?? []), ...keep] } as ElementLocaleOverride;
+          for (const key of keep) (kept as unknown as Record<string, unknown>)[key] = was[key] ?? null;
+          localized = { ...localized, [locale]: { ...overrides, [el.id]: kept } };
+          changed = true;
+        }
+      }
+    }
+    return localized === board.localized ? board : { ...board, localized };
+  });
+  return changed ? result : next;
+}
+
 /** How far a translation may shrink before we give up and say it is too long. */
 const MIN_RATIO = 0.6;
 
@@ -494,6 +613,28 @@ function unprojectElement(
     setOverrideKey(key, raw);
   }
 
+  // 3. Media of the language's own keeps what describes it (MEDIA_DETAILS: a
+  //    screenshot's size; a recording's size, length, trim and sound), held for
+  //    this language even while it equals the base, the way capture keeps a
+  //    recording's (capture/place.ts). Left to the edit scope, a square French
+  //    picture dropped with "All languages" left the English screenshot
+  //    described as square, and Every device gave English an iPad frame; and
+  //    held only where it differed, it followed the next English replacement.
+  //    Handed back to the base media, the details go back with it. A value
+  //    unknown or unset is held as null, which a projection reads as unset;
+  //    undefined would fall back to the base one.
+  const heldHere = new Set<string>();
+  for (const [media, details] of Object.entries(MEDIA_DETAILS) as ['screenshotSrc' | 'mediaId', readonly string[]][]) {
+    if (!acceptsKey(baseEl, media) || sameValue(viewRecord[media], projRecord[media])) continue;
+    const own = (override as unknown as Record<string, unknown> | undefined)?.[media] !== undefined;
+    const others = (override?.detached ?? []).filter((key) => !details.includes(key));
+    for (const key of details) {
+      setOverrideKey(key, own ? viewRecord[key] ?? null : undefined);
+      heldHere.add(key);
+    }
+    setOverrideKey('detached', own ? [...others, ...details] : others.length > 0 ? others : undefined);
+  }
+
   if (overrideChanged && override) {
     // A person made this edit, so nothing may refresh it without an explicit
     // opt-in, and it is measured against the base value as it reads right now.
@@ -516,7 +657,7 @@ function unprojectElement(
     if (NEVER_WRITTEN_TO_BASE.has(key)) continue;
     // Detached for this language, so the override loop above already took it.
     // Letting it through here would write one language's choice onto all of them.
-    if (isDetached(current, key)) continue;
+    if (isDetached(current, key) || heldHere.has(key)) continue;
     if (sameValue(viewRecord[key], projRecord[key])) continue;
     // fontSize is DERIVED in a locale view. A diff that lands exactly on the
     // derived value is the shrink doing its job, and writing it to the base

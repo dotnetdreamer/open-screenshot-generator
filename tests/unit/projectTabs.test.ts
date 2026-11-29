@@ -855,6 +855,31 @@ test('a picture the old base did not have stays absent there', () => {
   assert.equal(out.localized['en-US'].p.screenshotSrc, '', 'an empty picture is how a language says it has none');
 });
 
+test("a language's own screenshot arrives holding its size, even where the new base's is the same", () => {
+  const phone = {
+    id: 'p',
+    type: 'device',
+    position: { x: 0, y: 0 },
+    size: { width: 100, height: 200 },
+    rotation: 0,
+    screenshotSrc: 'asset:en',
+    naturalScreenshotWidth: 1206,
+    naturalScreenshotHeight: 2622,
+  } as unknown as ArtboardElement;
+  // German and French have screenshots of their own, the size of the English one.
+  const localized = { 'de-DE': { p: { screenshotSrc: 'asset:de' } }, 'fr-FR': { p: { screenshotSrc: 'asset:fr' } } };
+  const out = rebaseLanguages([phone], localized, english, { baseLocale: 'de-DE', locales: new Set(['en-US', 'fr-FR']) });
+  const size = (el: Record<string, unknown>) => [el.screenshotSrc, el.naturalScreenshotWidth, el.naturalScreenshotHeight];
+  for (const locale of ['en-US', 'fr-FR']) {
+    assert.deepEqual(out.localized[locale].p.detached?.slice().sort(), ['naturalScreenshotHeight', 'naturalScreenshotWidth'], locale);
+  }
+  // A new German screenshot of another size leaves theirs as they were.
+  const replaced = { ...out.elements[0], naturalScreenshotWidth: 1440, naturalScreenshotHeight: 1440 } as ArtboardElement;
+  assert.deepEqual(size(drawnIn(replaced, out.localized['en-US'].p, 'en-US')), ['asset:en', 1206, 2622]);
+  assert.deepEqual(size(drawnIn(replaced, out.localized['fr-FR'].p, 'fr-FR')), ['asset:fr', 1206, 2622]);
+  assert.deepEqual(size(drawnIn(replaced, undefined, 'de-DE')), ['asset:de', 1440, 1440]);
+});
+
 test('the face the canvas picked for the new base language is kept, and others keep theirs', () => {
   // English in Inter, Japanese in the face the canvas picks for Japanese.
   const element = words('t', 'Hello');

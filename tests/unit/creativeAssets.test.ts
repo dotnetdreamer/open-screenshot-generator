@@ -46,6 +46,7 @@ import type {
   ArtboardState,
   CreativeAssetKind,
   DeviceFrameElementProps,
+  ElementLocaleOverride,
   ImageElementProps,
   ProjectLocalization,
   ShapeElementProps,
@@ -584,6 +585,31 @@ test('copy that several languages share is fitted to the base language as well a
   assert.equal(made.localized?.['de-DE']?.[headline.id]?.content, german);
   const set: Face = { fontFamily: headline.fontFamily, fontWeight: '700', lineHeight: headline.lineHeight!, tracking: -0.015 };
   assert.ok(roughWidth('Internationalization', set) * (headline.fontSize / 0.3) <= headline.size.width - 4);
+});
+
+test("a language's own screenshot comes into the art with its own size", () => {
+  // German put in a screenshot of its own, holding its size (withLanguageMedia).
+  const project = [
+    board('shot', [text('h1', 'Track every habit', 60), phone('p1', { naturalScreenshotWidth: 1206, naturalScreenshotHeight: 2622 })], {
+      localization: LOCALIZATION,
+      localized: {
+        'de-DE': {
+          p1: {
+            screenshotSrc: 'asset:shot-de',
+            detached: ['naturalScreenshotWidth', 'naturalScreenshotHeight'],
+            naturalScreenshotWidth: 1179,
+            naturalScreenshotHeight: 2556,
+          } as ElementLocaleOverride,
+        },
+      },
+    }),
+  ];
+  const made = buildCreativeBoard('search', 'headline-phone', readProjectLook(project, 'Habits'), 'sizes');
+  const frame = made.elements.find((el) => el.type === 'device') as DeviceFrameElementProps;
+  assert.deepEqual([frame.screenshotSrc, frame.naturalScreenshotWidth, frame.naturalScreenshotHeight], ['asset:shot-en', 1206, 2622]);
+  // Drawn in German once it is in the project, which carries the languages.
+  const german = projectArtboards([{ ...made, localization: LOCALIZATION }], 'de-DE')[0].elements.find((el) => el.id === frame.id) as DeviceFrameElementProps;
+  assert.deepEqual([german.screenshotSrc, german.naturalScreenshotWidth, german.naturalScreenshotHeight], ['asset:shot-de', 1179, 2556]);
 });
 
 // --- art that is already in the project ----------------------------------------------

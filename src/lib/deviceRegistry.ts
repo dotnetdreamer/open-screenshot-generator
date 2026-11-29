@@ -150,6 +150,28 @@ export function getDeviceDescriptor(id: DeviceType): DeviceDescriptor {
   return DEVICE_REGISTRY[id] ?? DEVICE_REGISTRY.custom;
 }
 
+/**
+ * True for a picture the size of an Apple Watch screenshot: about 5:6 and no
+ * more than 600 px on its long side (410 x 502 on the 46mm, 422 x 514 on the
+ * Ultra). No phone, tablet or computer screenshot is that shape and that small,
+ * so a big square picture is never taken for one.
+ */
+export function isWatchScreenshotSize(width: number, height: number): boolean {
+  if (!(width > 0 && height > 0)) return false;
+  const aspect = width / height;
+  return aspect >= 0.78 && aspect <= 0.88 && Math.max(width, height) <= 600;
+}
+
+/**
+ * Whether a frame should take a screenshot of this size: a watch face takes
+ * watch screenshots only, and every other frame takes the rest. A phone
+ * screenshot cropped into a watch face, or a watch screenshot stretched over a
+ * phone, is never what anybody wants.
+ */
+export function frameTakesScreenshot(deviceType: DeviceType, width: number, height: number): boolean {
+  return (getDeviceDescriptor(deviceType).category === 'watch') === isWatchScreenshotSize(width, height);
+}
+
 // Display names for the swappable platforms — used by the toolbar menu,
 // its button label, and swap toasts so they can never disagree.
 export const PLATFORM_LABELS: Record<SwapPlatform, string> = {

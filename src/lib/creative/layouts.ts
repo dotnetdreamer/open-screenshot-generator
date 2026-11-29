@@ -48,6 +48,7 @@ import type {
 import { getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { hash32 } from '@/lib/i18n/hash';
 import { getLocalization } from '@/lib/i18n/localization';
+import { MEDIA_DETAILS } from '@/lib/i18n/project';
 import { isDark, mix, mutedOn, readableOn } from '@/lib/graphics/color';
 import { breaksStoreRules, isShortPhrase } from './check';
 import {
@@ -172,7 +173,8 @@ const CARRIED_DETACHED = new Set([
 /**
  * One element's overrides in every language, minus geometry. Position, size and
  * font size were tuned for a phone screenshot and mean nothing on a 21:9 board;
- * the words, the pictures and any type choices still apply.
+ * the words, the pictures and any type choices still apply. A language's own
+ * screenshot or recording comes with the size and length it holds for it.
  */
 function carriedOverrides(board: ArtboardState, elementId: string): Record<string, ElementLocaleOverride> {
   const out: Record<string, ElementLocaleOverride> = {};
@@ -188,7 +190,11 @@ function carriedOverrides(board: ArtboardState, elementId: string): Record<strin
     if (ov.origin) next.origin = ov.origin;
     if (ov.sourceHash) next.sourceHash = ov.sourceHash;
     const record = ov as unknown as Record<string, unknown>;
-    const detached = (ov.detached ?? []).filter((key) => CARRIED_DETACHED.has(key) && record[key] !== undefined);
+    const carried = new Set(CARRIED_DETACHED);
+    for (const [media, details] of Object.entries(MEDIA_DETAILS)) {
+      if (record[media] !== undefined) for (const key of details) carried.add(key);
+    }
+    const detached = (ov.detached ?? []).filter((key) => carried.has(key) && record[key] !== undefined);
     if (detached.length > 0) {
       next.detached = detached;
       for (const key of detached) (next as unknown as Record<string, unknown>)[key] = record[key];

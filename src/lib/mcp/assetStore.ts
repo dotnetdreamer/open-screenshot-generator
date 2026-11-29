@@ -16,6 +16,7 @@
 // the project row.
 
 import { db } from '@/database';
+import { withBasePath } from '@/lib/basePath';
 import { ASSET_REF_PREFIX, isAssetRef, assetIdFromRef, type MediaAsset } from '@/lib/mediaStore';
 
 export { ASSET_REF_PREFIX, isAssetRef } from '@/lib/mediaStore';
@@ -182,4 +183,38 @@ export async function validateAssetProps(
     }
   }
   return props;
+}
+
+/** The stored size of an `asset:<id>` picture, or null when it is not one or its size is unknown. */
+export async function storedImageSize(ref: unknown): Promise<{ width: number; height: number } | null> {
+  if (!isAssetRef(ref)) return null;
+  const row = await db.media.get(assetIdFromRef(ref));
+  return row?.width && row?.height ? { width: row.width, height: row.height } : null;
+}
+
+/**
+ * A picture's size: an `asset:<id>`'s as stored, any other source (a data URL,
+ * an http(s) URL, a path on this site) as it loads, for up to five seconds.
+ * Null when it cannot be told. A path on this site is stored as it is given
+ * ("/data/..."), and loads from under the deploy sub-path (withBasePath), the
+ * way the frame draws it: asked at the domain root, it missed on a sub-path
+ * deploy and the picture got no size.
+ */
+export async function pictureSize(src: unknown): Promise<{ width: number; height: number } | null> {
+  if (isAssetRef(src)) return storedImageSize(src);
+  if (typeof src !== 'string' || !src || typeof Image === 'undefined') return null;
+  return new Promise((resolve) => {
+    const image = new Image();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = (size: { width: number; height: number } | null) => {
+      if (timer) clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      resolve(size);
+    };
+    timer = setTimeout(() => done(null), 5000);
+    image.onload = () => done(image.naturalWidth && image.naturalHeight ? { width: image.naturalWidth, height: image.naturalHeight } : null);
+    image.onerror = () => done(null);
+    image.src = withBasePath(src);
+  });
 }

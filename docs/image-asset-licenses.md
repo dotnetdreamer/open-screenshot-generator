@@ -240,6 +240,8 @@ in editable templates, not standalone downloads.
 | expertly-avatar-6.png | 625425247 | Head crop of guys-as625425247.png (section 1) | none now: kept for projects made with Expertly AI |
 | loopmate-gigs-face-1.png to loopmate-gigs-face-5.png | 133944415, 244803340, 168466766, 342057151, 488338515 | Round head crops of those portrait cutouts, still cut out, one per file in that order; the colour under each face is its own shape layer (section 1) | loopmate-gigs.json |
 | loopmate-gigs-screen-online.png | 203786863 | App screen with a small round head crop of portrait-as203786863 as the profile picture (section 1) | loopmate-gigs.json |
+| peakready-training-screen-today.png | 303512281 | App screen with a small round head crop of portrait-as303512281 as the profile picture (section 1) | peakready-training.json |
+| dingly-reminders-screen-family.png | 244803340, 488338515, 171305309, 303512281 | App screen with small round head crops of those portraits beside the shared list's people and tasks (section 1) | dingly-reminders.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
@@ -248,7 +250,7 @@ askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
 stood, the setting is filled in from its own colours either side.
 
-## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `products/`, `cards/`, `drawings/`, `sketches/`, `line-art/`, `emoji/`)
+## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `pixel/`, `products/`, `cards/`, `drawings/`, `sketches/`, `line-art/`, `emoji/`)
 
 The Mascots, 3D objects, Stickers, Products, Cards, Drawings and Line art
 groups are original artwork drawn for this project (SVG and HTML written for
@@ -281,7 +283,15 @@ object-gloss-arrow, object-gloss-ring, object-gloss-ribbon and
 object-gloss-orb) and the glossy robot (mascot-gloss-bot and
 mascot-gloss-bot-head) are built and rendered the same way for the Loopmate
 template. That dollar sign is drawn from two arcs and two bars, and the robot
-is an invented character. The pictures on the Hushwave screens (the marbled
+is an invented character. The gold bells (object-bell-gold and
+object-bell-gold-swing), the chrome repeat arrows (object-chrome-repeat) and
+the running shoe (object-sneaker, and sticker-sneaker, the same render on a
+white die-cut edge grown from its own outline) are built and rendered the
+same way for the Dingly and Peakready templates. The bell is turned from a
+hand-written outline, and the shoe is an invented design with no maker's
+marks. The Pixel art group (pixel-cloud-1 to pixel-cloud-3,
+pixel-cloud-bank, pixel-tree-round, pixel-tree-tall, pixel-hedge, pixel-house
+and pixel-dove) is drawn cell by cell in code for the Dingly template. The pictures on the Hushwave screens (the marbled
 colour, the ocean, the ridges, the sunflower head and the spiral of coloured
 marks) are generated in code, with no photo in them. The app icons in 3D objects
 are invented designs, not the icons of real apps. Three cards build on library

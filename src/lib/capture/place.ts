@@ -4,7 +4,8 @@
  *
  * A screenshot is per language already (`screenshotSrc` and `mediaId` are in
  * ALWAYS_LOCAL_KEYS), so a capture for German writes German's override and
- * leaves every other language as it was. In the base language it is written
+ * leaves every other language as it was; the picture's size is held for that
+ * language with it. In the base language it is written
  * on the element itself, the way the Upload Screenshot button writes it:
  * with the picture's size and, for a built in device, a screen rect that fills
  * the screen, so it also shows in every language without a screenshot of its
@@ -72,7 +73,8 @@ function placeOne(
   base: ArtboardState[],
   placement: { boardId: string; elementId: string; locale: string | null },
   baseEdit: ElementEdit,
-  // Changes only always-local keys, so nothing it writes reaches other languages.
+  // Changes only what unprojectArtboards keeps for the one language (a
+  // screenshot and its size, a clip), so nothing it writes reaches the others.
   localEdit: ElementEdit
 ): ArtboardState[] | null {
   const baseLocale = getBaseLocale(base);
@@ -112,7 +114,17 @@ export function placeShots(base: ArtboardState[], placements: ShotPlacement[]): 
                   : { left: 0, top: 0, width: 100, height: 100 },
             }
           : null,
-      (element) => (element.type === 'device' ? { ...element, screenshotSrc: placement.ref } : null)
+      // With the picture's size, which unprojectArtboards holds for this
+      // language alone along with the screenshot.
+      (element) =>
+        element.type === 'device'
+          ? {
+              ...element,
+              screenshotSrc: placement.ref,
+              naturalScreenshotWidth: placement.width,
+              naturalScreenshotHeight: placement.height,
+            }
+          : null
     );
     if (next) artboards = next;
     else missed += 1;

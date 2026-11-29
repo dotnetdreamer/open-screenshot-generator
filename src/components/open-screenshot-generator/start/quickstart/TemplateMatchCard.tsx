@@ -117,14 +117,14 @@ export function TemplateMatchCard({
     return null;
   };
 
+  // Counted the way the screenshots are placed: a watch face only takes a
+  // watch screenshot, so a phone set does not count it as room.
   const badge =
     shots.length === 0
       ? `${scored.entry.slots.length} ${scored.entry.slots.length === 1 ? 'slot' : 'slots'}`
       : scored.fits === shots.length
         ? `Holds all ${shots.length}`
-        : scored.entry.slots.length < shots.length
-          ? `Fits ${scored.entry.slots.length} of ${shots.length}`
-          : `Room for ${scored.entry.slots.length}`;
+        : `Fits ${scored.fits} of ${shots.length}`;
 
   return (
     <div

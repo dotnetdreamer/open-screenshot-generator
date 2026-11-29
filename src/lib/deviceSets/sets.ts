@@ -31,6 +31,7 @@ import {
   type DeviceFormat,
 } from '@/lib/deviceRegistry';
 import { isScreenshotBoard } from '@/lib/creative/specs';
+import { withLanguageMedia, withoutLanguageMedia } from '@/lib/i18n/project';
 import { deviceSetTarget, type DeviceSetTarget } from './targets';
 import { applyPlan, isSwappableDevice, planBoard, type BoardPlan, type DeviceLayout, type TextMeasure } from './layout';
 
@@ -44,14 +45,18 @@ export function isUserScreenshot(src: string | undefined): boolean {
 /**
  * Artboards that are screenshots of a phone, tablet or computer. Header and
  * search art keeps Apple's size, and a Play feature graphic or an Apple Watch
- * artboard is a different picture with sizes of its own.
+ * artboard is a different picture with sizes of its own. A Watch artboard has
+ * a Watch screenshot's shape (about 5:6, 410 x 502 on the 46mm) and only
+ * watches on it. A phone-shaped artboard that shows the app's watch screens
+ * beside its copy is a phone screenshot like any other.
  */
 export function takesPart(board: ArtboardState): boolean {
   if (!isScreenshotBoard(board)) return false;
   const aspect = board.size.width / board.size.height;
   if (aspect > 1.9 || aspect < 0.3) return false;
+  const watchShaped = aspect >= 0.78 && aspect <= 0.88;
   const devices = board.elements.filter((el) => el.type === 'device' || el.type === 'video-device');
-  if (devices.length > 0 && devices.every((el) => getDeviceDescriptor((el as DeviceFrameElementProps).deviceType).category === 'watch')) {
+  if (watchShaped && devices.length > 0 && devices.every((el) => getDeviceDescriptor((el as DeviceFrameElementProps).deviceType).category === 'watch')) {
     return false;
   }
   return true;
@@ -433,18 +438,23 @@ export function projectForDevice(
       }
     }
     // A frame with a screenshot for this device shows it in every language,
-    // or the language's own one for this device where there is one.
+    // or the language's own one for this device where there is one, each with
+    // its own size. A language's phone screenshot leaves with the size it
+    // held; left behind, that size described the iPad picture.
     for (const [elementId, screen] of Object.entries(base.deviceSets?.[format]?.screens ?? {})) {
       if (!screen) continue;
       for (const rows of Object.values(localized)) {
-        if (rows[elementId]) {
-          delete rows[elementId].screenshotSrc;
-          delete rows[elementId].mediaId;
-        }
+        if (!rows[elementId]) continue;
+        const rest = withoutLanguageMedia(withoutLanguageMedia(rows[elementId], 'screenshotSrc'), 'mediaId');
+        if (rest) rows[elementId] = rest;
+        else delete rows[elementId];
       }
       for (const [code, shot] of Object.entries(screen.localized ?? {})) {
         const rows = (localized[code] ??= {});
-        rows[elementId] = { ...(rows[elementId] ?? {}), screenshotSrc: shot.screenshotSrc };
+        rows[elementId] = withLanguageMedia(rows[elementId], 'screenshotSrc', shot.screenshotSrc, {
+          naturalScreenshotWidth: shot.naturalScreenshotWidth,
+          naturalScreenshotHeight: shot.naturalScreenshotHeight,
+        });
       }
     }
     for (const [code, rows] of Object.entries(localized)) {

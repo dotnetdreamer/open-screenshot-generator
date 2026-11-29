@@ -9,7 +9,7 @@ import type {
   ShapeElementProps,
   TextElementProps,
 } from '@/types/artboard';
-import { getDeviceDescriptor } from '@/lib/deviceRegistry';
+import { frameTakesScreenshot, getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { contrastRatio, darken, isDark, lighten, mix, readableOn } from '@/lib/graphics/color';
 import { TEMPLATE_CATEGORIES } from '@/lib/templateCategories';
 import { hash32 } from '@/lib/i18n/hash';
@@ -106,11 +106,16 @@ function buildFromTemplate(
             el.type === 'device' && el.id === placement.deviceElementId
         ) ?? null)
       : null;
+    // A frame the model named is used only when it takes this kind of
+    // screenshot: a watch face takes a watch screenshot and nothing else.
     const target =
-      device && !claimed.has(device.id) ? device : firstFreeDevice(artboard, claimed);
+      device && !claimed.has(device.id) && frameTakesScreenshot(device.deviceType, shot.width, shot.height)
+        ? device
+        : firstFreeDevice(artboard, claimed, shot);
     if (!target) {
+      // Not used here, so the leftover pass below can still find it a frame.
       warnings.push(
-        `No free device frame on artboard ${placement.artboardIndex} for screenshot ${placement.screenshotIndex}.`
+        `No free device frame for screenshot ${placement.screenshotIndex} on artboard ${placement.artboardIndex}.`
       );
       continue;
     }
@@ -121,18 +126,16 @@ function buildFromTemplate(
   }
 
   // A plan that placed nothing (or only some) still beats an empty project:
-  // drop the leftovers into whatever frames remain, in reading order.
+  // drop the leftovers into whatever frames of their kind remain, in reading order.
   const leftovers = screenshots.filter((_, i) => !usedScreenshots.has(i));
-  if (leftovers.length > 0) {
-    let cursor = 0;
+  for (const shot of leftovers) {
     for (const artboard of artboards) {
-      let free = firstFreeDevice(artboard, claimed);
-      while (free && cursor < leftovers.length) {
-        applyScreenshot(free, leftovers[cursor++]);
-        claimed.add(free.id);
-        screenshotsPlaced++;
-        free = firstFreeDevice(artboard, claimed);
-      }
+      const free = firstFreeDevice(artboard, claimed, shot);
+      if (!free) continue;
+      applyScreenshot(free, shot);
+      claimed.add(free.id);
+      screenshotsPlaced++;
+      break;
     }
   }
 
@@ -257,13 +260,16 @@ function resolveTemplate(templateId: string | null, templates: Project[]): Proje
   );
 }
 
+/** The first unclaimed frame on the artboard that takes a screenshot of this size. */
 function firstFreeDevice(
   artboard: ArtboardState,
-  claimed: Set<string>
+  claimed: Set<string>,
+  shot: { width: number; height: number }
 ): DeviceFrameElementProps | null {
   return (
     artboard.elements.find(
-      (el): el is DeviceFrameElementProps => el.type === 'device' && !claimed.has(el.id)
+      (el): el is DeviceFrameElementProps =>
+        el.type === 'device' && !claimed.has(el.id) && frameTakesScreenshot(el.deviceType, shot.width, shot.height)
     ) ?? null
   );
 }
@@ -598,6 +604,7 @@ function buildNewArtboard(args: {
     } satisfies TextElementProps);
   }
 
+  const name = clampName(board.name) || `Screen ${index + 1}`;
   let placed = false;
   if (recipe.device) {
     const frame = fitDevice(recipe.device, size, deviceType);
@@ -621,9 +628,19 @@ function buildNewArtboard(args: {
       styleType: recipe.angled ? '3d-left' : 'normal',
       ...(recipe.angled ? { pose3d: 'tilted' as const, frameColor3d: 'titanium' as const } : {}),
     };
-    if (shot) {
+    // The rule every other way in places screenshots by: a watch takes a watch
+    // screenshot and nothing else, and no other frame takes one. The frame is
+    // left empty for the user to fill rather than showing a phone's screen
+    // cropped into a watch face.
+    if (shot && frameTakesScreenshot(deviceType, shot.width, shot.height)) {
       applyScreenshot(device, shot);
       placed = true;
+    } else if (shot) {
+      warnings.push(
+        getDeviceDescriptor(deviceType).category === 'watch'
+          ? `Screenshot ${board.screenshotIndex} is not from an Apple Watch, so the watch on "${name}" is left empty.`
+          : `Screenshot ${board.screenshotIndex} is from an Apple Watch, so the ${getDeviceDescriptor(deviceType).label} on "${name}" is left empty.`
+      );
     }
     elements.push(device);
   }
@@ -631,7 +648,7 @@ function buildNewArtboard(args: {
   return {
     artboard: {
       id: `agent-board-${index + 1}`,
-      name: clampName(board.name) || `Screen ${index + 1}`,
+      name,
       // calculateArtboardPositions re-lays every board side by side on load,
       // so this is only a placeholder.
       position: { x: 15, y: 15 },
