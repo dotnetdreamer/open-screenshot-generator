@@ -84,7 +84,8 @@ Templates are plain JSON project files under [public/data/projects/](../public/d
 ### Where things live
 
 - [public/data/projects/](../public/data/projects/) `<slug>.json` template files, plus loose per-template art PNGs (no enforced naming: `calora-macros-screen-1.png`, `cvcraft-screen-home.png`, `breathora-bottom-fade.png` all coexist)
-- [public/data/projects/previews/](../public/data/projects/previews/) card thumbnails, always `<slug>.png`, one per template
+- [public/data/projects/previews/](../public/data/projects/previews/) contains one `<slug>.jpg` gallery thumbnail per template. The app-screenshots skill's gen-previews.js makes 1400 px previews. Feature Graphic previews are 1024×683 and are generated separately. The 130 `<slug>.png` files beside them are the originals from before the JPEGs: nothing points at them, but older desktop builds and published CLIs download them by name and check their SHA-256, so they stay unchanged (AGENTS.md rule 89).
+- [The Pages deploy](../.github/workflows/deploy.yml) also serves the original PNGs from a pinned commit. Older CLI and desktop builds request those URLs and check their bytes against their manifests.
 - `app-screens/`, `watch-screens/`, `mac-screens/`, `fg-screens/` reusable skeleton UI screens baked into device mockups
 - [templateCategories.ts](../src/lib/templateCategories.ts) the registry: `TEMPLATE_CATEGORIES: TemplateCategory[]` and `ALL_TEMPLATE_FILES`
 - [projectService.ts](../src/services/projectService.ts) `loadProjectTemplates()` fetches `${BASE_PATH}/data/projects/<file>` for every catalog entry in parallel and tags each `Project` with `category`
@@ -104,7 +105,7 @@ Minimal real example, one board of [watch-lavender.json](../public/data/projects
 {
   "id": "template_watch_lavender", "name": "Lavender",
   "description": "App Store Apple Watch screenshots on a soft lavender gradient...",
-  "previewImage": "/data/projects/previews/watch-lavender.png",
+  "previewImage": "/data/projects/previews/watch-lavender.jpg",
   "timestamp": "2026-07-07T00:00:00.000Z",
   "projectData": [{
     "id": "tpl_watch_lavender_0", "name": "Move",
@@ -151,7 +152,7 @@ Canvas-size presets shown in the toolbar's Canvas Size dialog are a separate cat
 1. Author `public/data/projects/<slug>.json` with the prefix for its tab. Include a `"previewImage"` key (step 4 rewrites it in place, but only if the key already exists). Description convention: app-screenshot templates start `"App Store & Play Store screenshots for ..."` (the picker searches name + description, so "App Store" alone made "play store" searches miss).
 2. Register the filename in the matching `TEMPLATE_CATEGORIES[].files` array in [templateCategories.ts](../src/lib/templateCategories.ts). This is the only step that makes it appear.
 3. Add `{ slug, card, boards, tab? }` to `TEMPLATES` in [export-templates.js](../.claude/skills/app-screenshots/scripts/export-templates.js) if you want the headless export QA loop (`node export-templates.js <outRoot> [slug ...]` with `npm run dev` on :9002), then review the exported PNGs. `card` is the card's visible title text, `tab` the tab label to click first.
-4. Add the slug to `SLUGS` (and `SLUG_TAB` for non-first tabs) in [gen-previews.js](../.claude/skills/app-screenshots/scripts/gen-previews.js), run it, and it writes `previews/<slug>.png` (a 3000x1000 phone-carousel strip) and rewrites `previewImage` in the JSON for you. This script does **not** cover the Feature Graphic tab: `fg-*` previews are 1024x683, the 1024x500 board letterboxed onto a blurred fill with ffmpeg, and must be produced separately.
+4. Add the slug to `SLUGS` (and `SLUG_TAB` for non-first tabs) in [gen-previews.js](../.claude/skills/app-screenshots/scripts/gen-previews.js). The script writes the 1400 px `previews/<slug>.jpg` and updates `previewImage` in the JSON. For Feature Graphics, use ffmpeg to letterbox the 1024×500 artboard onto a blurred fill and save a 1024×683 JPEG.
 5. Run `npm run gen:ai-catalog` to refresh `public/data/ai/catalog.txt`.
 
 ### Coordinate and sizing rules

@@ -43,7 +43,7 @@ function feedPosts() {
       'Somnia Sleep',
       'Night sky set for our sleep app, the moon follows you from screen to screen',
       ['sleep', 'darkmode', 'calm'],
-      '/data/projects/previews/somnia-sleep.png',
+      '/data/projects/previews/somnia-sleep.jpg',
       { likes: 214, comments: 18, views: 3120, remixes: 96 },
       20,
       { templateProjectId: 'template_somnia-sleep', featured: true, appName: 'Somnia Sleep' }
@@ -54,7 +54,7 @@ function feedPosts() {
       'Kassa Money',
       'Our spring update set, green tested better than blue for us',
       ['finance', 'green', 'bold'],
-      '/data/projects/previews/kassa-money.png',
+      '/data/projects/previews/kassa-money.jpg',
       { likes: 167, comments: 11, views: 2480, remixes: 64 },
       30,
       { templateProjectId: 'template_kassa-money', appName: 'Kassa Money' }
@@ -65,7 +65,7 @@ function feedPosts() {
       'Tripora Travel',
       'Five screens, five places, one swipe through the whole trip',
       ['travel', 'photo', 'bright'],
-      '/data/projects/previews/tripora-travel.png',
+      '/data/projects/previews/tripora-travel.jpg',
       { likes: 121, comments: 9, views: 1890, remixes: 41 },
       9,
       { templateProjectId: 'template_tripora-travel', appName: 'Tripora Travel' }
@@ -76,7 +76,7 @@ function feedPosts() {
       'Cinevault',
       'A built-in template. Open it as a starting point and change anything',
       ['movies', 'darkmode', 'bold'],
-      '/data/projects/previews/cinevault-stream.png',
+      '/data/projects/previews/cinevault-stream.jpg',
       { likes: 98, comments: 6, views: 2240, remixes: 170 },
       2 * 24 + 5,
       { templateProjectId: 'template_cinevault-stream' }
@@ -87,7 +87,7 @@ function feedPosts() {
       'Verda Eco',
       'Soft greens and big type, made in an afternoon',
       ['eco', 'minimal', 'pastel'],
-      '/data/projects/previews/verda-eco.png',
+      '/data/projects/previews/verda-eco.jpg',
       { likes: 87, comments: 4, views: 1210, remixes: 28 },
       14,
       { templateProjectId: 'template_verda-eco', appName: 'Verda Eco' }
@@ -98,7 +98,7 @@ function feedPosts() {
       'Plannio Student',
       'Our first store set, the timetable screen does most of the work',
       ['education', 'productivity'],
-      '/data/projects/previews/plannio-student.png',
+      '/data/projects/previews/plannio-student.jpg',
       { likes: 64, comments: 7, views: 940, remixes: 19 },
       6,
       { templateProjectId: 'template_plannio-student', appName: 'Plannio Student' }
