@@ -5,21 +5,25 @@ import { Editor } from '../helpers/editor';
 
 /**
  * A translation run reads the project when it begins, and its engine answers
- * seconds or a minute later. Whatever a person does in that wait stays: an
- * undo, a deleted layer, a pasted one. The run's strings go into the project
- * as it is when the engine answers, each only where its layer, its language,
- * the base text it translates and the text it replaces are as they were when
- * the run began, as one undo step. Committing the document the run began with
- * put every one of those edits back.
+ * seconds or a minute later. Whatever changes the project in that wait stays:
+ * a text reworded, a layer deleted, one added. The run's strings go into the
+ * project as it is when the engine answers, each only where its layer, its
+ * language, the base text it translates and the text it replaces are as they
+ * were when the run began, as one undo step. Committing the document the run
+ * began with put every one of those edits back.
  *
  * Every flow that translates is driven here, with the free translator's answer
  * held until the wait has been used: the artboard's Translate, Update
  * translations, the translations table (saved after its run), the language
  * manager's drafting, the design tools translate_locales and add_locales, and,
  * for a project with no languages, the Translate dialog, which writes over the
- * text itself. The keys are pressed while a dialog is up, the way a person can
- * press them. An edit from a collaborator is in
- * translation-landing-collab.spec.ts, which needs a second editor in the room.
+ * text itself. A dialog is in front through every wait, and it owns the
+ * keyboard (keyboard-under-dialogs.spec.ts), so the edits made meanwhile come
+ * from the design tools, as an agent working beside the person makes them.
+ * The tools wait in line behind translate_locales and add_locales, so there
+ * the keys pressed during the wait are seen to change nothing. An edit from a
+ * collaborator is in translation-landing-collab.spec.ts, which needs a second
+ * editor in the room.
  */
 
 test.use({ actionTimeout: 30_000 });
@@ -145,17 +149,19 @@ async function board(page: Page): Promise<Board> {
   return (await callTool(page, 'get_artboard', { artboardId: BOARD })) as Board;
 }
 
-/**
- * What there is to undo, delete and paste once the run waits: the subtitle
- * reworded (one undo step), and the caption selected and copied.
- */
+/** The subtitle reworded before the run, so a run drafts it from EDITED_SUBTITLE. One undo step. */
 async function prepare(page: Page): Promise<void> {
   await callTool(page, 'update_element', { artboardId: BOARD, elementId: 'subtitle', content: EDITED_SUBTITLE });
   await expect.poll(async () => (await board(page)).elements.find((el) => el.id === 'subtitle')?.content).toBe(EDITED_SUBTITLE);
+}
+
+/** The caption selected and on the editor's clipboard, so Delete and Paste would have work to do. */
+async function selectAndCopyCaption(page: Page): Promise<void> {
   const caption = page.locator('[data-element-id="caption"]');
   await caption.scrollIntoViewIfNeeded();
   const box = (await caption.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(new Editor(page).selectedElement).toHaveCount(1);
   await page.keyboard.press('Control+c');
 }
 
@@ -172,55 +178,71 @@ async function layers(page: Page, from: 'tools' | 'canvas'): Promise<Array<[stri
 }
 
 /**
- * What a person does from the keyboard while the engine works, seen to land
- * before the answer comes. "undo" takes back the subtitle's rewording; an undo
- * also drops the selection, so Delete and Paste are the other way through the
- * wait: the selected caption deleted, then its copy pasted. "undo-language"
- * takes back a language that has just gone in (read afterwards).
+ * What changes the project while the engine works, seen to land before the
+ * answer comes. The dialog in front owns the keyboard, so the change comes
+ * from the design tools, as an agent working beside the person makes it (in a
+ * live session a collaborator could make the same). "reword" puts the
+ * subtitle's first words back; "delete-add" deletes the caption, then adds a
+ * text with the same words under another id.
  */
-async function meddle(
+async function editMeanwhile(
   page: Page,
-  what: 'undo' | 'undo-language' | 'delete-paste',
-  from: 'tools' | 'canvas',
+  what: 'reword' | 'delete-add',
   inFront: Locator = page.getByRole('dialog').filter({ hasText: 'Translating' })
 ): Promise<void> {
-  // A dialog is in front (Translating, or the Translate dialog itself); the
-  // keys still reach the canvas.
   await expect(inFront).toBeVisible();
-  if (what !== 'delete-paste') {
-    await page.keyboard.press('Control+z');
-    if (what === 'undo') await expect.poll(() => layers(page, from)).toContainEqual(['subtitle', SUBTITLE]);
+  if (what === 'reword') {
+    await callTool(page, 'update_element', { artboardId: BOARD, elementId: 'subtitle', content: SUBTITLE });
+    await expect.poll(() => layers(page, 'tools')).toContainEqual(['subtitle', SUBTITLE]);
     return;
   }
-  await page.keyboard.press('Delete');
-  await expect.poll(async () => (await layers(page, from)).map(([id]) => id)).not.toContain('caption');
-  await page.keyboard.press('Control+v');
-  await expect.poll(async () => (await layers(page, from)).filter(([, content]) => content === 'Get started').length).toBe(1);
+  await callTool(page, 'delete_element', { artboardId: BOARD, elementId: 'caption' });
+  await callTool(page, 'add_element', { artboardId: BOARD, type: 'text', content: 'Get started', x: 80, y: 1100, width: 1046, height: 220 });
+  await expect.poll(async () => (await layers(page, 'tools')).map(([id]) => id)).not.toContain('caption');
+  await expect.poll(async () => (await layers(page, 'tools')).filter(([, content]) => content === 'Get started').length).toBe(1);
 }
 
-/** The deletion and the paste are still there: no caption, one copy of it under another id. */
-function expectDeletedAndPasted(after: Board): void {
+/**
+ * Undo, Delete and Paste, pressed the way a person can with a dialog up: once
+ * with the focus where the dialog put it, then again after a press on its
+ * backdrop, which a dialog that does not close that way answers by leaving
+ * the focus on the page behind it.
+ */
+async function pressUndoDeletePaste(page: Page, dialog: Locator): Promise<void> {
+  const keys = ['Control+z', 'Delete', 'Backspace', 'Control+v'];
+  for (const key of keys) await page.keyboard.press(key);
+  await page.mouse.click(8, 8);
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement === document.body), 'the focus is on the page behind the dialog').toBe(true);
+  for (const key of keys) await page.keyboard.press(key);
+}
+
+/** The deletion and the addition are still there: no caption, one text with its words under another id. */
+function expectDeletedAndAdded(after: Board): void {
   expect(after.elements.map((el) => el.id)).not.toContain('caption');
   const copies = after.elements.filter((el) => el.content === 'Get started');
-  expect(copies, 'the pasted copy').toHaveLength(1);
+  expect(copies, 'the added text').toHaveLength(1);
   expect(copies[0].id).not.toBe('caption');
 }
 
 const subtitleOf = (after: Board) => after.elements.find((el) => el.id === 'subtitle')?.content;
 const frenchOf = (after: Board, id: string) => after.localized?.['fr-FR']?.[id]?.content;
 const germanOf = (after: Board, id: string) => after.localized?.['de-DE']?.[id]?.content;
+/** The languages the project has, by code. */
+const localeCodes = async (page: Page) =>
+  ((await callTool(page, 'list_locales', {})) as { locales: { code: string }[] }).locales.map((entry) => entry.code);
 
-/** What an undo during the run leaves: the subtitle's own words back, and its draft (of the reworded ones) left out. */
-function expectUndoKept(after: Board, translationOf: (after: Board, id: string) => string | undefined, suffix: string): void {
-  expect(subtitleOf(after), 'the undo stays').toBe(SUBTITLE);
+/** What a rewording during the run leaves: the subtitle's first words back, and its draft (of the edited ones) left out. */
+function expectRewordKept(after: Board, translationOf: (after: Board, id: string) => string | undefined, suffix: string): void {
+  expect(subtitleOf(after), 'the rewording stays').toBe(SUBTITLE);
   expect(translationOf(after, 'subtitle')).toBeUndefined();
   expect(translationOf(after, 'headline')).toBe(`Track every habit (${suffix})`);
   expect(translationOf(after, 'caption')).toBe(`Get started (${suffix})`);
 }
 
-/** What a deletion and a paste during the run leave: both, and no draft for the deleted caption. */
-function expectDeletePasteKept(after: Board, translationOf: (after: Board, id: string) => string | undefined, suffix: string): void {
-  expectDeletedAndPasted(after);
+/** What a deletion and an addition during the run leave: both, and no draft for the deleted caption. */
+function expectDeleteAddKept(after: Board, translationOf: (after: Board, id: string) => string | undefined, suffix: string): void {
+  expectDeletedAndAdded(after);
   expect(translationOf(after, 'caption')).toBeUndefined();
   expect(translationOf(after, 'headline')).toBe(`Track every habit (${suffix})`);
   expect(translationOf(after, 'subtitle')).toBe(`${EDITED_SUBTITLE} (${suffix})`);
@@ -234,43 +256,41 @@ test.beforeEach(({ isDesktop }) => {
   test.skip(isDesktop, 'Held through the free translator, which the web build uses');
 });
 
-test('translate_locales keeps an undo made while it waits, and saves as one step', async ({ page }) => {
-  await openProject(page, 'proj_tr_tool_undo');
+test('Undo, Delete and Paste pressed while translate_locales waits change nothing behind the Translating dialog, and its strings go in as one step', async ({ page }) => {
+  await openProject(page, 'proj_tr_tool_keys');
   await prepare(page);
+  await selectAndCopyCaption(page);
   const held = await holdTranslations(page);
 
   const call = callTool(page, 'translate_locales', { locales: ['fr-FR'] });
   await held.requested;
-  await meddle(page, 'undo', 'canvas');
+  const progress = page.getByRole('dialog').filter({ hasText: 'Translating' });
+  await expect(progress).toBeVisible();
+  const before = await layers(page, 'canvas');
+  await pressUndoDeletePaste(page, progress);
+  // Escape does not close Translating, and it leaves the canvas selection too.
+  await page.keyboard.press('Escape');
+  await expect(progress).toBeVisible();
+  expect(await layers(page, 'canvas'), 'nothing was undone, deleted or pasted').toEqual(before);
+  await expect(new Editor(page).selectedElement).toHaveCount(1);
   held.release();
   const result = (await call) as { runs: { locale: string; translated: number; changed: number }[] };
 
-  expectUndoKept(await board(page), frenchOf, 'fr');
-  expect(result.runs).toEqual([expect.objectContaining({ locale: 'fr-FR', translated: 2, changed: 1 })]);
+  const after = await board(page);
+  expect(subtitleOf(after)).toBe(EDITED_SUBTITLE);
+  expect(frenchOf(after, 'headline')).toBe('Track every habit (fr)');
+  expect(frenchOf(after, 'caption')).toBe('Get started (fr)');
+  expect(frenchOf(after, 'subtitle')).toBe(`${EDITED_SUBTITLE} (fr)`);
+  expect(result.runs).toEqual([expect.objectContaining({ locale: 'fr-FR', translated: 3, changed: 0 })]);
 
   // One step: a single undo takes the translation back and nothing else.
   await new Editor(page).undoButton.click();
   await expect.poll(async () => frenchOf(await board(page), 'headline')).toBeUndefined();
   expect(frenchOf(await board(page), 'caption')).toBeUndefined();
-  expect(subtitleOf(await board(page))).toBe(SUBTITLE);
+  expect(subtitleOf(await board(page))).toBe(EDITED_SUBTITLE);
 });
 
-test('translate_locales keeps a deletion and a paste made while it waits', async ({ page }) => {
-  await openProject(page, 'proj_tr_tool_delete');
-  await prepare(page);
-  const held = await holdTranslations(page);
-
-  const call = callTool(page, 'translate_locales', { locales: ['fr-FR'] });
-  await held.requested;
-  await meddle(page, 'delete-paste', 'canvas');
-  held.release();
-  const result = (await call) as { runs: { locale: string; translated: number; changed: number }[] };
-
-  expectDeletePasteKept(await board(page), frenchOf, 'fr');
-  expect(result.runs).toEqual([expect.objectContaining({ locale: 'fr-FR', translated: 2, changed: 1 })]);
-});
-
-test("the artboard's Translate keeps a deletion and a paste made while it waits", async ({ page }) => {
+test("the artboard's Translate keeps a deletion and an addition made while it waits", async ({ page }) => {
   await openProject(page, 'proj_tr_artboard');
   await callTool(page, 'set_locale', { locale: 'fr-FR' });
   await prepare(page);
@@ -279,14 +299,34 @@ test("the artboard's Translate keeps a deletion and a paste made while it waits"
   const wrapper = page.locator('div.relative.mt-4').filter({ has: page.locator(`[data-artboard-dom-id="${BOARD}"]`) }).last();
   await wrapper.locator('button:has(svg.lucide-languages)').first().click();
   await held.requested;
-  await meddle(page, 'delete-paste', 'tools');
+  await editMeanwhile(page, 'delete-add');
   held.release();
 
   await expect.poll(async () => frenchOf(await board(page), 'headline'), { timeout: 30_000 }).toBe('Track every habit (fr)');
-  expectDeletePasteKept(await board(page), frenchOf, 'fr');
+  expectDeleteAddKept(await board(page), frenchOf, 'fr');
 });
 
-test('Update translations keeps an undo made while it waits', async ({ page }) => {
+test("the artboard's Translate writes nothing under a language taken out of the project while it waits", async ({ page }) => {
+  await openProject(page, 'proj_tr_language_gone');
+  await callTool(page, 'set_locale', { locale: 'fr-FR' });
+  const held = await holdTranslations(page);
+
+  const wrapper = page.locator('div.relative.mt-4').filter({ has: page.locator(`[data-artboard-dom-id="${BOARD}"]`) }).last();
+  await wrapper.locator('button:has(svg.lucide-languages)').first().click();
+  await held.requested;
+  await expect(page.getByRole('dialog').filter({ hasText: 'Translating' })).toBeVisible();
+  // While the engine works, the design tools take French out of the project.
+  await callTool(page, 'remove_locales', { locales: ['fr-FR'] });
+  expect(await localeCodes(page)).not.toContain('fr-FR');
+  held.release();
+  // The run's toast comes once its strings have gone in or been left out.
+  await expect(page.getByText(/^Translated \d+ strings?$/)).toBeVisible({ timeout: 30_000 });
+
+  expect((await board(page)).localized?.['fr-FR'], 'nothing under a language the project no longer has').toBeUndefined();
+  expect(await localeCodes(page)).not.toContain('fr-FR');
+});
+
+test('Update translations keeps a rewording made while it waits', async ({ page }) => {
   // Every French string is a machine one whose English has changed since.
   const stale = (content: string) => ({ content, origin: 'auto', sourceHash: 'stale' });
   await openProject(
@@ -301,19 +341,19 @@ test('Update translations keeps an undo made while it waits', async ({ page }) =
   await openSwitcher(page);
   await page.getByRole('menuitem', { name: 'Update translations' }).click();
   await held.requested;
-  await meddle(page, 'undo', 'tools');
+  await editMeanwhile(page, 'reword');
   held.release();
 
   await expect.poll(async () => frenchOf(await board(page), 'headline'), { timeout: 30_000 }).toBe('Track every habit (fr)');
   const after = await board(page);
-  expect(subtitleOf(after), 'the undo stays').toBe(SUBTITLE);
+  expect(subtitleOf(after), 'the rewording stays').toBe(SUBTITLE);
   expect(frenchOf(after, 'caption')).toBe('Get started (fr)');
-  // The subtitle keeps the French it had: the draft was of the reworded English.
+  // The subtitle keeps the French it had: the draft was of the edited English.
   expect(frenchOf(after, 'subtitle')).toBe('Jamais');
 });
 
-for (const what of ['undo', 'delete-paste'] as const) {
-  test(`the translations table saves its run onto the project as it is at Save, after ${what === 'undo' ? 'an undo' : 'a deletion and a paste'} during the run`, async ({ page }) => {
+for (const what of ['reword', 'delete-add'] as const) {
+  test(`the translations table saves its run onto the project as it is at Save, after ${what === 'reword' ? 'a rewording' : 'a deletion and an addition'} during the run`, async ({ page }) => {
     await openProject(page, `proj_tr_table_${what}`);
     await prepare(page);
     const held = await holdTranslations(page);
@@ -323,15 +363,15 @@ for (const what of ['undo', 'delete-paste'] as const) {
     const table = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Translate empty' }) });
     await table.getByRole('button', { name: 'Translate empty' }).click();
     await held.requested;
-    await meddle(page, what, 'tools');
+    await editMeanwhile(page, what);
     held.release();
     await expect(table.getByText(/^3 strings translated/)).toBeVisible({ timeout: 30_000 });
     await table.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(table).toBeHidden();
 
     const after = await board(page);
-    if (what === 'undo') expectUndoKept(after, frenchOf, 'fr');
-    else expectDeletePasteKept(after, frenchOf, 'fr');
+    if (what === 'reword') expectRewordKept(after, frenchOf, 'fr');
+    else expectDeleteAddKept(after, frenchOf, 'fr');
     // The one string that no longer fits did not go in, and the table says so.
     await expect(page.getByText('1 string was not saved', { exact: true })).toBeVisible();
 
@@ -409,38 +449,45 @@ test('the language manager adds the language at once and drafts it onto the proj
   // build that holds the language back still shows what the drafts did.
   const during = (await callTool(page, 'list_locales', {})) as { locales: { code: string }[] };
   expect.soft(during.locales.map((entry) => entry.code)).toContain('de-DE');
-  await meddle(page, 'delete-paste', 'tools');
+  await editMeanwhile(page, 'delete-add');
   held.release();
 
   await expect.poll(async () => germanOf(await board(page), 'headline'), { timeout: 30_000 }).toBe('Track every habit (de)');
-  expectDeletePasteKept(await board(page), germanOf, 'de');
+  expectDeleteAddKept(await board(page), germanOf, 'de');
 });
 
-test('add_locales drafting writes nothing for a language undone while it waits', async ({ page }) => {
+test('add_locales puts the language in at once and its drafts in as a second step, and Undo pressed while it waits changes nothing', async ({ page }) => {
   await openProject(page, 'proj_tr_add');
   await prepare(page);
   const held = await holdTranslations(page);
 
   const call = callTool(page, 'add_locales', { locales: ['de-DE'], machineTranslate: true, autoFont: false });
   await held.requested;
-  // The undo takes the language back: it went in at once, as a step of its own.
-  await meddle(page, 'undo-language', 'canvas');
+  // This Undo took the new language back while the run waited. The Translating
+  // dialog owns the keyboard now.
+  const progress = page.getByRole('dialog').filter({ hasText: 'Translating' });
+  await expect(progress).toBeVisible();
+  await page.keyboard.press('Control+z');
   held.release();
   const result = (await call) as { translation?: { runs: { translated: number; changed: number }[] } };
+  expect(result.translation?.runs).toEqual([expect.objectContaining({ translated: 3, changed: 0 })]);
+  expect(germanOf(await board(page), 'headline')).toBe('Track every habit (de)');
 
-  const after = await board(page);
-  const locales = (await callTool(page, 'list_locales', {})) as { locales: { code: string }[] };
-  expect(locales.locales.map((entry) => entry.code)).not.toContain('de-DE');
-  expect(after.localized?.['de-DE']).toBeUndefined();
-  expect(subtitleOf(after), 'the edit before it stays').toBe(EDITED_SUBTITLE);
-  expect(result.translation?.runs).toEqual([expect.objectContaining({ translated: 0, changed: 3 })]);
+  // Two steps: the first undo takes the drafts back, the second the language.
+  const app = new Editor(page);
+  await app.undoButton.click();
+  await expect.poll(async () => germanOf(await board(page), 'headline')).toBeUndefined();
+  expect(await localeCodes(page)).toContain('de-DE');
+  await app.undoButton.click();
+  await expect.poll(() => localeCodes(page)).not.toContain('de-DE');
+  expect(subtitleOf(await board(page)), 'the edit before it stays').toBe(EDITED_SUBTITLE);
 });
 
 // --- the Translate dialog, for a project with no languages --------------------
 //
 // There Translate writes over the text itself. The dialog stays up while the
-// free translator answers one text at a time, and the keyboard reaches the
-// canvas behind it.
+// free translator answers one text at a time, and the design tools can change
+// the text behind it meanwhile.
 
 /** The same artboard with no languages. */
 function projectWithoutLanguages() {
@@ -456,8 +503,8 @@ async function pickTarget(page: Page, dialog: Locator, language: string): Promis
 
 const contentOf = (after: Board, id: string) => after.elements.find((el) => el.id === id)?.content;
 
-for (const what of ['undo', 'delete-paste'] as const) {
-  test(`the Translate dialog writes over the text as it is when the translator answers, after ${what === 'undo' ? 'an undo' : 'a deletion and a paste'}`, async ({ page }) => {
+for (const what of ['reword', 'delete-add'] as const) {
+  test(`the Translate dialog writes over the text as it is when the translator answers, after ${what === 'reword' ? 'a rewording' : 'a deletion and an addition'}`, async ({ page }) => {
     await openProject(page, `proj_tr_inplace_${what}`, projectWithoutLanguages());
     await prepare(page);
     const held = await holdTranslations(page);
@@ -468,18 +515,18 @@ for (const what of ['undo', 'delete-paste'] as const) {
     await pickTarget(page, dialog, 'French');
     await dialog.getByRole('button', { name: 'Translate', exact: true }).click();
     await held.requested;
-    await meddle(page, what, 'tools', dialog);
+    await editMeanwhile(page, what, dialog);
     held.release();
     await expect(dialog).toBeHidden({ timeout: 30_000 });
 
     const after = await board(page);
     expect(contentOf(after, 'headline')).toBe('Track every habit (fr)');
-    if (what === 'undo') {
-      // The undo stays, and the French for the reworded subtitle is not written over it.
+    if (what === 'reword') {
+      // The rewording stays, and the French for the edited subtitle is not written over it.
       expect(contentOf(after, 'subtitle')).toBe(SUBTITLE);
       expect(contentOf(after, 'caption')).toBe('Get started (fr)');
     } else {
-      expectDeletedAndPasted(after);
+      expectDeletedAndAdded(after);
       expect(contentOf(after, 'subtitle')).toBe(`${EDITED_SUBTITLE} (fr)`);
     }
   });

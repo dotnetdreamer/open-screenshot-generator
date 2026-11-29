@@ -896,6 +896,33 @@ function hasAgentPanelSelection(): boolean {
 }
 
 /**
+ * Whether a dialog is up in front of the canvas: an open Radix dialog or alert
+ * dialog, or anything marked aria-modal. The canvas shortcuts stand down while
+ * one is, wherever focus is: on one of its buttons, or on the page after a
+ * press on the backdrop of a dialog that does not close that way (Translating,
+ * Exporting). A popover is role="dialog" too, but it opens beside the canvas,
+ * inside a popper wrapper, so it is not one of these.
+ */
+function isDialogInFront(): boolean {
+  if (typeof document === 'undefined') return false;
+  return Array.from(
+    document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [aria-modal="true"]')
+  ).some((dialog) => !dialog.closest('[data-radix-popper-content-wrapper]'));
+}
+
+/**
+ * Whether a key was pressed in an open popover, menu or list. A key pressed in
+ * one is its own: Cmd+C copies the words selected there, and Delete on one of
+ * its buttons is not about a layer.
+ */
+function isInOverlay(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const overlay = target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]');
+  // One that is closing keeps focus until its fade ends, and no longer counts.
+  return !!overlay && overlay.getAttribute('data-state') !== 'closed';
+}
+
+/**
  * The artboard under a point in client coordinates, for a palette tile let go
  * there with a finger. elementsFromPoint, not elementFromPoint: on a phone the
  * palette sheet is still mounted over the canvas (faded and click-through, but
@@ -8749,17 +8776,26 @@ export function OpenScreenshotGeneratorLayout() {
       if (isTemplateSelectorOpenRef.current) return;
       // Skip if we're typing in an input, textarea, etc.
       if (
-        e.target instanceof HTMLInputElement || 
+        e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
         return;
       }
+      // Any other dialog in front owns the keyboard as well. Undo, Delete and
+      // Paste pressed under one changed a canvas nobody could see, and Cmd+C
+      // copied layers instead of the words selected in the dialog. Backspace
+      // still loses its default, as it does in the Agent panel below.
+      if (isDialogInFront()) {
+        if (e.key === 'Backspace') e.preventDefault();
+        return;
+      }
       // Undo and redo still reach the canvas from the Agent panel, since taking
-      // back what the agent just did is the obvious thing to want there. Every
-      // other shortcut acts on the canvas selection and stays out of the chat.
+      // back what the agent just did is the obvious thing to want there, and
+      // from a popover, menu or list beside the canvas. Every other shortcut
+      // acts on the canvas selection and stays out of them.
       const isUndoRedo = (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y');
-      if (isInAgentPanel(e.target) && !isUndoRedo) {
+      if ((isInAgentPanel(e.target) || isInOverlay(e.target)) && !isUndoRedo) {
         // Backspace still loses its default, as it does for the canvas below:
         // WebKit can take it as "go back a page", which reloads the editor.
         if (e.key === 'Backspace') e.preventDefault();
@@ -8947,6 +8983,9 @@ export function OpenScreenshotGeneratorLayout() {
       ) {
         return;
       }
+      // Focus can be on the page behind a dialog too, after a press on the
+      // backdrop of one that does not close that way.
+      if (isDialogInFront()) return;
       // Space scrolls the canvas down and re-fires a focused button, and it has
       // to be blocked on the auto-repeats too: holding the key streams keydowns
       // and every one of them that gets through pages the canvas to the bottom.
