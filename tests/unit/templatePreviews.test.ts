@@ -34,8 +34,23 @@ test('every template points at its own JPEG preview', () => {
   }
 });
 
-test('every file in the previews folder is a JPEG at most 1400 px wide', () => {
-  for (const file of fs.readdirSync(previews)) {
+// The PNGs are the previews from before the switch to JPEG, kept byte for byte
+// beside them because desktop builds and published CLIs download them by name
+// and check each one's SHA-256 (AGENTS.md rule 89). Nothing points at them,
+// and none is ever added, removed or edited.
+const KEPT_PNGS = 130;
+
+test('the original PNG previews stay beside their JPEGs, and no new ones appear', () => {
+  const names = fs.readdirSync(previews);
+  const pngs = names.filter((file) => file.endsWith('.png'));
+  for (const file of pngs) {
+    assert.ok(names.includes(`${file.slice(0, -'.png'.length)}.jpg`), `${file} has no JPEG beside it`);
+  }
+  assert.equal(pngs.length, KEPT_PNGS, 'add new previews as JPEG only, and never remove a kept PNG');
+});
+
+test('every other file in the previews folder is a JPEG at most 1400 px wide', () => {
+  for (const file of fs.readdirSync(previews).filter((name) => !name.endsWith('.png'))) {
     assert.ok(file.endsWith('.jpg'), `Unexpected file: ${file}`);
     const size = jpegSize(fs.readFileSync(path.join(previews, file)));
     assert.ok(size, `${file} is not a JPEG`);

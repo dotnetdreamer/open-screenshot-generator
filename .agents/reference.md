@@ -84,7 +84,7 @@ Templates are plain JSON project files under [public/data/projects/](../public/d
 ### Where things live
 
 - [public/data/projects/](../public/data/projects/) `<slug>.json` template files, plus loose per-template art PNGs (no enforced naming: `calora-macros-screen-1.png`, `cvcraft-screen-home.png`, `breathora-bottom-fade.png` all coexist)
-- [public/data/projects/previews/](../public/data/projects/previews/) contains one `<slug>.jpg` gallery thumbnail per template. The app-screenshots skill's gen-previews.js makes 1400 px previews. Feature Graphic previews are 1024×683 and are generated separately.
+- [public/data/projects/previews/](../public/data/projects/previews/) contains one `<slug>.jpg` gallery thumbnail per template. The app-screenshots skill's gen-previews.js makes 1400 px previews. Feature Graphic previews are 1024×683 and are generated separately. The 130 `<slug>.png` files beside them are the originals from before the JPEGs: nothing points at them, but older desktop builds and published CLIs download them by name and check their SHA-256, so they stay unchanged (AGENTS.md rule 89).
 - [The Pages deploy](../.github/workflows/deploy.yml) also serves the original PNGs from a pinned commit. Older CLI and desktop builds request those URLs and check their bytes against their manifests.
 - `app-screens/`, `watch-screens/`, `mac-screens/`, `fg-screens/` reusable skeleton UI screens baked into device mockups
 - [templateCategories.ts](../src/lib/templateCategories.ts) the registry: `TEMPLATE_CATEGORIES: TemplateCategory[]` and `ALL_TEMPLATE_FILES`
