@@ -117,9 +117,11 @@ Vercel redeploys on every push to `main` once the project is linked
 All page imagery comes from the app. The homepage's `product-editor.png`,
 `product-video.png`, `product-export.png` and `product-listing.png` are copies
 of the corresponding screenshots in `docs/`. Its three `showcase-*.png` files
-copy the Kassa, Scrappi and Pixara exports from `public/data/projects/previews/`;
-`example-finance-screen.png` comes from the Kassa template's app screens in
-`public/data/projects/`
+are 3000×1000 strips of the Kassa, Scrappi and Pixara templates. For a new
+showcase strip, run the app-screenshots skill's `compose-preview.js` with a
+`.png` output to render it at full size. The gallery JPEGs are up to 1400 px
+wide. `example-finance-screen.png` comes from the Kassa template's app screens
+in `public/data/projects/`.
 
 The ratings and reviews page uses `reviews-*.webp` and `og-ratings-reviews.png`.
 They are captures of Growth in the desktop build (WebKit, dark theme, with the

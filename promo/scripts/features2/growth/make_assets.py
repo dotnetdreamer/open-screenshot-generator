@@ -6,13 +6,16 @@
 #   - square app icons for Juniper, the three rivals and the filler apps that
 #     show up in keyword search results
 # Run: python -I make_assets.py   ->  ./assets/*.png
+import io
 import os
+import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'assets')
-STRIPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..') + '/public/data/projects/previews/'
+# The gallery serves thumbnails. These crops use the original full-size strips.
+STRIP_COMMIT = '5c1d7acdc75e6a7c5dc695e856bd44f1e7a0a991'
 os.makedirs(OUT, exist_ok=True)
 
 # Board geometry in the 3000 x 1000 strips, measured from trackio, nookly and zenfit.
@@ -52,7 +55,8 @@ SETS = {
 }
 
 for key, strip_name in SETS.items():
-    strip = Image.open(STRIPS + strip_name + '.png')
+    source = f'{STRIP_COMMIT}:public/data/projects/previews/{strip_name}.png'
+    strip = Image.open(io.BytesIO(subprocess.check_output(['git', 'show', source], cwd=HERE)))
     for i in range(5):
         shot = cut_board(strip, i)
         shot.save(os.path.join(OUT, f'{key}-{i + 1}.png'), optimize=True)

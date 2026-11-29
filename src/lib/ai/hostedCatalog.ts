@@ -77,7 +77,7 @@ export function buildHostedCatalog(templates: Project[]): HostedCatalog {
     '',
     artifacts.catalogText,
     '',
-    'Template previews (PNG):',
+    'Template previews:',
     ...previews,
     '',
   ].join('\n');

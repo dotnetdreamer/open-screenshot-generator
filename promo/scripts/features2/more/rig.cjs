@@ -127,7 +127,7 @@ function makeBackend({ posts = [], viewer = VIEWER, viewers = {}, log = () => {}
       if (fs.existsSync(file)) {
         return req.respond({
           status: 200,
-          contentType: 'image/png',
+          contentType: path.extname(file) === '.jpg' ? 'image/jpeg' : 'image/png',
           headers: { 'Access-Control-Allow-Origin': '*' },
           body: fs.readFileSync(file),
         });

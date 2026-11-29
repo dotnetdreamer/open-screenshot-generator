@@ -2,7 +2,8 @@
  * Generates real card-thumbnail previews for the App Screenshots templates —
  * a wide 3:1 phone-carousel strip per template (previewAspect '3 / 1',
  * previewFit 'contain') — the app-screenshot counterpart to the fg-* previews.
- * Replaces the placehold.co / empty previewImage with /data/projects/previews/<slug>.png.
+ * Replaces the placehold.co / empty previewImage with /data/projects/previews/<slug>.jpg,
+ * a 1400 px wide JPEG (compose-preview.js says why that size).
  *
  * Pass A: open each template, export its artboards (clean, chrome-free PNGs).
  * Pass B: compose the strip on the template's own background, write the preview,
@@ -162,12 +163,12 @@ async function openTemplate(page, cardTitle, tab) {
       console.log(`B SKIP ${slug} (no exported screens)`); continue;
     }
     const { bg, ratio } = meta(slug);
-    const out = path.join(PREVIEWS, `${slug}.png`);
+    const out = path.join(PREVIEWS, `${slug}.jpg`);
     const n = await renderOnPage(page, dir, bg, out, MAX_SCREENS, ratio);
     // rewrite previewImage (handles placehold.co and empty "")
     const file = path.join(PROJ, `${slug}.json`);
     let text = fs.readFileSync(file, 'utf8');
-    const rel = `/data/projects/previews/${slug}.png`;
+    const rel = `/data/projects/previews/${slug}.jpg`;
     text = text.replace(/("previewImage":\s*)"[^"]*"/, `$1"${rel}"`);
     fs.writeFileSync(file, text);
     console.log(`B compose ${slug} -> ${path.basename(out)} (${n} screens), previewImage set`);
