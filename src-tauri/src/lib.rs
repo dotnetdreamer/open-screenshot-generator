@@ -13,6 +13,8 @@ mod oauth;
 mod outside;
 mod panels;
 mod settings;
+mod social_upload;
+mod computer_name;
 mod splash;
 mod updater;
 mod store_package;
@@ -130,6 +132,8 @@ pub fn run() {
             oauth::abs_oauth_start,
             oauth::abs_oauth_await,
             oauth::abs_oauth_cancel,
+            social_upload::abs_social_upload,
+            computer_name::abs_computer_name,
             updater::abs_update_state,
             updater::abs_update_check,
             updater::abs_update_install,

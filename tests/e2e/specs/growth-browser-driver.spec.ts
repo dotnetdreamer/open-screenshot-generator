@@ -335,4 +335,46 @@ test.describe('the Growth browser driver', () => {
     const download = await run<{ dialog: string | null }>(page, { cmd: 'describe', ref: await refOf(page, 'Download') });
     expect(download.dialog).toBe('Download API Key');
   });
+
+  // Ask AI's Social setup (credentials.ts): keys and tokens on a network's
+  // developer pages stay out of what the model reads, and reach the app whole.
+  test('in the Social setup, keys and tokens are held whole before anything is cut, and the outline has their marks', async ({ page }) => {
+    const apiKey = 'xvz1evFS4wEEPTGEFPHBog7Q3';
+    // Alone in its element, 49 letters and digits read as a piece of a private key: held before that hides it.
+    const apiSecret = 'L8qq9PZyRg6ieKGEKhZolGC0vJWLw8iEJ88DRdyOg3Kp9mN2z';
+    // Longer than a box value (80) or a text run (300) is shown, so a cut before holding would keep only a piece.
+    const token = `EAAB${'ZCq8mWxY3k'.repeat(40)}ZDZD`;
+    await consolePage(
+      page,
+      `<h1>Keys and tokens</h1>
+       <p>API Key <span>${apiKey}</span></p>
+       <p>API Key Secret <span>${apiSecret}</span></p>
+       <label>Access Token <input id="token" readonly value="${token}"></label>
+       <p>Your page token: ${token}.</p>
+       <button type="button" onclick="navigator.clipboard.writeText('${apiSecret}')">Copy</button>`
+    );
+    // Without hold, as the stores and SEO jobs read: as it always was.
+    expect((await snapshot(page)).text).toContain(`API Key ${apiKey}`);
+    const held = await run<{ text: string; held: Record<string, string> }>(page, { cmd: 'snapshot', hold: true });
+    for (const value of [apiKey, apiSecret, token.slice(0, 40)]) expect(held.text).not.toContain(value);
+    expect(held.text).toMatch(/API Key \[credential [0-9a-f]{8}, 25 characters\]/);
+    expect(held.text).toMatch(/API Key Secret \[credential [0-9a-f]{8}, 49 characters\]/);
+    expect(held.text).toMatch(/textbox "Access Token" value="\[credential [0-9a-f]{8}, 408 characters\]"/);
+    expect(held.text).not.toContain('[a private key, hidden]');
+    expect(Object.values(held.held).sort()).toEqual([apiKey, apiSecret, token].sort());
+    // A Copy button's text comes back held too, and the page keeps holding from now on.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+    await run(page, { cmd: 'click', ref: await refOf(page, 'Copy') });
+    const copied = await run<{ texts: string[]; held: Record<string, string> }>(page, { cmd: 'copied' });
+    expect(copied.texts).toEqual([expect.stringMatching(/^\[credential [0-9a-f]{8}, 49 characters\]$/)]);
+    expect(Object.values(copied.held)).toContain(apiSecret);
+    expect((await snapshot(page)).text).not.toContain(apiSecret);
+  });
+
+  test("a social network's sign-in page in a frame makes the page a sign-in page, before any password box shows", async ({ page }) => {
+    await consolePage(page, '<h1>Developer portal</h1><iframe style="width:400px;height:200px" src="https://x.com/i/flow/login"></iframe>');
+    const read = await snapshot(page);
+    expect(read.text).toContain('[sign-in form from x.com: the user signs in here]');
+    expect(read.signIn).toBe(true);
+  });
 });

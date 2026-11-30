@@ -200,6 +200,15 @@ export function runSeoPrompt(request: { system: string; user: string; signal?: A
   return runGrowthPrompt(request);
 }
 
+/**
+ * One prompt from the Social view's post form (Write with AI): a caption, or
+ * a caption fitted to each network. The same AI as Growth, Store compliance
+ * and SEO, so `aiWriter` stays the one choice.
+ */
+export function runSocialPrompt(request: { system: string; user: string; signal?: AbortSignal }): Promise<string> {
+  return runGrowthPrompt(request);
+}
+
 /** Whether the next Store compliance prompt goes to Claude Code, the only AI that may see what it read in the user's code. */
 export function rulesPromptGoesToClaude(): boolean {
   const writer = pickWriter();

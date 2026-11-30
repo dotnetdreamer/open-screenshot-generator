@@ -230,6 +230,11 @@ import { CaptureWorkspace, type CaptureRequest, type ClipOutcome } from './captu
 import { WebsiteWorkspace, type CaptureRequest as WebsiteCaptureRequest, type CapturedBoard } from './website/WebsiteWorkspace';
 import { StoreComplianceWorkspace } from './storeCompliance/StoreComplianceWorkspace';
 import { LazySeoWorkspace } from './seo/LazySeoWorkspace';
+import { LazySocialWorkspace } from './social/LazySocialWorkspace';
+import { AgentPanel } from './agent/AgentPanel';
+import { useSocialSender } from '@/lib/social/senderPort';
+import { useSocialSync } from '@/lib/social/syncPort';
+import type { NetworkId } from '@/lib/social/types';
 import { CutoutWorkspace, type CutoutRequest } from './cutout/CutoutWorkspace';
 import { placementProps } from './cutout/CustomPaletteTab';
 import { markLibraryImagePlaced, refOf, type LibraryImageRow } from '@/lib/cutout/library';
@@ -852,6 +857,14 @@ function clearPostParamFromUrl(): void {
  * Whether an event happened inside the Agent panel. That panel is a chat, not
  * the canvas: Delete on one of its buttons must not delete a layer.
  */
+/** Starting ideas for the assistant inside Social. */
+const SOCIAL_ASSISTANT_SUGGESTIONS = [
+  'Plan a week of posts about my latest update',
+  'Write a launch post for X, Bluesky and LinkedIn',
+  'Which of my posts did best last month?',
+  "Turn this project's artboards into posts for next week",
+];
+
 function isInAgentPanel(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('[data-agent-panel]');
 }
@@ -1697,6 +1710,34 @@ export function OpenScreenshotGeneratorLayout() {
   // SEO: how the app's website does in Google and AI answers (src/lib/seo).
   // Mounted on its first visit and kept, so a check on its way goes on.
   const [seoMounted, setSeoMounted] = useState(false);
+  // Social: posts about the app planned on a calendar and sent to the
+  // networks (src/lib/social). The view's code loads on its first visit
+  // (LazySocialWorkspace) and stays mounted, so a post being written keeps.
+  // A request opens a section, as a toast's Open does.
+  const [socialMounted, setSocialMounted] = useState(false);
+  const [socialRequest, setSocialRequest] = useState<{ section: 'inbox' | 'calendar'; nonce: number } | null>(null);
+  const showSocial = useCallback((section?: 'inbox' | 'calendar') => {
+    setSocialMounted(true);
+    if (section) setSocialRequest((current) => ({ section, nonce: (current?.nonce ?? 0) + 1 }));
+    setActivity('social');
+  }, []);
+  // Social keeps in sync from the main window too, where somebody signed in
+  // has used it (syncPort.ts loads the sync only then).
+  useSocialSync(!isSecondaryWindow);
+  // Due posts go out from the main window whichever view is on screen. The
+  // port loads the sender only when something is due (senderPort.ts).
+  const socialBadge = useSocialSender(!isSecondaryWindow, (notice) => {
+    if (notice.kind === 'posted') return;
+    toast({
+      title: notice.title,
+      description: notice.body,
+      action: (
+        <ToastAction altText="Open Social" onClick={() => showSocial('inbox')}>
+          Open
+        </ToastAction>
+      ),
+    });
+  });
   // Remove background: cutting people and products out of photos, and the
   // user's own pictures the palette's Custom tab places (src/lib/cutout).
   // Mounted on its first visit and kept, so a picture being cut carries on
@@ -1823,6 +1864,7 @@ export function OpenScreenshotGeneratorLayout() {
         if (next === 'website') setWebsiteMounted(true);
         if (next === 'compliance') setComplianceMounted(true);
         if (next === 'seo') setSeoMounted(true);
+        if (next === 'social') setSocialMounted(true);
         if (next === 'cutout') setCutoutMounted(true);
         setActivity(next);
         return;
@@ -9724,6 +9766,33 @@ export function OpenScreenshotGeneratorLayout() {
     onAgentRemoveFolder: (path) => void claudeAgent.removeFolder(path),
   };
 
+  // The assistant inside Social: the editor's own agent chat, which reaches every Social tool through the
+  // app's MCP server, with post ideas to start from. Only where the agent runs (the desktop app).
+  const socialAssistant =
+    agentEnabled && agentView ? (
+      <AgentPanel
+        view={agentView}
+        suggestions={SOCIAL_ASSISTANT_SUGGESTIONS}
+        className="h-full"
+        handlers={{
+          onSend: dockHandlers.onAgentSend,
+          onStop: dockHandlers.onAgentStop,
+          onNewChat: dockHandlers.onAgentNewChat,
+          onDetect: dockHandlers.onAgentDetect,
+          onSetModel: dockHandlers.onAgentSetModel,
+          onSetEffort: dockHandlers.onAgentSetEffort,
+          onSetAgent: dockHandlers.onAgentSetAgent,
+          onSetCodexModel: dockHandlers.onAgentSetCodexModel,
+          onSetCodexEffort: dockHandlers.onAgentSetCodexEffort,
+          onOpenChat: dockHandlers.onAgentOpenChat,
+          onDeleteChat: dockHandlers.onAgentDeleteChat,
+          onOpenLink: dockHandlers.onAgentOpenLink,
+          onAddFolder: () => dockHandlers.onAgentAddFolder(),
+          onRemoveFolder: dockHandlers.onAgentRemoveFolder,
+        }}
+      />
+    ) : null;
+
   const dockHost = useDockHost({
     data: dockData,
     handlers: dockHandlers,
@@ -11199,6 +11268,8 @@ const generateRandomProjectName = (): string => {
   const websiteProject = useMemo(() => ({ id: activeProjectId, name: currentProjectName, artboards }), [activeProjectId, currentProjectName, artboards]);
   // SEO's "Set up with Ask AI" for Google: Growth's assistant, on its SEO job.
   const setUpGoogleForSeo = useCallback(() => showGrowth('ask', { setupGoal: 'seo' }), [showGrowth]);
+  // Social's "Set up with AI": Ask AI and its browser walk the person through a network's developer site.
+  const setUpSocialWithAi = useCallback((network: NetworkId | null) => showGrowth('ask', { setupGoal: 'social', network: network ?? undefined }), [showGrowth]);
 
   // Render one artboard for the MCP export tools. Same capture recipe as the
   // Export dialog (unscale the node, drop editor chrome, restore afterwards),
@@ -12040,6 +12111,14 @@ const generateRandomProjectName = (): string => {
         warnings,
       };
     },
+    // The Social tools, loaded only when an agent calls one (src/lib/social/agentTools.ts).
+    social: async (tool, args) => {
+      const { runSocialTool } = await import('@/lib/social/agentTools');
+      return runSocialTool(tool, args, {
+        project: { id: activeProjectIdRef.current, name: projectNameRef.current, artboards: artboardsRef.current },
+        captureBoards: (request) => captureBoardsForWebsiteRef.current(request),
+      });
+    },
     listProjects: async () => {
       const projects = await db.projects.orderBy('timestamp').reverse().toArray();
       // Read the open project from the URL rather than the closed-over
@@ -12473,7 +12552,7 @@ const generateRandomProjectName = (): string => {
       <ActivityBar
         active={activity}
         onSelect={selectActivity}
-        badges={{ growth: growthMonitor.unseen + rivalWatch.unseen }}
+        badges={{ growth: growthMonitor.unseen + rivalWatch.unseen, social: socialBadge }}
         actions={
           HAS_DISCOVER
             ? [
@@ -13839,6 +13918,19 @@ const generateRandomProjectName = (): string => {
       {seoMounted && (
         <div className={cn('fixed inset-0 z-30', BAR_INSET.left, activity !== 'seo' && 'hidden')}>
           <LazySeoWorkspace active={activity === 'seo'} readProject={readProjectForCompliance} onSetUpGoogle={setUpGoogleForSeo} />
+        </div>
+      )}
+      {socialMounted && (
+        <div className={cn('fixed inset-0 z-30', BAR_INSET.left, activity !== 'social' && 'hidden')}>
+          <LazySocialWorkspace
+            active={activity === 'social'}
+            request={socialRequest}
+            project={websiteProject}
+            captureBoards={captureForWebsite}
+            onBackToEditor={websiteBackToEditor}
+            assistant={socialAssistant}
+            onSetUpWithAi={isTauri() && !isSecondaryWindow ? setUpSocialWithAi : undefined}
+          />
         </div>
       )}
       {websiteMounted && (

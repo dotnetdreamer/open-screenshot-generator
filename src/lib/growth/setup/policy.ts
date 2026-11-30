@@ -21,6 +21,14 @@ export const OPEN_HOSTS = [
   // For the SEO view's Google setup: adding the key's email as a user.
   'search.google.com',
   'analytics.google.com',
+  // For the Social setup: the networks' developer sites (Google's is above), and Bluesky's own settings.
+  'developer.x.com',
+  'developer.twitter.com',
+  'www.linkedin.com',
+  'developers.facebook.com',
+  'developers.tiktok.com',
+  'developers.pinterest.com',
+  'bsky.app',
 ] as const;
 
 export function mayOpen(address: string): boolean {
@@ -96,6 +104,11 @@ export interface ControlPlace {
    * promise a yes before every change on pages this varied.
    */
   strict?: boolean;
+  /**
+   * The Social setup: a Copy button changes nothing in the account, and it is
+   * how the app catches a key whole (credentials.ts), so it goes without a yes.
+   */
+  copyFree?: boolean;
 }
 
 /**
@@ -117,6 +130,7 @@ export function judgeClick(name: string, changes = false, place: ControlPlace = 
   }
   if (changes || ASK.test(label)) return { kind: 'ask', reason: label };
   if (CONFIRM.test(label) || (dialog && /^continue\b/i.test(label))) return { kind: 'ask', reason: label };
+  if (place.copyFree && /^copy\b/i.test(label) && !/\b(to|into|from|link|invite)\b/i.test(label)) return { kind: 'free' };
   if (place.strict && FINISHES.test(label)) return { kind: 'ask', reason: label };
   if (place.strict && !FREE_ROLES.has(place.role ?? '') && !DISMISS.test(label) && !MOVES_ONLY.test(label)) return { kind: 'ask', reason: label };
   return { kind: 'free' };

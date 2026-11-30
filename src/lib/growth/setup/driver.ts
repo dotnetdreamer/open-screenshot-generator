@@ -17,6 +17,7 @@
  * Bundled to src-tauri/growth-browser/driver.js by `npm run build:growth-browser`.
  */
 
+import { holdCredentials } from './credentials';
 import type { DriverCommand, Expected } from './protocol';
 import { HIDDEN_KEY, hasSecret, redactSecrets } from './secrets';
 
@@ -64,6 +65,25 @@ declare global {
   let lastChange = now();
   let pending = 0;
   const copied: string[] = [];
+  // The Social setup's pages show keys and tokens the model must not read
+  // (credentials.ts). Once a read asks to hold them, every text this page
+  // gives out has a mark in their place, and the values go to the app with
+  // the outline and with what the page copied.
+  let holding = false;
+  const held = new Map<string, string>();
+  /**
+   * Page text as it may leave the page: private keys hidden, and in hold mode
+   * credentials held first. A key secret of letters and digits alone on a line
+   * reads as a piece of a private key, so holding comes first; a piece of a
+   * real private key it held, which the hiding then swallows, is forgotten.
+   */
+  const clean = (text: string): string => {
+    if (!holding) return redactSecrets(text);
+    const before = new Set(held.keys());
+    const out = redactSecrets(holdCredentials(text, held));
+    for (const id of Array.from(held.keys())) if (!before.has(id) && !out.includes(id)) held.delete(id);
+    return out;
+  };
 
   const watchChanges = () => {
     try {
@@ -97,9 +117,11 @@ declare global {
 
   // What the page copies, such as Play Console's "Copy Cloud Storage URI".
   // A copied private key is never kept.
+  // Text that only looks like a piece of a key is kept here and judged as it is handed over (`copied`).
   const remember = (text: unknown) => {
-    if (typeof text !== 'string' || /PRIVATE KEY/.test(text) || hasSecret(text)) return;
-    const value = text.trim().slice(0, 500);
+    if (typeof text !== 'string' || /PRIVATE KEY/.test(text)) return;
+    // Long enough for a social network's access token, which a page's Copy button hands over whole.
+    const value = text.trim().slice(0, 4000);
     if (!value) return;
     copied.push(value);
     if (copied.length > 5) copied.shift();
@@ -171,8 +193,9 @@ declare global {
 
   // Keys are hidden before anything is cut short: a key cut first could
   // leave a piece too short to be recognised.
+  // Keys are hidden and credentials held before the text is cut, so no piece of one is left too short to recognise.
   const squash = (text: string | null | undefined, max = 200) => {
-    const flat = redactSecrets(text ?? '').replace(/\s+/g, ' ').trim();
+    const flat = clean(text ?? '').replace(/\s+/g, ' ').trim();
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
   };
 
@@ -351,6 +374,31 @@ declare global {
   };
 
   const SIGN_IN_HOSTS = ['idmsa.apple.com', 'appleid.apple.com', 'accounts.google.com'];
+  /**
+   * The social networks' sign-in pages, by address: some ask for the name
+   * first and show the password box only on the next step, and the
+   * assistant acts on no step of a sign-in.
+   */
+  const SIGN_IN_PAGES = [
+    // X moves its sign-in between addresses: /login, /i/flow/login, /i/jf/onboarding/web?mode=login.
+    /^(?:www\.)?(?:x|twitter)\.com\/(?:login|i\/flow\/(?:login|signup)|i\/jf\/onboarding)/,
+    /^(?:www\.)?linkedin\.com\/(?:login|checkpoint|uas\/login|signup)/,
+    // Meta's developer tools sign people in through business.facebook.com's own page.
+    /^(?:www\.|m\.|web\.|business\.)?facebook\.com\/(?:login|checkpoint|two_step_verification|recover|business\/loginpage)/,
+    /^(?:www\.)?instagram\.com\/accounts\/login/,
+    /^(?:www\.)?tiktok\.com\/login/,
+    /^(?:www\.)?pinterest\.com\/login/,
+  ];
+  const signInAddress = (url: string): boolean => {
+    try {
+      const address = new URL(url);
+      if (SIGN_IN_HOSTS.includes(address.host)) return true;
+      const where = `${address.host}${address.pathname}`.toLowerCase();
+      return SIGN_IN_PAGES.some((page) => page.test(where));
+    } catch {
+      return false;
+    }
+  };
 
   interface Reading {
     lines: string[];
@@ -433,6 +481,18 @@ declare global {
       if (el.tagName === 'IFRAME') {
         flush();
         const frame = el as HTMLIFrameElement;
+        let host = '';
+        try {
+          host = new URL(frame.src, location.href).host;
+        } catch {
+          host = '';
+        }
+        // A sign-in page by its address, whatever has loaded in the frame so far.
+        if (frame.src && signInAddress(frame.src)) {
+          signIn = true;
+          lines.push(`[sign-in form from ${host}: the user signs in here]`);
+          return;
+        }
         let inner: Document | null = null;
         try {
           inner = frame.contentDocument;
@@ -445,18 +505,7 @@ declare global {
           signIn ||= nested.signIn;
           return;
         }
-        let host = '';
-        try {
-          host = new URL(frame.src, location.href).host;
-        } catch {
-          host = '';
-        }
-        if (SIGN_IN_HOSTS.includes(host)) {
-          signIn = true;
-          lines.push(`[sign-in form from ${host}: the user signs in here]`);
-        } else if (host) {
-          lines.push(`[frame from ${host}]`);
-        }
+        if (host) lines.push(`[frame from ${host}]`);
         return;
       }
 
@@ -513,7 +562,7 @@ declare global {
     const dialog = openDialog();
     const reading = read(dialog ?? document.body ?? document.documentElement, started);
     const host = location.host;
-    const signIn = reading.signIn || SIGN_IN_HOSTS.includes(host);
+    const signIn = reading.signIn || signInAddress(location.href);
     const head = [`Title: ${squash(document.title, 150)}`, `Address: ${squash(location.href, 300)}`];
     if (dialog) head.push(`A dialog is open: "${nameOf(dialog) || 'untitled'}". Only the dialog is shown; the page behind it cannot be used until it closes.`);
     if (signIn) head.push('This is a sign-in page. The user signs in themselves.');
@@ -536,9 +585,9 @@ declare global {
       cut = true;
     }
     if (cut) lines.push('(The page goes on. Scroll to see more.)');
-    // A private key shown on the page goes no further than the page.
-    const text = redactSecrets([...head, '', ...lines].join('\n'));
-    return { url: location.href, title: document.title, text, signIn, dialog: !!dialog, cut };
+    // A private key shown on the page goes no further than the page, nor does a held credential.
+    const text = clean([...head, '', ...lines].join('\n'));
+    return { url: location.href, title: document.title, text, signIn, dialog: !!dialog, cut, held: holding ? Object.fromEntries(held) : undefined };
   };
 
   /**
@@ -548,7 +597,7 @@ declare global {
    * click earlier in the same answer can bring the form up.
    */
   const signInShown = (): boolean => {
-    if (SIGN_IN_HOSTS.includes(location.host)) return true;
+    if (signInAddress(location.href)) return true;
     let found = false;
     let visited = 0;
     const look = (root: Node, depth: number) => {
@@ -575,7 +624,7 @@ declare global {
             look(inner.documentElement, depth + 1);
           } else {
             try {
-              if (SIGN_IN_HOSTS.includes(new URL(el.src, location.href).host) && shown(el)) found = true;
+              if (signInAddress(new URL(el.src, location.href).href) && shown(el)) found = true;
             } catch {
               // A frame with no address is no sign-in.
             }
@@ -875,6 +924,7 @@ declare global {
             pending,
           });
         case 'snapshot':
+          if (command.hold === true) holding = true;
           return answer(snapshot(Math.max(2000, Math.min(command.max ?? 14_000, 40_000))));
         case 'describe': {
           const el = elementFor(command.ref);
@@ -943,8 +993,12 @@ declare global {
           pointed = null;
           drawPointer();
           return answer({ ok: true });
-        case 'copied':
-          return answer({ texts: copied.slice() });
+        case 'copied': {
+          if (command.hold === true) holding = true;
+          // Without hold, as before: a copy that looks like a piece of a private key is never handed over.
+          const texts = holding ? copied.map(clean).filter((text) => !hasSecret(text)) : copied.filter((text) => !hasSecret(text));
+          return answer({ texts, held: holding ? Object.fromEntries(held) : undefined });
+        }
         default:
           return answer({ ok: false, error: 'Unknown command' });
       }

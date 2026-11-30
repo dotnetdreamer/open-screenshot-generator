@@ -1,0 +1,271 @@
+// How each network's accounts are connected: the ways a network offers, the
+// steps on its developer site in plain words, the fields the person fills
+// in, and the network's own connect function, loaded only when it runs.
+// The Accounts screen's Connect form shows these, and the Ask AI assistant's
+// Social setup (src/lib/growth/setup) follows the same steps and connects
+// through the same function.
+
+import type { ConnectedAccount, ConnectorContext } from './connectors/types';
+import { socialFetch } from './http';
+import type { ConnectMethod } from './networks';
+import type { NetworkId } from './types';
+
+export interface ConnectField {
+  key: string;
+  label: string;
+  placeholder?: string;
+  secret?: boolean;
+  optional?: boolean;
+}
+
+export interface ConnectMethodSpec {
+  id: ConnectMethod;
+  label: string;
+  steps: string[];
+  fields: ConnectField[];
+  /** Shown with a copy button: the address to register in the developer app. */
+  redirect?: boolean;
+  note?: string;
+}
+
+export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
+  bluesky: [
+    {
+      id: 'password',
+      label: 'App password',
+      steps: [
+        'In Bluesky, open Settings, then Privacy and security, then App passwords.',
+        'Add an app password, name it Open Screenshot Generator, and copy it.',
+        'Type your handle and paste the app password below.',
+      ],
+      fields: [
+        { key: 'handle', label: 'Handle', placeholder: 'you.bsky.social' },
+        { key: 'password', label: 'App password', placeholder: 'xxxx-xxxx-xxxx-xxxx', secret: true },
+        { key: 'service', label: 'Server (leave empty for Bluesky)', placeholder: 'https://bsky.social', optional: true },
+      ],
+      note: "An app password can post but can't change your password or delete your account. Remove it in Bluesky any time.",
+    },
+  ],
+  x: [
+    {
+      id: 'keys',
+      label: 'Your app keys',
+      steps: [
+        'Sign in at developer.x.com and open your app, or make one.',
+        'In User authentication settings, set App permissions to Read and write.',
+        'Under Keys and tokens, copy the API Key and Secret, then make an Access Token and Secret for your own account.',
+        'Paste all four below.',
+      ],
+      fields: [
+        { key: 'apiKey', label: 'API Key' },
+        { key: 'apiSecret', label: 'API Key Secret', secret: true },
+        { key: 'accessToken', label: 'Access Token' },
+        { key: 'accessSecret', label: 'Access Token Secret', secret: true },
+      ],
+      note: 'X charges for posting through its API. Check your plan on developer.x.com.',
+    },
+    {
+      id: 'oauth',
+      label: 'Sign in with X',
+      steps: [
+        'In your app on developer.x.com, open User authentication settings.',
+        'Pick Native App, and add the address below as the Callback URI.',
+        'Copy the OAuth 2.0 Client ID from Keys and tokens and paste it below, then sign in.',
+      ],
+      fields: [
+        { key: 'clientId', label: 'OAuth 2.0 Client ID' },
+        { key: 'clientSecret', label: 'Client Secret (only for a Web App)', secret: true, optional: true },
+      ],
+      redirect: true,
+    },
+  ],
+  linkedin: [
+    {
+      id: 'token',
+      label: 'Access token',
+      steps: [
+        'At linkedin.com/developers, make an app and add the products Sign In with LinkedIn using OpenID Connect, and Share on LinkedIn.',
+        'Open Docs and tools, then OAuth token tools, and make a token with the scopes openid, profile and w_member_social.',
+        'Paste the token below. It lasts about 60 days, and the app reminds you a week before it runs out.',
+      ],
+      fields: [{ key: 'token', label: 'Access token', secret: true }],
+    },
+    {
+      id: 'oauth',
+      label: 'Sign in with LinkedIn',
+      steps: [
+        'In your app at linkedin.com/developers, open the Auth tab.',
+        'Add the address below under Authorized redirect URLs.',
+        'Paste the Client ID and Client Secret below, then sign in.',
+      ],
+      fields: [
+        { key: 'clientId', label: 'Client ID' },
+        { key: 'clientSecret', label: 'Client Secret', secret: true },
+      ],
+      redirect: true,
+    },
+  ],
+  facebook: [
+    {
+      id: 'token',
+      label: 'Access token',
+      steps: [
+        'At developers.facebook.com, make an app of the Business type and add Facebook Login for Business.',
+        'Open the Graph API Explorer, pick your app, and add pages_show_list, pages_read_engagement and pages_manage_posts. Make a User Token.',
+        'That token lasts an hour. Paste it into the Access Token Debugger and press Extend Access Token for one that lasts 60 days.',
+        'Paste the long token below. Every Page you manage gets added, and Page tokens made from it keep working.',
+      ],
+      fields: [{ key: 'token', label: 'User or Page access token', secret: true }],
+      note: 'A Facebook Page also lets Instagram and Threads get pictures, because they only take pictures from a web address.',
+    },
+  ],
+  instagram: [
+    {
+      id: 'token',
+      label: 'Access token',
+      steps: [
+        'Make your Instagram account a professional one (Business or Creator) in the Instagram app.',
+        'At developers.facebook.com, make an app and add the Instagram product, then API setup with Instagram login.',
+        'Under Generate access tokens, add your account and copy its token.',
+        'Paste the token below. A token from a Facebook Page linked to the account works too.',
+      ],
+      fields: [{ key: 'token', label: 'Access token', secret: true }],
+    },
+  ],
+  threads: [
+    {
+      id: 'token',
+      label: 'Access token',
+      steps: [
+        'At developers.facebook.com, make an app with the use case Access the Threads API.',
+        'Add your Threads account as a tester, then accept it in Threads under Settings, Account, Website permissions.',
+        "In the app's Threads settings, use the User Token Generator and copy the token.",
+        'Paste the token below.',
+      ],
+      fields: [{ key: 'token', label: 'Access token', secret: true }],
+    },
+  ],
+  youtube: [
+    {
+      id: 'oauth',
+      label: 'Sign in with Google',
+      steps: [
+        'In Google Cloud Console, make a project and turn on the YouTube Data API v3.',
+        'Set up the OAuth consent screen and add your Google account as a test user.',
+        'Under Credentials, make an OAuth client ID of the Desktop app type.',
+        'Paste its Client ID and Client Secret below, then sign in.',
+      ],
+      fields: [
+        { key: 'clientId', label: 'Client ID' },
+        { key: 'clientSecret', label: 'Client Secret', secret: true },
+      ],
+      note: 'If YouTube keeps a video private when you asked for public, the post shows Check needed and tells you why.',
+    },
+  ],
+  tiktok: [
+    {
+      id: 'oauth',
+      label: 'Sign in with TikTok',
+      steps: [
+        'At developers.tiktok.com, make an app and add Login Kit and the Content Posting API with Direct Post.',
+        'Under Login Kit, add the address below as a redirect URI.',
+        'Paste the Client key and Client secret below, then sign in.',
+      ],
+      fields: [
+        { key: 'clientKey', label: 'Client key' },
+        { key: 'clientSecret', label: 'Client secret', secret: true },
+      ],
+      redirect: true,
+      note: 'Until TikTok has reviewed your app, its posts can only be seen by you.',
+    },
+  ],
+  pinterest: [
+    {
+      id: 'token',
+      label: 'Access token',
+      steps: [
+        'At developers.pinterest.com, make an app.',
+        'Make an access token with boards:read, boards:write, pins:read, pins:write and user_accounts:read.',
+        'Paste the token below.',
+      ],
+      fields: [{ key: 'token', label: 'Access token', secret: true }],
+    },
+    {
+      id: 'oauth',
+      label: 'Sign in with Pinterest',
+      steps: ['In your app at developers.pinterest.com, add the address below as a redirect URI.', 'Paste the App ID and App secret key below, then sign in.'],
+      fields: [
+        { key: 'clientId', label: 'App ID' },
+        { key: 'clientSecret', label: 'App secret key', secret: true },
+      ],
+      redirect: true,
+    },
+  ],
+};
+
+function context(): ConnectorContext {
+  return { fetch: socialFetch(), saveSecrets: async () => {} };
+}
+
+/** Runs the network's own connect function, loaded only now. */
+export async function connectAccount(network: NetworkId, method: ConnectMethod, values: Record<string, string>): Promise<ConnectedAccount[]> {
+  const ctx = context();
+  const many = (result: ConnectedAccount | ConnectedAccount[]) => (Array.isArray(result) ? result : [result]);
+  switch (network) {
+    case 'bluesky': {
+      const { connectBluesky } = await import('@/lib/social/connectors/bluesky');
+      return many(await connectBluesky({ handle: values.handle ?? '', password: values.password ?? '', service: values.service }, ctx));
+    }
+    case 'x': {
+      const module = await import('@/lib/social/connectors/x');
+      if (method === 'keys') return many(await module.connectXWithKeys({ apiKey: values.apiKey, apiSecret: values.apiSecret, accessToken: values.accessToken, accessSecret: values.accessSecret }, ctx));
+      return many(await module.connectXWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret || undefined }, ctx));
+    }
+    case 'linkedin': {
+      const module = await import('@/lib/social/connectors/linkedin');
+      const target = values.target === 'page' ? 'page' : 'profile';
+      if (method === 'token') return many(await module.connectLinkedInWithToken({ token: values.token, target }, ctx));
+      return many(await module.connectLinkedInWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret, target }, ctx));
+    }
+    case 'facebook': {
+      const module = await import('@/lib/social/connectors/facebook');
+      return many(await module.connectFacebookWithToken({ token: values.token }, ctx));
+    }
+    case 'instagram': {
+      const module = await import('@/lib/social/connectors/instagram');
+      return many(await module.connectInstagramWithToken({ token: values.token }, ctx));
+    }
+    case 'threads': {
+      const module = await import('@/lib/social/connectors/threads');
+      return many(await module.connectThreadsWithToken({ token: values.token }, ctx));
+    }
+    case 'youtube': {
+      const module = await import('@/lib/social/connectors/youtube');
+      return many(await module.connectYouTubeWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret }, ctx));
+    }
+    case 'tiktok': {
+      const module = await import('@/lib/social/connectors/tiktok');
+      return many(await module.connectTikTokWithOAuth({ clientKey: values.clientKey, clientSecret: values.clientSecret }, ctx));
+    }
+    case 'pinterest': {
+      const module = await import('@/lib/social/connectors/pinterest');
+      if (method === 'token') return many(await module.connectPinterestWithToken({ token: values.token }, ctx));
+      return many(await module.connectPinterestWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret }, ctx));
+    }
+  }
+}
+
+/** LinkedIn's steps when the person connects their company Pages instead of their profile. */
+export const LINKEDIN_PAGE_STEPS: Record<string, string[]> = {
+  token: [
+    "At linkedin.com/developers, your organization's app needs the Community Management API product. LinkedIn reviews it, and gives it to registered organizations only.",
+    'You need to be an admin or content admin of the Page.',
+    'Open Docs and tools, then OAuth token tools, and make a token with the scopes openid, profile, w_organization_social, r_organization_social and rw_organization_admin.',
+    'Paste the token below. Every Page you can post for is added.',
+  ],
+  oauth: [
+    "Your organization's LinkedIn app needs the Community Management API product. LinkedIn reviews it, and gives it to registered organizations only.",
+    'In the Auth tab, add the address below under Authorized redirect URLs.',
+    'Paste the Client ID and Client Secret below, then sign in. Every Page you can post for is added.',
+  ],
+};

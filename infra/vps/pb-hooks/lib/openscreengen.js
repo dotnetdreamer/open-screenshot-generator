@@ -101,6 +101,13 @@ const DEFAULTS = {
   max_cloud_asset_bytes: 96 * 1024 * 1024,
   max_cloud_project_bytes: 256 * 1024 * 1024,
   max_cloud_user_bytes: 1024 * 1024 * 1024,
+  // Synced parts of the app (pb-hooks/080_sync.pb.js). They live under the
+  // cloud_projects_enabled switch: "the cloud is on" means both. These are the
+  // disk they may take, apart from the projects' own.
+  max_sync_doc_bytes: 16 * 1024 * 1024,
+  max_sync_blob_bytes: 96 * 1024 * 1024,
+  max_sync_user_bytes: 1024 * 1024 * 1024,
+  max_sync_blobs: 2000,
 };
 
 /**
@@ -1010,6 +1017,113 @@ function projectAssets(app, projectId) {
  * disk. `countRecords` cannot help here — it counts rows, and this needs a sum —
  * and PocketBase's filter language has no aggregate, so it is a bounded read.
  */
+// ---------- synced parts of the app (080_sync.pb.js) ----------
+
+const SYNC_NAMESPACE_RE = /^[a-z0-9-]{1,40}$/;
+// A document's name or a blob's key: what the editor writes (device-<id>.json, media ids).
+const SYNC_NAME_RE = /^[A-Za-z0-9._-]{1,200}$/;
+
+/**
+ * One row of an owner's sync folder, or null. The folder's own row has no
+ * name and is found by its kind alone: PocketBase binds an empty string
+ * parameter as the two characters `""`, so `name = {:name}` never matches it.
+ */
+function syncItem(app, userId, namespace, kind, name) {
+  try {
+    const rows = kind === 'folder'
+      ? app.findRecordsByFilter('sync_items', "owner = {:u} && namespace = {:n} && kind = 'folder'", '', 1, 0, { u: userId, n: namespace })
+      : app.findRecordsByFilter('sync_items', 'owner = {:u} && namespace = {:n} && kind = {:k} && name = {:name}', '', 1, 0, { u: userId, n: namespace, k: kind, name: name });
+    return rows[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every row of an owner's sync folder. */
+function syncItems(app, userId, namespace) {
+  return app.findRecordsByFilter('sync_items', 'owner = {:u} && namespace = {:n}', 'name', 0, 0, { u: userId, n: namespace });
+}
+
+/** A folder as the client reads it: whether it was made, its documents and blobs, and this box's limits. */
+function syncFolderOf(rows, config) {
+  let exists = false;
+  const documents = [];
+  const blobs = [];
+  for (const row of rows) {
+    const kind = row.getString('kind');
+    if (kind === 'folder') exists = true;
+    else if (kind === 'document') documents.push({ name: row.getString('name'), size: row.getInt('size'), updated: row.getDateTime('updated').string() });
+    else if (kind === 'blob') blobs.push(row.getString('name'));
+  }
+  return { exists: exists, documents: documents, blobs: blobs, maxBlobBytes: config.max_sync_blob_bytes, maxBlobs: config.max_sync_blobs };
+}
+
+/**
+ * Writes one document or blob of an owner's folder, from a multipart `file`:
+ * an update when it is there, a new row when it isn't. Each kind has its own
+ * size ceiling, blobs a count, and the account a total, computed from the rows
+ * as the projects' is, so a half-failed delete can't leave anybody over it.
+ */
+function syncPut(app, e, kind) {
+  const config = settings(app);
+  if (!config.cloud_projects_enabled) return e.json(503, { error: 'the cloud is switched off' });
+  if (!config.writes_enabled) return e.json(503, { error: 'this box is read only right now' });
+  const auth = authUser(app, e);
+  if (auth.fail) return e.json(auth.fail.status, { error: auth.fail.error });
+  const user = auth.user;
+  const namespace = String(e.request.pathValue('namespace') || '');
+  const name = String(e.request.pathValue(kind === 'document' ? 'name' : 'key') || '');
+  if (!SYNC_NAMESPACE_RE.test(namespace) || !SYNC_NAME_RE.test(name)) return e.json(400, { error: 'no such place' });
+  if (!syncItem(app, user.id, namespace, 'folder', '')) return e.json(404, { error: 'that folder was never made' });
+
+  const files = e.findUploadedFiles('file');
+  if (!files || !files.length) return e.json(400, { error: 'that upload carried no file' });
+  const file = files[0];
+  if (file.size > (kind === 'document' ? config.max_sync_doc_bytes : config.max_sync_blob_bytes)) {
+    return e.json(413, { error: 'that file is too large to keep here' });
+  }
+  const existing = syncItem(app, user.id, namespace, kind, name);
+  if (kind === 'blob' && !existing) {
+    let count = 0;
+    try {
+      for (const row of syncItems(app, user.id, namespace)) if (row.getString('kind') === 'blob') count += 1;
+    } catch {
+      count = Number.MAX_SAFE_INTEGER;
+    }
+    if (count >= config.max_sync_blobs) return e.json(413, { error: 'that is as many files as this box keeps in sync' });
+  }
+  const used = syncBytesForUser(app, user.id) - (existing ? existing.getInt('size') || 0 : 0);
+  if (used + file.size > config.max_sync_user_bytes) return e.json(413, { error: 'your synced storage here is full' });
+
+  const row = existing || new Record(app.findCollectionByNameOrId('sync_items'));
+  // From the token, never from the request.
+  row.set('owner', user.id);
+  row.set('namespace', namespace);
+  row.set('kind', kind);
+  row.set('name', name);
+  row.set('file', file);
+  row.set('size', file.size);
+  try {
+    app.save(row);
+  } catch (err) {
+    console.warn('openscreengen: could not keep a synced file —', err);
+    return e.json(500, { error: 'that file could not be kept' });
+  }
+  return e.json(200, { name: name, size: file.size, updated: row.getDateTime('updated').string() });
+}
+
+/** Bytes an owner's synced parts take, every namespace. Fails closed, as cloudBytesForUser does. */
+function syncBytesForUser(app, userId) {
+  let total = 0;
+  try {
+    for (const row of app.findRecordsByFilter('sync_items', 'owner = {:u}', '', 0, 0, { u: userId })) total += row.getInt('size') || 0;
+  } catch (err) {
+    console.warn("openscreengen: could not total a user's synced bytes —", err);
+    return Number.MAX_SAFE_INTEGER;
+  }
+  return total;
+}
+
 function cloudBytesForUser(app, userId) {
   let total = 0;
   try {
@@ -1204,4 +1318,11 @@ module.exports = {
   cloudBytesForUser,
   cloudProjectOf,
   serveStoredFile,
+  SYNC_NAMESPACE_RE,
+  SYNC_NAME_RE,
+  syncItem,
+  syncItems,
+  syncFolderOf,
+  syncPut,
+  syncBytesForUser,
 };

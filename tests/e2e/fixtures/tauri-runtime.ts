@@ -105,6 +105,12 @@ export interface TauriHttpRule {
    * to do something while the request is still in flight.
    */
   hold?: boolean;
+  /** Fail the request with this message, as a dropped connection does: no answer at all. */
+  fail?: string;
+  /** Answer only requests whose body this regular expression source finds, such as a reply among new posts. */
+  bodyMatch?: string;
+  /** Send the status and headers, then drop the connection before the body arrives. */
+  cutBody?: boolean;
 }
 
 export const DEFAULT_TAURI_CONFIG: TauriMockConfig = {
@@ -184,7 +190,9 @@ export function tauriInitScript(config: TauriMockConfig): string {
     const request = state.httpPending[rid];
     delete state.httpPending[rid];
     const key = (request.method || 'GET') + ' ' + request.url;
-    const rule = (state.config.http || []).find((candidate) => new RegExp(candidate.match).test(key));
+    const rule = (state.config.http || []).find(
+      (candidate) => new RegExp(candidate.match).test(key) && (!candidate.bodyMatch || new RegExp(candidate.bodyMatch).test(request.body || ''))
+    );
     const answer = () => {
       const status = rule ? (rule.status ?? 200) : 404;
       let bytes;
@@ -198,10 +206,11 @@ export function tauriInitScript(config: TauriMockConfig): string {
         );
       }
       const responseRid = state.httpNext++;
-      state.httpBodies[responseRid] = { bytes, sent: false };
+      state.httpBodies[responseRid] = { bytes, sent: false, cut: !!(rule && rule.cutBody) };
       const headers = rule && rule.headers ? rule.headers : { 'content-type': 'application/json' };
       return { status, statusText: String(status), url: request.url, headers: Object.entries(headers), rid: responseRid };
     };
+    if (rule && rule.fail) throw new Error(rule.fail);
     if (rule && rule.hold) return new Promise((resolve) => state.httpHeld.push(() => resolve(answer())));
     return answer();
   }
@@ -213,6 +222,11 @@ export function tauriInitScript(config: TauriMockConfig): string {
     if (!body || body.sent) {
       delete state.httpBodies[rid];
       return [1];
+    }
+    // A connection dropped after the headers: the body never arrives whole.
+    if (body.cut) {
+      delete state.httpBodies[rid];
+      throw new Error('connection reset while reading the body');
     }
     body.sent = true;
     const chunk = new Uint8Array(body.bytes.length + 1);
@@ -886,6 +900,10 @@ export function tauriInitScript(config: TauriMockConfig): string {
         return httpReadBody(args.rid);
       case 'plugin:http|fetch_cancel':
       case 'plugin:http|fetch_cancel_body':
+        return null;
+
+      // computer_name.rs: as a system that gives no name, so the app falls back to "Mac, desktop app".
+      case 'abs_computer_name':
         return null;
 
       default:

@@ -44,6 +44,7 @@ import {
 } from '../types';
 import { deviceOfListFile, FENCE_TEXT, LEGACY_DEVICE, LEGACY_LIST, listFileName, readListFile } from '../libraryFiles';
 import { bridgeFetch, createPkcePair, formEncode, randomState, requestJson, runLoopbackFlow, throwConnectionFailure, throwIfSignInCancelled } from '../transport';
+import { SyncRefusedError, type SyncFolder, type SyncRemote } from '@/lib/sync/types';
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 // No fallback to CLIENT_ID: Google rejects a 127.0.0.1 redirect on a Web
@@ -400,6 +401,7 @@ async function uploadFile(
     mimeType: string;
     existingId?: string;
     appProperties?: Record<string, string>;
+    signal?: AbortSignal;
   }
 ): Promise<{ id: string; version?: string }> {
   const metadata: Record<string, unknown> = { name: options.name };
@@ -424,6 +426,7 @@ async function uploadFile(
     method: options.existingId ? 'PATCH' : 'POST',
     headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
     body,
+    signal: options.signal,
   });
   return { id: result.id, version: result.version };
 }
@@ -444,6 +447,8 @@ interface DriveChild {
   size?: string;
   /** Keys this app set on the file, which only this app's sign-ins can read. */
   appProperties?: Record<string, string>;
+  /** Drive's own count of the file's changes, as a string. */
+  version?: string;
 }
 
 /**
@@ -461,7 +466,8 @@ interface DriveChild {
  */
 async function listChildren(
   session: AccountSession,
-  parentId: string
+  parentId: string,
+  signal?: AbortSignal
 ): Promise<DriveChild[]> {
   const query = encodeURIComponent(`'${parentId}' in parents and trashed = false`);
   const files: DriveChild[] = [];
@@ -473,7 +479,8 @@ async function listChildren(
       nextPageToken?: string;
     }>(
       session,
-      `${DRIVE_API}/files?q=${query}&fields=files(id,name,size,appProperties),nextPageToken&pageSize=200${page}`
+      `${DRIVE_API}/files?q=${query}&fields=files(id,name,size,appProperties,version),nextPageToken&pageSize=200${page}`,
+      { signal }
     );
     files.push(...(result.files ?? []));
     pageToken = result.nextPageToken;
@@ -481,12 +488,13 @@ async function listChildren(
   return files;
 }
 
-async function downloadBlob(session: AccountSession, fileId: string): Promise<Blob> {
+async function downloadBlob(session: AccountSession, fileId: string, signal?: AbortSignal): Promise<Blob> {
   const doFetch = await bridgeFetch();
   const url = `${DRIVE_API}/files/${fileId}?alt=media`;
   const response = await doFetch(url, {
     cache: 'no-store',
     headers: authHeaders(session),
+    signal,
   }).catch(throwConnectionFailure(url));
   if (!response.ok) {
     if (response.status === 401) throw new AccountAuthError('Your Google sign-in expired.');
@@ -1116,3 +1124,151 @@ export const googleDriveLibrary: LibraryRemote = {
     return left;
   },
 };
+
+// --- synced parts of the app (src/lib/sync) -------------------------------------
+//
+// One folder per namespace ("social") at the top of the Drive, found by an
+// app property only this app's sign-ins can read, as the pictures' folder is.
+// Documents are JSON files by name; a blob is `blob__<key>`. A blob taken out
+// goes to the Drive trash, where the person can still get it back.
+
+const SYNC_BLOB_PREFIX = 'blob__';
+/** As big as a file in the Social media library can be. */
+const SYNC_MAX_BLOB_BYTES = 500 * 1024 * 1024;
+
+/**
+ * The namespace's folders, oldest first. There is one, unless two computers
+ * synced for the first time at once and each made one: then every computer
+ * writes to the oldest and reads them all.
+ */
+async function syncFolderIds(session: AccountSession, namespace: string, signal?: AbortSignal): Promise<string[]> {
+  const query = encodeURIComponent(`mimeType = '${FOLDER_MIME}' and trashed = false and 'root' in parents and appProperties has { key='absSync' and value='${escapeQuery(namespace)}' }`);
+  const found = await driveJson<{ files?: { id: string; createdTime?: string }[] }>(session, `${DRIVE_API}/files?q=${query}&fields=files(id,createdTime)&orderBy=createdTime&pageSize=20`, { signal });
+  return (found.files ?? []).sort((a, b) => (a.createdTime ?? '').localeCompare(b.createdTime ?? '') || a.id.localeCompare(b.id)).map((file) => file.id);
+}
+
+/**
+ * Documents as last downloaded or written, by file and version: one that
+ * hasn't changed since isn't downloaded again, and one written here is
+ * checked at the next sync without a download.
+ */
+const syncDocuments = new Map<string, unknown>();
+
+function rememberDriveDocument(id: string, version: string | undefined, body: unknown): void {
+  if (!version) return;
+  syncDocuments.set(`${id}:${version}`, body);
+  // The latest of a few computers is all a sync asks for again.
+  if (syncDocuments.size > 40) syncDocuments.delete(syncDocuments.keys().next().value as string);
+}
+
+async function readDriveDocument(session: AccountSession, id: string, version: string | undefined, signal?: AbortSignal): Promise<unknown> {
+  const known = version ? `${id}:${version}` : null;
+  if (known && syncDocuments.has(known)) return structuredClone(syncDocuments.get(known));
+  const body: unknown = JSON.parse(await (await downloadBlob(session, id, signal)).text());
+  rememberDriveDocument(id, version, body);
+  return structuredClone(body);
+}
+
+async function driveSyncFolder(session: AccountSession, folderIds: string[], signal?: AbortSignal): Promise<SyncFolder> {
+  const home = folderIds[0];
+  const listings: DriveChild[][] = [];
+  for (const id of folderIds) listings.push(await listChildren(session, id, signal));
+  // The oldest folder's files by name, which writes replace; every copy of each document; where each blob is.
+  const homeByName = new Map(listings[0].map((child) => [child.name, child.id]));
+  const copies = new Map<string, Array<{ id: string; version?: string }>>();
+  const blobAt = new Map<string, string>();
+  for (const children of listings) {
+    for (const child of children) {
+      if (child.name.endsWith('.json')) copies.set(child.name, [...(copies.get(child.name) ?? []), { id: child.id, version: child.version }]);
+      else if (child.name.startsWith(SYNC_BLOB_PREFIX) && !blobAt.has(child.name.slice(SYNC_BLOB_PREFIX.length))) blobAt.set(child.name.slice(SYNC_BLOB_PREFIX.length), child.id);
+    }
+  }
+  const documents = [...copies.keys()];
+  const blobs = new Set(blobAt.keys());
+  const upload = async (name: string, blob: Blob, mimeType: string, signal?: AbortSignal) => {
+    const written = await uploadFile(session, { name, parentId: home, blob, mimeType, existingId: homeByName.get(name), signal });
+    homeByName.set(name, written.id);
+    return written;
+  };
+  return {
+    documents,
+    blobs,
+    async readDocument(name, signal) {
+      // The newest copy, by when its computer wrote it.
+      let newest: unknown = null;
+      let newestAt = -Infinity;
+      for (const copy of copies.get(name) ?? []) {
+        const body = await readDriveDocument(session, copy.id, copy.version, signal);
+        const at = typeof (body as { writtenAt?: unknown } | null)?.writtenAt === 'number' ? (body as { writtenAt: number }).writtenAt : 0;
+        if (newest === null || at > newestAt) {
+          newest = body;
+          newestAt = at;
+        }
+      }
+      return newest;
+    },
+    async writeDocument(name, body, signal) {
+      const text = JSON.stringify(body);
+      const written = await upload(name, new Blob([text], { type: 'application/json' }), 'application/json', signal);
+      copies.set(name, [{ id: written.id, version: written.version }]);
+      rememberDriveDocument(written.id, written.version, JSON.parse(text));
+      if (!documents.includes(name)) documents.push(name);
+    },
+    async putBlob(key, blob, signal) {
+      if (blob.size > SYNC_MAX_BLOB_BYTES) throw new SyncRefusedError('That file is bigger than the app keeps in sync');
+      const written = await upload(`${SYNC_BLOB_PREFIX}${key}`, blob, blob.type || 'application/octet-stream', signal);
+      blobAt.set(key, written.id);
+      blobs.add(key);
+    },
+    async getBlob(key, type, signal) {
+      const id = blobAt.get(key);
+      if (!id) throw new Error('That file is missing from Drive');
+      const blob = await downloadBlob(session, id, signal);
+      return blob.type === type ? blob : new Blob([blob], { type });
+    },
+    async removeBlobs(keys, signal) {
+      const left: string[] = [];
+      for (const key of keys) {
+        const id = blobAt.get(key);
+        if (!id) continue;
+        try {
+          await driveJson(session, `${DRIVE_API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }), signal });
+          blobAt.delete(key);
+          blobs.delete(key);
+        } catch (error) {
+          if (error instanceof AccountAuthError) throw error;
+          console.error('Moving a synced file to the Drive trash failed', key, error);
+          left.push(key);
+        }
+      }
+      return left;
+    },
+  };
+}
+
+/** The person's Google Drive as a place to sync parts of the app to. */
+export function googleDriveSyncRemote(session: AccountSession): SyncRemote {
+  return {
+    place: 'google',
+    label: 'Google Drive',
+    owner: `google:${session.account.id}`,
+    who: session.account.email ?? session.account.name,
+    maxBlobBytes: SYNC_MAX_BLOB_BYTES,
+    maxBlobs: Infinity,
+    async read(namespace, signal) {
+      const ids = await syncFolderIds(session, namespace, signal);
+      return ids.length > 0 ? driveSyncFolder(session, ids, signal) : null;
+    },
+    async create(namespace, signal) {
+      const known = await syncFolderIds(session, namespace, signal);
+      if (known.length > 0) return driveSyncFolder(session, known, signal);
+      const created = await driveJson<{ id: string }>(session, `${DRIVE_API}/files?fields=id`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: `Open Screenshot Generator ${namespace}`, mimeType: FOLDER_MIME, appProperties: { absSync: namespace } }),
+        signal,
+      });
+      return driveSyncFolder(session, [created.id], signal);
+    },
+  };
+}

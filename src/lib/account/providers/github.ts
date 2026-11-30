@@ -49,6 +49,7 @@ import {
 } from '../types';
 import { deviceOfListFile, FENCE_TEXT, LEGACY_DEVICE, LEGACY_LIST, listFileName, readListFile } from '../libraryFiles';
 import { bridgeFetch, formEncode, randomState, requestJson, throwConnectionFailure, throwIfSignInCancelled } from '../transport';
+import { SyncRefusedError, type SyncFolder, type SyncRemote } from '@/lib/sync/types';
 import {
   base64ToBlob,
   blobToBase64,
@@ -394,6 +395,9 @@ interface Gist {
   id: string;
   description?: string;
   updated_at: string;
+  /** In both the list and a single read. Synced parts of the app use only secret gists. */
+  public?: boolean;
+  created_at?: string;
   files: Record<string, GistFile>;
   /**
    * Revisions, newest first, on a single gist read. Absent from the list
@@ -436,10 +440,10 @@ function nameOf(gist: Gist): string {
  * follow: stop on a short page. The upper bound is a backstop, not a limit
  * anybody should reach.
  */
-async function listOwnGists(session: AccountSession): Promise<Gist[]> {
+async function listOwnGists(session: AccountSession, signal?: AbortSignal): Promise<Gist[]> {
   const all: Gist[] = [];
   for (let page = 1; page <= 30; page += 1) {
-    const batch = await githubJson<Gist[]>(session, `/gists?per_page=100&page=${page}`);
+    const batch = await githubJson<Gist[]>(session, `/gists?per_page=100&page=${page}`, { signal });
     if (!batch?.length) break;
     all.push(...batch);
     if (batch.length < 100) break;
@@ -447,13 +451,13 @@ async function listOwnGists(session: AccountSession): Promise<Gist[]> {
   return all;
 }
 
-async function readGistFile(file: GistFile): Promise<string> {
+async function readGistFile(file: GistFile, signal?: AbortSignal): Promise<string> {
   if (file.content && !file.truncated) return file.content;
   if (!file.raw_url) throw new Error('This gist is missing its project data.');
   const doFetch = await bridgeFetch();
   // Same reason requestJson sets it: a raw gist URL is served cacheable, and a
   // stale one here means opening the document as it was, not as it is.
-  const response = await doFetch(file.raw_url, { cache: 'no-store' }).catch(throwConnectionFailure(file.raw_url));
+  const response = await doFetch(file.raw_url, { cache: 'no-store', signal }).catch(throwConnectionFailure(file.raw_url));
   if (!response.ok) throw new Error(`Could not read the gist contents (HTTP ${response.status}).`);
   return response.text().catch(throwConnectionFailure(file.raw_url));
 }
@@ -841,9 +845,9 @@ async function stateOf(gist: Gist): Promise<RemoteLibraryState> {
 }
 
 /** One change to the pictures' gist, a moment later while another computer's change is under way. */
-function patchGist(session: AccountSession, handle: string, files: Record<string, { content: string } | null>): Promise<Gist> {
+function patchGist(session: AccountSession, handle: string, files: Record<string, { content: string } | null>, signal?: AbortSignal): Promise<Gist> {
   const body = JSON.stringify({ files });
-  return whenNotBusy(() => githubJson<Gist>(session, `/gists/${handle}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }));
+  return whenNotBusy(() => githubJson<Gist>(session, `/gists/${handle}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body, signal }));
 }
 
 export const githubLibrary: LibraryRemote = {
@@ -1007,3 +1011,181 @@ export const githubLibrary: LibraryRemote = {
     await patchGist(session, state.handle, Object.fromEntries(devices.map((device) => [listFileName(device), null])));
   },
 };
+
+// --- synced parts of the app (src/lib/sync) -------------------------------------
+//
+// Two secret gists per namespace ("social"), apart from the projects and the
+// pictures (their tags contain neither of theirs, so no build lists them as a
+// project or reads them as the pictures): one holds each computer's document,
+// the other the files' bytes, base64 in `blob-<key>.b64` as a picture is, so
+// the same 7.5 MB ceiling and 300 file count hold. A README says what each
+// gist is, as a gist can't be made empty.
+//
+// A sync reads the gist list, which names every file and its address without
+// the contents, and downloads a document only when it changed: its `raw_url`
+// names the revision. Read whole, a gist carries up to a megabyte of every
+// file, and the files gist would bring every picture at every sync. A
+// document written here is kept by the address GitHub gave it, so checking
+// it at the next sync downloads nothing unless something else changed it.
+
+const SYNC_README = 'This gist keeps Open Screenshot Generator the same on your computers. The app writes it; editing it by hand can lose data.\n';
+const SYNC_FILES_README = 'This gist holds the pictures and videos Open Screenshot Generator keeps the same on your computers. The app writes it; editing it by hand can lose data.\n';
+const syncTag = (namespace: string) => `[open-screenshot-generator-sync:${namespace}]`;
+const syncFilesTag = (namespace: string) => `[open-screenshot-generator-sync:${namespace}:files]`;
+const syncBlobName = (key: string) => `blob-${key}.b64`;
+const syncBlobKey = (name: string) => (name.startsWith('blob-') && name.endsWith('.b64') ? name.slice('blob-'.length, -'.b64'.length) || null : null);
+
+/** Documents as last downloaded or written, by the address of that revision, which never changes. */
+const syncDocuments = new Map<string, unknown>();
+
+function rememberSyncDocument(address: string | undefined, body: unknown): void {
+  if (!address) return;
+  syncDocuments.set(address, body);
+  // The latest of a few computers is all a sync asks for again.
+  if (syncDocuments.size > 40) syncDocuments.delete(syncDocuments.keys().next().value as string);
+}
+
+async function readSyncDocument(file: GistFile, signal?: AbortSignal): Promise<unknown> {
+  const address = file.raw_url;
+  if (address && syncDocuments.has(address)) return structuredClone(syncDocuments.get(address));
+  const body: unknown = JSON.parse(await readGistFile(file, signal));
+  rememberSyncDocument(address, body);
+  return structuredClone(body);
+}
+
+/**
+ * A folder over the person's sync gists: documents in `documentsGists`,
+ * blobs in `filesGists`, each oldest first. Writes go to the oldest of each,
+ * so every computer writes to the same one; reads look at all of them, as two
+ * computers syncing for the first time at once can each make one.
+ */
+function syncFolderOf(session: AccountSession, namespace: string, documentsGists: Gist[], filesGists: Gist[]): SyncFolder {
+  const home = documentsGists[0];
+  // Every copy of each document; a computer whose first sync made a second gist wrote its first one there.
+  const copies = new Map<string, GistFile[]>();
+  for (const gist of documentsGists) {
+    for (const [name, file] of Object.entries(gist.files ?? {})) if (name.endsWith('.json')) copies.set(name, [...(copies.get(name) ?? []), file]);
+  }
+  const documents = [...copies.keys()];
+  let files: Gist | null = filesGists[0] ?? null;
+  const blobAt = new Map<string, { gist: string; file: GistFile }>();
+  for (const gist of filesGists) {
+    for (const [name, file] of Object.entries(gist.files ?? {})) {
+      const key = syncBlobKey(name);
+      if (key && !blobAt.has(key)) blobAt.set(key, { gist: gist.id, file });
+    }
+  }
+  const blobs = new Set(blobAt.keys());
+  return {
+    documents,
+    blobs,
+    async readDocument(name, signal) {
+      // The newest copy, by when its computer wrote it.
+      let newest: unknown = null;
+      let newestAt = -Infinity;
+      for (const file of copies.get(name) ?? []) {
+        const body = await readSyncDocument(file, signal);
+        const at = typeof (body as { writtenAt?: unknown } | null)?.writtenAt === 'number' ? (body as { writtenAt: number }).writtenAt : 0;
+        if (newest === null || at > newestAt) {
+          newest = body;
+          newestAt = at;
+        }
+      }
+      return newest;
+    },
+    async writeDocument(name, body, signal) {
+      const content = JSON.stringify(body);
+      // GitHub turns down a bigger file, in words that wouldn't help: say what to do instead.
+      if (new TextEncoder().encode(content).length > MAX_GIST_FILE_BYTES) throw new SyncRefusedError('What you sync has grown past the 10 MB a GitHub gist holds. Sign in with Google Drive under Account to keep syncing');
+      const written = await patchGist(session, home.id, { [name]: { content } }, signal);
+      const file = written?.files?.[name];
+      if (file) {
+        copies.set(name, [file]);
+        rememberSyncDocument(file.raw_url, JSON.parse(content));
+      }
+      if (!documents.includes(name)) documents.push(name);
+    },
+    async putBlob(key, blob, signal) {
+      if (blob.size > MAX_GIST_RAW_BYTES) throw new SyncRefusedError(`A file of ${formatBytes(blob.size)} is over the ${formatBytes(MAX_GIST_RAW_BYTES)} a gist holds`);
+      const change = { [syncBlobName(key)]: { content: await blobToBase64(blob) } };
+      // The files gist is made with the first file, so a calendar without pictures never has one.
+      const written = files
+        ? await patchGist(session, files.id, change, signal)
+        : await githubJson<Gist>(session, '/gists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: `Open Screenshot Generator ${namespace} files ${syncFilesTag(namespace)}`, public: false, files: { 'README.md': { content: SYNC_FILES_README }, ...change } }),
+            signal,
+          });
+      files = written ?? files;
+      const file = written?.files?.[syncBlobName(key)];
+      if (file && files) blobAt.set(key, { gist: files.id, file });
+      blobs.add(key);
+    },
+    async getBlob(key, type, signal) {
+      const at = blobAt.get(key);
+      if (!at) throw new Error('That file is missing from the gist');
+      return base64ToBlob(await readGistFile(at.file, signal), type);
+    },
+    async removeBlobs(keys, signal) {
+      const left: string[] = [];
+      // From whichever gist holds each, in one change per gist.
+      for (const gist of filesGists) {
+        const here = keys.filter((key) => gist.files?.[syncBlobName(key)]);
+        if (here.length === 0) continue;
+        try {
+          await patchGist(session, gist.id, Object.fromEntries(here.map((key) => [syncBlobName(key), null])), signal);
+          for (const key of here) {
+            blobs.delete(key);
+            blobAt.delete(key);
+          }
+        } catch (error) {
+          if (error instanceof AccountAuthError) throw error;
+          console.error('Taking files out of the sync gist failed', error);
+          left.push(...here);
+        }
+      }
+      return left;
+    },
+  };
+}
+
+/**
+ * The person's sync gists for a tag: secret ones only, so nothing synced ever
+ * lands in a public gist that happens to carry the tag, oldest first.
+ */
+function syncGists(all: Gist[], tag: string): Gist[] {
+  return all.filter((gist) => gist.public === false && gist.description?.includes(tag)).sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id.localeCompare(b.id));
+}
+
+/** The person's gists as a place to sync parts of the app to. */
+export function githubSyncRemote(session: AccountSession): SyncRemote {
+  const find = async (namespace: string, signal?: AbortSignal) => {
+    const all = await listOwnGists(session, signal);
+    return { documents: syncGists(all, syncTag(namespace)), files: syncGists(all, syncFilesTag(namespace)) };
+  };
+  return {
+    place: 'github',
+    label: 'GitHub',
+    owner: `github:${session.account.id}`,
+    who: session.account.name,
+    maxBlobBytes: MAX_GIST_RAW_BYTES,
+    // The files gist's README takes one.
+    maxBlobs: MAX_GIST_FILES - 1,
+    async read(namespace, signal) {
+      const found = await find(namespace, signal);
+      return found.documents.length > 0 ? syncFolderOf(session, namespace, found.documents, found.files) : null;
+    },
+    async create(namespace, signal) {
+      const found = await find(namespace, signal);
+      if (found.documents.length > 0) return syncFolderOf(session, namespace, found.documents, found.files);
+      const created = await githubJson<Gist>(session, '/gists', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: `Open Screenshot Generator ${namespace} ${syncTag(namespace)}`, public: false, files: { 'README.md': { content: SYNC_README } } }),
+        signal,
+      });
+      return syncFolderOf(session, namespace, [created], found.files);
+    },
+  };
+}

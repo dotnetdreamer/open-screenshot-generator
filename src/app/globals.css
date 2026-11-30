@@ -115,6 +115,8 @@ body {
     /* SEO: the view's indigo, a text colour on its own 12% tint (6.6:1 there,
        8.1:1 on the card). Severity badges reuse the --rules-* levels above. */
     --seo-accent: 248 62% 50%;
+    /* Social: the view's rose, a text colour on its own 12% tint and on the card. */
+    --social-accent: 340 74% 44%;
   }
 
   /* Dark editor chrome. Same roles as the light palette above, same slate blue
@@ -210,6 +212,7 @@ body {
     --rules-low: 215 18% 68%;
     /* The same, lighter for the dark card (6.4:1 there). */
     --seo-accent: 248 90% 76%;
+    --social-accent: 340 90% 74%;
   }
 
   /* The tokens alone are not enough: an artboard also has to opt out of the

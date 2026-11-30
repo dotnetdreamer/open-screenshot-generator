@@ -84,6 +84,8 @@ const SLOW_TOOLS: &[&str] = &[
     "capture_screenshot",
     // Runs the background remover's model on a picture (src/lib/cutout).
     "remove_background",
+    // Captures artboards into the Social media library (src/lib/social/agentTools.ts).
+    "add_artboards_to_social_media",
 ];
 
 /// Max request body we will buffer (generous for base64 image arguments).

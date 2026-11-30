@@ -1,0 +1,166 @@
+# Social
+
+Social plans your posts about your app and sends them to Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Threads, Bluesky and Pinterest. Write a post once, give each network its own words if you like, put it on the calendar, and it goes out at its time.
+
+Click **Social** on the left edge of the window, right under the editor.
+
+## Connect your accounts
+
+Click **Accounts**, then **Connect** next to a network. Each network shows the steps to follow, in order.
+
+- **Bluesky** needs your handle and an app password, which you make in Bluesky under Settings, Privacy and security, App passwords. It works in the browser and in the desktop app.
+- **The other networks** only let apps of your own post for you, and they don't let web pages do it. So they work in the Open Screenshot Generator desktop app, with an app or a token you make on each network's developer site. The connect window says where to click and which address to add there.
+- **X** charges for posting through its API. Check your plan on developer.x.com.
+- **LinkedIn** connects your profile or your company Pages: pick **Your profile** or **A company Page** in the connect window. Pages need the Community Management API product on your LinkedIn app, which LinkedIn reviews and gives to registered organizations only, and you need to be an admin or content admin of the Page. Every Page you can post for is added as its own account, and Analytics reads the Page's own posts, including ones made on LinkedIn. A profile shows only the posts sent from here: LinkedIn doesn't let apps read a member's feed.
+- **LinkedIn** and **Facebook** sign-ins last about 60 days. The app reminds you a week before one runs out.
+- **TikTok** takes videos from the app. Its photo posts need pictures on a website verified with TikTok, which the app can't give it. TikTok posts can only be seen by you until TikTok has reviewed your app.
+
+Your keys and tokens stay on this computer, in the app's own storage. They go nowhere but the network they belong to.
+
+### Set it up with AI
+
+In the desktop app, the AI can walk you through it. Click **Set up with AI** at the top of Accounts, or **Let AI walk me through it** in a network's connect window. You can also ask in Growth's **Ask AI**, for example "help me set up my X account".
+
+Ask AI opens the network's developer site in a browser beside the chat and shows you each step. You sign in yourself, and it asks before every button that changes something in your account. When the keys or the token are ready, it connects the account to Social for you.
+
+- Keys and tokens never reach the AI. Wherever they show, on a page, in something a Copy button copies or in a message you paste, the AI sees "[credential …, 50 characters]" in their place, and the app fills them in when it connects.
+- It never accepts agreements or terms for you, never fills in a use-case or business form, never touches payments, and never presses Regenerate, Delete or Revoke. It points at those and lets you do them.
+- It uses Claude Code, Codex or the AI panel, whichever Ask AI is set to. In the Mac App Store version, Claude Code and Codex need the helper file from the editor's Agent tab.
+
+## Write a post
+
+Click **New post** (or press N).
+
+1. **Post to**: pick the accounts. A network that can't take this kind of post is left out, and the form says why. For example, Instagram needs a picture or a video.
+2. **Caption**: write it once for every network. The counters under it show how much room each network has left, counted the way that network counts: on X a link counts as 23 characters, on Bluesky an emoji counts as one.
+   - Click a network's tab to give it a caption, pictures or settings of its own.
+   - **Vault** puts in a saved caption, hashtag set or snippet.
+   - When a caption is too long for X or Bluesky, **Split into a thread** turns it into a post with replies.
+3. **Pictures and video**: upload files, pick them from the media library, or click **From the open project** to turn your artboards into pictures. Point at a picture to crop, turn or flip it for this post, or to describe it for people who can't see it. Point at a video to pick its cover, or to trim, crop or mute it with **Quick edit**.
+4. **Follow-ups**: replies under the post on X and Bluesky, and comments on LinkedIn, each some time after the one before. Follow-ups go out as they were when the post went out: a change made after that is for the next time a series runs.
+5. **Settings for each network**: TikTok asks who can watch, and whether comments, Duet and Stitch are allowed. YouTube needs a title. Pinterest needs a board. And so on.
+6. **When**: **Post now**, **Set a time**, or **Next free time** (see Auto-schedule). A set time can repeat every weekday, or every so many days, weeks or months. **Save draft** keeps the post without sending it.
+
+The right side shows the post the way each network shows it, and a list of what to fix first. On TikTok, Reels and Shorts, turn on **Safe zones** to see what the buttons cover.
+
+## Quick edit for videos
+
+Point at a video in a post and click the scissors, or click the scissors on a video's row in Bulk tools.
+
+- **Trim**: drag the two ends of the strip. The preview plays the part that's kept, which is at least half a second long.
+- **Shape**: keep the **Full frame**, or pick 9:16, 16:9, 1:1 or 4:3. Drag the frame on the preview, or use the arrow keys, to choose the part that's kept.
+- **Mute the sound** takes the sound out. The speaker button plays the sound in the preview.
+
+**Save the edit** makes a new MP4 on your computer, up to 1080p, and adds it to the media library beside the original, which stays as it was. The post uses the new video, and its tile says **Edited**. Open Quick edit again to change the edit, or click **Use the original** to undo it. An edited video you replace or undo leaves the media library, unless a saved post still uses it. A cover picked earlier stays on the same moment of the video, unless the trim cut that moment out.
+
+Making the video needs a recent browser engine: the desktop app on a recent macOS, Chrome or Edge. Where it's missing, Quick edit says so and the video can still be posted as it is. Keep the app on screen while it works: a hidden app waits and carries on when you come back.
+
+## When posts go out
+
+Posts go out from this computer while Open Screenshot Generator is open, whichever part of the app you're in. With Social on more than one computer, they go out from the one that sends that workspace's posts (see [On more than one computer](#on-more-than-one-computer)).
+
+- If the app is closed at a post's time, the post goes out when you open it again, up to a day late. After that it moves to **Failed**, so nothing old goes out by surprise. Open it and click **Post now** or **Pick a new time**.
+- When a network is busy or down, the app tries again 4 times over about 40 minutes.
+- If the app can't tell whether a post went out (the connection dropped while sending, or the network's answer was cut off), it doesn't send it twice. The post shows **Check needed**: click **Check again** and the app looks on the network. Some posts can't be looked up that way, such as stories, posts with no words, and TikTok inbox uploads: then the post says why, and you look on the network yourself before you post it again.
+- Anything that didn't go out shows in **Inbox**, with the reason in plain words, and as a number on the Social button.
+
+## The calendar
+
+**Week**, **Month** and **List** show every post. Press W, M or L to switch, the arrows to go back and forward, and T for today.
+
+- Drag a post to a new time on Week, in 15 minute steps. Drag its bottom edge to make it taller. Posts that went out stay where they are.
+- Click an empty time to write a post for it.
+- The filter at the top shows drafts, scheduled, posted or failed posts on their own.
+- Click a post that went out to see each account's result, with a link to the post.
+- For a repeating post: **Skip this one**, **Pause the series**, **Resume** or **End the series**. Runs that came due while a series was paused stay skipped.
+
+## Auto-schedule
+
+Set the days and times you post each week, once. A post set to **Next free time** takes the next time no other post holds, up to two months ahead. Free times show on Week as dashed boxes: click one to write a post for it.
+
+## Bulk tools
+
+Schedule a week of posts at once:
+
+1. Drop in up to 50 pictures or videos, or take them from the open project. Each one becomes its own post.
+2. Write one caption for all of them. `{name}` is the file's name, `{n}` its number and `{date}` the day it goes out. Put it in place of each caption, or after it.
+3. Pick when they go out: Auto-schedule, from a start time spaced out, or each its own time.
+4. Click **Schedule**. Posts that don't fit in Auto-schedule are saved as drafts, and the page says how many.
+
+A CSV can fill in the batch. It needs a `file` column with each file's name, and can have `caption`, `date` (like 2026-12-31), `time` (like 18:00) and `platforms` (like `instagram, tiktok`). The platforms only narrow the accounts ticked under **Post to**, and a post whose platforms name a network the app doesn't know (a typo, say) is saved as a draft, so nothing goes out on a guess. **Post as Stories** sends the batch to Instagram and Facebook as stories.
+
+If saving a batch stops partway, the posts saved so far leave the batch and the rest stay, so you can try again without making any twice.
+
+A video's row has **Quick edit** (the scissors). The row keeps the name of the file you added, so `{name}` and the CSV still find it after an edit.
+
+## Templates and the Vault
+
+A **template** keeps the accounts, captions, each network's settings, follow-ups and a time. Media isn't kept: each post brings its own. Start a post from **Templates** in New post, or click **Use** on the Templates page. **Undo template** puts back what was there.
+
+The **Vault** keeps whole captions, hashtag sets and snippets such as a call to action. It warns when one is too long or has too many hashtags for a network in the post.
+
+## Media
+
+Every picture and video of the workspace, uploaded once and used in any post. Videos can be MP4 or MOV up to 500 MB. Pictures can be JPG or PNG, and bigger ones are shrunk to 8 MB. Crop, turn or flip a picture and click **Save copy** to keep the original. Deleting a file never breaks a post that uses it, and **Undo** brings it back right after.
+
+Instagram and Threads only take pictures from a web address. The app can put each picture on one of your Facebook Pages as an unpublished photo, which nobody sees, and pass its address on. Turn that on in **Settings**, under Picture links.
+
+## Analytics
+
+Click **Refresh** to read views, likes, comments and reposts from each network, for posts made here and in the networks' own apps, over the last six months. Bluesky doesn't share views with apps, so its posts count likes, replies and reposts.
+
+- Compare a period with the one before it.
+- See each post against your average: 2.0x did twice as well as usual.
+- **Best times** ranks each weekday and hour by its middle post, so one hit doesn't decide it. Click **Add to Auto-schedule** to post at those times.
+
+## Plugs
+
+When a post on X or Bluesky reaches the likes you set, the app reposts it or replies under it with a link, such as your App Store page. It looks 6, 12 and 18 hours after the post goes out, while the app is open.
+
+## Approval
+
+A post can wait for an OK before it goes out. In **New post**, click **Ask for approval** instead of Schedule. The post shows **Needs approval** on the calendar and in the **Inbox**, and nothing goes out, not even with Post now.
+
+- **Approve** schedules it for its time. If that time passed while it waited, it isn't sent late: it stays a draft until you give it a new time.
+- **Ask for changes** sends it back with a note. It shows **Changes requested** until it's changed and asked for again.
+- **Stop asking** makes it a plain draft.
+- If a repeating post is already going out when you ask for approval, that one goes out as it was approved. The ones after it wait for your OK.
+
+Each post keeps who asked and decided, and when. Turn on **Approval for AI agents** in Settings and every post an AI agent makes or changes waits for your OK.
+
+## Workspaces
+
+One workspace for each brand or app, with its own accounts, calendar, Auto-schedule, templates, vault, plugs and media. Switch between them at the top of Social. The time zone, in Settings, is the same for all of them.
+
+## On more than one computer
+
+When you're signed in under **Account** with Google Drive or GitHub, Social stays the same on every computer you sign in on: the calendar, posts, templates, the Vault, plugs, analytics and media. **Settings > Sync** shows when it last synced and has **Sync now**. Its switch turns sync off on that computer.
+
+- **Where it's kept.** On GitHub, in two secret gists: "Open Screenshot Generator social" for the calendar and "Open Screenshot Generator social files" for pictures and videos. On Google Drive, in a folder called "Open Screenshot Generator social", which the app can see and nothing else of yours. Each computer writes its own file there. When the app's own cloud is switched on and you're signed in to it, a computer that hasn't synced before syncs there, unless your other computers already sync through your Drive or GitHub. A computer keeps to the place it started with, so your computers never end up in two places. Secret gists aren't private: anyone with a gist's link can open it. Google Drive keeps it to you.
+- **One account at a time.** Social on a computer belongs to the account it first synced with. Signed in with another account, it doesn't sync until you choose, in **Settings > Sync**, to copy it to that account too, or keep sync off.
+- **Sign-ins stay on each computer.** Your network sign-ins never leave the computer you made them on. An account connected on another computer says **Signed in on another computer**: connect it here too if this computer should post.
+- **One computer sends.** Each workspace's posts go out from one computer, the first that synced it, so none goes out twice. The others show the calendar and can change it. Their changes reach the sending computer at its next sync, every few minutes while the app is open there. To send from another computer, click **Send from this computer** on it: the computer that sends now hands over at its next sync. If that computer is gone for good, **Take over now** doesn't wait. While it still runs and can't sync, though, a post could go out from both.
+- **Retry and Check again** are on the computer that sends the workspace's posts.
+- **A post that already went out stays as it went out.** When another computer changes a post before hearing it went out, the change isn't used, and Inbox says so.
+- **Big files.** A gist takes files up to about 7.8 MB each and 299 in all. Drive takes files up to about 520 MB. A bigger file stays on the computer you added it on, and Settings says how many did. A post with one goes out from that computer.
+- **Deleting** something on one computer deletes it on the others at their next sync.
+
+## AI agents
+
+Claude Code, Codex and other AI agents connected to the app can read your accounts, each network's rules and the calendar, put your artboards in the media library, and schedule, copy, change or delete posts. An agent asks you first before it posts right away, deletes a post, schedules one due within ten minutes, or sends one straight to a TikTok profile. With **Approval for AI agents** on, its posts wait for your OK, it sees your note when you ask for changes, and no agent can approve.
+
+## Each network's limits
+
+| Network | Caption | Pictures | Video |
+| --- | --- | --- | --- |
+| Instagram | 2,200 characters, 5 hashtags shown | up to 10 | up to 3 minutes (stories up to 60 seconds) |
+| TikTok | 2,200 | none from the app (photo posts need a website verified with TikTok) | up to 10 minutes |
+| YouTube | title 100, description 5,000 bytes | none | up to 12 hours; tall and up to 3 minutes is a Short |
+| X | 280 (25,000 with Premium) | up to 4 | up to 2 minutes 20 seconds |
+| LinkedIn | 3,000 | up to 20 | up to 15 minutes |
+| Facebook | 63,206 | up to 10 | up to 4 hours |
+| Threads | 500 | up to 20 | up to 5 minutes |
+| Bluesky | 300 | up to 4 | up to 3 minutes |
+| Pinterest | 800, title 100 | up to 5 | up to 15 minutes |
+
+Two things the app can't send yet: videos to Threads, and videos to an Instagram account connected with an Instagram token. Both networks only take those videos from a web address. Connect the Instagram account through its Facebook Page and its Reels go out fine.

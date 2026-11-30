@@ -64,6 +64,15 @@ const OPEN_HOSTS: &[&str] = &[
     // The SEO view's Google setup adds the key's email as a user here.
     "search.google.com",
     "analytics.google.com",
+    // The Social setup: the networks' developer sites (Google's is above) and
+    // Bluesky's own settings. Must match OPEN_HOSTS in src/lib/growth/setup/policy.ts.
+    "developer.x.com",
+    "developer.twitter.com",
+    "www.linkedin.com",
+    "developers.facebook.com",
+    "developers.tiktok.com",
+    "developers.pinterest.com",
+    "bsky.app",
 ];
 
 /// What a page, or a frame inside one, may load: Apple's and Google's own
@@ -79,6 +88,32 @@ const FRAME_DOMAINS: &[&str] = &[
     "googleusercontent.com",
     "youtube.com",
     "recaptcha.net",
+    // The Social setup's networks: their sites, where they sign people in,
+    // and the frames their sign-in pages draw (X's and LinkedIn's puzzles
+    // come from Arkose Labs). A frame from anywhere else is reported, and the
+    // user can let its host open for the visit (abs_growth_browser_allow).
+    "x.com",
+    "twitter.com",
+    "twimg.com",
+    "arkoselabs.com",
+    "linkedin.com",
+    "licdn.com",
+    "facebook.com",
+    "fbsbx.com",
+    "fbcdn.net",
+    "meta.com",
+    "instagram.com",
+    "threads.net",
+    "threads.com",
+    "tiktok.com",
+    "tiktokv.com",
+    "ttwstatic.com",
+    "pinterest.com",
+    "pinimg.com",
+    "bsky.app",
+    "bsky.social",
+    "hcaptcha.com",
+    "challenges.cloudflare.com",
 ];
 
 /// Safari's own words for the engine the macOS browser runs. Google's sign-in
@@ -792,6 +827,30 @@ mod tests {
         assert!(!may_open(&url("https://idmsa.apple.com/")));
         assert!(!may_open(&url("http://localhost:9002/")));
         assert!(!may_open(&url("file:///etc/passwd")));
+    }
+
+    #[test]
+    fn opens_the_social_networks_developer_sites() {
+        assert!(may_open(&url("https://developer.x.com/en/portal/dashboard")));
+        assert!(may_open(&url("https://www.linkedin.com/developers/apps")));
+        assert!(may_open(&url("https://developers.facebook.com/tools/explorer/")));
+        assert!(may_open(&url("https://developers.tiktok.com/apps")));
+        assert!(may_open(&url("https://developers.pinterest.com/apps/")));
+        assert!(may_open(&url("https://bsky.app/settings/app-passwords")));
+        // The sites themselves load only from there: the assistant can't open someone's feed or messages.
+        assert!(!may_open(&url("https://x.com/messages")));
+        assert!(!may_open(&url("https://www.facebook.com/")));
+        assert!(!may_open(&url("https://developer.x.com.evil.example/")));
+        assert!(!may_open(&url("http://developer.x.com/")));
+        // Their sign-in pages and puzzles load as the developer sites send people there.
+        let none = HashSet::new();
+        assert!(may_load(&url("https://x.com/i/flow/login"), &none));
+        assert!(may_load(&url("https://client-api.arkoselabs.com/fc/gc/"), &none));
+        assert!(may_load(&url("https://www.linkedin.com/checkpoint/lg/login-submit"), &none));
+        assert!(may_load(&url("https://www.facebook.com/login.php"), &none));
+        assert!(may_load(&url("https://www.tiktok.com/login"), &none));
+        assert!(!may_load(&url("https://x.com.evil.example/"), &none));
+        assert!(!may_load(&url("https://notfacebook.com/"), &none));
     }
 
     #[test]

@@ -36,6 +36,11 @@ import {
   valid,
   type ClickVerdict,
 } from './policy';
+import { CONNECT_METHODS } from '@/lib/social/connect';
+import { NETWORKS } from '@/lib/social/networks';
+import type { SocialSetupPort } from '@/lib/social/setupPort';
+import type { NetworkId } from '@/lib/social/types';
+import { credentialId, holdCredentials } from './credentials';
 import { readReply, systemPrompt, turnPrompt, type AssistantAction } from './prompt';
 import type { ControlDescription, Expected, PageSnapshot } from './protocol';
 import { redactSecrets } from './secrets';
@@ -47,7 +52,7 @@ import { redactSecrets } from './secrets';
  */
 export const MAX_STEPS = 24;
 
-export type StepKind = 'open' | 'click' | 'type' | 'pick' | 'scroll' | 'point' | 'read';
+export type StepKind = 'open' | 'click' | 'type' | 'pick' | 'scroll' | 'point' | 'read' | 'connect';
 
 export type ChatItem =
   | { id: string; kind: 'user'; text: string }
@@ -136,7 +141,7 @@ let lastPage: PageSnapshot | null = null;
 
 /** The job and conversation a key file is for: where its download started, or where the user added it. */
 interface KeyOwner {
-  job: 'stores' | 'seo';
+  job: AssistantGoal;
   conversation: number;
 }
 
@@ -159,8 +164,37 @@ let wakeAfter = false;
 /** The user wrote while a turn was under way, so the loop owes an answer. */
 let unanswered = false;
 
-/** The job the conversation is on: the stores, or Google for the SEO view (startSeoSetup). */
-let goal: 'stores' | 'seo' = 'stores';
+export type AssistantGoal = 'stores' | 'seo' | 'social';
+
+/**
+ * The job the conversation is on: the stores, Google for the SEO view
+ * (startSeoSetup), or a social account for Social (startSocialSetup, or the
+ * model's start_social_setup).
+ */
+let goal: AssistantGoal = 'stores';
+
+/** The network the Social setup is connecting. */
+let socialNetwork: NetworkId | null = null;
+
+/**
+ * The keys and tokens the Social setup held back from the model, by their
+ * marks' ids (credentials.ts): from the browser's pages, from what they
+ * copied and from the developer's messages. They go into a connect and
+ * nowhere else, and go with the conversation.
+ */
+const held = new Map<string, string>();
+
+/** Social's side of the job (src/lib/social/setupPort.ts), loaded when the job first needs it, or a test's stand-in. */
+let socialPort: SocialSetupPort | null = null;
+
+export function configureSocialSetup(port: SocialSetupPort | null): void {
+  socialPort = port;
+}
+
+async function social(): Promise<SocialSetupPort> {
+  socialPort ??= (await import('@/lib/social/setupPort')).socialSetupPort;
+  return socialPort;
+}
 
 /** The conversation on screen: one more with every New chat. */
 let conversation = 0;
@@ -229,8 +263,13 @@ export function configureSeoSetup(port: SeoSetupPort | null): void {
   }
 }
 
-export function assistantGoal(): 'stores' | 'seo' {
+export function assistantGoal(): AssistantGoal {
   return goal;
+}
+
+/** The network the Social setup is on, null in the other jobs. */
+export function assistantSocialNetwork(): NetworkId | null {
+  return goal === 'social' ? socialNetwork : null;
 }
 /** New chat was pressed during a turn: the conversation empties once the turn has stopped. */
 let resetAfter = false;
@@ -316,7 +355,7 @@ let runWhenReady = false;
  * longer than the Ask screen takes to show. `goal` starts a new conversation
  * on that job; without one, the message joins the conversation on screen.
  */
-let pendingStart: { message: string; goal?: 'seo' } | null = null;
+let pendingStart: { message: string; goal?: 'seo' | 'social'; network?: NetworkId } | null = null;
 
 function setPending(next: typeof pendingStart): void {
   pendingStart = next;
@@ -331,6 +370,7 @@ function startPending(): void {
   if (next.goal) {
     reset();
     goal = next.goal;
+    socialNetwork = next.network ?? null;
   }
   sendMessage(next.message);
 }
@@ -415,6 +455,32 @@ export function statusText(facts: SetupFacts, files: typeof keyFiles = keyFiles)
 }
 
 /** The SEO job's lines of the status, first, so the model knows which job it is on. */
+/** What the model reads about the Social setup: the network, the workspace, what is connected, the redirect address, the marks held. Never a held value. */
+export async function socialStatusText(): Promise<string> {
+  const lines = ['SOCIAL SETUP'];
+  const network = socialNetwork;
+  lines.push(
+    network
+      ? `Connecting: ${NETWORKS[network].name}. Its ways: ${CONNECT_METHODS[network].map((method) => `"${method.id}" (${method.label})`).join(', ')}.`
+      : "Connecting: the developer hasn't said which network yet. Ask them, then use start_social_setup."
+  );
+  try {
+    const facts = await (await social()).facts();
+    lines.push(`Accounts go into the workspace "${facts.workspace.replace(/["\n]/g, ' ')}".`);
+    lines.push(
+      facts.accounts.length
+        ? `Connected there now: ${facts.accounts.map((account) => `${NETWORKS[account.network].name} @${account.handle}${account.signedInHere ? '' : ' (not signed in on this computer)'}`).join('; ')}.`
+        : 'Nothing is connected there yet.'
+    );
+    lines.push(`The address to register in a developer app as its callback or redirect URL: ${facts.redirectUri}`);
+  } catch (error) {
+    console.error('The Social setup could not read Social', error);
+    lines.push("Social couldn't be read just now.");
+  }
+  lines.push(held.size ? `Credentials the app holds for you: ${Array.from(held, ([id, value]) => `credential ${id} (${value.length} characters)`).join(', ')}.` : 'The app holds no credentials yet.');
+  return lines.join('\n');
+}
+
 export function seoStatusText(facts: SeoSetupFacts): string {
   const lines = ['The job now: set up Google for the SEO view (Search Console, Analytics and PageSpeed), not the stores.'];
   lines.push(facts.siteUrl ? `The website: ${facts.siteUrl}` : 'The website: not online yet, so Search Console and Analytics have nothing to read until it is.');
@@ -520,15 +586,15 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
       return;
     }
     // An App Store key is only ever the store setup's, whichever job its download started in.
-    const held: HeldKey = { ...file, owner };
-    keyFiles.apple = [...keyFiles.apple.filter((entry) => entry.fileName !== file.fileName), held].slice(-3);
+    const kept: HeldKey = { ...file, owner };
+    keyFiles.apple = [...keyFiles.apple.filter((entry) => entry.fileName !== file.fileName), kept].slice(-3);
     const keyId = keyIdFromFileName(file.fileName);
     remember(file.fileName);
     // The Key ID on its own, so it counts as read (seenIn wants it whole).
     if (keyId) remember(`Key ID ${keyId}`);
     if (!here || goal !== 'stores') {
       // Held, not saved: it downloads only once, and saving it is the store conversation's to do.
-      heldFiles.add(held);
+      heldFiles.add(kept);
       add({ kind: 'key-file', fileName: file.fileName, detail: 'Kept for the App Store setup, not saved yet' });
       events.push(
         `The key file ${file.fileName} arrived${owner && owner.conversation !== conversation ? ' from an earlier conversation' : ''}. The app keeps it and saves nothing on its own; a conversation about the stores can save it with save_apple_key.`
@@ -565,15 +631,15 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
       wake('added a key file', 'play');
       return;
     }
-    const held: HeldKey = { ...file, owner };
-    keyFiles.play = [held];
-    if (!here) {
-      // The store setup's key, from an earlier conversation or during the SEO job: kept, not saved.
-      heldFiles.add(held);
+    const kept: HeldKey = { ...file, owner };
+    keyFiles.play = [kept];
+    if (!here || goal === 'social') {
+      // The store setup's key, from an earlier conversation, during the SEO job or the Social setup: kept, not saved.
+      heldFiles.add(kept);
       add({ kind: 'key-file', fileName: file.fileName, detail: `${email}. Not saved yet` });
       events.push(
-        goal === 'seo'
-          ? `A service account key file arrived for ${email} from the store setup. This job doesn't save Google Play keys, so the app keeps it unsaved.`
+        goal === 'seo' || goal === 'social'
+          ? `A service account key file arrived for ${email}. This job doesn't save Google Play keys, so the app keeps it unsaved.`
           : `A service account key file arrived for ${email} from an earlier conversation. It isn't saved: if the developer wants it for Google Play, save it with save_play_key and the app's package name.`
       );
       wake('added a key file', 'play');
@@ -781,6 +847,9 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
   const current = env;
   if (!current) return 'stop';
   // Each job changes only its own setup, whatever the answer asks for.
+  if (goal === 'social' && (STORE_ACTIONS.has(action.do) || SEO_ACTIONS.has(action.do) || action.do === 'ask_for_key_file')) {
+    return failed(`${action.do}: refused. This job connects a social account to Social and never changes Growth's or SEO's setup. For those, the developer starts a new chat.`);
+  }
   if (goal === 'seo' && (STORE_ACTIONS.has(action.do) || (action.do === 'ask_for_key_file' && action.kind === 'apple'))) {
     return failed(
       `${action.do}: refused. This job sets up Google for the SEO view and never changes Growth's store keys or settings. For those, the developer starts a new chat.`
@@ -791,7 +860,11 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
   }
   switch (action.do) {
     case 'open': {
-      if (!mayOpen(action.url)) return failed(`open ${action.url}: not allowed. Only the App Store Connect, Google Cloud, Play Console, Search Console and Google Analytics sites open here.`);
+      if (!mayOpen(action.url)) {
+        return failed(
+          `open ${action.url}: not allowed. Only App Store Connect, Google Cloud, Play Console, Search Console, Google Analytics and the social networks' developer sites open here.`
+        );
+      }
       const done = await step('open', `Opened ${host(action.url)}`, async () => {
         if (browser.state().open) await browser.go(action.url);
         else await browser.open(action.url);
@@ -807,8 +880,8 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       if (!control?.ok) return failed(`click [${action.ref}]: ${control?.error ?? 'that control is no longer on the page'}. Read the page again.`);
       const name = control.name || `control ${action.ref}`;
       const dialog = control.dialog || null;
-      // The SEO job asks before any button whatever it says (policy.ts, strict).
-      const verdict = judgeClick(name, action.changes, { dialog, role: control.role ?? null, strict: goal === 'seo' });
+      // The SEO and Social jobs ask before any button whatever it says (policy.ts, strict); Social's Copy buttons go free.
+      const verdict = judgeClick(name, action.changes, { dialog, role: control.role ?? null, strict: goal !== 'stores', copyFree: goal === 'social' });
       // "OK" says nothing by itself, so the question names its dialog.
       const refusal = await allowed(verdict, `click [${action.ref}] "${name}"`, signal, 'press', dialog && isBareAnswer(name) ? dialog : null);
       if (refusal) return refusal;
@@ -985,10 +1058,86 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       events.push('save_seo_api_key: saved');
       return 'continue';
     }
+    case 'start_social_setup': {
+      const already = goal === 'social';
+      goal = 'social';
+      socialNetwork = action.network;
+      add({ kind: 'notice', tone: 'info', text: `Setting up ${NETWORKS[action.network].name} for Social` });
+      events.push(
+        `start_social_setup: this conversation now connects ${NETWORKS[action.network].name} to Social${already ? '' : ", and the Social setup's instructions apply from your next answer"}. The status says what is connected already.`
+      );
+      return 'continue';
+    }
+    case 'connect_social_account':
+      return connectSocial(action, signal);
     case 'close_browser':
       await browser.close();
       events.push('close_browser: closed');
       return 'done';
+  }
+}
+
+/** `work`, or an AbortError as soon as `signal` fires: an OAuth sign-in can wait in the person's browser for minutes. */
+function unlessStopped<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(stopped());
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(stopped());
+    signal.addEventListener('abort', abort, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+/**
+ * Connects the account the Social setup made, with the network's own connect
+ * function. A field that names a credential mark gets the value the app
+ * holds; any other value must have been read on a page or in the developer's
+ * messages. The values go to the network and to Social's database, never
+ * into the conversation.
+ */
+async function connectSocial(action: Extract<AssistantAction, { do: 'connect_social_account' }>, signal: AbortSignal): Promise<Outcome> {
+  if (goal !== 'social') return failed('connect_social_account: start the Social setup first, with start_social_setup.');
+  const name = NETWORKS[action.network].name;
+  const methods = CONNECT_METHODS[action.network];
+  const method = methods.find((entry) => entry.id === action.method);
+  if (!method) return failed(`connect_social_account: ${name} connects by ${methods.map((entry) => `"${entry.id}"`).join(' or ')}.`);
+  const values: Record<string, string> = {};
+  for (const field of method.fields) {
+    const given = action.fields[field.key]?.trim() ?? '';
+    if (!given) {
+      if (field.optional) continue;
+      return failed(`connect_social_account: ${field.label} (${field.key}) is missing.`);
+    }
+    const id = credentialId(given);
+    if (id) {
+      const value = held.get(id);
+      if (!value) return failed(`connect_social_account: ${field.key} names credential ${id}, which the app doesn't hold. Read the page it is on again, or press its Copy button.`);
+      values[field.key] = value;
+      continue;
+    }
+    if (!seenIn(given, seen)) {
+      return failed(`connect_social_account: the ${field.label} given is not on any page you read or in the developer's messages. Name its credential mark, or copy it exactly from the page.`);
+    }
+    values[field.key] = given;
+  }
+  if (action.network === 'linkedin') values.target = action.fields.target === 'page' ? 'page' : 'profile';
+  publish({ phase: 'acting' });
+  const id = add({ kind: 'step', step: 'connect', text: method.id === 'oauth' ? `Connecting ${name}. Sign in and allow your app in your browser` : `Connecting ${name}`, state: 'running' });
+  try {
+    const handles = await unlessStopped((await social()).connect(action.network, method.id, values), signal);
+    change(id, { state: 'done' });
+    const who = handles.map((handle) => `@${handle}`).join(', ');
+    add({ kind: 'saved', title: `${name} is connected to Social`, detail: who });
+    events.push(`connect_social_account: connected ${who} on ${name}. It is in Social now.`);
+    return 'continue';
+  } catch (error) {
+    if (isAbort(error)) {
+      change(id, { state: 'failed', detail: 'Stopped' });
+      throw error;
+    }
+    // A network's error can quote what it was sent: held back and hidden like page text.
+    const reason = holdCredentials(redactSecrets(error instanceof Error ? error.message : ''), held) || 'it did not connect';
+    change(id, { state: 'failed', detail: reason });
+    return failed(`connect_social_account: ${name} did not connect: ${reason}`);
   }
 }
 
@@ -1000,20 +1149,26 @@ async function readBrowser(): Promise<string | null> {
     return null;
   }
   publish({ phase: 'reading' });
+  // The Social setup's pages show keys and tokens: the driver holds them back (credentials.ts).
+  const holding = goal === 'social';
   let page: PageSnapshot | null = null;
   try {
-    page = await browser.driver.snapshot();
+    page = await browser.driver.snapshot(undefined, holding);
   } catch {
     page = null;
   }
   if (!page) return `Address: ${browser.state().url ?? 'unknown'}\n(The page is still loading.)`;
-  // The driver hides keys already; this holds if a page slips one past it.
-  page = { ...page, text: redactSecrets(page.text) };
+  if (holding) for (const [id, value] of Object.entries(page.held ?? {})) held.set(id, value);
+  // The driver hides keys already, and holds credentials; this holds if a page slips one past it.
+  // Held first, as the driver does: a secret of letters and digits alone on a line would read as a piece of a private key.
+  page = { ...page, text: holding ? redactSecrets(holdCredentials(page.text, held)) : redactSecrets(page.text), held: undefined };
   lastPage = page;
   remember(page.text);
   try {
-    const copied = await browser.driver.copied();
-    for (const text of copied?.texts ?? []) {
+    const copied = await browser.driver.copied(holding);
+    if (holding) for (const [id, value] of Object.entries(copied?.held ?? {})) held.set(id, value);
+    for (const raw of copied?.texts ?? []) {
+      const text = holding ? holdCredentials(raw, held) : raw;
       if (!seen.includes(text)) {
         remember(text);
         events.push(`The page copied: ${text}`);
@@ -1048,16 +1203,17 @@ async function run(): Promise<void> {
       const page = await readBrowser();
       publish({ phase: 'thinking' });
       const numbers = current.numbers();
-      const prompt = turnPrompt({
-        status: goal === 'seo' && seoPort ? `${seoStatusText(seoPort.facts())}\n${statusText(current.facts())}` : statusText(current.facts()),
-        events,
-        page,
-        transcript,
-      });
+      const status =
+        goal === 'social'
+          ? await socialStatusText()
+          : goal === 'seo' && seoPort
+            ? `${seoStatusText(seoPort.facts())}\n${statusText(current.facts())}`
+            : statusText(current.facts());
+      const prompt = turnPrompt({ status, events, page, transcript });
       events = [];
       unanswered = false;
       budget -= 1;
-      const raw = await current.ask(systemPrompt(numbers?.digest ?? null, numbers?.appName ?? null), prompt, stop.signal);
+      const raw = await current.ask(systemPrompt(numbers?.digest ?? null, numbers?.appName ?? null, goal), prompt, stop.signal);
       if (stop.signal.aborted) throw stopped();
       const reply = readReply(raw);
       if (reply.say || reply.choices.length) add({ kind: 'assistant', text: reply.say, choices: reply.choices });
@@ -1103,7 +1259,7 @@ async function run(): Promise<void> {
 
 /** A message from the user. A key pasted into it is taken out and saved, never sent. */
 export function sendMessage(text: string): void {
-  const message = text.trim();
+  let message = text.trim();
   if (!message) return;
   userActed();
   const pasted = keyInText(message);
@@ -1113,6 +1269,8 @@ export function sendMessage(text: string): void {
     addKeyFile({ kind: pasted, fileName: pasted === 'apple-key' ? 'Pasted key' : 'Pasted service account key', content: text }, 'user');
     return;
   }
+  // In the Social setup a key or a token pasted into the chat is held like one on a page: the chat shows its mark too.
+  if (goal === 'social') message = holdCredentials(message, held);
   add({ kind: 'user', text: message });
   transcript.push({ role: 'user', text: message });
   remember(message);
@@ -1139,6 +1297,8 @@ export function stopAssistant(): void {
 
 function reset(): void {
   goal = 'stores';
+  socialNetwork = null;
+  held.clear();
   conversation += 1;
   transcript.length = 0;
   events = [];
@@ -1187,6 +1347,26 @@ export const SEO_SETUP_MESSAGE = 'Help me connect Google for my website: Search 
 export function startSeoSetup(): void {
   if (!seoPort) return;
   setPending({ message: SEO_SETUP_MESSAGE, goal: 'seo' });
+  if (snapshot.running) {
+    controller?.abort();
+    return;
+  }
+  startPending();
+}
+
+/** What the developer says, for them, to start the Social setup. */
+export function socialSetupMessage(network: NetworkId | null): string {
+  return network ? `Help me connect my ${NETWORKS[network].name} account to Social.` : 'Help me connect a social media account to Social.';
+}
+
+/**
+ * Start the Social setup from Social's Accounts screen: a new conversation on
+ * that job, for `network` when one was picked, with the developer's first
+ * message sent for them as soon as the assistant can answer. A turn under way
+ * is stopped first.
+ */
+export function startSocialSetup(network: NetworkId | null = null): void {
+  setPending({ message: socialSetupMessage(network), goal: 'social', network: network ?? undefined });
   if (snapshot.running) {
     controller?.abort();
     return;

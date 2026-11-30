@@ -40,6 +40,7 @@ const SLOW_TOOLS = new Set([
   'add_locales',
   'capture_screenshot',
   'remove_background',
+  'add_artboards_to_social_media',
 ]);
 
 const HANDLER_TIMEOUT_MS = 30_000;

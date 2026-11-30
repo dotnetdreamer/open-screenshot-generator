@@ -26,6 +26,8 @@ tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-http = "2"
 tauri-plugin-opener = "2"
+# gethostname, for the computer's own name (computer_name.rs). Already in the lock through tauri.
+libc = "0.2"
 # In-app updates from our own update server (updater.rs). Held on 2.12 until a
 # newer release has been tried against the update server.
 tauri-plugin-updater = "~2.12"

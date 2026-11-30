@@ -3,7 +3,9 @@
 // The strip down the left edge of the window that switches between the app's
 // views, the way VS Code's activity bar does, with each view's name under its
 // icon so nobody has to guess from the picture: the editor, where the
-// screenshots are made, Capture, where they are taken from the app running in
+// screenshots are made, Social, where posts about the app are planned and
+// sent to Instagram, TikTok, YouTube, X and the rest, Capture, where they are
+// taken from the app running in
 // a simulator or emulator, Remove background, where people and products are
 // cut out of photos for them, Growth, where their numbers come back, Store
 // compliance, what the stores reject apps for and the checks to make before
@@ -22,10 +24,10 @@
 // site, sits under Discover, and SEO under Website.
 
 import React from 'react';
-import { CameraIcon, GlobeIcon, PenToolIcon, ScissorsIcon, SearchCheckIcon, ShieldCheckIcon, TrendingUpIcon } from 'lucide-react';
+import { CameraIcon, GlobeIcon, PenToolIcon, ScissorsIcon, SearchCheckIcon, Share2Icon, ShieldCheckIcon, TrendingUpIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type ActivityId = 'editor' | 'capture' | 'cutout' | 'growth' | 'compliance' | 'website' | 'seo';
+export type ActivityId = 'editor' | 'social' | 'capture' | 'cutout' | 'growth' | 'compliance' | 'website' | 'seo';
 
 export interface Activity {
   id: ActivityId;
@@ -40,6 +42,7 @@ export interface Activity {
 
 export const ACTIVITIES: Activity[] = [
   { id: 'editor', name: 'Editor', label: 'Editor', icon: PenToolIcon },
+  { id: 'social', name: 'Social', label: 'Social: plan and post to Instagram, TikTok, YouTube, X and more', icon: Share2Icon },
   { id: 'capture', name: 'Capture screenshots', label: 'Capture screenshots of your app', icon: CameraIcon },
   { id: 'cutout', name: 'Remove background', label: 'Remove background: cut people and products out of photos', icon: ScissorsIcon },
   { id: 'growth', name: 'Growth', label: 'Growth: downloads, reviews and your store page', icon: TrendingUpIcon },

@@ -525,6 +525,12 @@ export interface McpDesignApi {
   }): Promise<McpProjectResult>;
   /** Saved projects, newest first (the Recent projects list). */
   listProjects(): Promise<McpProjectSummary[]>;
+  /**
+   * One of the Social tools (src/lib/social/agentTools.ts). The layout loads
+   * that code only when a Social tool is called, so the editor's bundle and
+   * the CLI's tool list carry none of it.
+   */
+  social(tool: string, args: Record<string, unknown>): Promise<unknown>;
   /** Open a saved project in the editor. Null when the id is unknown. */
   openProject(projectId: string): Promise<McpProjectResult | null>;
   /**
@@ -3201,7 +3207,120 @@ const TOOLS: ToolDef[] = [
     },
     run: storeKeywords,
   }),
+  // --- Social: posts about the app, planned and sent from the Social view ----
+  // The code behind them loads only when one is called (McpDesignApi.social).
+  ...socialTool({
+    name: 'list_social_accounts',
+    description:
+      "The social accounts connected in the Social view's open workspace (Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Threads, Bluesky, Pinterest), with their ids for schedule_social_post, and the calendar's time zone. Call this first for anything about posting.",
+    properties: {},
+  }),
+  ...socialTool({
+    name: 'get_social_rules',
+    description:
+      "Each network's limits: caption length and how it is counted, post types (text, pictures, video, stories), the most pictures, video length, hashtags, follow-ups (replies on X and Bluesky, comments on LinkedIn), and whether it needs the desktop app. Read before writing captions.",
+    properties: { networks: { type: 'array', items: { type: 'string' }, description: 'Only these networks, e.g. ["x","bluesky"]. Optional.' } },
+  }),
+  ...socialTool({
+    name: 'list_social_posts',
+    description:
+      'The calendar: every run of every post between two days (default yesterday to 30 days ahead) with its status (Draft, Needs approval, Changes requested, Scheduled, Posting, Posted, Failed, Check needed, Missed, Skipped, Paused), accounts, captions, media and follow-ups, plus drafts with no time. A post sent back has approval: changes and changesNote: what the person asked to change.',
+    properties: {
+      from: { type: 'string', description: 'First day, YYYY-MM-DD, in the calendar time zone. Optional.' },
+      to: { type: 'string', description: 'Last day, YYYY-MM-DD. Optional.' },
+    },
+  }),
+  ...socialTool({
+    name: 'list_social_media',
+    description: "The pictures and videos in the Social media library, with ids for schedule_social_post's mediaIds.",
+    properties: {},
+  }),
+  ...socialTool({
+    name: 'add_artboards_to_social_media',
+    description:
+      "Turns artboards of the project open in the editor into pictures in the Social media library (PNG, up to 2160 wide), ready for mediaIds. App Store screenshots are tall: Instagram's feed takes pictures up to 4:5, so post tall ones as stories or to networks that take them.",
+    properties: {
+      artboardIds: { type: 'array', items: { type: 'string' }, description: 'Artboards from list_artboards. Default: every artboard.' },
+      locale: { type: 'string', description: 'A language of the project, e.g. "de". Default: the base language.' },
+    },
+  }),
+  ...socialTool({
+    name: 'next_social_free_times',
+    description: "The next free Auto-schedule times (the workspace's weekly posting times no post holds yet), as ISO times.",
+    properties: { count: { type: 'number', description: '1 to 20. Default 5.' } },
+  }),
+  ...socialTool({
+    name: 'schedule_social_post',
+    description:
+      'Creates a post on the Social calendar. when: "draft" (default), "next-free" (the next free Auto-schedule time), "now", or a time like "2026-12-01 09:00" read in the calendar time zone (or ISO with an offset). Each network can get its own caption (networkCaptions) and settings (settings: tiktok { privacy: PUBLIC_TO_EVERYONE|MUTUAL_FOLLOW_FRIENDS|FOLLOWER_OF_CREATOR|SELF_ONLY, destination: profile|inbox, allowComments, allowDuet, allowStitch, title }, youtube { title (required), privacy: public|unlisted|private, madeForKids, tags }, instagram { shareToFeed, collaborators }, x { replySettings: everyone|following|mentionedUsers, communityUrl }, threads { topic, replyControl }, pinterest { boardId, title, link }, linkedin { visibility: PUBLIC|CONNECTIONS }, bluesky { languages }). A post the checks refuse is saved as a draft and the errors come back. Posting now, a time within ten minutes, or straight to a TikTok profile needs confirmed: true, after asking the person. When the workspace has Approval for AI agents on, or with askApproval: true, the post waits for the person to approve it instead (nothing goes out until they approve it in the app, and it cannot be posted now), and the answer says so. No tool can approve.',
+    properties: {
+      accountIds: { type: 'array', items: { type: 'string' }, description: 'From list_social_accounts.' },
+      caption: { type: 'string', description: 'The caption for every network.' },
+      networkCaptions: { type: 'object', description: 'A caption of its own per network, e.g. { "x": "..." }.' },
+      settings: { type: 'object', description: 'Settings per network, see above.' },
+      mediaIds: { type: 'array', items: { type: 'string' }, description: 'From list_social_media or add_artboards_to_social_media, in order.' },
+      kind: { type: 'string', enum: ['post', 'story'], description: 'story: Instagram and Facebook only, one picture or video, no caption.' },
+      when: { type: 'string', description: 'draft, next-free, now, or a time.' },
+      timeZone: { type: 'string', description: 'An IANA zone the time is read in. Default: the calendar time zone.' },
+      repeat: { type: 'object', description: '{ every: weekday|day|week|month, interval: 1 to 99 }. Not with next-free.' },
+      followUps: { type: 'array', items: { type: 'object' }, description: '[{ text, delayMinutes }] up to 10: replies on X and Bluesky, comments on LinkedIn.' },
+      confirmed: { type: 'boolean', description: 'The person said yes to posting now, within ten minutes, or to a TikTok profile.' },
+      askApproval: { type: 'boolean', description: "Have the post wait for the person's approval before it can go out." },
+    },
+  }),
+  ...socialTool({
+    name: 'update_social_post',
+    description: "Changes a post that has not gone out yet (or a repeating post, whose runs to come change). Takes the same fields as schedule_social_post; only the ones given change. A post waiting for approval, or sent back with changes (changesNote in list_social_posts says what the person wants), waits for their approval again after the change.",
+    properties: {
+      postId: { type: 'string' },
+      accountIds: { type: 'array', items: { type: 'string' } },
+      caption: { type: 'string' },
+      networkCaptions: { type: 'object' },
+      settings: { type: 'object' },
+      mediaIds: { type: 'array', items: { type: 'string' } },
+      when: { type: 'string' },
+      timeZone: { type: 'string' },
+      repeat: { type: 'object', description: 'null ends repeating.' },
+      followUps: { type: 'array', items: { type: 'object' } },
+      confirmed: { type: 'boolean' },
+      askApproval: { type: 'boolean', description: "Have the post wait for the person's approval before it can go out." },
+    },
+  }),
+  ...socialTool({
+    name: 'copy_social_post',
+    description: 'Copies a post with every setting kept, as a draft with no time, like Post again in the app. Give the copy a time with update_social_post.',
+    properties: { postId: { type: 'string' } },
+  }),
+  ...socialTool({
+    name: 'delete_social_post',
+    description: 'Takes a post (or a whole repeating series) off the calendar. Posts already on the networks stay there. Needs confirmed: true after asking the person.',
+    properties: { postId: { type: 'string' }, confirmed: { type: 'boolean' } },
+  }),
+  ...socialTool({
+    name: 'get_social_analytics',
+    description:
+      "Views, likes, comments and reposts of the workspace's posts as last read on Social > Analytics: totals for the last N days and the N before, the top posts against each account's average, and the best weekdays and hours to post. It reads what was stored and never calls the networks.",
+    properties: { days: { type: 'number', description: '1 to 365. Default 28.' } },
+  }),
 ];
+
+/** A Social tool, run by the layout through McpDesignApi.social. One-entry array, as storeTool. */
+function socialTool(spec: { name: string; description: string; properties: Record<string, unknown> }): ToolDef[] {
+  return [
+    {
+      name: spec.name,
+      description: spec.description,
+      inputSchema: { type: 'object', properties: spec.properties },
+      run: async (args, api) => {
+        try {
+          return textResult(await api.social(spec.name, args ?? {}));
+        } catch (error) {
+          return { ...textResult(error instanceof Error ? error.message : 'The Social tool did not finish'), isError: true };
+        }
+      },
+    },
+  ];
+}
 
 /**
  * A store tool: read only, no McpDesignApi, and refused to clients the user
@@ -3554,6 +3673,8 @@ const SLOW_TOOLS = new Set([
   'capture_screenshot',
   // Runs the cut-out model, seconds a picture, longer while it first loads.
   'remove_background',
+  // Captures each artboard at up to 2160 wide into the Social media library.
+  'add_artboards_to_social_media',
 ]);
 
 function toolNameOf(message: JsonRpcMessage): string | undefined {
@@ -3635,6 +3756,13 @@ const READ_ONLY_TOOLS = new Set([
   'delete_asset',
   'export_png',
   'export_all',
+  // The Social tools that only read the Social database, which no render touches.
+  'list_social_accounts',
+  'get_social_rules',
+  'list_social_posts',
+  'list_social_media',
+  'next_social_free_times',
+  'get_social_analytics',
   // The store tools read the growth database, which no render touches.
   'get_store_overview',
   'get_store_metrics',

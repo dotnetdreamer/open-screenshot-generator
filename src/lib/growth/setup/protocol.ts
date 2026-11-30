@@ -22,7 +22,12 @@ export interface Expected {
 
 export type DriverCommand =
   | { cmd: 'ping' }
-  | { cmd: 'snapshot'; max?: number }
+  /**
+   * `hold` (the Social setup): from now on this page puts a mark in place of
+   * every key and token in what it gives out, and hands the values over in
+   * `held` (credentials.ts).
+   */
+  | { cmd: 'snapshot'; max?: number; hold?: boolean }
   | { cmd: 'describe'; ref: number }
   | { cmd: 'click'; ref: number; expect?: Expected }
   | { cmd: 'type'; ref: number; text: string; expect?: Expected }
@@ -35,7 +40,7 @@ export type DriverCommand =
   | { cmd: 'scroll'; to?: 'up' | 'down' | 'top' | 'bottom' }
   | { cmd: 'point'; ref: number; note?: string }
   | { cmd: 'clear' }
-  | { cmd: 'copied' };
+  | { cmd: 'copied'; hold?: boolean };
 
 export interface PingAnswer {
   url: string;
@@ -58,6 +63,8 @@ export interface PageSnapshot {
   dialog: boolean;
   /** The outline stops before the end of the page. */
   cut: boolean;
+  /** In hold mode: the value behind each credential mark this page has given out, by the mark's id. */
+  held?: Record<string, string>;
 }
 
 export interface ActionAnswer {
@@ -88,4 +95,6 @@ export interface ControlDescription {
 
 export interface CopiedAnswer {
   texts: string[];
+  /** In hold mode, as PageSnapshot.held. */
+  held?: Record<string, string>;
 }

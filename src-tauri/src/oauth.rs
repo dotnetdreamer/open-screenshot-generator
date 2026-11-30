@@ -120,11 +120,16 @@ fn percent_decode(value: &str) -> String {
 }
 
 impl OauthState {
-    fn start(&self) -> Result<OauthStart, String> {
+    fn start(&self, fixed_port: Option<u16>) -> Result<OauthStart, String> {
         // Port 0: let the OS pick a free one. Google allows any loopback port for
-        // installed apps, so nothing has to be registered up front.
-        let server = Server::http(("127.0.0.1", 0))
-            .map_err(|e| format!("could not open a local port for sign-in: {e}"))?;
+        // installed apps, so nothing has to be registered up front. X, LinkedIn,
+        // TikTok and Pinterest only send people back to an address registered
+        // in the person's own developer app, so the Social view asks for the
+        // one port it tells them to register.
+        let server = Server::http(("127.0.0.1", fixed_port.unwrap_or(0))).map_err(|e| match fixed_port {
+            Some(port) => format!("port {port} is in use by another program, so sign-in can't start: {e}"),
+            None => format!("could not open a local port for sign-in: {e}"),
+        })?;
         let port = server
             .server_addr()
             .to_ip()
@@ -216,9 +221,10 @@ fn wait_for_redirect(listener: &OauthListener, timeout_secs: u64) -> Result<Oaut
 }
 
 /// Bind a loopback port and report the redirect URI to use for this sign-in.
+/// `port` asks for that port instead of any free one.
 #[tauri::command]
-pub fn abs_oauth_start(state: tauri::State<'_, OauthState>) -> Result<OauthStart, String> {
-    state.start()
+pub fn abs_oauth_start(state: tauri::State<'_, OauthState>, port: Option<u16>) -> Result<OauthStart, String> {
+    state.start(port)
 }
 
 /// Wait for the provider to redirect back, then hand the code to the frontend.
@@ -272,7 +278,7 @@ mod tests {
     #[test]
     fn cancel_before_await_releases_the_listener() {
         let state = OauthState::default();
-        let started = state.start().unwrap();
+        let started = state.start(None).unwrap();
         let listener = Arc::downgrade(state.servers.lock().unwrap().get(&started.port).unwrap());
 
         state.cancel(started.port);
@@ -285,7 +291,7 @@ mod tests {
     #[test]
     fn only_one_waiter_can_claim_a_listener() {
         let state = OauthState::default();
-        let started = state.start().unwrap();
+        let started = state.start(None).unwrap();
         let listener = state.claim(started.port).unwrap();
 
         assert!(state.claim(started.port).is_err());
@@ -296,7 +302,7 @@ mod tests {
     #[test]
     fn cancel_wakes_an_active_waiter_and_releases_the_listener() {
         let state = OauthState::default();
-        let started = state.start().unwrap();
+        let started = state.start(None).unwrap();
         let listener = state.claim(started.port).unwrap();
         let weak_listener = Arc::downgrade(&listener);
         let (sender, receiver) = mpsc::channel();
@@ -319,7 +325,7 @@ mod tests {
     #[test]
     fn a_redirect_still_returns_its_code_and_state() {
         let state = OauthState::default();
-        let started = state.start().unwrap();
+        let started = state.start(None).unwrap();
         let listener = state.claim(started.port).unwrap();
         let waiting_listener = Arc::clone(&listener);
         let waiter = thread::spawn(move || wait_for_redirect(&waiting_listener, 30));
@@ -333,5 +339,29 @@ mod tests {
         assert_eq!(result.code.as_deref(), Some("auth+code"));
         assert_eq!(result.state.as_deref(), Some("expected"));
         assert!(state.servers.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_fixed_port_is_the_one_bound_and_cannot_be_taken_twice() {
+        // Ask the OS for a free port, let it go, then ask for that exact one.
+        let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let wanted = probe.local_addr().unwrap().port();
+        drop(probe);
+
+        let state = OauthState::default();
+        let started = state.start(Some(wanted)).unwrap();
+        assert_eq!(started.port, wanted);
+        assert_eq!(started.redirect_uri, format!("http://127.0.0.1:{wanted}"));
+        let again = state.start(Some(wanted));
+        assert!(again.is_err());
+        assert!(again.err().unwrap().contains("in use"));
+
+        let listener = state.claim(wanted).unwrap();
+        let waiting_listener = Arc::clone(&listener);
+        let waiter = thread::spawn(move || wait_for_redirect(&waiting_listener, 30));
+        assert!(request(wanted, "/callback?code=abc&state=s").starts_with("HTTP/1.1 200"));
+        let result = waiter.join().unwrap().unwrap();
+        state.finish(wanted, &listener);
+        assert_eq!(result.code.as_deref(), Some("abc"));
     }
 }

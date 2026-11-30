@@ -1,0 +1,49 @@
+// Social's side of the Ask AI assistant's Social setup (src/lib/growth/setup/
+// assistant.ts): what the assistant reads about Social, and the one change it
+// makes, connecting an account to the workspace on screen. Loaded by the
+// assistant only when that job runs, so Growth never carries Social's
+// database code otherwise.
+
+import { connectAccount } from './connect';
+import { SOCIAL_REDIRECT_URI } from './connectors/oauth';
+import type { ConnectMethod } from './networks';
+import { NETWORKS } from './networks';
+import { addAccount, getSocial, loadSocial } from './store';
+import type { NetworkId } from './types';
+
+export interface SocialSetupFacts {
+  /** The workspace accounts are added to. */
+  workspace: string;
+  /** The accounts connected there now. */
+  accounts: Array<{ network: NetworkId; handle: string; signedInHere: boolean }>;
+  /** The address a developer app registers for signing in through the browser. */
+  redirectUri: string;
+}
+
+export interface SocialSetupPort {
+  facts(): Promise<SocialSetupFacts>;
+  /** Connects with the network's own connect function and adds what comes back. Returns the handles added. */
+  connect(network: NetworkId, method: ConnectMethod, values: Record<string, string>): Promise<string[]>;
+}
+
+export const socialSetupPort: SocialSetupPort = {
+  async facts() {
+    await loadSocial();
+    const social = getSocial();
+    return {
+      workspace: social.workspace?.name ?? 'My workspace',
+      accounts: social.accounts.map((account) => ({ network: account.network, handle: account.handle, signedInHere: social.signedInHere.includes(account.id) && account.status !== 'needs-sign-in' })),
+      redirectUri: SOCIAL_REDIRECT_URI,
+    };
+  },
+  async connect(network, method, values) {
+    await loadSocial();
+    const found = await connectAccount(network, method, values);
+    if (found.length === 0) {
+      throw new Error(network === 'facebook' ? 'No Pages came back. The token needs pages_show_list, and the person must manage a Page' : `${NETWORKS[network].name} sent back no account`);
+    }
+    const handles: string[] = [];
+    for (const account of found) handles.push((await addAccount(network, account)).handle);
+    return handles;
+  },
+};

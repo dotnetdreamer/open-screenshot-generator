@@ -109,6 +109,8 @@ interface AgentPanelProps {
    * needs the save dialog, which only the editor window may open.
    */
   detached?: boolean;
+  /** Starting ideas for an empty chat in place of the design ones, such as Social's post ideas. */
+  suggestions?: string[];
   className?: string;
 }
 
@@ -528,7 +530,7 @@ function PastChats({
   );
 }
 
-export function AgentPanel({ view, handlers, offline = false, detached = false, className }: AgentPanelProps) {
+export function AgentPanel({ view, handlers, offline = false, detached = false, suggestions, className }: AgentPanelProps) {
   const [text, setText] = useState(draftText);
   const [attachments, setAttachments] = useState<AgentAttachment[]>(draftAttachments);
   const [attaching, setAttaching] = useState(false);
@@ -986,7 +988,7 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
                 {account && <p className="mt-1 text-xs text-muted-foreground">{account}</p>}
                 {!blocked && (
                   <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-                    {(view.folders.length > 0 && !codex ? FOLDER_SUGGESTIONS : SUGGESTIONS).map((suggestion) => (
+                    {(view.folders.length > 0 && !codex ? FOLDER_SUGGESTIONS : (suggestions ?? SUGGESTIONS)).map((suggestion) => (
                       <button
                         key={suggestion}
                         type="button"

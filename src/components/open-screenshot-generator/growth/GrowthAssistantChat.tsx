@@ -22,6 +22,7 @@ import {
   ListIcon,
   Loader2Icon,
   MousePointerClickIcon,
+  PlugIcon,
   PaperclipIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
@@ -55,6 +56,7 @@ const STEP_ICON: Record<StepKind, React.ComponentType<{ className?: string }>> =
   scroll: ArrowDownIcon,
   point: HandIcon,
   read: BookOpenIcon,
+  connect: PlugIcon,
 };
 
 /** Steps one after another make one block. */
@@ -361,7 +363,8 @@ export interface AssistantComposerProps {
   reason: string | null;
   running: boolean;
   placeholder: string;
-  onPickKeyFile: () => void;
+  /** Left out in a job that takes no key files (the Social setup), and the button goes. */
+  onPickKeyFile?: () => void;
   /** Text to start the box with, such as a question from an insight card. */
   initial?: string;
 }
@@ -412,16 +415,18 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
         className="block max-h-[150px] w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm outline-none [font-family:inherit] placeholder:text-muted-foreground"
       />
       <div className="flex items-center gap-2 px-2 pb-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 px-2 text-xs text-muted-foreground"
-          onClick={onPickKeyFile}
-          title="Add a .p8 or service account key file you already have. The AI never sees it"
-        >
-          <PaperclipIcon className="mr-1 h-3.5 w-3.5" />
-          Add a key file
-        </Button>
+        {onPickKeyFile && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2 text-xs text-muted-foreground"
+            onClick={onPickKeyFile}
+            title="Add a .p8 or service account key file you already have. The AI never sees it"
+          >
+            <PaperclipIcon className="mr-1 h-3.5 w-3.5" />
+            Add a key file
+          </Button>
+        )}
         <span className="ml-auto" />
         {running ? (
           <Button size="icon" variant="outline" className="h-8 w-8 shrink-0 rounded-full" onClick={stopAssistant} title="Stop">

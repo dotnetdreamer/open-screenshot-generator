@@ -1,0 +1,304 @@
+// What every network's connector does, so the sender, the connect forms and
+// Analytics treat them all alike. One file per network sits beside this one.
+//
+// A connector never touches the database. It gets the account, its secrets
+// and a fetch that works where it runs (the desktop app's has no CORS), does
+// the network's calls, and hands back what the network said. Errors are
+// thrown as SocialSendError with a sentence a person can act on; the network's
+// own words go to the console.
+
+import type { NetworkId, NetworkSettingsMap, PostKind, SocialAccount } from '../types';
+
+export interface UploadFile {
+  blob: Blob;
+  type: string;
+  name: string;
+  kind: 'image' | 'video';
+  width: number;
+  height: number;
+  /** Milliseconds, videos only. */
+  duration?: number;
+  alt?: string;
+  /** A video's cover, in milliseconds into it. */
+  coverAt?: number;
+  /** A public https address of the same bytes, for the networks that only fetch files (Instagram, Threads). */
+  url?: string;
+}
+
+export interface ConnectorContext {
+  fetch: typeof fetch;
+  signal?: AbortSignal;
+  /** Keeps tokens a connector refreshed on the way, so the next send uses them. */
+  saveSecrets(values: Record<string, string>): Promise<void>;
+  /** For big uploads: how far along, from 0 to 1. */
+  progress?(share: number): void;
+  /**
+   * Called just before a request that may make the post goes out (sendRequest
+   * with unsureOnTimeout). From then on the post may exist, so the sender
+   * treats an error it can't explain as "unsure", never as a try again.
+   */
+  createSending?(): void;
+}
+
+export interface Published {
+  remoteId: string;
+  /** A second id some networks need later: Bluesky's cid, a LinkedIn share's URN. */
+  remoteRef?: string;
+  url?: string;
+}
+
+export interface AccountRequest {
+  account: SocialAccount;
+  secrets: Record<string, string>;
+}
+
+export interface PublishRequest<N extends NetworkId = NetworkId> extends AccountRequest {
+  kind: PostKind;
+  text: string;
+  media: UploadFile[];
+  settings: NetworkSettingsMap[N];
+}
+
+export interface ReplyRequest extends AccountRequest {
+  /** The post or follow-up this one goes under. */
+  parent: Published;
+  /** The first post of the thread. */
+  root: Published;
+  text: string;
+  media: UploadFile[];
+}
+
+export interface RemotePost {
+  remoteId: string;
+  url?: string;
+  text: string;
+  postedAt: number;
+  thumb?: string;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  reposts?: number;
+}
+
+/** An account as a network reported it after connecting. */
+export interface ConnectedAccount {
+  remoteId: string;
+  handle: string;
+  name: string;
+  avatar?: string;
+  details: Record<string, string>;
+  secrets: Record<string, string>;
+  expiresAt?: number;
+  premium?: boolean;
+}
+
+export interface Board {
+  id: string;
+  name: string;
+}
+
+export interface Connector {
+  network: NetworkId;
+  publish(request: PublishRequest, context: ConnectorContext): Promise<Published>;
+  /** A follow-up: a reply on X and Bluesky, a comment on LinkedIn. */
+  reply?(request: ReplyRequest, context: ConnectorContext): Promise<Published>;
+  repost?(request: AccountRequest & { target: Published }, context: ConnectorContext): Promise<void>;
+  /** The numbers of posts sent from here. */
+  stats?(request: AccountRequest & { posts: Published[] }, context: ConnectorContext): Promise<RemotePost[]>;
+  /** The account's own recent posts, made here or in the network's app, with their numbers. */
+  recent?(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]>;
+  followers?(request: AccountRequest, context: ConnectorContext): Promise<number | null>;
+  /**
+   * Looks for a post the network may already have, for "Check again" after an
+   * unclear send. `ref` is the network's own id for a post it was still making
+   * (SocialSendError.ref), when it gave one. 'pending' means the network is
+   * still working on it, so nobody can say yet; 'unknown' that the search
+   * can't tell this post from another, so only the person can. null is a real
+   * "not there", which offers another send: never answer it on a guess.
+   */
+  find?(request: AccountRequest & { text: string; after: number; ref?: string }, context: ConnectorContext): Promise<Published | null | 'pending' | 'unknown'>;
+  /** Pinterest's boards. */
+  boards?(request: AccountRequest, context: ConnectorContext): Promise<Board[]>;
+  /** Fresh tokens before they run out, or null when nothing needed doing. */
+  refresh?(request: AccountRequest, context: ConnectorContext): Promise<{ secrets: Record<string, string>; expiresAt?: number } | null>;
+}
+
+export interface SendErrorOptions {
+  /** Trying again later may work: the network was down, busy or slow. */
+  retry?: boolean;
+  /** The post may have gone out anyway (the answer never came back). */
+  unsure?: boolean;
+  /** The saved sign-in no longer works. */
+  signIn?: boolean;
+  /** With unsure: the network's own id for the post it may still be making (TikTok's publish id), for Check again. */
+  ref?: string;
+}
+
+export class SocialSendError extends Error {
+  readonly retry: boolean;
+  readonly unsure: boolean;
+  readonly signIn: boolean;
+  readonly ref?: string;
+
+  constructor(message: string, options: SendErrorOptions = {}) {
+    super(message);
+    this.name = 'SocialSendError';
+    this.retry = options.retry ?? false;
+    this.unsure = options.unsure ?? false;
+    this.signIn = options.signIn ?? false;
+    this.ref = options.ref;
+  }
+}
+
+/**
+ * Reads a network's answer, and turns a failed one into a SocialSendError
+ * that says whether to try again: 429 and 5xx yes, 401 means signing in
+ * again, anything else is the post itself and trying again won't help.
+ */
+export async function readJson<T>(response: Response, network: string, describe?: (body: unknown, status: number) => string | null): Promise<T> {
+  const text = await response.text().catch(() => '');
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  if (response.ok) return body as T;
+  console.error(`Social: ${network} answered ${response.status}`, body);
+  const told = describe?.(body, response.status) ?? null;
+  if (response.status === 401) throw new SocialSendError(told ?? `${network} turned the sign-in down. Connect the account again`, { signIn: true });
+  if (response.status === 429) throw new SocialSendError(told ?? `${network} says too many posts went out at once. The app tries again in a few minutes`, { retry: true });
+  if (response.status >= 500) throw new SocialSendError(told ?? `${network} had a problem on its side. The app tries again in a few minutes`, { retry: true });
+  throw new SocialSendError(told ?? `${network} turned the post down (error ${response.status})`);
+}
+
+/** A call with no answer after this long is taken as lost, so one stuck connection can't hold up every post after it. */
+const ANSWER_WAIT = 2 * 60_000;
+/** A big body gets longer: a slow line sends about 50 kB a second. */
+const SLOW_LINE_BYTES_PER_SECOND = 50_000;
+
+function bodyBytes(body: BodyInit | null | undefined): number {
+  if (!body) return 0;
+  if (typeof body === 'string') return body.length;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return body.size;
+  if (body instanceof ArrayBuffer) return body.byteLength;
+  if (ArrayBuffer.isView(body)) return body.byteLength;
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return body.toString().length;
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    let total = 0;
+    body.forEach((value) => {
+      total += typeof value === 'string' ? value.length : value.size;
+    });
+    return total;
+  }
+  return 0;
+}
+
+/** Statuses that never carry a body; a Response made with one throws. */
+const NO_BODY = new Set([101, 103, 204, 205, 304]);
+
+/** How long a call waits for its whole answer, body included. */
+export function answerWait(init: Pick<RequestInit, 'body'>): number {
+  return ANSWER_WAIT + Math.ceil((bodyBytes(init.body) / SLOW_LINE_BYTES_PER_SECOND) * 1000);
+}
+
+/**
+ * One network call. With `unsureOnTimeout` (the call that creates the post,
+ * reply or comment), a call that never answered, or answered with a server
+ * error, may have made the post anyway: a gateway can fail after the network
+ * saved it. That is "unsure", which the person checks, never a try again
+ * that could post twice. `unsureOnServerError: false` hands a server error
+ * back as an answer, for a caller that can look on the network itself
+ * whether the post went up (Instagram and Threads read their container).
+ * The whole answer, body included, is read before this returns: one still
+ * not in after answerWait() counts as no answer, and one cut off partway as
+ * an answer that never came (unsure for the call that makes the post).
+ */
+export async function sendRequest(
+  context: ConnectorContext,
+  network: string,
+  url: string,
+  init: RequestInit,
+  { unsureOnTimeout = false, unsureOnServerError = unsureOnTimeout }: { unsureOnTimeout?: boolean; unsureOnServerError?: boolean } = {}
+): Promise<Response> {
+  if (context.signal?.aborted) throw new SocialSendError('Stopped');
+  const controller = new AbortController();
+  // Stop still reaches the call, and the body read after it.
+  context.signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  const wait = answerWait(init);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  // A race, not the signal alone: not every fetch gives up when it's aborted.
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(new Error(`No answer in ${Math.round(wait / 1000)} seconds`));
+    }, wait);
+  });
+  // From here the post may be made, whatever happens next.
+  if (unsureOnTimeout) context.createSending?.();
+  let stage: 'answer' | 'body' = 'answer';
+  let response: Response;
+  try {
+    // A call that loses the race to the time limit may still fail later; nothing should hear about that.
+    const fetching = context.fetch(url, { ...init, signal: controller.signal });
+    fetching.catch(() => {});
+    const answer = await Promise.race([fetching, late]);
+    // The body is read inside the same time limit: a stalled or cut-off answer can't hold the sender's lock.
+    stage = 'body';
+    const reading = NO_BODY.has(answer.status) ? Promise.resolve(null) : answer.arrayBuffer();
+    reading.catch(() => {});
+    const body = await Promise.race([reading, late]);
+    response = new Response(body, { status: answer.status, statusText: answer.statusText, headers: answer.headers });
+  } catch (error) {
+    console.error(`Social: ${network} could not be reached`, error);
+    if (context.signal?.aborted) throw new SocialSendError('Stopped');
+    const cutOff = stage === 'body' && !timedOut;
+    if (unsureOnTimeout) {
+      throw new SocialSendError(timedOut ? `${network} didn't answer in time while posting` : cutOff ? `${network}'s answer was cut off while posting` : `${network} didn't answer while posting`, { unsure: true });
+    }
+    throw new SocialSendError(
+      timedOut
+        ? `${network} didn't answer in time. The app tries again in a few minutes`
+        : cutOff
+          ? `${network}'s answer was cut off. The app tries again in a few minutes`
+          : `${network} couldn't be reached. Check the internet connection. The app tries again in a few minutes`,
+      { retry: true }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  if (unsureOnServerError && response.status >= 500) {
+    console.error(`Social: ${network} answered ${response.status} while posting`, await response.clone().text().catch(() => ''));
+    throw new SocialSendError(`${network} had a problem on its side while posting`, { unsure: true });
+  }
+  return response;
+}
+
+export function bearer(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** Waits, unless the send is stopped first. */
+export function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new SocialSendError('Stopped'));
+      },
+      { once: true }
+    );
+  });
+}
+
+export async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  return btoa(binary);
+}

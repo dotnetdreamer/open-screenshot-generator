@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { openExternal } from '@/lib/desktop';
-import { askWhenReady, assistantGoal, finishWaiting, newConversation, sendMessage, startSeoSetup, useAssistant } from '@/lib/growth/setup/assistant';
+import { askWhenReady, assistantGoal, finishWaiting, newConversation, sendMessage, startSeoSetup, startSocialSetup, useAssistant } from '@/lib/growth/setup/assistant';
 import { setGrowthSettings, useGrowthSettings } from '@/lib/growth/settings';
 import type { GrowthStore } from '@/lib/growth/stores';
 import { cn } from '@/lib/utils';
@@ -369,6 +369,11 @@ export function GrowthAsk() {
       startSeoSetup();
       return;
     }
+    if (view.tabOptions.setupGoal === 'social') {
+      started.current = true;
+      startSocialSetup(view.tabOptions.network ?? null);
+      return;
+    }
     if (!view.tabOptions.question) return;
     started.current = true;
     askWhenReady(view.tabOptions.question);
@@ -500,8 +505,8 @@ export function GrowthAsk() {
 
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-5">
-              {/* The stores' progress, which the SEO job's Google setup has nothing to do with. */}
-              {(setUp || chat.items.length > 0) && !desktopOnly && assistantGoal() !== 'seo' && <SetupProgress onAsk={ask} />}
+              {/* The stores' progress, which the SEO job and the Social setup have nothing to do with. */}
+              {(setUp || chat.items.length > 0) && !desktopOnly && assistantGoal() === 'stores' && <SetupProgress onAsk={ask} />}
               {chat.items.length === 0 && chat.pending ? (
                 <div className="flex flex-col items-center gap-3 py-10 text-center" data-testid="growth-ask-pending" role="status">
                   <Loader2Icon className="h-5 w-5 animate-spin text-[hsl(var(--growth-assistant))]" />
@@ -528,8 +533,14 @@ export function GrowthAsk() {
             <AssistantComposer
               reason={reason}
               running={chat.running}
-              placeholder={setUp ? 'Ask about your downloads, reviews or store page' : 'Ask me anything, or tell me what to set up'}
-              onPickKeyFile={picker.open}
+              placeholder={
+                assistantGoal() === 'social'
+                  ? 'Tell me what to set up, or ask about a step'
+                  : setUp
+                    ? 'Ask about your downloads, reviews or store page'
+                    : 'Ask me anything, or tell me what to set up'
+              }
+              onPickKeyFile={assistantGoal() === 'social' ? undefined : picker.open}
             />
           </div>
 

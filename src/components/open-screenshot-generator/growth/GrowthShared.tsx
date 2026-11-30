@@ -21,6 +21,7 @@ import type { GrowthData } from '@/lib/growth/useGrowthData';
 import type { DayRecord, DayString, GrowthApp, Insight, InsightTone, ListingIssue, SyncProgress } from '@/lib/growth/types';
 import type { GrowthStore, StoreWords } from '@/lib/growth/stores';
 import type { AppStoreCredentials, PlayCredentials } from '@/lib/publish/types';
+import type { NetworkId } from '@/lib/social/types';
 import type { RivalsData } from '@/lib/growth/useRivals';
 import type { ArtboardState } from '@/types/artboard';
 import { formatChange } from '@/lib/growth/impact';
@@ -45,8 +46,10 @@ export type GrowthTab =
   | 'connect';
 
 export interface GrowthTabOptions {
-  /** Ask AI: start on this setup job instead of the stores, as SEO's "Set up with Ask AI" does. */
-  setupGoal?: 'seo';
+  /** Ask AI: start on this setup job instead of the stores, as SEO's "Set up with Ask AI" and Social's "Set up with AI" do. */
+  setupGoal?: 'seo' | 'social';
+  /** Ask AI's Social setup: the network to connect, when one was picked. */
+  network?: NetworkId;
   /** Reviews: open with this filter. */
   reviewRating?: number;
   reviewUnanswered?: boolean;

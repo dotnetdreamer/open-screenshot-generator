@@ -52,6 +52,7 @@ import { githubLibrary } from '@/lib/account/providers/github';
 import { getMediaAsset, notifyMediaChanged, type MediaAsset } from '@/lib/mediaStore';
 import { isOutOfRoom, OUT_OF_ROOM, purgeDeletedLibraryImages, type LibraryImageRow } from './library';
 import { decodePicture, thumbnailOf } from './picture';
+import { syncDevice } from '@/lib/sync/device';
 
 const REMOTES: Record<CloudProviderId, LibraryRemote> = { google: googleDriveLibrary, github: githubLibrary };
 
@@ -70,29 +71,14 @@ const TOMBSTONE_DAYS = 120;
  */
 const SENDING_DAYS = 7;
 
-const DEVICE_KEY = 'osg.library.computer';
-let windowDevice: string | undefined;
-
 /**
  * This computer's name in the account's lists, made the first time and kept
  * with the browser's storage, so the list it writes is its own each time. A
- * browser that keeps nothing gets one for as long as the window is open.
+ * browser that keeps nothing gets one for as long as the window is open. The
+ * same id every synced part of the app uses (src/lib/sync/device.ts).
  */
 export function libraryDevice(): string {
-  const made = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  try {
-    const storage = globalThis.localStorage;
-    if (storage) {
-      const known = storage.getItem(DEVICE_KEY);
-      if (known && /^[a-z0-9]{4,40}$/.test(known)) return known;
-      const device = made();
-      storage.setItem(DEVICE_KEY, device);
-      return device;
-    }
-  } catch {
-    // Storage refused (a private window): the window's own name below.
-  }
-  return (windowDevice ??= made());
+  return syncDevice();
 }
 
 /** Which account a sync talks to, the way a deleted row's `leftThere` names it. */

@@ -270,7 +270,8 @@ export async function settle(options: { signal?: AbortSignal; limitMs?: number; 
 }
 
 export const driver = {
-  snapshot: (max?: number) => runDriver<PageSnapshot>({ cmd: 'snapshot', max }),
+  /** `hold`: the Social setup's reads, with credentials held back (credentials.ts). */
+  snapshot: (max?: number, hold?: boolean) => runDriver<PageSnapshot>({ cmd: 'snapshot', max, hold }),
   describe: (ref: number) => runDriver<ControlDescription>({ cmd: 'describe', ref }),
   /** `expect` is the control as the app judged it; the driver acts only while it still matches. */
   click: (ref: number, expect?: Expected) => runDriver<ActionAnswer>({ cmd: 'click', ref, expect }),
@@ -280,7 +281,7 @@ export const driver = {
   scroll: (to: 'up' | 'down' | 'top' | 'bottom') => runDriver<ActionAnswer>({ cmd: 'scroll', to }),
   point: (ref: number, note?: string) => runDriver<ActionAnswer>({ cmd: 'point', ref, note }),
   clear: () => runDriver<ActionAnswer>({ cmd: 'clear' }),
-  copied: () => runDriver<CopiedAnswer>({ cmd: 'copied' }),
+  copied: (hold?: boolean) => runDriver<CopiedAnswer>({ cmd: 'copied', hold }),
 };
 
 /** Everything the assistant uses, in one object, so a test can hand it a stand-in. */
