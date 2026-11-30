@@ -135,6 +135,44 @@ Head and shoulders, all licensed 2026-11-25.
 | food-drink-as376289112.png | 376289112 | fresh tasty burger |
 | food-drink-as565185576.png | 565185576 | Chicken Burger with Lettuce |
 
+Added for the Repwell Fitness template, licensed on **2026-11-30** the same
+way. Backgrounds were removed with Adobe's "select subject" cutout and the
+soft edges cleaned of leftover white; the salad bowl is at most 1600 px, the
+chicken plate 900 px and the other pieces 720 px. The three tomato files are
+the separate pieces of one photo of falling tomatoes.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| food-drink-as208931948.png | 208931948 | Bowl of tasty salad with ripe avocado on white background |
+| food-drink-as834740214.png | 834740214 | Plate of healthy food chicken fillet, avocado and salad. |
+| food-drink-as564036246-whole.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as564036246-wedge.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as564036246-slice.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as964112254.png | 964112254 | Mandarin, tangerine, orange slice isolated on transparent background |
+| food-drink-as375635271.png | 375635271 | shrimp isolated on a white background. |
+| food-drink-as522536425.png | 522536425 | Salad leaf. |
+| food-drink-as299431825.png | 299431825 | Spinach salad leaf isolated on white background. |
+| food-drink-as598694052.png | 598694052 | Halved hass avocado isolated on white |
+| food-drink-as377891922.png | 377891922 | Sliced cucumber isolated on a white background. |
+
+The palette's "Oatmeal with berries" tile (id food-drink-as180087870) shows
+the Calora template's existing file, `public/data/projects/calora-as180087870.png`
+(Stock 180087870, licensed 2026-07-20, see section 4), rather than a copy.
+
+### Fitness
+
+Licensed on **2026-11-30** for the Repwell Fitness template, processed like
+the food above, at most 900 px. The Kettlebell and Protein shaker tiles show
+the Calora template's existing files in `public/data/projects/` (licensed
+2026-07-20, see section 4), rather than copies.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| fitness-as540623979.png | 540623979 | dumbbells |
+| fitness-as617557791.png | 617557791 | Smart weight scale isolated on white background |
+| (tile fitness-as710579480) calora-as710579480.png | 710579480 | kettlebell gym equipment on white background |
+| (tile fitness-as177966215) calora-as177966215.png | 177966215 | Bottle with protein shake and powder on white background |
+
 ### Licensed, pending install (Adobe connector needs re-authentication)
 
 These are already licensed to the account (originals saved) and will be
@@ -241,6 +279,9 @@ in editable templates, not standalone downloads.
 | loopmate-gigs-face-1.png to loopmate-gigs-face-5.png | 133944415, 244803340, 168466766, 342057151, 488338515 | Round head crops of those portrait cutouts, still cut out, one per file in that order; the colour under each face is its own shape layer (section 1) | loopmate-gigs.json |
 | loopmate-gigs-screen-online.png | 203786863 | App screen with a small round head crop of portrait-as203786863 as the profile picture (section 1) | loopmate-gigs.json |
 | peakready-training-screen-today.png | 303512281 | App screen with a small round head crop of portrait-as303512281 as the profile picture (section 1) | peakready-training.json |
+| repwell-fitness-screen-today.jpg | 180087870, 540623979, 617557791 | App screen with calora-as180087870, fitness-as540623979 and fitness-as617557791 as small task pictures (sections 1 and 4) | repwell-fitness.json |
+| repwell-fitness-screen-meals.jpg | 565185576, 180087870 | App screen with food-drink-as565185576 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
+| repwell-fitness-screen-macros.jpg | 565185576, 208931948, 180087870 | App screen with food-drink-as565185576, food-drink-as208931948 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
 | dingly-reminders-screen-family.png | 244803340, 488338515, 171305309, 303512281 | App screen with small round head crops of those portraits beside the shared list's people and tasks (section 1) | dingly-reminders.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
@@ -256,9 +297,11 @@ The Mascots, 3D objects, Stickers, Products, Cards, Drawings and Line art
 groups are original artwork drawn for this project (SVG and HTML written for
 the Hoppi, Expertly (a template since removed; its robot and dollar sign stay
 in the palette), Roamo, Formpal, Sunup, Wishmint, Lavish, Postie, Hummi,
-Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom
-and Kanapon templates, rendered to PNG and trimmed, and 3D scenes written for
-the Owedly template).
+Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom,
+Kanapon and Repwell templates, rendered to PNG and trimmed, and 3D scenes
+written for the Owedly template). The Repwell line art (line-art-kettlebell-swing,
+line-art-overhead-press, line-art-flex, line-art-kettlebell and
+line-art-dumbbell) is drawn path by path in SVG, not traced.
 The Signsy signer, the people in Line art, the Gabwise heads and the Kinloom
 avatars are invented cartoon people, not likenesses of anyone. The Umdo box
 robot, the Gabwise chat bubbles and the Kanapon daruma are invented characters;

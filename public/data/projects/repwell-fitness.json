@@ -1,0 +1,4904 @@
+{
+  "id": "template_repwell-fitness",
+  "name": "Repwell Fitness",
+  "description": "App Store & Play Store screenshots for a fitness challenge, workout plan, meal or calorie tracker app. Warm cream artboards with a yellow ribbon, heavy Inter Tight headlines, app cards that pop out of the phone, a line art woman swinging a kettlebell, and food photos that carry on from one artboard to the next.",
+  "previewImage": "/data/projects/previews/repwell-fitness.jpg",
+  "timestamp": "2026-11-30T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "rw-board-1",
+      "name": "75 Days To Change For Good",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EFE8DD",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b1-yellow-ribbon",
+          "type": "shape",
+          "name": "Yellow ribbon",
+          "position": {
+            "x": 0,
+            "y": 176.56
+          },
+          "size": {
+            "width": 2412,
+            "height": 2647.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M0 1672 L2412 176.56 L2412 1328.56 L0 2824 Z",
+          "specialProps": {
+            "viewBox": "0 176.56 2412 2647.44"
+          },
+          "spanArtboards": true,
+          "spanBehind": true,
+          "groupId": "rw-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "rw-b1-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 110.8
+          },
+          "size": {
+            "width": 1090,
+            "height": 697.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "75 days\nto change\nfor good",
+          "fontSize": 66,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1.32,
+          "groupId": "rw-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b1-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 113,
+            "y": 900
+          },
+          "size": {
+            "width": 980,
+            "height": 2051.81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/repwell-fitness-screen-today.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 46,
+            "blur": 90,
+            "color": "rgba(70,50,20,0.22)"
+          },
+          "groupId": "rw-b1-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "rw-b1-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 120.01,
+            "y": 1945.16
+          },
+          "size": {
+            "width": 965.98,
+            "height": 172.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 46.99,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-photo-tile",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 146.12,
+            "y": 1968.66
+          },
+          "size": {
+            "width": 125.32,
+            "height": 125.32
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F3EFE8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 36.55,
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-dumbbell",
+          "type": "image",
+          "name": "Dumbbell",
+          "position": {
+            "x": 153.62,
+            "y": 1976.16
+          },
+          "size": {
+            "width": 110.26,
+            "height": 110.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/fitness/fitness-as540623979.png",
+          "imageAlt": "Dumbbell",
+          "objectFit": "contain",
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-finish-today-s-workout",
+          "type": "text",
+          "name": "Finish today's workout",
+          "position": {
+            "x": 300.76,
+            "y": 1980.67
+          },
+          "size": {
+            "width": 447.2,
+            "height": 59.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Finish today's workout",
+          "fontSize": 11.75,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.16,
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-full-body-30-min",
+          "type": "text",
+          "name": "Full body · 30 min",
+          "position": {
+            "x": 300.76,
+            "y": 2035.91
+          },
+          "size": {
+            "width": 262.29,
+            "height": 45.64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Full body · 30 min",
+          "fontSize": 9.01,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-chevron",
+          "type": "shape",
+          "name": "Chevron",
+          "position": {
+            "x": 1024.64,
+            "y": 2015.65
+          },
+          "size": {
+            "width": 15.66,
+            "height": 31.33
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#B5AFA6",
+          "strokeColor": "transparent",
+          "strokeWidth": 5.74,
+          "customPath": "M1.5 1.5 7.5 7.5l-6 6",
+          "specialProps": {
+            "viewBox": "1.5 1.5 6 12",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b1-g-workout-task-card",
+          "groupName": "Workout task card"
+        },
+        {
+          "id": "rw-b1-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 69.99,
+            "y": 2110.39
+          },
+          "size": {
+            "width": 1066.03,
+            "height": 190.16
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 51.86,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        },
+        {
+          "id": "rw-b1-photo-tile-2",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 98.8,
+            "y": 2136.32
+          },
+          "size": {
+            "width": 138.3,
+            "height": 138.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F3EFE8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 40.34,
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        },
+        {
+          "id": "rw-b1-scale",
+          "type": "image",
+          "name": "Scale",
+          "position": {
+            "x": 107.08,
+            "y": 2144.61
+          },
+          "size": {
+            "width": 121.68,
+            "height": 121.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/fitness/fitness-as617557791.png",
+          "imageAlt": "Scale",
+          "objectFit": "contain",
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        },
+        {
+          "id": "rw-b1-log-your-weight",
+          "type": "text",
+          "name": "Log your weight",
+          "position": {
+            "x": 269.67,
+            "y": 2149.58
+          },
+          "size": {
+            "width": 348.92,
+            "height": 65.69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Log your weight",
+          "fontSize": 12.97,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.17,
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        },
+        {
+          "id": "rw-b1-last-time-72-4-kg",
+          "type": "text",
+          "name": "Last time 72.4 kg",
+          "position": {
+            "x": 269.67,
+            "y": 2210.54
+          },
+          "size": {
+            "width": 282.36,
+            "height": 50.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Last time 72.4 kg",
+          "fontSize": 9.94,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        },
+        {
+          "id": "rw-b1-chevron-2",
+          "type": "shape",
+          "name": "Chevron",
+          "position": {
+            "x": 1068.31,
+            "y": 2188.19
+          },
+          "size": {
+            "width": 17.29,
+            "height": 34.57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#B5AFA6",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.34,
+          "customPath": "M1.5 1.5 7.5 7.5l-6 6",
+          "specialProps": {
+            "viewBox": "1.5 1.5 6 12",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b1-g-weight-task-card",
+          "groupName": "Weight task card"
+        }
+      ]
+    },
+    {
+      "id": "rw-board-2",
+      "name": "Workouts That Fit You",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EFE8DD",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b2-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 80,
+            "y": 118.8
+          },
+          "size": {
+            "width": 1060,
+            "height": 217.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Workouts",
+          "fontSize": 51,
+          "color": "#FF6B1A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b2-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 282
+          },
+          "size": {
+            "width": 1060,
+            "height": 217.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "that fit you.",
+          "fontSize": 51,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b2-seconds-above",
+          "type": "text",
+          "name": "Seconds above",
+          "position": {
+            "x": 828,
+            "y": 519.76
+          },
+          "size": {
+            "width": 300,
+            "height": 90.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "23",
+          "fontSize": 19.2,
+          "color": "#141414",
+          "fontFamily": "Roboto Mono",
+          "fontWeight": "300",
+          "textAlign": "right",
+          "lineHeight": 1.1,
+          "opacity": 0.2,
+          "groupId": "rw-b2-g-timer",
+          "groupName": "Timer"
+        },
+        {
+          "id": "rw-b2-timer",
+          "type": "text",
+          "name": "Timer",
+          "position": {
+            "x": 628,
+            "y": 595.36
+          },
+          "size": {
+            "width": 500,
+            "height": 147.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "0:01:22",
+          "fontSize": 31.2,
+          "color": "#141414",
+          "fontFamily": "Roboto Mono",
+          "fontWeight": "300",
+          "textAlign": "right",
+          "lineHeight": 1.1,
+          "groupId": "rw-b2-g-timer",
+          "groupName": "Timer"
+        },
+        {
+          "id": "rw-b2-recording-dot",
+          "type": "shape",
+          "name": "Recording dot",
+          "position": {
+            "x": 600,
+            "y": 650
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF6B1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b2-g-timer",
+          "groupName": "Timer"
+        },
+        {
+          "id": "rw-b2-seconds-below",
+          "type": "text",
+          "name": "Seconds below",
+          "position": {
+            "x": 828,
+            "y": 741.76
+          },
+          "size": {
+            "width": 300,
+            "height": 90.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "21",
+          "fontSize": 19.2,
+          "color": "#141414",
+          "fontFamily": "Roboto Mono",
+          "fontWeight": "300",
+          "textAlign": "right",
+          "lineHeight": 1.1,
+          "opacity": 0.12,
+          "groupId": "rw-b2-g-timer",
+          "groupName": "Timer"
+        },
+        {
+          "id": "rw-b2-floor",
+          "type": "shape",
+          "name": "Floor",
+          "position": {
+            "x": -110,
+            "y": 2352
+          },
+          "size": {
+            "width": 1180,
+            "height": 9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 4.5,
+          "spanArtboards": true,
+          "groupId": "rw-b2-g-kettlebell-swing",
+          "groupName": "Kettlebell swing"
+        },
+        {
+          "id": "rw-b2-kettlebell-swing",
+          "type": "image",
+          "name": "Kettlebell swing",
+          "position": {
+            "x": -160,
+            "y": 522
+          },
+          "size": {
+            "width": 1224,
+            "height": 1852.21
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/line-art/line-art-kettlebell-swing.png",
+          "imageAlt": "Kettlebell swing",
+          "objectFit": "contain",
+          "spanArtboards": true,
+          "spanBehind": true,
+          "groupId": "rw-b2-g-kettlebell-swing",
+          "groupName": "Kettlebell swing"
+        },
+        {
+          "id": "rw-b2-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 72,
+            "y": 1640
+          },
+          "size": {
+            "width": 1062,
+            "height": 310
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 58,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-tile",
+          "type": "shape",
+          "name": "Tile",
+          "position": {
+            "x": 104,
+            "y": 1672
+          },
+          "size": {
+            "width": 246,
+            "height": 246
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFF0C2",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 44,
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-overhead-press",
+          "type": "image",
+          "name": "Overhead press",
+          "position": {
+            "x": 179,
+            "y": 1682
+          },
+          "size": {
+            "width": 96,
+            "height": 226
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/line-art/line-art-overhead-press.png",
+          "imageAlt": "Overhead press",
+          "objectFit": "contain",
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-exercise",
+          "type": "text",
+          "name": "Exercise",
+          "position": {
+            "x": 388,
+            "y": 1672.7
+          },
+          "size": {
+            "width": 640,
+            "height": 219.96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Dumbbell\noverhead press",
+          "fontSize": 23.4,
+          "color": "#141414",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.06,
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-sets",
+          "type": "text",
+          "name": "Sets",
+          "position": {
+            "x": 390,
+            "y": 1873.92
+          },
+          "size": {
+            "width": 640,
+            "height": 57.76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "3 sets · 10 reps · 20 kg",
+          "fontSize": 11.4,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-chevron",
+          "type": "shape",
+          "name": "Chevron",
+          "position": {
+            "x": 1070,
+            "y": 1771
+          },
+          "size": {
+            "width": 26.4,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#B5AFA6",
+          "strokeColor": "transparent",
+          "strokeWidth": 8.16,
+          "customPath": "M2 2 L10 11 L2 20",
+          "specialProps": {
+            "viewBox": "2 2 8 18",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b2-g-exercise-card",
+          "groupName": "Exercise card"
+        },
+        {
+          "id": "rw-b2-laurel-left",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 296,
+            "y": 2378
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M57.27 99.57 L53.84 96.68 L50.62 93.55 L47.62 90.2 L44.88 86.65 L42.4 82.91 L40.18 79 L38.26 74.94 L36.63 70.76 L35.3 66.47 L34.27 62.1 L33.57 57.67 L33.18 53.19 L33.11 48.7 L33.37 44.22 L33.94 39.77 L34.83 35.36 L36.03 31.04 L37.53 26.81 L39.34 22.7 L41.43 18.72 L43.8 14.91 L46.43 11.27 L47.85 12.38 L45.29 15.91 L42.99 19.62 L40.96 23.48 L39.2 27.47 L37.74 31.58 L36.58 35.78 L35.71 40.06 L35.16 44.39 L34.91 48.74 L34.98 53.1 L35.36 57.45 L36.04 61.75 L37.03 66 L38.32 70.17 L39.91 74.23 L41.78 78.17 L43.93 81.97 L46.34 85.6 L49.01 89.05 L51.91 92.3 L55.04 95.34 L58.38 98.15 Z M54.56 96.12 Q57.42 89.38 53.21 83.39 Q50.34 90.13 54.56 96.12 Z M49.13 90.58 Q43.39 86.35 36.78 89.04 Q42.52 93.27 49.13 90.58 Z M44.43 84.41 Q48.68 78.93 46.17 72.46 Q41.92 77.94 44.43 84.41 Z M40.53 77.7 Q36.31 72.45 29.63 73.42 Q33.86 78.68 40.53 77.7 Z M37.51 70.56 Q42.71 66.59 41.88 60.09 Q36.67 64.07 37.51 70.56 Z M35.4 63.1 Q32.82 57.29 26.49 56.67 Q29.07 62.48 35.4 63.1 Z M34.24 55.43 Q39.93 53.07 40.63 46.94 Q34.93 49.31 34.24 55.43 Z M34.04 47.68 Q33.1 41.78 27.47 39.8 Q28.41 45.7 34.04 47.68 Z M34.82 39.96 Q40.55 39.2 42.55 33.78 Q36.81 34.54 34.82 39.96 Z M36.55 32.41 Q37.13 26.85 32.44 23.8 Q31.86 29.36 36.55 32.41 Z M39.21 25.12 Q44.56 25.82 47.57 21.34 Q42.22 20.64 39.21 25.12 Z M42.76 18.23 Q44.63 13.37 41.05 9.58 Q39.19 14.44 42.76 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-laurel-right",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 734,
+            "y": 2378
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M42.73 99.57 L46.16 96.68 L49.38 93.55 L52.38 90.2 L55.12 86.65 L57.6 82.91 L59.82 79 L61.74 74.94 L63.37 70.76 L64.7 66.47 L65.73 62.1 L66.43 57.67 L66.82 53.19 L66.89 48.7 L66.63 44.22 L66.06 39.77 L65.17 35.36 L63.97 31.04 L62.47 26.81 L60.66 22.7 L58.57 18.72 L56.2 14.91 L53.57 11.27 L52.15 12.38 L54.71 15.91 L57.01 19.62 L59.04 23.48 L60.8 27.47 L62.26 31.58 L63.42 35.78 L64.29 40.06 L64.84 44.39 L65.09 48.74 L65.02 53.1 L64.64 57.45 L63.96 61.75 L62.97 66 L61.68 70.17 L60.09 74.23 L58.22 78.17 L56.07 81.97 L53.66 85.6 L50.99 89.05 L48.09 92.3 L44.96 95.34 L41.62 98.15 Z M45.44 96.12 Q51.84 99.68 58.24 96.13 Q51.84 92.56 45.44 96.12 Z M50.87 90.58 Q54.24 84.3 50.63 78.15 Q47.26 84.43 50.87 90.58 Z M55.57 84.41 Q62.27 86.23 67.28 81.43 Q60.58 79.61 55.57 84.41 Z M59.47 77.7 Q61.13 71.17 56.34 66.42 Q54.68 72.95 59.47 77.7 Z M62.49 70.56 Q69.04 70.72 72.45 65.13 Q65.9 64.97 62.49 70.56 Z M64.6 63.1 Q64.65 56.74 59.14 53.57 Q59.09 59.93 64.6 63.1 Z M65.76 55.43 Q71.78 54.1 73.54 48.19 Q67.51 49.52 65.76 55.43 Z M65.96 47.68 Q64.58 41.87 58.81 40.32 Q60.19 46.13 65.96 47.68 Z M65.18 39.96 Q70.37 37.41 70.53 31.63 Q65.34 34.19 65.18 39.96 Z M63.45 32.41 Q60.91 27.43 55.32 27.42 Q57.86 32.4 63.45 32.41 Z M60.79 25.12 Q64.93 21.66 63.68 16.41 Q59.53 19.87 60.79 25.12 Z M57.24 18.23 Q53.85 14.28 48.82 15.62 Q52.21 19.57 57.24 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 443,
+            "y": 2440
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 509,
+            "y": 2440
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 575,
+            "y": 2440
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 641,
+            "y": 2440
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        },
+        {
+          "id": "rw-b2-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 707,
+            "y": 2440
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b2-g-rating-badge-sample",
+          "groupName": "Rating badge (sample)"
+        }
+      ]
+    },
+    {
+      "id": "rw-board-3",
+      "name": "Log Meals In Seconds",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EFE8DD",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b3-arc-left",
+          "type": "shape",
+          "name": "Arc, left",
+          "position": {
+            "x": 62,
+            "y": 560
+          },
+          "size": {
+            "width": 88,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 9,
+          "customPath": "M150 560 Q70 590 62 700",
+          "specialProps": {
+            "viewBox": "62 560 88 140",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "rw-b3-arc-right",
+          "type": "shape",
+          "name": "Arc, right",
+          "position": {
+            "x": 1056,
+            "y": 560
+          },
+          "size": {
+            "width": 88,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 9,
+          "customPath": "M1056 560 Q1136 590 1144 700",
+          "specialProps": {
+            "viewBox": "1056 560 88 140",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "rw-b3-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 118.8
+          },
+          "size": {
+            "width": 1060,
+            "height": 380.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Log meals\nin seconds.",
+          "fontSize": 51,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b3-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 113,
+            "y": 660
+          },
+          "size": {
+            "width": 980,
+            "height": 2051.81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/repwell-fitness-screen-meals.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 46,
+            "blur": 90,
+            "color": "rgba(70,50,20,0.22)"
+          },
+          "groupId": "rw-b3-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "rw-b3-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 60.04,
+            "y": 918.79
+          },
+          "size": {
+            "width": 983.53,
+            "height": 855.94
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 63.8,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-switch",
+          "type": "shape",
+          "name": "Switch",
+          "position": {
+            "x": 97.25,
+            "y": 956
+          },
+          "size": {
+            "width": 909.1,
+            "height": 101.01
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F4F1EB",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 34.56,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-selected-tab",
+          "type": "shape",
+          "name": "Selected tab",
+          "position": {
+            "x": 105.22,
+            "y": 963.98
+          },
+          "size": {
+            "width": 446.58,
+            "height": 85.06
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 26.58,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-calories",
+          "type": "text",
+          "name": "Calories",
+          "position": {
+            "x": 260.85,
+            "y": 980.24
+          },
+          "size": {
+            "width": 149.79,
+            "height": 52.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Calories",
+          "fontSize": 10.37,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-macros",
+          "type": "text",
+          "name": "Macros",
+          "position": {
+            "x": 713.49,
+            "y": 980.24
+          },
+          "size": {
+            "width": 136.74,
+            "height": 52.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Macros",
+          "fontSize": 10.37,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-gauge-rest",
+          "type": "shape",
+          "name": "Gauge, rest",
+          "position": {
+            "x": 60.04,
+            "y": 918.79
+          },
+          "size": {
+            "width": 983.53,
+            "height": 744.29
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#E9E4DC",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M164.45 154.97 L160.34 137.86 A2.2 2.2 0 0 0 156.06 138.89 L160.17 156 A2.2 2.2 0 0 0 164.45 154.97 Z M171.97 153.65 L169.21 136.27 A2.2 2.2 0 0 0 164.87 136.96 L167.62 154.34 A2.2 2.2 0 0 0 171.97 153.65 Z M179.57 152.93 L178.19 135.38 A2.2 2.2 0 0 0 173.8 135.73 L175.18 153.27 A2.2 2.2 0 0 0 179.57 152.93 Z M187.2 152.8 L187.2 135.2 A2.2 2.2 0 0 0 182.8 135.2 L182.8 152.8 A2.2 2.2 0 0 0 187.2 152.8 Z M194.82 153.27 L196.2 135.73 A2.2 2.2 0 0 0 191.81 135.38 L190.43 152.93 A2.2 2.2 0 0 0 194.82 153.27 Z M202.38 154.34 L205.13 136.96 A2.2 2.2 0 0 0 200.79 136.27 L198.03 153.65 A2.2 2.2 0 0 0 202.38 154.34 Z M209.83 156 L213.94 138.89 A2.2 2.2 0 0 0 209.66 137.86 L205.55 154.97 A2.2 2.2 0 0 0 209.83 156 Z M217.13 158.24 L222.57 141.5 A2.2 2.2 0 0 0 218.38 140.14 L212.94 156.88 A2.2 2.2 0 0 0 217.13 158.24 Z M224.23 161.04 L230.96 144.78 A2.2 2.2 0 0 0 226.9 143.1 L220.16 159.36 A2.2 2.2 0 0 0 224.23 161.04 Z M231.09 164.39 L239.08 148.71 A2.2 2.2 0 0 0 235.16 146.71 L227.17 162.4 A2.2 2.2 0 0 0 231.09 164.39 Z M237.66 168.27 L246.86 153.27 A2.2 2.2 0 0 0 243.11 150.97 L233.91 165.97 A2.2 2.2 0 0 0 237.66 168.27 Z M243.91 172.66 L254.26 158.42 A2.2 2.2 0 0 0 250.7 155.83 L240.35 170.07 A2.2 2.2 0 0 0 243.91 172.66 Z M249.8 177.52 L261.23 164.13 A2.2 2.2 0 0 0 257.88 161.28 L246.45 174.66 A2.2 2.2 0 0 0 249.8 177.52 Z M255.29 182.82 L267.73 170.38 A2.2 2.2 0 0 0 264.62 167.27 L252.18 179.71 A2.2 2.2 0 0 0 255.29 182.82 Z M260.34 188.55 L273.72 177.12 A2.2 2.2 0 0 0 270.87 173.77 L257.48 185.2 A2.2 2.2 0 0 0 260.34 188.55 Z M264.93 194.65 L279.17 184.3 A2.2 2.2 0 0 0 276.58 180.74 L262.34 191.09 A2.2 2.2 0 0 0 264.93 194.65 Z M269.03 201.09 L284.03 191.89 A2.2 2.2 0 0 0 281.73 188.14 L266.73 197.34 A2.2 2.2 0 0 0 269.03 201.09 Z M272.6 207.83 L288.29 199.84 A2.2 2.2 0 0 0 286.29 195.92 L270.61 203.91 A2.2 2.2 0 0 0 272.6 207.83 Z M275.64 214.84 L291.9 208.1 A2.2 2.2 0 0 0 290.22 204.04 L273.96 210.77 A2.2 2.2 0 0 0 275.64 214.84 Z M278.12 222.06 L294.86 216.62 A2.2 2.2 0 0 0 293.5 212.43 L276.76 217.87 A2.2 2.2 0 0 0 278.12 222.06 Z M280.03 229.45 L297.14 225.34 A2.2 2.2 0 0 0 296.11 221.06 L279 225.17 A2.2 2.2 0 0 0 280.03 229.45 Z M281.35 236.97 L298.73 234.21 A2.2 2.2 0 0 0 298.04 229.87 L280.66 232.62 A2.2 2.2 0 0 0 281.35 236.97 Z M282.07 244.57 L299.62 243.19 A2.2 2.2 0 0 0 299.27 238.8 L281.73 240.18 A2.2 2.2 0 0 0 282.07 244.57 Z M282.2 252.2 L299.8 252.2 A2.2 2.2 0 0 0 299.8 247.8 L282.2 247.8 A2.2 2.2 0 0 0 282.2 252.2 Z",
+          "specialProps": {
+            "viewBox": "0 0 370 280"
+          },
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-gauge-eaten",
+          "type": "shape",
+          "name": "Gauge, eaten",
+          "position": {
+            "x": 60.04,
+            "y": 918.79
+          },
+          "size": {
+            "width": 983.53,
+            "height": 744.29
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M87.8 247.8 L70.2 247.8 A2.2 2.2 0 0 0 70.2 252.2 L87.8 252.2 A2.2 2.2 0 0 0 87.8 247.8 Z M88.27 240.18 L70.73 238.8 A2.2 2.2 0 0 0 70.38 243.19 L87.93 244.57 A2.2 2.2 0 0 0 88.27 240.18 Z M89.34 232.62 L71.96 229.87 A2.2 2.2 0 0 0 71.27 234.21 L88.65 236.97 A2.2 2.2 0 0 0 89.34 232.62 Z M91 225.17 L73.89 221.06 A2.2 2.2 0 0 0 72.86 225.34 L89.97 229.45 A2.2 2.2 0 0 0 91 225.17 Z M93.24 217.87 L76.5 212.43 A2.2 2.2 0 0 0 75.14 216.62 L91.88 222.06 A2.2 2.2 0 0 0 93.24 217.87 Z M96.04 210.77 L79.78 204.04 A2.2 2.2 0 0 0 78.1 208.1 L94.36 214.84 A2.2 2.2 0 0 0 96.04 210.77 Z M99.39 203.91 L83.71 195.92 A2.2 2.2 0 0 0 81.71 199.84 L97.4 207.83 A2.2 2.2 0 0 0 99.39 203.91 Z M103.27 197.34 L88.27 188.14 A2.2 2.2 0 0 0 85.97 191.89 L100.97 201.09 A2.2 2.2 0 0 0 103.27 197.34 Z M107.66 191.09 L93.42 180.74 A2.2 2.2 0 0 0 90.83 184.3 L105.07 194.65 A2.2 2.2 0 0 0 107.66 191.09 Z M112.52 185.2 L99.13 173.77 A2.2 2.2 0 0 0 96.28 177.12 L109.66 188.55 A2.2 2.2 0 0 0 112.52 185.2 Z M117.82 179.71 L105.38 167.27 A2.2 2.2 0 0 0 102.27 170.38 L114.71 182.82 A2.2 2.2 0 0 0 117.82 179.71 Z M123.55 174.66 L112.12 161.28 A2.2 2.2 0 0 0 108.77 164.13 L120.2 177.52 A2.2 2.2 0 0 0 123.55 174.66 Z M129.65 170.07 L119.3 155.83 A2.2 2.2 0 0 0 115.74 158.42 L126.09 172.66 A2.2 2.2 0 0 0 129.65 170.07 Z M136.09 165.97 L126.89 150.97 A2.2 2.2 0 0 0 123.14 153.27 L132.34 168.27 A2.2 2.2 0 0 0 136.09 165.97 Z M142.83 162.4 L134.84 146.71 A2.2 2.2 0 0 0 130.92 148.71 L138.91 164.39 A2.2 2.2 0 0 0 142.83 162.4 Z M149.84 159.36 L143.1 143.1 A2.2 2.2 0 0 0 139.04 144.78 L145.77 161.04 A2.2 2.2 0 0 0 149.84 159.36 Z M157.06 156.88 L151.62 140.14 A2.2 2.2 0 0 0 147.43 141.5 L152.87 158.24 A2.2 2.2 0 0 0 157.06 156.88 Z",
+          "specialProps": {
+            "viewBox": "0 0 370 280"
+          },
+          "fillGradient": {
+            "color1": "#FFC31F",
+            "color2": "#FF9A1A",
+            "angle": 90
+          },
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-1-514",
+          "type": "text",
+          "name": "1,514",
+          "position": {
+            "x": 425.45,
+            "y": 1394.87
+          },
+          "size": {
+            "width": 276.56,
+            "height": 161.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "1,514",
+          "fontSize": 31.9,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.8,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-kcal-left",
+          "type": "text",
+          "name": "kcal left",
+          "position": {
+            "x": 491.9,
+            "y": 1535.49
+          },
+          "size": {
+            "width": 133.06,
+            "height": 50.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "kcal left",
+          "fontSize": 9.97,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 107.88,
+            "y": 1663.08
+          },
+          "size": {
+            "width": 15.95,
+            "height": 15.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-eaten",
+          "type": "text",
+          "name": "Eaten",
+          "position": {
+            "x": 132.46,
+            "y": 1648.83
+          },
+          "size": {
+            "width": 89.33,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Eaten",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-1-046",
+          "type": "text",
+          "name": "1,046",
+          "position": {
+            "x": 105.88,
+            "y": 1692.59
+          },
+          "size": {
+            "width": 133.24,
+            "height": 60.61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "1,046",
+          "fontSize": 11.96,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-kcal",
+          "type": "text",
+          "name": "kcal",
+          "position": {
+            "x": 221.85,
+            "y": 1704.65
+          },
+          "size": {
+            "width": 65.28,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "kcal",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 479.16,
+            "y": 1663.08
+          },
+          "size": {
+            "width": 15.95,
+            "height": 15.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF6B1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-burned",
+          "type": "text",
+          "name": "Burned",
+          "position": {
+            "x": 503.74,
+            "y": 1648.83
+          },
+          "size": {
+            "width": 111.04,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Burned",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-320",
+          "type": "text",
+          "name": "320",
+          "position": {
+            "x": 477.16,
+            "y": 1692.59
+          },
+          "size": {
+            "width": 99.24,
+            "height": 60.61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "320",
+          "fontSize": 11.96,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-kcal-2",
+          "type": "text",
+          "name": "kcal",
+          "position": {
+            "x": 561.64,
+            "y": 1704.65
+          },
+          "size": {
+            "width": 65.28,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "kcal",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-dot-3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 818.95,
+            "y": 1663.08
+          },
+          "size": {
+            "width": 15.95,
+            "height": 15.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-goal",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 843.53,
+            "y": 1648.83
+          },
+          "size": {
+            "width": 72.77,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Goal",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-2-560",
+          "type": "text",
+          "name": "2,560",
+          "position": {
+            "x": 816.95,
+            "y": 1692.59
+          },
+          "size": {
+            "width": 141.63,
+            "height": 60.61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "2,560",
+          "fontSize": 11.96,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-kcal-3",
+          "type": "text",
+          "name": "kcal",
+          "position": {
+            "x": 940.68,
+            "y": 1704.65
+          },
+          "size": {
+            "width": 65.28,
+            "height": 44.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "kcal",
+          "fontSize": 8.77,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-calorie-card",
+          "groupName": "Calorie card"
+        },
+        {
+          "id": "rw-b3-salad-bowl",
+          "type": "image",
+          "name": "Salad bowl",
+          "position": {
+            "x": 610,
+            "y": 2075
+          },
+          "size": {
+            "width": 1290,
+            "height": 763.52
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as208931948.png",
+          "imageAlt": "Salad bowl",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-salad",
+          "groupName": "Salad"
+        },
+        {
+          "id": "rw-b3-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 40,
+            "y": 2082.34
+          },
+          "size": {
+            "width": 932.66,
+            "height": 201.66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 45.37,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-photo-tile",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 65.21,
+            "y": 2107.55
+          },
+          "size": {
+            "width": 151.24,
+            "height": 151.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F3EFE8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 35.29,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-salad",
+          "type": "image",
+          "name": "Salad",
+          "position": {
+            "x": 74.27,
+            "y": 2116.61
+          },
+          "size": {
+            "width": 133.08,
+            "height": 133.08
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as208931948.png",
+          "imageAlt": "Salad",
+          "objectFit": "contain",
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-prawn-salad-bowl",
+          "type": "text",
+          "name": "Prawn salad bowl",
+          "position": {
+            "x": 244.7,
+            "y": 2112.54
+          },
+          "size": {
+            "width": 322.77,
+            "height": 55.56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Prawn salad bowl",
+          "fontSize": 10.97,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.15,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-334-kcal",
+          "type": "text",
+          "name": "334 kcal",
+          "position": {
+            "x": 244.7,
+            "y": 2163.66
+          },
+          "size": {
+            "width": 158.32,
+            "height": 44.06
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "334 kcal",
+          "fontSize": 8.7,
+          "color": "#6E6961",
+          "fontFamily": "Roboto Mono",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-dot-4",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 246.7,
+            "y": 2223.5
+          },
+          "size": {
+            "width": 15.12,
+            "height": 15.12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-carbs-14g",
+          "type": "text",
+          "name": "Carbs 14g",
+          "position": {
+            "x": 269.9,
+            "y": 2210.95
+          },
+          "size": {
+            "width": 137.06,
+            "height": 40.23
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Carbs 14g",
+          "fontSize": 7.94,
+          "color": "#6E6961",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-dot-5",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 416.61,
+            "y": 2223.5
+          },
+          "size": {
+            "width": 15.12,
+            "height": 15.12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2F7FEA",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-fat-18g",
+          "type": "text",
+          "name": "Fat 18g",
+          "position": {
+            "x": 439.81,
+            "y": 2210.95
+          },
+          "size": {
+            "width": 100.05,
+            "height": 40.23
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Fat 18g",
+          "fontSize": 7.94,
+          "color": "#6E6961",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-dot-6",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 552.25,
+            "y": 2223.5
+          },
+          "size": {
+            "width": 15.12,
+            "height": 15.12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#22B35E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-protein-29g",
+          "type": "text",
+          "name": "Protein 29g",
+          "position": {
+            "x": 575.46,
+            "y": 2210.95
+          },
+          "size": {
+            "width": 156.45,
+            "height": 40.23
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Protein 29g",
+          "fontSize": 7.94,
+          "color": "#6E6961",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-more",
+          "type": "shape",
+          "name": "More",
+          "position": {
+            "x": 910.65,
+            "y": 2165.27
+          },
+          "size": {
+            "width": 8.07,
+            "height": 8.07
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#BDB7AE",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M7.4 3.5A1.6 1.6 0 1 0 10.6 3.5A1.6 1.6 0 1 0 7.4 3.5Z",
+          "specialProps": {
+            "viewBox": "7.4 1.9 3.2 3.2"
+          },
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-more-2",
+          "type": "shape",
+          "name": "More",
+          "position": {
+            "x": 910.65,
+            "y": 2179.14
+          },
+          "size": {
+            "width": 8.07,
+            "height": 8.07
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#BDB7AE",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M7.4 9A1.6 1.6 0 1 0 10.6 9A1.6 1.6 0 1 0 7.4 9Z",
+          "specialProps": {
+            "viewBox": "7.4 7.4 3.2 3.2"
+          },
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-more-3",
+          "type": "shape",
+          "name": "More",
+          "position": {
+            "x": 910.65,
+            "y": 2193
+          },
+          "size": {
+            "width": 8.07,
+            "height": 8.07
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#BDB7AE",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M7.4 14.5A1.6 1.6 0 1 0 10.6 14.5A1.6 1.6 0 1 0 7.4 14.5Z",
+          "specialProps": {
+            "viewBox": "7.4 12.9 3.2 3.2"
+          },
+          "groupId": "rw-b3-g-meal-card",
+          "groupName": "Meal card"
+        },
+        {
+          "id": "rw-b3-tomato",
+          "type": "image",
+          "name": "Tomato",
+          "position": {
+            "x": 452,
+            "y": 2300
+          },
+          "size": {
+            "width": 220,
+            "height": 221.54
+          },
+          "rotation": -12,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as564036246-whole.png",
+          "imageAlt": "Tomato",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b3-shrimp",
+          "type": "image",
+          "name": "Shrimp",
+          "position": {
+            "x": 1050,
+            "y": 1190
+          },
+          "size": {
+            "width": 250,
+            "height": 334.57
+          },
+          "rotation": -28,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as375635271.png",
+          "imageAlt": "Shrimp",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b3-mandarin",
+          "type": "image",
+          "name": "Mandarin",
+          "position": {
+            "x": 915,
+            "y": 1800
+          },
+          "size": {
+            "width": 320,
+            "height": 210.67
+          },
+          "rotation": 14,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as964112254.png",
+          "imageAlt": "Mandarin",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b3-spinach",
+          "type": "image",
+          "name": "Spinach",
+          "position": {
+            "x": 1010,
+            "y": 1905
+          },
+          "size": {
+            "width": 380,
+            "height": 315.61
+          },
+          "rotation": -32,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as299431825.png",
+          "imageAlt": "Spinach",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b3-tomato-slice",
+          "type": "image",
+          "name": "Tomato slice",
+          "position": {
+            "x": 1118,
+            "y": 1572
+          },
+          "size": {
+            "width": 190,
+            "height": 163.35
+          },
+          "rotation": 24,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as564036246-slice.png",
+          "imageAlt": "Tomato slice",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b3-lettuce",
+          "type": "image",
+          "name": "Lettuce",
+          "position": {
+            "x": 1048,
+            "y": 2262
+          },
+          "size": {
+            "width": 300,
+            "height": 292.92
+          },
+          "rotation": -18,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as522536425.png",
+          "imageAlt": "Lettuce",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "spanArtboards": true,
+          "groupId": "rw-b3-g-flying-food",
+          "groupName": "Flying food"
+        }
+      ]
+    },
+    {
+      "id": "rw-board-4",
+      "name": "Hit Your Macros Daily",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FFC31F",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b4-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 118.8
+          },
+          "size": {
+            "width": 1060,
+            "height": 380.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Hit your\nmacros daily",
+          "fontSize": 51,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b4-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 226,
+            "y": 700
+          },
+          "size": {
+            "width": 940,
+            "height": 1968.06
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/repwell-fitness-screen-macros.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 46,
+            "blur": 90,
+            "color": "rgba(90,60,0,0.24)"
+          },
+          "groupId": "rw-b4-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "rw-b4-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 103.64,
+            "y": 959.98
+          },
+          "size": {
+            "width": 1024.71,
+            "height": 880.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 66.47,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(90,60,0,0.2)"
+          },
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-switch",
+          "type": "shape",
+          "name": "Switch",
+          "position": {
+            "x": 142.42,
+            "y": 998.75
+          },
+          "size": {
+            "width": 947.17,
+            "height": 105.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F4F1EB",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 36,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-calories",
+          "type": "text",
+          "name": "Calories",
+          "position": {
+            "x": 312.95,
+            "y": 1024.01
+          },
+          "size": {
+            "width": 155.73,
+            "height": 54.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Calories",
+          "fontSize": 10.8,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-selected-tab",
+          "type": "shape",
+          "name": "Selected tab",
+          "position": {
+            "x": 616,
+            "y": 1007.06
+          },
+          "size": {
+            "width": 465.27,
+            "height": 88.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 27.69,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-macros",
+          "type": "text",
+          "name": "Macros",
+          "position": {
+            "x": 784.54,
+            "y": 1024.01
+          },
+          "size": {
+            "width": 142.13,
+            "height": 54.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Macros",
+          "fontSize": 10.8,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-track",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 103.64,
+            "y": 1081.84
+          },
+          "size": {
+            "width": 1024.71,
+            "height": 636.98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F1ECE4",
+          "strokeColor": "transparent",
+          "strokeWidth": 66.47,
+          "customPath": "M81 200 A104 104 0 0 1 289 200",
+          "specialProps": {
+            "viewBox": "0 0 370 230",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-carbs-arc",
+          "type": "shape",
+          "name": "Carbs arc",
+          "position": {
+            "x": 103.64,
+            "y": 1081.84
+          },
+          "size": {
+            "width": 1024.71,
+            "height": 636.98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 66.47,
+          "customPath": "M81 200 A104 104 0 0 1 153.48 100.89",
+          "specialProps": {
+            "viewBox": "0 0 370 230",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-protein-arc",
+          "type": "shape",
+          "name": "Protein arc",
+          "position": {
+            "x": 103.64,
+            "y": 1081.84
+          },
+          "size": {
+            "width": 1024.71,
+            "height": 636.98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#22B35E",
+          "strokeColor": "transparent",
+          "strokeWidth": 66.47,
+          "customPath": "M164.87 97.97 A104 104 0 0 1 261.26 129.28",
+          "specialProps": {
+            "viewBox": "0 0 370 230",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-fat-arc",
+          "type": "shape",
+          "name": "Fat arc",
+          "position": {
+            "x": 103.64,
+            "y": 1081.84
+          },
+          "size": {
+            "width": 1024.71,
+            "height": 636.98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2F7FEA",
+          "strokeColor": "transparent",
+          "strokeWidth": 66.47,
+          "customPath": "M268.75 138.34 A104 104 0 0 1 289 200",
+          "specialProps": {
+            "viewBox": "0 0 370 230",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-carbs-badge",
+          "type": "shape",
+          "name": "Carbs badge",
+          "position": {
+            "x": 349.64,
+            "y": 1420.43
+          },
+          "size": {
+            "width": 77.55,
+            "height": 77.55
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8.308477611940297,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-c",
+          "type": "text",
+          "name": "C",
+          "position": {
+            "x": 349.64,
+            "y": 1431.84
+          },
+          "size": {
+            "width": 77.55,
+            "height": 54.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "C",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-protein-badge",
+          "type": "shape",
+          "name": "Protein badge",
+          "position": {
+            "x": 666.23,
+            "y": 1323.03
+          },
+          "size": {
+            "width": 77.55,
+            "height": 77.55
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#22B35E",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8.308477611940297,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-p",
+          "type": "text",
+          "name": "P",
+          "position": {
+            "x": 666.23,
+            "y": 1334.44
+          },
+          "size": {
+            "width": 77.55,
+            "height": 54.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "P",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-fat-badge",
+          "type": "shape",
+          "name": "Fat badge",
+          "position": {
+            "x": 848.23,
+            "y": 1499.4
+          },
+          "size": {
+            "width": 77.55,
+            "height": 77.55
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2F7FEA",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8.308477611940297,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-f",
+          "type": "text",
+          "name": "F",
+          "position": {
+            "x": 848.23,
+            "y": 1510.81
+          },
+          "size": {
+            "width": 77.55,
+            "height": 54.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "F",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-72",
+          "type": "text",
+          "name": "72%",
+          "position": {
+            "x": 511.83,
+            "y": 1436.66
+          },
+          "size": {
+            "width": 228.68,
+            "height": 159.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "72%",
+          "fontSize": 31.57,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.83,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-of-today-s-goal",
+          "type": "text",
+          "name": "of today's goal",
+          "position": {
+            "x": 499.63,
+            "y": 1574.81
+          },
+          "size": {
+            "width": 255.04,
+            "height": 52.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "of today's goal",
+          "fontSize": 10.39,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 153.49,
+            "y": 1685.59
+          },
+          "size": {
+            "width": 16.62,
+            "height": 16.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-carbs",
+          "type": "text",
+          "name": "Carbs",
+          "position": {
+            "x": 179.19,
+            "y": 1670.74
+          },
+          "size": {
+            "width": 96.94,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Carbs",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-148-g",
+          "type": "text",
+          "name": "148 g",
+          "position": {
+            "x": 151.49,
+            "y": 1716.33
+          },
+          "size": {
+            "width": 121.47,
+            "height": 63.14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "148 g",
+          "fontSize": 12.46,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-210-g",
+          "type": "text",
+          "name": "/ 210 g",
+          "position": {
+            "x": 256.56,
+            "y": 1728.9
+          },
+          "size": {
+            "width": 111.99,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "/ 210 g",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-track-2",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 153.49,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 278.81,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F1ECE4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-bar",
+          "type": "shape",
+          "name": "Bar",
+          "position": {
+            "x": 153.49,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 195.16,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 476.62,
+            "y": 1685.59
+          },
+          "size": {
+            "width": 16.62,
+            "height": 16.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#22B35E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-protein",
+          "type": "text",
+          "name": "Protein",
+          "position": {
+            "x": 502.31,
+            "y": 1670.74
+          },
+          "size": {
+            "width": 113.34,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Protein",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-112-g",
+          "type": "text",
+          "name": "112 g",
+          "position": {
+            "x": 474.62,
+            "y": 1716.33
+          },
+          "size": {
+            "width": 108.39,
+            "height": 63.14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "112 g",
+          "fontSize": 12.46,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-140-g",
+          "type": "text",
+          "name": "/ 140 g",
+          "position": {
+            "x": 567.57,
+            "y": 1728.9
+          },
+          "size": {
+            "width": 113.43,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "/ 140 g",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-track-3",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 476.62,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 278.81,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F1ECE4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-bar-2",
+          "type": "shape",
+          "name": "Bar",
+          "position": {
+            "x": 476.62,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 223.03,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#22B35E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-dot-3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 799.74,
+            "y": 1685.59
+          },
+          "size": {
+            "width": 16.62,
+            "height": 16.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2F7FEA",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-fat",
+          "type": "text",
+          "name": "Fat",
+          "position": {
+            "x": 825.43,
+            "y": 1670.74
+          },
+          "size": {
+            "width": 54.97,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Fat",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-46-g",
+          "type": "text",
+          "name": "46 g",
+          "position": {
+            "x": 797.74,
+            "y": 1716.33
+          },
+          "size": {
+            "width": 102.78,
+            "height": 63.14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "46 g",
+          "fontSize": 12.46,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-70-g",
+          "type": "text",
+          "name": "/ 70 g",
+          "position": {
+            "x": 885.5,
+            "y": 1728.9
+          },
+          "size": {
+            "width": 97.36,
+            "height": 46.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "/ 70 g",
+          "fontSize": 9.14,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-track-4",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 799.74,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 278.81,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#F1ECE4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-bar-3",
+          "type": "shape",
+          "name": "Bar",
+          "position": {
+            "x": 799.74,
+            "y": 1790.83
+          },
+          "size": {
+            "width": 184,
+            "height": 13.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2F7FEA",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 8.31,
+          "groupId": "rw-b4-g-macro-card",
+          "groupName": "Macro card"
+        },
+        {
+          "id": "rw-b4-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 700,
+            "y": 1950
+          },
+          "size": {
+            "width": 420,
+            "height": 230
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#22B35E",
+          "strokeWidth": 7,
+          "borderRadius": 52,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(90,60,0,0.22)"
+          },
+          "groupId": "rw-b4-g-protein-card",
+          "groupName": "Protein card"
+        },
+        {
+          "id": "rw-b4-dot-4",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 740.75,
+            "y": 2010.8
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#22B35E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b4-g-protein-card",
+          "groupName": "Protein card"
+        },
+        {
+          "id": "rw-b4-label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 782.31,
+            "y": 1977.87
+          },
+          "size": {
+            "width": 300,
+            "height": 66.88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "Protein",
+          "fontSize": 13.2,
+          "color": "#6E6961",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-protein-card",
+          "groupName": "Protein card"
+        },
+        {
+          "id": "rw-b4-amount",
+          "type": "text",
+          "name": "Amount",
+          "position": {
+            "x": 742.44,
+            "y": 2034.55
+          },
+          "size": {
+            "width": 340,
+            "height": 130.72
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "112 g",
+          "fontSize": 25.8,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.51,
+          "groupId": "rw-b4-g-protein-card",
+          "groupName": "Protein card"
+        },
+        {
+          "id": "rw-b4-card-3",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 212,
+            "y": 1918
+          },
+          "size": {
+            "width": 470,
+            "height": 230
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 52,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(90,60,0,0.22)"
+          },
+          "groupId": "rw-b4-g-carbs-card",
+          "groupName": "Carbs card"
+        },
+        {
+          "id": "rw-b4-dot-5",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 258.97,
+            "y": 1958.76
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF7A1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b4-g-carbs-card",
+          "groupName": "Carbs card"
+        },
+        {
+          "id": "rw-b4-label-2",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 300.69,
+            "y": 1948.99
+          },
+          "size": {
+            "width": 350,
+            "height": 66.88
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "Carbs",
+          "fontSize": 13.2,
+          "color": "#6E6961",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b4-g-carbs-card",
+          "groupName": "Carbs card"
+        },
+        {
+          "id": "rw-b4-amount-2",
+          "type": "text",
+          "name": "Amount",
+          "position": {
+            "x": 250.17,
+            "y": 2002.59
+          },
+          "size": {
+            "width": 390,
+            "height": 130.72
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "148 g",
+          "fontSize": 25.8,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.51,
+          "groupId": "rw-b4-g-carbs-card",
+          "groupName": "Carbs card"
+        },
+        {
+          "id": "rw-b4-tomato-wedge",
+          "type": "image",
+          "name": "Tomato wedge",
+          "position": {
+            "x": 70,
+            "y": 1430
+          },
+          "size": {
+            "width": 170,
+            "height": 199.35
+          },
+          "rotation": 22,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as564036246-wedge.png",
+          "imageAlt": "Tomato wedge",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "groupId": "rw-b4-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b4-cucumber",
+          "type": "image",
+          "name": "Cucumber",
+          "position": {
+            "x": 640,
+            "y": 2200
+          },
+          "size": {
+            "width": 300,
+            "height": 169.17
+          },
+          "rotation": -18,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as377891922.png",
+          "imageAlt": "Cucumber",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "groupId": "rw-b4-g-flying-food",
+          "groupName": "Flying food"
+        },
+        {
+          "id": "rw-b4-avocado",
+          "type": "image",
+          "name": "Avocado",
+          "position": {
+            "x": 922,
+            "y": 512
+          },
+          "size": {
+            "width": 256,
+            "height": 189.51
+          },
+          "rotation": 16,
+          "scale": 1,
+          "imageSrc": "/elements/images/food-drink/food-drink-as598694052.png",
+          "imageAlt": "Avocado",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 46,
+            "color": "rgba(60,40,10,0.24)"
+          },
+          "groupId": "rw-b4-g-flying-food",
+          "groupName": "Flying food"
+        }
+      ]
+    },
+    {
+      "id": "rw-board-5",
+      "name": "Never Break The Streak",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EFE8DD",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b5-yellow-ribbon",
+          "type": "shape",
+          "name": "Yellow ribbon",
+          "position": {
+            "x": 0,
+            "y": 176.56
+          },
+          "size": {
+            "width": 2412,
+            "height": 2647.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M0 1672 L2412 176.56 L2412 1328.56 L0 2824 Z",
+          "specialProps": {
+            "viewBox": "0 176.56 2412 2647.44"
+          },
+          "spanArtboards": true,
+          "spanBehind": true,
+          "groupId": "rw-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "rw-b5-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 118.8
+          },
+          "size": {
+            "width": 1060,
+            "height": 217.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Never break",
+          "fontSize": 51,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b5-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 80,
+            "y": 282
+          },
+          "size": {
+            "width": 1060,
+            "height": 217.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "the streak",
+          "fontSize": 51,
+          "color": "#FF6B1A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "rw-b5-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 113,
+            "y": 660
+          },
+          "size": {
+            "width": 980,
+            "height": 2051.81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/repwell-fitness-screen-progress.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 46,
+            "blur": 90,
+            "color": "rgba(70,50,20,0.22)"
+          },
+          "groupId": "rw-b5-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "rw-b5-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 77.32,
+            "y": 941.52
+          },
+          "size": {
+            "width": 1051.36,
+            "height": 375.08
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 68.2,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-flame",
+          "type": "shape",
+          "name": "Flame",
+          "position": {
+            "x": 156.88,
+            "y": 1012.56
+          },
+          "size": {
+            "width": 99.45,
+            "height": 153.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF6B1A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M10.6 1.2c.6 3.4-1.2 5.3-3 7.3C5.8 10.5 4 12.6 4 15.6 4 19.6 7 22.8 11 22.8s7-3 7-7c0-3.8-2.3-5.7-3.6-8.3-.3 1.9-1.1 3-2.4 3.6.6-3.6-.1-7-1.4-9.9Z",
+          "specialProps": {
+            "viewBox": "4 1.2 14 21.6"
+          },
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-flame-2",
+          "type": "shape",
+          "name": "Flame",
+          "position": {
+            "x": 178.9,
+            "y": 1096.38
+          },
+          "size": {
+            "width": 54.7,
+            "height": 69.62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M11 22.8c-2.2 0-3.9-1.7-3.9-3.9 0-2.6 2.2-3.6 3.3-5.9 1.1 2.1 4.4 3.3 4.4 6.1 0 2.1-1.7 3.7-3.8 3.7Z",
+          "specialProps": {
+            "viewBox": "7.1 13 7.7 9.8"
+          },
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-48",
+          "type": "text",
+          "name": "48",
+          "position": {
+            "x": 314.01,
+            "y": 942.66
+          },
+          "size": {
+            "width": 244.97,
+            "height": 259.15
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "48",
+          "fontSize": 51.15,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -1.7,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-day-streak",
+          "type": "text",
+          "name": "day streak",
+          "position": {
+            "x": 319.69,
+            "y": 1162.76
+          },
+          "size": {
+            "width": 218.07,
+            "height": 60.47
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "day streak",
+          "fontSize": 11.93,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-your-best-yet",
+          "type": "text",
+          "name": "Your best yet",
+          "position": {
+            "x": 319.69,
+            "y": 1220.73
+          },
+          "size": {
+            "width": 216.15,
+            "height": 49.67
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Your best yet",
+          "fontSize": 9.8,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-to-go",
+          "type": "text",
+          "name": "To go",
+          "position": {
+            "x": 997.88,
+            "y": 1005.85
+          },
+          "size": {
+            "width": 91.87,
+            "height": 47.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "To go",
+          "fontSize": 9.38,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-27-days",
+          "type": "text",
+          "name": "27 days",
+          "position": {
+            "x": 856.69,
+            "y": 1038.93
+          },
+          "size": {
+            "width": 244.35,
+            "height": 95.02
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "27 days",
+          "fontSize": 18.75,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.34,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 554.69,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-m",
+          "type": "text",
+          "name": "M",
+          "position": {
+            "x": 571.83,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 34.13,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "M",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 631.42,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-t",
+          "type": "text",
+          "name": "T",
+          "position": {
+            "x": 651.88,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 26.94,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "T",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 708.14,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-w",
+          "type": "text",
+          "name": "W",
+          "position": {
+            "x": 723.41,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 38.21,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "W",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-4",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 784.86,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-t-2",
+          "type": "text",
+          "name": "T",
+          "position": {
+            "x": 805.32,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 26.94,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "T",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-5",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 861.58,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-f",
+          "type": "text",
+          "name": "F",
+          "position": {
+            "x": 883.29,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 24.26,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "F",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-6",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 938.3,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-s",
+          "type": "text",
+          "name": "S",
+          "position": {
+            "x": 958.99,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 26.46,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "S",
+          "fontSize": 8.1,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-dot-7",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 1015.02,
+            "y": 1185.89
+          },
+          "size": {
+            "width": 62.51,
+            "height": 62.51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "transparent",
+          "strokeColor": "#FF6B1A",
+          "strokeWidth": 5.68302487562189,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-s-2",
+          "type": "text",
+          "name": "S",
+          "position": {
+            "x": 1035.71,
+            "y": 1196.63
+          },
+          "size": {
+            "width": 26.46,
+            "height": 41.03
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "S",
+          "fontSize": 8.1,
+          "color": "#FF6B1A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "rw-b5-kettlebell",
+          "type": "image",
+          "name": "Kettlebell",
+          "position": {
+            "x": -14,
+            "y": 2178
+          },
+          "size": {
+            "width": 336,
+            "height": 393.69
+          },
+          "rotation": -6,
+          "scale": 1,
+          "imageSrc": "/elements/images/line-art/line-art-kettlebell.png",
+          "imageAlt": "Kettlebell",
+          "objectFit": "contain",
+          "groupId": "rw-b5-g-kettlebell",
+          "groupName": "Kettlebell"
+        },
+        {
+          "id": "rw-b5-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 206.67,
+            "y": 1772.3
+          },
+          "size": {
+            "width": 932.66,
+            "height": 468.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 60.5,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-weight",
+          "type": "text",
+          "name": "Weight",
+          "position": {
+            "x": 250.04,
+            "y": 1808.24
+          },
+          "size": {
+            "width": 108.39,
+            "height": 44.06
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Weight",
+          "fontSize": 8.7,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-72-4-kg",
+          "type": "text",
+          "name": "72.4 kg",
+          "position": {
+            "x": 250.04,
+            "y": 1843.53
+          },
+          "size": {
+            "width": 227.49,
+            "height": 91.96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "72.4 kg",
+          "fontSize": 18.15,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.38,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-chip",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 934.76,
+            "y": 1822.71
+          },
+          "size": {
+            "width": 164.24,
+            "height": 70.58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#E6F6EC",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 35.29,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-6-4-kg",
+          "type": "text",
+          "name": "−6.4 kg",
+          "position": {
+            "x": 957.97,
+            "y": 1834.05
+          },
+          "size": {
+            "width": 130.93,
+            "height": 47.89
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "−6.4 kg",
+          "fontSize": 9.45,
+          "color": "#16834A",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-chart-area",
+          "type": "shape",
+          "name": "Chart area",
+          "position": {
+            "x": 282.29,
+            "y": 1990.84
+          },
+          "size": {
+            "width": 781.42,
+            "height": 194.85
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "rgba(255,195,31,0.45)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M10.0 14.7 L33.8 21.3 L57.7 26.1 L81.5 23.2 L105.4 33.7 L129.2 39.3 L153.1 42.2 L176.9 49.8 L200.8 52.7 L224.6 58.3 L248.5 61.2 L272.3 68.8 L296.2 70.7 L320.0 75.4 L320 92 L10 92 Z",
+          "specialProps": {
+            "viewBox": "10 14.7 310 77.3"
+          },
+          "fillGradient": {
+            "color1": "rgba(255,195,31,0.45)",
+            "color2": "rgba(255,195,31,0)",
+            "angle": 180
+          },
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-chart-line",
+          "type": "shape",
+          "name": "Chart line",
+          "position": {
+            "x": 282.29,
+            "y": 1990.84
+          },
+          "size": {
+            "width": 781.42,
+            "height": 153.01
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F2A900",
+          "strokeColor": "transparent",
+          "strokeWidth": 7.56,
+          "customPath": "M10.0 14.7 L33.8 21.3 L57.7 26.1 L81.5 23.2 L105.4 33.7 L129.2 39.3 L153.1 42.2 L176.9 49.8 L200.8 52.7 L224.6 58.3 L248.5 61.2 L272.3 68.8 L296.2 70.7 L320.0 75.4",
+          "specialProps": {
+            "viewBox": "10 14.7 310 60.7",
+            "strokeOnly": true
+          },
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-chart-point",
+          "type": "shape",
+          "name": "Chart point",
+          "position": {
+            "x": 1048.58,
+            "y": 2128.85
+          },
+          "size": {
+            "width": 30.25,
+            "height": 30.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#fff",
+          "strokeColor": "#FF6B1A",
+          "strokeWidth": 7.56,
+          "customPath": "M314 75.44999999999995A6 6 0 1 0 326 75.44999999999995A6 6 0 1 0 314 75.44999999999995Z",
+          "specialProps": {
+            "viewBox": "314 69.45 12 12"
+          },
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-day-1",
+          "type": "text",
+          "name": "Day 1",
+          "position": {
+            "x": 275.25,
+            "y": 2186.7
+          },
+          "size": {
+            "width": 71.76,
+            "height": 38.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Day 1",
+          "fontSize": 7.56,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-day-15",
+          "type": "text",
+          "name": "Day 15",
+          "position": {
+            "x": 503.37,
+            "y": 2186.7
+          },
+          "size": {
+            "width": 87.93,
+            "height": 38.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Day 15",
+          "fontSize": 7.56,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-day-30",
+          "type": "text",
+          "name": "Day 30",
+          "position": {
+            "x": 746.46,
+            "y": 2186.7
+          },
+          "size": {
+            "width": 95.16,
+            "height": 38.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Day 30",
+          "fontSize": 7.56,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        },
+        {
+          "id": "rw-b5-day-48",
+          "type": "text",
+          "name": "Day 48",
+          "position": {
+            "x": 996.25,
+            "y": 2186.7
+          },
+          "size": {
+            "width": 94.99,
+            "height": 38.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Day 48",
+          "fontSize": 7.56,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b5-g-weight-card",
+          "groupName": "Weight card"
+        }
+      ]
+    },
+    {
+      "id": "rw-board-6",
+      "name": "Join 2M Getting Fit",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EFE8DD",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "rw-b6-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 118.8
+          },
+          "size": {
+            "width": 1060,
+            "height": 380.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Join 2M+\ngetting fit",
+          "fontSize": 51,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.02,
+          "groupId": "rw-b6-g-headline-sample",
+          "groupName": "Headline (sample)"
+        },
+        {
+          "id": "rw-b6-laurel-left",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 214,
+            "y": 548
+          },
+          "size": {
+            "width": 250,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M57.27 99.57 L53.84 96.68 L50.62 93.55 L47.62 90.2 L44.88 86.65 L42.4 82.91 L40.18 79 L38.26 74.94 L36.63 70.76 L35.3 66.47 L34.27 62.1 L33.57 57.67 L33.18 53.19 L33.11 48.7 L33.37 44.22 L33.94 39.77 L34.83 35.36 L36.03 31.04 L37.53 26.81 L39.34 22.7 L41.43 18.72 L43.8 14.91 L46.43 11.27 L47.85 12.38 L45.29 15.91 L42.99 19.62 L40.96 23.48 L39.2 27.47 L37.74 31.58 L36.58 35.78 L35.71 40.06 L35.16 44.39 L34.91 48.74 L34.98 53.1 L35.36 57.45 L36.04 61.75 L37.03 66 L38.32 70.17 L39.91 74.23 L41.78 78.17 L43.93 81.97 L46.34 85.6 L49.01 89.05 L51.91 92.3 L55.04 95.34 L58.38 98.15 Z M54.56 96.12 Q57.42 89.38 53.21 83.39 Q50.34 90.13 54.56 96.12 Z M49.13 90.58 Q43.39 86.35 36.78 89.04 Q42.52 93.27 49.13 90.58 Z M44.43 84.41 Q48.68 78.93 46.17 72.46 Q41.92 77.94 44.43 84.41 Z M40.53 77.7 Q36.31 72.45 29.63 73.42 Q33.86 78.68 40.53 77.7 Z M37.51 70.56 Q42.71 66.59 41.88 60.09 Q36.67 64.07 37.51 70.56 Z M35.4 63.1 Q32.82 57.29 26.49 56.67 Q29.07 62.48 35.4 63.1 Z M34.24 55.43 Q39.93 53.07 40.63 46.94 Q34.93 49.31 34.24 55.43 Z M34.04 47.68 Q33.1 41.78 27.47 39.8 Q28.41 45.7 34.04 47.68 Z M34.82 39.96 Q40.55 39.2 42.55 33.78 Q36.81 34.54 34.82 39.96 Z M36.55 32.41 Q37.13 26.85 32.44 23.8 Q31.86 29.36 36.55 32.41 Z M39.21 25.12 Q44.56 25.82 47.57 21.34 Q42.22 20.64 39.21 25.12 Z M42.76 18.23 Q44.63 13.37 41.05 9.58 Q39.19 14.44 42.76 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-laurel-right",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 742,
+            "y": 548
+          },
+          "size": {
+            "width": 250,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M42.73 99.57 L46.16 96.68 L49.38 93.55 L52.38 90.2 L55.12 86.65 L57.6 82.91 L59.82 79 L61.74 74.94 L63.37 70.76 L64.7 66.47 L65.73 62.1 L66.43 57.67 L66.82 53.19 L66.89 48.7 L66.63 44.22 L66.06 39.77 L65.17 35.36 L63.97 31.04 L62.47 26.81 L60.66 22.7 L58.57 18.72 L56.2 14.91 L53.57 11.27 L52.15 12.38 L54.71 15.91 L57.01 19.62 L59.04 23.48 L60.8 27.47 L62.26 31.58 L63.42 35.78 L64.29 40.06 L64.84 44.39 L65.09 48.74 L65.02 53.1 L64.64 57.45 L63.96 61.75 L62.97 66 L61.68 70.17 L60.09 74.23 L58.22 78.17 L56.07 81.97 L53.66 85.6 L50.99 89.05 L48.09 92.3 L44.96 95.34 L41.62 98.15 Z M45.44 96.12 Q51.84 99.68 58.24 96.13 Q51.84 92.56 45.44 96.12 Z M50.87 90.58 Q54.24 84.3 50.63 78.15 Q47.26 84.43 50.87 90.58 Z M55.57 84.41 Q62.27 86.23 67.28 81.43 Q60.58 79.61 55.57 84.41 Z M59.47 77.7 Q61.13 71.17 56.34 66.42 Q54.68 72.95 59.47 77.7 Z M62.49 70.56 Q69.04 70.72 72.45 65.13 Q65.9 64.97 62.49 70.56 Z M64.6 63.1 Q64.65 56.74 59.14 53.57 Q59.09 59.93 64.6 63.1 Z M65.76 55.43 Q71.78 54.1 73.54 48.19 Q67.51 49.52 65.76 55.43 Z M65.96 47.68 Q64.58 41.87 58.81 40.32 Q60.19 46.13 65.96 47.68 Z M65.18 39.96 Q70.37 37.41 70.53 31.63 Q65.34 34.19 65.18 39.96 Z M63.45 32.41 Q60.91 27.43 55.32 27.42 Q57.86 32.4 63.45 32.41 Z M60.79 25.12 Q64.93 21.66 63.68 16.41 Q59.53 19.87 60.79 25.12 Z M57.24 18.23 Q53.85 14.28 48.82 15.62 Q52.21 19.57 57.24 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-rating",
+          "type": "text",
+          "name": "Rating",
+          "position": {
+            "x": 403,
+            "y": 542
+          },
+          "size": {
+            "width": 400,
+            "height": 228
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "4.9",
+          "fontSize": 45,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "letterSpacing": -1.2,
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 489,
+            "y": 742
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 536,
+            "y": 742
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 583,
+            "y": 742
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 630,
+            "y": 742
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 677,
+            "y": 742
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "rw-b6-floor",
+          "type": "shape",
+          "name": "Floor",
+          "position": {
+            "x": 60,
+            "y": 2566
+          },
+          "size": {
+            "width": 1086,
+            "height": 9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#141414",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 4.5,
+          "groupId": "rw-b6-g-flexing",
+          "groupName": "Flexing"
+        },
+        {
+          "id": "rw-b6-flexing",
+          "type": "image",
+          "name": "Flexing",
+          "position": {
+            "x": 196,
+            "y": 866
+          },
+          "size": {
+            "width": 818,
+            "height": 1694.49
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/line-art/line-art-flex.png",
+          "imageAlt": "Flexing",
+          "objectFit": "contain",
+          "groupId": "rw-b6-g-flexing",
+          "groupName": "Flexing"
+        },
+        {
+          "id": "rw-b6-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 36,
+            "y": 1620
+          },
+          "size": {
+            "width": 600,
+            "height": 250
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 46,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-star-6",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 70.99,
+            "y": 1677.04
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-star-7",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 114.88,
+            "y": 1673.97
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-star-8",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 158.77,
+            "y": 1670.9
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-star-9",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 202.66,
+            "y": 1667.83
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-star-10",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 246.56,
+            "y": 1664.76
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-quote",
+          "type": "text",
+          "name": "Quote",
+          "position": {
+            "x": 75.92,
+            "y": 1712.58
+          },
+          "size": {
+            "width": 540,
+            "height": 61.74
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "Finished all 75 days.",
+          "fontSize": 12.6,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.15,
+          "letterSpacing": -0.24,
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-name",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 84.01,
+            "y": 1808.72
+          },
+          "size": {
+            "width": 400,
+            "height": 48.64
+          },
+          "rotation": -4,
+          "scale": 1,
+          "content": "Maya, day 75",
+          "fontSize": 9.6,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b6-g-review-1-sample",
+          "groupName": "Review 1 (sample)"
+        },
+        {
+          "id": "rw-b6-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 570,
+            "y": 2040
+          },
+          "size": {
+            "width": 600,
+            "height": 250
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 46,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(70,50,20,0.16)"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-star-11",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 612.79,
+            "y": 2067.43
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-star-12",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 656.73,
+            "y": 2069.73
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-star-13",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 700.67,
+            "y": 2072.03
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-star-14",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 744.6,
+            "y": 2074.33
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-star-15",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 788.54,
+            "y": 2076.64
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC31F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-quote-2",
+          "type": "text",
+          "name": "Quote",
+          "position": {
+            "x": 610.03,
+            "y": 2133.8
+          },
+          "size": {
+            "width": 540,
+            "height": 61.74
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "Down 7 kg. Still going.",
+          "fontSize": 12.6,
+          "color": "#141414",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.15,
+          "letterSpacing": -0.24,
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        },
+        {
+          "id": "rw-b6-name-2",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 607.67,
+            "y": 2221.73
+          },
+          "size": {
+            "width": 400,
+            "height": 48.64
+          },
+          "rotation": 3,
+          "scale": 1,
+          "content": "Dev, day 52",
+          "fontSize": 9.6,
+          "color": "#8C877F",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "rw-b6-g-review-2-sample",
+          "groupName": "Review 2 (sample)"
+        }
+      ]
+    }
+  ]
+}

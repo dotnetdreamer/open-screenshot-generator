@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'repwell-fitness', card: 'Repwell Fitness', boards: 6 },
   { slug: 'peakready-training', card: 'Peakready Athlete Training', boards: 6 },
   { slug: 'dingly-reminders', card: 'Dingly Reminders', boards: 6 },
   { slug: 'ringnote-calls', card: 'Ringnote Call Recorder', boards: 5 },
