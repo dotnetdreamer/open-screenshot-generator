@@ -8,6 +8,9 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'propfern-props', card: 'Propfern Player Props', boards: 5 },
+  { slug: 'snugmallow-meditation', card: 'Snugmallow Meditation', boards: 5 },
+  { slug: 'lullquilt-sleep', card: 'Lullquilt Sleep Tracker', boards: 5 },
   { slug: 'repwell-fitness', card: 'Repwell Fitness', boards: 6 },
   { slug: 'peakready-training', card: 'Peakready Athlete Training', boards: 6 },
   { slug: 'dingly-reminders', card: 'Dingly Reminders', boards: 6 },

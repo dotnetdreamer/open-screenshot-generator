@@ -173,6 +173,18 @@ the Calora template's existing files in `public/data/projects/` (licensed
 | (tile fitness-as710579480) calora-as710579480.png | 710579480 | kettlebell gym equipment on white background |
 | (tile fitness-as177966215) calora-as177966215.png | 177966215 | Bottle with protein shake and powder on white background |
 
+### Sports
+
+Licensed on **2026-11-30** for the Propfern Player Props template. The
+background was removed with Adobe's "select subject" cutout, and the yellow
+kit was recoloured to mint and its blue trim and number to deep green,
+keeping the cloth's shading (the standard license allows modification). The
+kit and sneakers carry no logos. At most 2200 px.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| sports-as365116757.png | 365116757 | Young African-American basketball player on white background |
+
 ### Licensed, pending install (Adobe connector needs re-authentication)
 
 These are already licensed to the account (originals saved) and will be
@@ -298,13 +310,19 @@ groups are original artwork drawn for this project (SVG and HTML written for
 the Hoppi, Expertly (a template since removed; its robot and dollar sign stay
 in the palette), Roamo, Formpal, Sunup, Wishmint, Lavish, Postie, Hummi,
 Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom,
-Kanapon and Repwell templates, rendered to PNG and trimmed, and 3D scenes
-written for the Owedly template). The Repwell line art (line-art-kettlebell-swing,
-line-art-overhead-press, line-art-flex, line-art-kettlebell and
-line-art-dumbbell) is drawn path by path in SVG, not traced.
-The Signsy signer, the people in Line art, the Gabwise heads and the Kinloom
+Kanapon, Repwell, Snugmallow and Propfern templates, rendered to PNG and
+trimmed, and 3D scenes written for the Owedly and Lullquilt templates). The
+Repwell line art (line-art-kettlebell-swing, line-art-overhead-press,
+line-art-flex, line-art-kettlebell and line-art-dumbbell) is drawn path by path
+in SVG, not traced, as are the Snugmallow marshmallows (mascot-mallow-*) and the
+Propfern ball stickers (sticker-basketball, sticker-american-football,
+sticker-baseball and sticker-hockey-puck). The Lullquilt sleeper in bed
+(mascot-sleeper-in-bed) and sleepy moon (object-sleepy-moon) are 3D scenes
+built in code and rendered with three.js (MIT License) in headless Chrome; the
+quilt's print is drawn in code.
+The Signsy signer, the people in Line art, the Lullquilt sleeper, the Gabwise heads and the Kinloom
 avatars are invented cartoon people, not likenesses of anyone. The Umdo box
-robot, the Gabwise chat bubbles and the Kanapon daruma are invented characters;
+robot, the Gabwise chat bubbles, the Snugmallow marshmallows and the Kanapon daruma are invented characters;
 the daruma is drawn after the traditional Japanese doll of that name. None of
 it is stock or traced. The Owedly coins, coin pile, scales, money bag, receipt,
 party popper and flying cash (object-coin-claim to object-coin-emerald-edge,

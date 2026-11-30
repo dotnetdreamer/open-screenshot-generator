@@ -190,6 +190,13 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
     ],
   },
   {
+    id: 'sports',
+    label: 'Sports',
+    items: [
+      { id: 'sports-as365116757', label: 'Basketball player, mint kit', src: '/elements/images/sports/sports-as365116757.png', defaultSize: { width: 171, height: 430 } },
+    ],
+  },
+  {
     id: 'mascots',
     label: 'Mascots',
     items: [
@@ -219,6 +226,13 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'mascot-daruma-goal', label: 'Daruma, one eye', src: '/elements/images/mascots/mascot-daruma-goal.png', defaultSize: { width: 430, height: 424 } },
       { id: 'mascot-gloss-bot', label: 'Glossy robot, waving', src: '/elements/images/mascots/mascot-gloss-bot.png', defaultSize: { width: 327, height: 430 } },
       { id: 'mascot-gloss-bot-head', label: 'Glossy robot head', src: '/elements/images/mascots/mascot-gloss-bot-head.png', defaultSize: { width: 430, height: 406 } },
+      { id: 'mascot-mallow-hug', label: 'Marshmallow hug', src: '/elements/images/mascots/mascot-mallow-hug.png', defaultSize: { width: 430, height: 420 } },
+      { id: 'mascot-mallow-wave', label: 'Marshmallow, waving', src: '/elements/images/mascots/mascot-mallow-wave.png', defaultSize: { width: 430, height: 396 } },
+      { id: 'mascot-mallow-meditate', label: 'Marshmallow, meditating', src: '/elements/images/mascots/mascot-mallow-meditate.png', defaultSize: { width: 418, height: 430 } },
+      { id: 'mascot-mallow-cloud', label: 'Marshmallow asleep on a cloud', src: '/elements/images/mascots/mascot-mallow-cloud.png', defaultSize: { width: 430, height: 347 } },
+      { id: 'mascot-mallow-peek-blue', label: 'Marshmallow peeking, sleepy', src: '/elements/images/mascots/mascot-mallow-peek-blue.png', defaultSize: { width: 430, height: 273 } },
+      { id: 'mascot-mallow-peek-orange', label: 'Marshmallow peeking, happy', src: '/elements/images/mascots/mascot-mallow-peek-orange.png', defaultSize: { width: 430, height: 273 } },
+      { id: 'mascot-sleeper-in-bed', label: 'Sleeper in bed', src: '/elements/images/mascots/mascot-sleeper-in-bed.png', defaultSize: { width: 430, height: 234 } },
     ],
   },
   {
@@ -313,6 +327,7 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-bell-gold-swing', label: 'Gold bell, swinging', src: '/elements/images/objects/object-bell-gold-swing.png', defaultSize: { width: 376, height: 430 } },
       { id: 'object-chrome-repeat', label: 'Chrome repeat arrows', src: '/elements/images/objects/object-chrome-repeat.png', defaultSize: { width: 430, height: 336 } },
       { id: 'object-sneaker', label: 'Running shoe', src: '/elements/images/objects/object-sneaker.png', defaultSize: { width: 430, height: 263 } },
+      { id: 'object-sleepy-moon', label: 'Sleepy moon', src: '/elements/images/objects/object-sleepy-moon.png', defaultSize: { width: 430, height: 384 } },
     ],
   },
   {
@@ -358,6 +373,10 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'sticker-avatar-girl', label: 'Avatar, girl', src: '/elements/images/stickers/sticker-avatar-girl.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-avatar-grandma', label: 'Avatar, grandma', src: '/elements/images/stickers/sticker-avatar-grandma.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-sneaker', label: 'Running shoe', src: '/elements/images/stickers/sticker-sneaker.png', defaultSize: { width: 430, height: 271 } },
+      { id: 'sticker-basketball', label: 'Basketball', src: '/elements/images/stickers/sticker-basketball.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-american-football', label: 'American football', src: '/elements/images/stickers/sticker-american-football.png', defaultSize: { width: 430, height: 332 } },
+      { id: 'sticker-baseball', label: 'Baseball', src: '/elements/images/stickers/sticker-baseball.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-hockey-puck', label: 'Hockey puck', src: '/elements/images/stickers/sticker-hockey-puck.png', defaultSize: { width: 430, height: 291 } },
     ],
   },
   {

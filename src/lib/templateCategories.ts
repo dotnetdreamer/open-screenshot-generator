@@ -45,6 +45,9 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'propfern-props.json',
+      'snugmallow-meditation.json',
+      'lullquilt-sleep.json',
       'repwell-fitness.json',
       'peakready-training.json',
       'dingly-reminders.json',

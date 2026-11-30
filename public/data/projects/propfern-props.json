@@ -1,0 +1,2524 @@
+{
+  "id": "template_propfern-props",
+  "name": "Propfern Player Props",
+  "description": "App Store & Play Store screenshots for a sports betting research, player props, picks or odds comparison app. Electric mint and black artboards with condensed Anton headlines, a tilted phone with a hit-rate chart that carries on across two artboards, a basketball player in front of a glowing paywall, and a list of sportsbooks with their own marks. The rating, players, books and odds are samples.",
+  "previewImage": "/data/projects/previews/propfern-props.jpg",
+  "timestamp": "2026-11-30T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "pf-board-1",
+      "name": "Find The Edge In Every Prop",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2BF09B",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pf-b1-mark",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 80,
+            "y": 128
+          },
+          "size": {
+            "width": 76,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 21.28,
+          "groupId": "pf-b1-g-logo",
+          "groupName": "Logo"
+        },
+        {
+          "id": "pf-b1-mark-bar",
+          "type": "shape",
+          "name": "Mark bar",
+          "position": {
+            "x": 95.2,
+            "y": 164.48
+          },
+          "size": {
+            "width": 11.4,
+            "height": 21.28
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 5.7,
+          "groupId": "pf-b1-g-logo",
+          "groupName": "Logo"
+        },
+        {
+          "id": "pf-b1-mark-bar-2",
+          "type": "shape",
+          "name": "Mark bar",
+          "position": {
+            "x": 112.68,
+            "y": 152.32
+          },
+          "size": {
+            "width": 11.4,
+            "height": 33.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 5.7,
+          "groupId": "pf-b1-g-logo",
+          "groupName": "Logo"
+        },
+        {
+          "id": "pf-b1-mark-bar-3",
+          "type": "shape",
+          "name": "Mark bar",
+          "position": {
+            "x": 130.16,
+            "y": 140.16
+          },
+          "size": {
+            "width": 11.4,
+            "height": 45.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 5.7,
+          "groupId": "pf-b1-g-logo",
+          "groupName": "Logo"
+        },
+        {
+          "id": "pf-b1-wordmark",
+          "type": "text",
+          "name": "Wordmark",
+          "position": {
+            "x": 176,
+            "y": 112.8
+          },
+          "size": {
+            "width": 520,
+            "height": 106.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "propfern",
+          "fontSize": 21,
+          "color": "#0B0D0C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.42,
+          "groupId": "pf-b1-g-logo",
+          "groupName": "Logo"
+        },
+        {
+          "id": "pf-b1-headline",
+          "type": "text",
+          "name": "Headline, white",
+          "position": {
+            "x": 76,
+            "y": 166.5
+          },
+          "size": {
+            "width": 1060,
+            "height": 725
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "FIND THE\nEDGE IN",
+          "fontSize": 87,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 0.9,
+          "groupId": "pf-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b1-headline-2",
+          "type": "text",
+          "name": "Headline, black",
+          "position": {
+            "x": 76,
+            "y": 688.5
+          },
+          "size": {
+            "width": 1060,
+            "height": 725
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "EVERY\nPROP",
+          "fontSize": 87,
+          "color": "#0B0D0C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 0.9,
+          "groupId": "pf-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b1-laurel-left",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 40,
+            "y": 1430
+          },
+          "size": {
+            "width": 280,
+            "height": 280
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M57.27 99.57 L53.84 96.68 L50.62 93.55 L47.62 90.2 L44.88 86.65 L42.4 82.91 L40.18 79 L38.26 74.94 L36.63 70.76 L35.3 66.47 L34.27 62.1 L33.57 57.67 L33.18 53.19 L33.11 48.7 L33.37 44.22 L33.94 39.77 L34.83 35.36 L36.03 31.04 L37.53 26.81 L39.34 22.7 L41.43 18.72 L43.8 14.91 L46.43 11.27 L47.85 12.38 L45.29 15.91 L42.99 19.62 L40.96 23.48 L39.2 27.47 L37.74 31.58 L36.58 35.78 L35.71 40.06 L35.16 44.39 L34.91 48.74 L34.98 53.1 L35.36 57.45 L36.04 61.75 L37.03 66 L38.32 70.17 L39.91 74.23 L41.78 78.17 L43.93 81.97 L46.34 85.6 L49.01 89.05 L51.91 92.3 L55.04 95.34 L58.38 98.15 Z M54.56 96.12 Q57.42 89.38 53.21 83.39 Q50.34 90.13 54.56 96.12 Z M49.13 90.58 Q43.39 86.35 36.78 89.04 Q42.52 93.27 49.13 90.58 Z M44.43 84.41 Q48.68 78.93 46.17 72.46 Q41.92 77.94 44.43 84.41 Z M40.53 77.7 Q36.31 72.45 29.63 73.42 Q33.86 78.68 40.53 77.7 Z M37.51 70.56 Q42.71 66.59 41.88 60.09 Q36.67 64.07 37.51 70.56 Z M35.4 63.1 Q32.82 57.29 26.49 56.67 Q29.07 62.48 35.4 63.1 Z M34.24 55.43 Q39.93 53.07 40.63 46.94 Q34.93 49.31 34.24 55.43 Z M34.04 47.68 Q33.1 41.78 27.47 39.8 Q28.41 45.7 34.04 47.68 Z M34.82 39.96 Q40.55 39.2 42.55 33.78 Q36.81 34.54 34.82 39.96 Z M36.55 32.41 Q37.13 26.85 32.44 23.8 Q31.86 29.36 36.55 32.41 Z M39.21 25.12 Q44.56 25.82 47.57 21.34 Q42.22 20.64 39.21 25.12 Z M42.76 18.23 Q44.63 13.37 41.05 9.58 Q39.19 14.44 42.76 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-laurel-right",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 352,
+            "y": 1430
+          },
+          "size": {
+            "width": 280,
+            "height": 280
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M42.73 99.57 L46.16 96.68 L49.38 93.55 L52.38 90.2 L55.12 86.65 L57.6 82.91 L59.82 79 L61.74 74.94 L63.37 70.76 L64.7 66.47 L65.73 62.1 L66.43 57.67 L66.82 53.19 L66.89 48.7 L66.63 44.22 L66.06 39.77 L65.17 35.36 L63.97 31.04 L62.47 26.81 L60.66 22.7 L58.57 18.72 L56.2 14.91 L53.57 11.27 L52.15 12.38 L54.71 15.91 L57.01 19.62 L59.04 23.48 L60.8 27.47 L62.26 31.58 L63.42 35.78 L64.29 40.06 L64.84 44.39 L65.09 48.74 L65.02 53.1 L64.64 57.45 L63.96 61.75 L62.97 66 L61.68 70.17 L60.09 74.23 L58.22 78.17 L56.07 81.97 L53.66 85.6 L50.99 89.05 L48.09 92.3 L44.96 95.34 L41.62 98.15 Z M45.44 96.12 Q51.84 99.68 58.24 96.13 Q51.84 92.56 45.44 96.12 Z M50.87 90.58 Q54.24 84.3 50.63 78.15 Q47.26 84.43 50.87 90.58 Z M55.57 84.41 Q62.27 86.23 67.28 81.43 Q60.58 79.61 55.57 84.41 Z M59.47 77.7 Q61.13 71.17 56.34 66.42 Q54.68 72.95 59.47 77.7 Z M62.49 70.56 Q69.04 70.72 72.45 65.13 Q65.9 64.97 62.49 70.56 Z M64.6 63.1 Q64.65 56.74 59.14 53.57 Q59.09 59.93 64.6 63.1 Z M65.76 55.43 Q71.78 54.1 73.54 48.19 Q67.51 49.52 65.76 55.43 Z M65.96 47.68 Q64.58 41.87 58.81 40.32 Q60.19 46.13 65.96 47.68 Z M65.18 39.96 Q70.37 37.41 70.53 31.63 Q65.34 34.19 65.18 39.96 Z M63.45 32.41 Q60.91 27.43 55.32 27.42 Q57.86 32.4 63.45 32.41 Z M60.79 25.12 Q64.93 21.66 63.68 16.41 Q59.53 19.87 60.79 25.12 Z M57.24 18.23 Q53.85 14.28 48.82 15.62 Q52.21 19.57 57.24 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 227,
+            "y": 1480
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 272,
+            "y": 1480
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 317,
+            "y": 1480
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 362,
+            "y": 1480
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 407,
+            "y": 1480
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-rating",
+          "type": "text",
+          "name": "Rating",
+          "position": {
+            "x": 206,
+            "y": 1474
+          },
+          "size": {
+            "width": 260,
+            "height": 272
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "4.9",
+          "fontSize": 48,
+          "color": "#0B0D0C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-ratings-count",
+          "type": "text",
+          "name": "Ratings count",
+          "position": {
+            "x": 186,
+            "y": 1701.6
+          },
+          "size": {
+            "width": 300,
+            "height": 60.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "12K ratings",
+          "fontSize": 12,
+          "color": "#0B0D0C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "pf-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "pf-b1-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 76,
+            "y": 2176
+          },
+          "size": {
+            "width": 580,
+            "height": 330
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 54,
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        },
+        {
+          "id": "pf-b1-label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 124,
+            "y": 2218.96
+          },
+          "size": {
+            "width": 400,
+            "height": 66.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "SPORTS",
+          "fontSize": 13.2,
+          "color": "#2BF09B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": 0.6,
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        },
+        {
+          "id": "pf-b1-basketball",
+          "type": "image",
+          "name": "Basketball",
+          "position": {
+            "x": 116,
+            "y": 2330
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-basketball.png",
+          "imageAlt": "Basketball",
+          "objectFit": "contain",
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        },
+        {
+          "id": "pf-b1-football",
+          "type": "image",
+          "name": "Football",
+          "position": {
+            "x": 242,
+            "y": 2330
+          },
+          "size": {
+            "width": 126,
+            "height": 97.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-american-football.png",
+          "imageAlt": "Football",
+          "objectFit": "contain",
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        },
+        {
+          "id": "pf-b1-baseball",
+          "type": "image",
+          "name": "Baseball",
+          "position": {
+            "x": 374,
+            "y": 2330
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-baseball.png",
+          "imageAlt": "Baseball",
+          "objectFit": "contain",
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        },
+        {
+          "id": "pf-b1-hockey-puck",
+          "type": "image",
+          "name": "Hockey puck",
+          "position": {
+            "x": 500,
+            "y": 2330
+          },
+          "size": {
+            "width": 128,
+            "height": 86.61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-hockey-puck.png",
+          "imageAlt": "Hockey puck",
+          "objectFit": "contain",
+          "groupId": "pf-b1-g-sports-card",
+          "groupName": "Sports card"
+        }
+      ]
+    },
+    {
+      "id": "pf-board-2",
+      "name": "Start For Free",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B0D0C",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pf-b2-glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -260,
+            "y": 1000
+          },
+          "size": {
+            "width": 1300,
+            "height": 1300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.22,
+          "groupId": "pf-b2-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "pf-b2-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 73
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "START",
+          "fontSize": 66,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b2-headline-2",
+          "type": "text",
+          "name": "Headline, mint",
+          "position": {
+            "x": 60,
+            "y": 271
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "FOR FREE",
+          "fontSize": 66,
+          "color": "#2BF09B",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b2-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": -250,
+            "y": 716.41
+          },
+          "size": {
+            "width": 1080,
+            "height": 2261.18
+          },
+          "rotation": -10,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/propfern-props-screen-prop.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 30,
+            "color": "rgba(0,0,0,0.42)"
+          },
+          "groupId": "pf-b2-g-phone",
+          "groupName": "Phone",
+          "spanArtboards": true,
+          "spanBehind": true
+        },
+        {
+          "id": "pf-b2-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": -332.05,
+            "y": 1309.91
+          },
+          "size": {
+            "width": 1093.23,
+            "height": 218.65
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#15181A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 59.09,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-line",
+          "type": "text",
+          "name": "LINE",
+          "position": {
+            "x": -290.78,
+            "y": 1427.88
+          },
+          "size": {
+            "width": 83.79,
+            "height": 51.65
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "LINE",
+          "fontSize": 10.19,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-24-5",
+          "type": "text",
+          "name": "24.5",
+          "position": {
+            "x": -280.52,
+            "y": 1438.58
+          },
+          "size": {
+            "width": 219.41,
+            "height": 134.73
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "24.5",
+          "fontSize": 26.59,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.53,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-box",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 142.67,
+            "y": 1337.03
+          },
+          "size": {
+            "width": 271.83,
+            "height": 141.82
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 41.37,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-over",
+          "type": "text",
+          "name": "OVER",
+          "position": {
+            "x": 228.01,
+            "y": 1354.65
+          },
+          "size": {
+            "width": 102.24,
+            "height": 49.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "OVER",
+          "fontSize": 9.75,
+          "color": "#0B0D0C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-115",
+          "type": "text",
+          "name": "−115",
+          "position": {
+            "x": 231.76,
+            "y": 1393.62
+          },
+          "size": {
+            "width": 112.36,
+            "height": 67.37
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "−115",
+          "fontSize": 13.3,
+          "color": "#0B0D0C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-box-2",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 439.48,
+            "y": 1284.7
+          },
+          "size": {
+            "width": 271.83,
+            "height": 141.82
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#1C2022",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 41.37,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-under",
+          "type": "text",
+          "name": "UNDER",
+          "position": {
+            "x": 514.41,
+            "y": 1302.18
+          },
+          "size": {
+            "width": 124.67,
+            "height": 49.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "UNDER",
+          "fontSize": 9.75,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        },
+        {
+          "id": "pf-b2-105",
+          "type": "text",
+          "name": "−105",
+          "position": {
+            "x": 522.4,
+            "y": 1341.2
+          },
+          "size": {
+            "width": 125.67,
+            "height": 67.37
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "−105",
+          "fontSize": 13.3,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b2-g-line-card-sample",
+          "groupName": "Line card (sample)",
+          "spanArtboards": true
+        }
+      ]
+    },
+    {
+      "id": "pf-board-3",
+      "name": "Unlock Pro Picks",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B0D0C",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pf-b3-glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 20,
+            "y": 980
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.2,
+          "groupId": "pf-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "pf-b3-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 73
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "UNLOCK",
+          "fontSize": 66,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b3-headline-2",
+          "type": "text",
+          "name": "Headline, mint",
+          "position": {
+            "x": 60,
+            "y": 271
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "PRO PICKS",
+          "fontSize": 66,
+          "color": "#2BF09B",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b3-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": -30,
+            "y": 690
+          },
+          "size": {
+            "width": 820,
+            "height": 1716.82
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/propfern-props-screen-paywall.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "pf-b3-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "pf-b3-athlete",
+          "type": "image",
+          "name": "Basketball player",
+          "position": {
+            "x": 560,
+            "y": 650
+          },
+          "size": {
+            "width": 900,
+            "height": 2268.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/sports/sports-as365116757.png",
+          "imageAlt": "Basketball player",
+          "objectFit": "contain",
+          "groupId": "pf-b3-g-athlete",
+          "groupName": "Athlete"
+        },
+        {
+          "id": "pf-b3-button",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": -13.68,
+            "y": 1342.02
+          },
+          "size": {
+            "width": 787.37,
+            "height": 129
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 64.5,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 70,
+            "color": "rgba(43,240,155,0.75)"
+          },
+          "groupId": "pf-b3-g-ad-button",
+          "groupName": "Ad button"
+        },
+        {
+          "id": "pf-b3-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 176.66,
+            "y": 1386.5
+          },
+          "size": {
+            "width": 40.04,
+            "height": 40.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 4.45,
+          "customPath": "M1 10A9 9 0 1 0 19 10A9 9 0 1 0 1 10Z",
+          "specialProps": {
+            "viewBox": "1 1 18 18",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b3-g-ad-button",
+          "groupName": "Ad button"
+        },
+        {
+          "id": "pf-b3-icon-2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 192.23,
+            "y": 1398.74
+          },
+          "size": {
+            "width": 12.23,
+            "height": 15.57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0D0C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M8 6.5v7l5.5-3.5Z",
+          "specialProps": {
+            "viewBox": "8 6.5 5.5 7"
+          },
+          "groupId": "pf-b3-g-ad-button",
+          "groupName": "Ad button"
+        },
+        {
+          "id": "pf-b3-watch-a-short-ad",
+          "type": "text",
+          "name": "WATCH A SHORT AD",
+          "position": {
+            "x": 239.16,
+            "y": 1380.32
+          },
+          "size": {
+            "width": 379.96,
+            "height": 52.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "WATCH A SHORT AD",
+          "fontSize": 10.34,
+          "color": "#0B0D0C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b3-g-ad-button",
+          "groupName": "Ad button"
+        }
+      ]
+    },
+    {
+      "id": "pf-board-4",
+      "name": "One App, Every Book",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B0D0C",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pf-b4-glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 103,
+            "y": 1080
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.16,
+          "groupId": "pf-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "pf-b4-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 73
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "ONE APP,",
+          "fontSize": 66,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b4-headline-2",
+          "type": "text",
+          "name": "Headline, mint",
+          "position": {
+            "x": 60,
+            "y": 271
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "EVERY BOOK",
+          "fontSize": 66,
+          "color": "#2BF09B",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b4-pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 213,
+            "y": 690
+          },
+          "size": {
+            "width": 780,
+            "height": 152.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 76.44,
+          "groupId": "pf-b4-g-galevane-row-sample",
+          "groupName": "Galevane row (sample)"
+        },
+        {
+          "id": "pf-b4-mark",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 427.07,
+            "y": 715.99
+          },
+          "size": {
+            "width": 100.9,
+            "height": 100.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#13C4B3",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-galevane-row-sample",
+          "groupName": "Galevane row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 427.07,
+            "y": 715.99
+          },
+          "size": {
+            "width": 100.9,
+            "height": 100.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 9.08,
+          "customPath": "M18 50 H72 M56 34 L76 50 L56 66 M18 38 L30 50 L18 62",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-galevane-row-sample",
+          "groupName": "Galevane row (sample)"
+        },
+        {
+          "id": "pf-b4-name",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 549.97,
+            "y": 724.61
+          },
+          "size": {
+            "width": 520,
+            "height": 83.66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Galevane",
+          "fontSize": 16.51,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-galevane-row-sample",
+          "groupName": "Galevane row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-2",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 173,
+            "y": 868.88
+          },
+          "size": {
+            "width": 860,
+            "height": 168.56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 84.28,
+          "groupId": "pf-b4-g-ripplefen-row-sample",
+          "groupName": "Ripplefen row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-2",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 394.38,
+            "y": 897.54
+          },
+          "size": {
+            "width": 111.25,
+            "height": 111.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF8A3D",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-ripplefen-row-sample",
+          "groupName": "Ripplefen row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-2",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 394.38,
+            "y": 897.54
+          },
+          "size": {
+            "width": 111.25,
+            "height": 111.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 8.9,
+          "customPath": "M22 64 A28 28 0 0 1 78 64 M34 64 A16 16 0 0 1 66 64 M46 64 A4 4 0 0 1 54 64",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-ripplefen-row-sample",
+          "groupName": "Ripplefen row (sample)"
+        },
+        {
+          "id": "pf-b4-name-2",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 527.63,
+            "y": 907.04
+          },
+          "size": {
+            "width": 520,
+            "height": 92.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Ripplefen",
+          "fontSize": 18.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-ripplefen-row-sample",
+          "groupName": "Ripplefen row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-3",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 133,
+            "y": 1063.44
+          },
+          "size": {
+            "width": 940,
+            "height": 184.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 92.12,
+          "groupId": "pf-b4-g-ternbrook-row-sample",
+          "groupName": "Ternbrook row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-3",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 376,
+            "y": 1094.76
+          },
+          "size": {
+            "width": 121.6,
+            "height": 121.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#4C6FFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 34.05,
+          "groupId": "pf-b4-g-ternbrook-row-sample",
+          "groupName": "Ternbrook row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-3",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 376,
+            "y": 1094.76
+          },
+          "size": {
+            "width": 121.6,
+            "height": 121.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 10.94,
+          "customPath": "M16 60 Q33 34 50 52 Q67 34 84 60",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-ternbrook-row-sample",
+          "groupName": "Ternbrook row (sample)"
+        },
+        {
+          "id": "pf-b4-name-3",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 519.6,
+            "y": 1105.15
+          },
+          "size": {
+            "width": 520,
+            "height": 100.82
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Ternbrook",
+          "fontSize": 19.9,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-ternbrook-row-sample",
+          "groupName": "Ternbrook row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-4",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 103,
+            "y": 1273.68
+          },
+          "size": {
+            "width": 1000,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 98,
+          "groupId": "pf-b4-g-cairnholt-row-sample",
+          "groupName": "Cairnholt row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-4",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 362.21,
+            "y": 1307
+          },
+          "size": {
+            "width": 129.36,
+            "height": 129.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#6D4DFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-cairnholt-row-sample",
+          "groupName": "Cairnholt row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-4",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 362.21,
+            "y": 1307
+          },
+          "size": {
+            "width": 129.36,
+            "height": 129.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 9.06,
+          "customPath": "M30 28 H70 M34 39 H66 M30 50 H70 M34 61 H66 M30 72 H70",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-cairnholt-row-sample",
+          "groupName": "Cairnholt row (sample)"
+        },
+        {
+          "id": "pf-b4-name-4",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 513.57,
+            "y": 1318.05
+          },
+          "size": {
+            "width": 520,
+            "height": 107.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Cairnholt",
+          "fontSize": 21.17,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-cairnholt-row-sample",
+          "groupName": "Cairnholt row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-5",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 103,
+            "y": 1495.68
+          },
+          "size": {
+            "width": 1000,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 98,
+          "groupId": "pf-b4-g-tickmoor-row-sample",
+          "groupName": "Tickmoor row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-5",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 380.56,
+            "y": 1529
+          },
+          "size": {
+            "width": 129.36,
+            "height": 129.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFD23F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-tickmoor-row-sample",
+          "groupName": "Tickmoor row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-5",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 380.56,
+            "y": 1529
+          },
+          "size": {
+            "width": 129.36,
+            "height": 129.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#111111",
+          "strokeColor": "transparent",
+          "strokeWidth": 9.06,
+          "customPath": "M31 30 V70 M43 30 V70 M55 30 V70 M67 30 V70 M24 63 L76 37",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-tickmoor-row-sample",
+          "groupName": "Tickmoor row (sample)"
+        },
+        {
+          "id": "pf-b4-name-5",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 531.92,
+            "y": 1540.05
+          },
+          "size": {
+            "width": 520,
+            "height": 107.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Tickmoor",
+          "fontSize": 21.17,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-tickmoor-row-sample",
+          "groupName": "Tickmoor row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-6",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 133,
+            "y": 1717.68
+          },
+          "size": {
+            "width": 940,
+            "height": 184.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 92.12,
+          "groupId": "pf-b4-g-yeswick-row-sample",
+          "groupName": "Yeswick row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-6",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 410.49,
+            "y": 1749
+          },
+          "size": {
+            "width": 121.6,
+            "height": 121.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF5FA2",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-yeswick-row-sample",
+          "groupName": "Yeswick row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-6",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 410.49,
+            "y": 1749
+          },
+          "size": {
+            "width": 121.6,
+            "height": 121.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 13.38,
+          "customPath": "M27 52 L44 68 L74 34",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-yeswick-row-sample",
+          "groupName": "Yeswick row (sample)"
+        },
+        {
+          "id": "pf-b4-name-6",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 554.09,
+            "y": 1759.39
+          },
+          "size": {
+            "width": 520,
+            "height": 100.82
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Yeswick",
+          "fontSize": 19.9,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-yeswick-row-sample",
+          "groupName": "Yeswick row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-7",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 173,
+            "y": 1927.92
+          },
+          "size": {
+            "width": 860,
+            "height": 168.56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 84.28,
+          "groupId": "pf-b4-g-rinkstone-row-sample",
+          "groupName": "Rinkstone row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-7",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 394.38,
+            "y": 1956.58
+          },
+          "size": {
+            "width": 111.25,
+            "height": 111.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#59C3FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 6 L89 28 L89 72 L50 94 L11 72 L11 28 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b4-g-rinkstone-row-sample",
+          "groupName": "Rinkstone row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-7",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 394.38,
+            "y": 1956.58
+          },
+          "size": {
+            "width": 111.25,
+            "height": 111.25
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 8.9,
+          "customPath": "M50 30 L68 40 L68 60 L50 70 L32 60 L32 40 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-rinkstone-row-sample",
+          "groupName": "Rinkstone row (sample)"
+        },
+        {
+          "id": "pf-b4-name-7",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 527.63,
+            "y": 1966.08
+          },
+          "size": {
+            "width": 520,
+            "height": 92.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Rinkstone",
+          "fontSize": 18.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-rinkstone-row-sample",
+          "groupName": "Rinkstone row (sample)"
+        },
+        {
+          "id": "pf-b4-pill-8",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 213,
+            "y": 2122.48
+          },
+          "size": {
+            "width": 780,
+            "height": 152.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#16191B",
+          "strokeColor": "#262B2D",
+          "strokeWidth": 3,
+          "borderRadius": 76.44,
+          "groupId": "pf-b4-g-parlayvine-row-sample",
+          "groupName": "Parlayvine row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-8",
+          "type": "shape",
+          "name": "Mark",
+          "position": {
+            "x": 398.45,
+            "y": 2148.47
+          },
+          "size": {
+            "width": 100.9,
+            "height": 100.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#3BB273",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "pf-b4-g-parlayvine-row-sample",
+          "groupName": "Parlayvine row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-8",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 398.45,
+            "y": 2148.47
+          },
+          "size": {
+            "width": 100.9,
+            "height": 100.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 80 C27 66 26 37 50 21 C74 37 73 66 50 80 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "pf-b4-g-parlayvine-row-sample",
+          "groupName": "Parlayvine row (sample)"
+        },
+        {
+          "id": "pf-b4-mark-glyph-9",
+          "type": "shape",
+          "name": "Mark glyph",
+          "position": {
+            "x": 398.45,
+            "y": 2148.47
+          },
+          "size": {
+            "width": 100.9,
+            "height": 100.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#3BB273",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.05,
+          "customPath": "M50 32 V76",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true
+          },
+          "groupId": "pf-b4-g-parlayvine-row-sample",
+          "groupName": "Parlayvine row (sample)"
+        },
+        {
+          "id": "pf-b4-name-8",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 521.35,
+            "y": 2157.09
+          },
+          "size": {
+            "width": 520,
+            "height": 83.66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Parlayvine",
+          "fontSize": 16.51,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b4-g-parlayvine-row-sample",
+          "groupName": "Parlayvine row (sample)"
+        }
+      ]
+    },
+    {
+      "id": "pf-board-5",
+      "name": "Never Miss A Line Move",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2BF09B",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pf-b5-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 73
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "NEVER MISS",
+          "fontSize": 66,
+          "color": "#0B0D0C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b5-headline-2",
+          "type": "text",
+          "name": "Headline, white",
+          "position": {
+            "x": 60,
+            "y": 271
+          },
+          "size": {
+            "width": 1086,
+            "height": 352
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "A LINE MOVE",
+          "fontSize": 66,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 0.9,
+          "groupId": "pf-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "pf-b5-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 143,
+            "y": 740
+          },
+          "size": {
+            "width": 920,
+            "height": 1926.19
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#161616",
+          "screenshotSrc": "/data/projects/propfern-props-screen-alerts.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 60,
+            "color": "rgba(0,60,35,0.45)"
+          },
+          "groupId": "pf-b5-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "pf-b5-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 67.36,
+            "y": 1189.7
+          },
+          "size": {
+            "width": 931.27,
+            "height": 226.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#15181A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 50.34,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 105.12,
+            "y": 1245.07
+          },
+          "size": {
+            "width": 115.78,
+            "height": 115.78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#1C2022",
+          "strokeColor": "#2BF09B",
+          "strokeWidth": 2.516955223880597,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-tv",
+          "type": "text",
+          "name": "TV",
+          "position": {
+            "x": 135.72,
+            "y": 1276.18
+          },
+          "size": {
+            "width": 62.62,
+            "height": 53.56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "TV",
+          "fontSize": 10.57,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-tariq-vellon",
+          "type": "text",
+          "name": "Tariq Vellon",
+          "position": {
+            "x": 249.1,
+            "y": 1252.87
+          },
+          "size": {
+            "width": 234.17,
+            "height": 57.39
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Tariq Vellon",
+          "fontSize": 11.33,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-points-at-galevane-2m-ago",
+          "type": "text",
+          "name": "Points at Galevane · 2m ago",
+          "position": {
+            "x": 249.1,
+            "y": 1306.44
+          },
+          "size": {
+            "width": 411.84,
+            "height": 45.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Points at Galevane · 2m ago",
+          "fontSize": 9.06,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-22-5",
+          "type": "text",
+          "name": "22.5 →",
+          "position": {
+            "x": 858.99,
+            "y": 1249.8
+          },
+          "size": {
+            "width": 115.88,
+            "height": 45.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "22.5 →",
+          "fontSize": 9.06,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 807.94,
+            "y": 1310.51
+          },
+          "size": {
+            "width": 25.17,
+            "height": 18.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2BF09B",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M6 1.5 11 9H1Z",
+          "specialProps": {
+            "viewBox": "1 1.5 10 7.5"
+          },
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-24-5",
+          "type": "text",
+          "name": "24.5",
+          "position": {
+            "x": 843.69,
+            "y": 1283.58
+          },
+          "size": {
+            "width": 132.41,
+            "height": 76.52
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "24.5",
+          "fontSize": 15.1,
+          "color": "#2BF09B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-tariq-vellon-sample",
+          "groupName": "Alert, Tariq Vellon (sample)"
+        },
+        {
+          "id": "pf-b5-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 207.36,
+            "y": 1409.13
+          },
+          "size": {
+            "width": 931.27,
+            "height": 226.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#15181A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 50.34,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 245.12,
+            "y": 1464.5
+          },
+          "size": {
+            "width": 115.78,
+            "height": 115.78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#1C2022",
+          "strokeColor": "#FF4D5E",
+          "strokeWidth": 2.516955223880597,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-kb",
+          "type": "text",
+          "name": "KB",
+          "position": {
+            "x": 277.45,
+            "y": 1495.61
+          },
+          "size": {
+            "width": 58.84,
+            "height": 53.56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "KB",
+          "fontSize": 10.57,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-kofi-brandt",
+          "type": "text",
+          "name": "Kofi Brandt",
+          "position": {
+            "x": 389.1,
+            "y": 1472.3
+          },
+          "size": {
+            "width": 219.94,
+            "height": 57.39
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Kofi Brandt",
+          "fontSize": 11.33,
+          "color": "#F2F5F3",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-rebounds-at-ripplefen-6m-a",
+          "type": "text",
+          "name": "Rebounds at Ripplefen · 6m a",
+          "position": {
+            "x": 389.1,
+            "y": 1525.86
+          },
+          "size": {
+            "width": 470.5,
+            "height": 45.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Rebounds at Ripplefen · 6m ago",
+          "fontSize": 9.06,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-9-5",
+          "type": "text",
+          "name": "9.5 →",
+          "position": {
+            "x": 1016.92,
+            "y": 1469.23
+          },
+          "size": {
+            "width": 96.52,
+            "height": 45.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "9.5 →",
+          "fontSize": 9.06,
+          "color": "#8A918D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-icon-2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 979.68,
+            "y": 1533.72
+          },
+          "size": {
+            "width": 25.17,
+            "height": 18.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF4D5E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M6 10.5 1 3h10Z",
+          "specialProps": {
+            "viewBox": "1 3 10 7.5"
+          },
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-8-5",
+          "type": "text",
+          "name": "8.5",
+          "position": {
+            "x": 1015.43,
+            "y": 1503.01
+          },
+          "size": {
+            "width": 98.13,
+            "height": 76.52
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "8.5",
+          "fontSize": 15.1,
+          "color": "#FF4D5E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "pf-b5-g-alert-kofi-brandt-sample",
+          "groupName": "Alert, Kofi Brandt (sample)"
+        },
+        {
+          "id": "pf-b5-basketball",
+          "type": "image",
+          "name": "Basketball",
+          "position": {
+            "x": 936,
+            "y": 640
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 14,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-basketball.png",
+          "imageAlt": "Basketball",
+          "objectFit": "contain",
+          "groupId": "pf-b5-g-stickers",
+          "groupName": "Stickers"
+        },
+        {
+          "id": "pf-b5-football",
+          "type": "image",
+          "name": "Football",
+          "position": {
+            "x": 30,
+            "y": 1880
+          },
+          "size": {
+            "width": 230,
+            "height": 177.37
+          },
+          "rotation": -10,
+          "scale": 1,
+          "imageSrc": "/elements/images/stickers/sticker-american-football.png",
+          "imageAlt": "Football",
+          "objectFit": "contain",
+          "groupId": "pf-b5-g-stickers",
+          "groupName": "Stickers"
+        }
+      ]
+    }
+  ]
+}
