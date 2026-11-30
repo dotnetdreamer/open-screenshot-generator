@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/github/license/dotnetdreamer/open-screenshot-generator)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/dotnetdreamer/open-screenshot-generator)](https://github.com/dotnetdreamer/open-screenshot-generator/releases/latest)
+[![Join r/openscrgen on Reddit](https://img.shields.io/badge/Reddit-Join%20r%2Fopenscrgen-FF4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/openscrgen)
 
 Make screenshots and preview videos for the App Store and Google Play. Start with a template, add screenshots of your app, change the text and colors, then export the finished files at store sizes.
 
@@ -166,6 +167,10 @@ Templates are JSON files in [public/data/projects/](public/data/projects/). To a
 - The web editor needs Chrome or Edge for MP4 export. PNG export works in other browsers.
 - `npm start` starts the development server. Use `npm run build` to make a production build.
 - Contributors should run `npm run typecheck` and the [end to end tests](tests/e2e/README.md). The build does not check types, and the lint script currently opens a setup prompt.
+
+## Community
+
+Join [r/openscrgen](https://www.reddit.com/r/openscrgen) on Reddit to ask questions, show the screenshots you made, and suggest what we should build next.
 
 ## Contributing
 

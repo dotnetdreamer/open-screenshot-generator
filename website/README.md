@@ -10,6 +10,11 @@ CSS and JavaScript, with no build step or bundler
   hero preview and film dialog
 - `css/main.css` serves the other landing and legal pages. The homepage no longer
   loads `js/main.js` or `js/film.js`
+- The Reddit icon in the header of the homepage, the compare page and the
+  ratings page is `brand-reddit` from [Tabler Icons](https://tabler.io/icons)
+  3.54 (MIT license), drawn at the GitHub icon's stroke width. The project
+  column of the page footers and the support page link to
+  [r/openscrgen](https://www.reddit.com/r/openscrgen) too
 - `app-ratings-and-reviews.html` is the page for Growth's ratings and reviews in
   the desktop app. It uses the homepage's `css/home.css`, `css/hero.css` and
   `js/home.js`, plus `css/ratings-reviews.css` for its screenshot frames and
