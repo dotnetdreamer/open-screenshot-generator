@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Layers,
@@ -33,8 +33,8 @@ import {
 import { persistIntakeShots, toPlaceable, type PersistedShot } from '@/lib/intake/intakeAssets';
 import {
   buildIntakeProfile,
-  buildTemplateIndex,
   rankTemplates,
+  templateIndexOf,
 } from '@/lib/intake/templateIndex';
 import { mergePalettes } from '@/lib/intake/screenshotAnalysis';
 import {
@@ -52,11 +52,15 @@ import {
 } from '@/lib/intake/intakeMemory';
 import { DEVICE_REGISTRY } from '@/lib/deviceRegistry';
 import type { AppListing } from '@/lib/intake/appStoreLookup';
+import { useEditorPreference } from '@/lib/editorPreferences';
+import { fuseSemantic } from '@/lib/intake/templateSemantics';
+import { matchingCatalogOf, sampleShots, useTemplateMatching, type MatchingSignals } from '@/lib/intake/semanticMatching';
 import { IntakeDropZone } from './IntakeDropZone';
+import { MatchingControl } from './MatchingControl';
 import { ScreenshotStrip } from './ScreenshotStrip';
 import { StoreImportPanel } from './StoreImportPanel';
 import { TemplateMatchCard } from './TemplateMatchCard';
-import { deckBoardBox } from './deckLayout';
+import { deckBoardBox, deckScale } from './deckLayout';
 
 interface QuickStartScreenProps {
   templates: Project[];
@@ -90,6 +94,9 @@ interface QuickStartScreenProps {
  * dialog and holds contexts of its own, so the grid spends well under half.
  */
 const LIVE_3D_BUDGET = 6;
+
+/** How many ranked designs the deck shows. */
+const DECK_SIZE = 36;
 
 /**
  * Drop screenshots, see finished designs, open one.
@@ -128,6 +135,21 @@ export function QuickStartScreen({
   const [hoverShot, setHoverShot] = useState<number | null>(null);
   const [pinnedShot, setPinnedShot] = useState<number | null>(null);
   const [hoverTemplateId, setHoverTemplateId] = useState<string | null>(null);
+  // How wide the results are, so the cards can be drawn small enough to keep
+  // three across (deckScale). Measured before paint, so the deck never shows
+  // two a row first.
+  const resultsRef = useRef<HTMLElement>(null);
+  const [resultsWidth, setResultsWidth] = useState(0);
+  useLayoutEffect(() => {
+    const node = resultsRef.current;
+    if (!node) return;
+    setResultsWidth(node.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => setResultsWidth(entries[0].contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const cardScale = deckScale(resultsWidth);
   // The strip's "Add" tile and the drop zone need the same picker, and the
   // zone collapses to its compact form once there is a set, so the input lives
   // here rather than inside either of them.
@@ -258,8 +280,9 @@ export function QuickStartScreen({
 
   // --- derived -------------------------------------------------------------
 
+  // The same index the app built for matching's check at startup.
   const index = useMemo(
-    () => (isLoadingTemplates ? new Map() : buildTemplateIndex(templates)),
+    () => (isLoadingTemplates ? new Map() : templateIndexOf(templates)),
     [templates, isLoadingTemplates]
   );
 
@@ -282,10 +305,81 @@ export function QuickStartScreen({
 
   const majorityDevice = profile.device;
 
+  // Every template that can take the upload, best first. Matching by meaning
+  // reorders this whole list before the deck takes its 36, so a design the
+  // plain scores put further down can still reach the deck.
+  const baseRanked = useMemo(() => (index.size === 0 ? [] : rankTemplates(index, profile)), [index, profile]);
+
+  // Matching with the on-device model (semanticMatching.ts), on unless turned
+  // off in Settings; the app downloads the model at startup. Off, none of this
+  // does anything: no catalog text is built and the hook starts nothing.
+  const [matchingOn] = useEditorPreference('templateMatching');
+  const matchingCatalog = useMemo(
+    () => (!matchingOn || index.size === 0 ? null : matchingCatalogOf(templates)),
+    [matchingOn, index, templates]
+  );
+  const matchingShots = useMemo(
+    () => shots.map((shot) => ({ key: `${shot.id}:${shot.analysis.fingerprint}:${shot.byteLength}`, src: shot.aiDataUrl })),
+    [shots]
+  );
+  const matching = useTemplateMatching({
+    active,
+    busy: reading || creating,
+    query,
+    shots: matchingShots,
+    catalog: matchingCatalog,
+  });
+
+  // The model's answer in use. Any change to it, a newer answer or the plain
+  // order after the model fails, waits while the pointer is on the deck, the
+  // focus is in it or a design is picked, so a card never moves away from a
+  // click or a key; the header offers the new order instead. The pointer and
+  // the focus are separate: a card keeps the focus after the pointer leaves.
+  const [pointerOnDeck, setPointerOnDeck] = useState(false);
+  const [focusInDeck, setFocusInDeck] = useState(false);
+  const [appliedSignals, setAppliedSignals] = useState<MatchingSignals | null>(null);
+  const holdOrder = pointerOnDeck || focusInDeck || selectedId !== null;
+  useEffect(() => {
+    if (!holdOrder) setAppliedSignals(matching.signals);
+  }, [matching.signals, holdOrder]);
+
+  const queryNow = query.trim();
+  const shotsNow = useMemo(() => sampleShots(matchingShots).map((shot) => shot.key).join('|'), [matchingShots]);
+  const fuseWith = useCallback(
+    (signals: MatchingSignals | null) => {
+      if (!matchingOn || !signals) return baseRanked;
+      // Only an answer for the search and the screenshots on screen counts:
+      // one that arrived for an earlier search is never applied to this one.
+      const fromQuery = signals.forQuery === queryNow ? signals.query : null;
+      const fromShots = signals.forShots === shotsNow ? signals.shots : null;
+      if (!fromQuery && !fromShots) return baseRanked;
+      return fuseSemantic(baseRanked, { query: fromQuery, shots: fromShots }, profile);
+    },
+    [matchingOn, baseRanked, profile, queryNow, shotsNow]
+  );
+  const fusedRanked = useMemo(() => fuseWith(appliedSignals), [fuseWith, appliedSignals]);
+  const newestRanked = useMemo(
+    () => (matching.signals === appliedSignals ? fusedRanked : fuseWith(matching.signals)),
+    [fuseWith, fusedRanked, matching.signals, appliedSignals]
+  );
+  const matchingApplied = fusedRanked !== baseRanked;
+  // Offered only when showing it would change the deck.
+  const orderWaiting =
+    holdOrder &&
+    fusedRanked
+      .slice(0, DECK_SIZE)
+      .some((scored, i) => newestRanked[i]?.entry.id !== scored.entry.id);
+
+  // The deck, plus the picked design wherever the order put it: a new order
+  // never takes away the card whose Use button the user is about to press.
   const ranked = useMemo(() => {
-    if (index.size === 0) return [];
-    return rankTemplates(index, profile).slice(0, 36);
-  }, [index, profile]);
+    const deck = fusedRanked.slice(0, DECK_SIZE);
+    if (selectedId && !deck.some((scored) => scored.entry.id === selectedId)) {
+      const picked = fusedRanked.find((scored) => scored.entry.id === selectedId);
+      if (picked) deck.push(picked);
+    }
+    return deck;
+  }, [fusedRanked, selectedId]);
 
   /**
    * Which cards render their 3D frames, and which flatten them.
@@ -655,6 +749,8 @@ export function QuickStartScreen({
               </Label>
             </div>
           )}
+
+          <MatchingControl enabled={matchingOn} working={matching.working} applied={matchingApplied} waiting={orderWaiting} />
         </section>
 
         {formatSuggestion && (
@@ -677,7 +773,7 @@ export function QuickStartScreen({
         )}
 
         {/* Results */}
-        <section className="space-y-3">
+        <section ref={resultsRef} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">
               {hasShots ? 'Your screenshots, in these designs' : 'Designs to start from'}
@@ -686,6 +782,12 @@ export function QuickStartScreen({
               )}
             </h3>
             <div className="flex flex-wrap items-center gap-2">
+              {orderWaiting && (
+                <Button type="button" variant="secondary" size="sm" onClick={() => setAppliedSignals(matching.signals)}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Show the new order
+                </Button>
+              )}
               {onHandOffToAgent && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => onHandOffToAgent(shots)}>
                   <Wand2 className="h-3.5 w-3.5" />
@@ -715,7 +817,15 @@ export function QuickStartScreen({
               everything
             </p>
           ) : (
-            <div className="flex flex-wrap gap-4">
+            <div
+              className="flex flex-wrap gap-4"
+              onPointerEnter={() => setPointerOnDeck(true)}
+              onPointerLeave={() => setPointerOnDeck(false)}
+              onFocus={() => setFocusInDeck(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusInDeck(false);
+              }}
+            >
               {ranked.map((scored) => {
                 const template = templateById.get(scored.entry.id);
                 if (!template) return null;
@@ -737,6 +847,7 @@ export function QuickStartScreen({
                     selected={selectedId === scored.entry.id}
                     onSelect={() => setSelectedId(scored.entry.id)}
                     onUse={() => void use(template)}
+                    scale={cardScale}
                   />
                 );
               })}

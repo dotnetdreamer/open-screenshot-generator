@@ -221,6 +221,22 @@ export function buildTemplateIndex(projects: Project[]): Map<string, TemplateInd
   return index;
 }
 
+const indexes = new WeakMap<Project[], Map<string, TemplateIndexEntry>>();
+
+/**
+ * buildTemplateIndex, once per list of designs. The app reads it at startup
+ * for matching's check before the model downloads, and Quick start reads it
+ * again to rank, both from the same loaded list.
+ */
+export function templateIndexOf(projects: Project[]): Map<string, TemplateIndexEntry> {
+  let index = indexes.get(projects);
+  if (!index) {
+    index = buildTemplateIndex(projects);
+    indexes.set(projects, index);
+  }
+  return index;
+}
+
 /** What the user actually uploaded, reduced to the facts that drive ranking. */
 export interface IntakeProfile {
   count: number;
@@ -300,6 +316,55 @@ function isVivid(hex: string): boolean {
 function searchTerms(text: string): string[] {
   const words = text.toLowerCase().match(/[a-z][a-z0-9+]{2,}/g) ?? [];
   return words.filter((word) => !STOP_WORDS.has(word));
+}
+
+/**
+ * Whether a search asks for a Play feature graphic: the words that lift the
+ * banner demotion in scoreTemplate. Matching by meaning (templateSemantics.ts)
+ * asks the same question before it nudges a banner up.
+ */
+export function asksForFeatureGraphic(query?: string): boolean {
+  const terms = searchTerms(query ?? '');
+  return FEATURE_GRAPHIC_WORDS.some((word) => terms.includes(word));
+}
+
+/** Every word of a name or a search, lower case, short words and stop words included. */
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean);
+}
+
+/** Whether a template uses a word in its name or description, plurals and endings included as termScore counts them. */
+function mentions(entry: TemplateIndexEntry, word: string): boolean {
+  return entry.keywords.some((key) => key === word || (word.length >= 4 && key.startsWith(word) && key.length - word.length <= 3));
+}
+
+/**
+ * The templates a search names, by id. A search names a template when it
+ * spells out the whole name in any order ("Endless Podcasts", "trading app").
+ * Failing that, it names the templates whose name starts with one of its
+ * words when no other template uses that word in its name or description:
+ * "Postbox" names Postbox Mail and "Endless" both Endless designs, while
+ * "wallet", "food" and "podcasts" stay searches for a kind of app. Matching
+ * by meaning never ranks a named template lower than the plain score did
+ * (templateSemantics.ts).
+ */
+export function namedTemplates(query: string | undefined, entries: TemplateIndexEntry[]): Set<string> {
+  const named = new Set<string>();
+  const words = new Set(wordsOf(query ?? ''));
+  if (words.size === 0) return named;
+  for (const entry of entries) {
+    const name = wordsOf(entry.name);
+    if (name.length > 0 && name.every((word) => words.has(word))) named.add(entry.id);
+  }
+  if (named.size > 0) return named;
+  for (const word of words) {
+    if (word.length < 3 || STOP_WORDS.has(word)) continue;
+    const brand = entries.filter((entry) => wordsOf(entry.name)[0] === word);
+    if (brand.length === 0) continue;
+    if (entries.some((entry) => !brand.includes(entry) && mentions(entry, word))) continue;
+    for (const entry of brand) named.add(entry.id);
+  }
+  return named;
 }
 
 /**

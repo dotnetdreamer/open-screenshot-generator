@@ -456,7 +456,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Trash2Icon } from 'lucide-react';
 import { readElementClipboard, useElementClipboard, writeElementClipboard } from '@/lib/elementClipboard';
-import { readPreference, writePreference } from '@/lib/editorPreferences';
+import { readPreference, useEditorPreference, writePreference } from '@/lib/editorPreferences';
+import { matchingCatalogOf, setMatchingApp } from '@/lib/intake/semanticMatching';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -2160,7 +2161,20 @@ export function OpenScreenshotGeneratorLayout() {
 
     loadAvailableProjects();
   }, [toast]);
-  
+
+  // Matching designs with the on-device model (semanticMatching.ts) downloads
+  // its model in the background once the app is open with its designs
+  // loaded, so it is there by the time someone opens Quick start. The designs'
+  // bank hashes go with it, for the check before anything downloads. Off in
+  // Settings, nothing is built and nothing starts. A window opened for a tab
+  // takes part too: one window downloads at a time (a Web Lock).
+  const [templateMatchingOn] = useEditorPreference('templateMatching');
+  useEffect(() => {
+    if (isLoadingProjects || !templateMatchingOn || availableProjects.length === 0) return;
+    setMatchingApp({ open: true, catalog: matchingCatalogOf(availableProjects) });
+  }, [isLoadingProjects, templateMatchingOn, availableProjects]);
+  useEffect(() => () => setMatchingApp({ open: false }), []);
+
   useEffect(() => {
     const fetchRecentProjects = async () => {
       try {
