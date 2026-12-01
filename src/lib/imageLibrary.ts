@@ -328,6 +328,11 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-chrome-repeat', label: 'Chrome repeat arrows', src: '/elements/images/objects/object-chrome-repeat.png', defaultSize: { width: 430, height: 336 } },
       { id: 'object-sneaker', label: 'Running shoe', src: '/elements/images/objects/object-sneaker.png', defaultSize: { width: 430, height: 263 } },
       { id: 'object-sleepy-moon', label: 'Sleepy moon', src: '/elements/images/objects/object-sleepy-moon.png', defaultSize: { width: 430, height: 384 } },
+      { id: 'object-calculator-cream', label: 'Calculator, cream', src: '/elements/images/objects/object-calculator-cream.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-calculator-midnight', label: 'Calculator, midnight', src: '/elements/images/objects/object-calculator-midnight.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-calculator-sage', label: 'Calculator, sage', src: '/elements/images/objects/object-calculator-sage.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-keycap-orange', label: 'Calculator key, orange', src: '/elements/images/objects/object-keycap-orange.png', defaultSize: { width: 430, height: 344 } },
+      { id: 'object-keycap-cream', label: 'Calculator key, cream', src: '/elements/images/objects/object-keycap-cream.png', defaultSize: { width: 430, height: 344 } },
     ],
   },
   {
@@ -517,6 +522,7 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'line-art-flex', label: 'Flexing with a medal', src: '/elements/images/line-art/line-art-flex.png', defaultSize: { width: 208, height: 430 } },
       { id: 'line-art-kettlebell', label: 'Kettlebell', src: '/elements/images/line-art/line-art-kettlebell.png', defaultSize: { width: 367, height: 430 } },
       { id: 'line-art-dumbbell', label: 'Dumbbell', src: '/elements/images/line-art/line-art-dumbbell.png', defaultSize: { width: 430, height: 277 } },
+      { id: 'line-art-key-switch', label: 'Calculator key, taken apart', src: '/elements/images/line-art/line-art-key-switch.png', defaultSize: { width: 148, height: 430 } },
     ],
   },
 ];

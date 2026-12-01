@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'clacksum-calculator', card: 'Clacksum Calculator', boards: 6 },
   { slug: 'propfern-props', card: 'Propfern Player Props', boards: 5 },
   { slug: 'snugmallow-meditation', card: 'Snugmallow Meditation', boards: 5 },
   { slug: 'lullquilt-sleep', card: 'Lullquilt Sleep Tracker', boards: 5 },

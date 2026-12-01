@@ -310,16 +310,21 @@ groups are original artwork drawn for this project (SVG and HTML written for
 the Hoppi, Expertly (a template since removed; its robot and dollar sign stay
 in the palette), Roamo, Formpal, Sunup, Wishmint, Lavish, Postie, Hummi,
 Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom,
-Kanapon, Repwell, Snugmallow and Propfern templates, rendered to PNG and
-trimmed, and 3D scenes written for the Owedly and Lullquilt templates). The
+Kanapon, Repwell, Snugmallow, Propfern and Clacksum templates, rendered to PNG
+and trimmed, and 3D scenes written for the Owedly, Lullquilt and Clacksum
+templates). The
 Repwell line art (line-art-kettlebell-swing, line-art-overhead-press,
 line-art-flex, line-art-kettlebell and line-art-dumbbell) is drawn path by path
-in SVG, not traced, as are the Snugmallow marshmallows (mascot-mallow-*) and the
+in SVG, not traced, as are the Snugmallow marshmallows (mascot-mallow-*), the
 Propfern ball stickers (sticker-basketball, sticker-american-football,
-sticker-baseball and sticker-hockey-puck). The Lullquilt sleeper in bed
+sticker-baseball and sticker-hockey-puck) and the Clacksum key taken apart
+(line-art-key-switch). The Lullquilt sleeper in bed
 (mascot-sleeper-in-bed) and sleepy moon (object-sleepy-moon) are 3D scenes
 built in code and rendered with three.js (MIT License) in headless Chrome; the
-quilt's print is drawn in code.
+quilt's print is drawn in code. The Clacksum calculators
+(object-calculator-cream, object-calculator-midnight, object-calculator-sage)
+and keys (object-keycap-orange, object-keycap-cream) are made the same way;
+their key legends are set in Space Grotesk (SIL Open Font License).
 The Signsy signer, the people in Line art, the Lullquilt sleeper, the Gabwise heads and the Kinloom
 avatars are invented cartoon people, not likenesses of anyone. The Umdo box
 robot, the Gabwise chat bubbles, the Snugmallow marshmallows and the Kanapon daruma are invented characters;

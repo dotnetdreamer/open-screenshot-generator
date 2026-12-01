@@ -28,7 +28,7 @@ const MAX_SCREENS = 6;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
-  'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
+  'clacksum-calculator', 'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
   'repwell-fitness', 'peakready-training', 'dingly-reminders',
   'ringnote-calls', 'plumfolio-invest', 'echoline-recorder', 'lulu-wingwoman', 'hushwave-sleep', 'loopmate-gigs',
   'parsnap-golf', 'tenpost-ai-photos', 'askadeck-questions',
