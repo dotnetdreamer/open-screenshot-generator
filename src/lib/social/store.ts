@@ -175,6 +175,13 @@ export function loadSocial(): Promise<void> {
   if (!watching) {
     watching = true;
     onSocialChange(() => void reload().catch((error) => console.error('Social: reading the database failed', error)));
+    // Sign-in windows no account here uses any more (web/cleanup.ts), once a session. Nothing waits on it.
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      void socialDb()
+        .secrets.toArray()
+        .then((rows) => import('./web/cleanup').then(({ forgetUnusedSignIns }) => forgetUnusedSignIns(new Set(rows.map((row) => row.values.profile).filter((profile): profile is string => !!profile)))))
+        .catch((error) => console.error('Social: unused sign-in windows could not be tidied', error));
+    }
   }
   if (!loading) loading = reload().then(() => refreshPort());
   return loading;
@@ -271,10 +278,22 @@ export async function setSlots(slots: WeeklySlot[]): Promise<void> {
 // Accounts
 
 /** Adds an account, or brings an account connected before up to date with its new sign-in. */
+/**
+ * Deletes a sign-in made in a window of the app (web/window.ts) that no
+ * account uses any more. Desktop only; on the web there are none.
+ */
+function forgetSiteSignIn(profile: string | undefined): void {
+  if (!profile) return;
+  void import('./web/window')
+    .then(({ forgetProfile, isProfile }) => (isProfile(profile) ? forgetProfile(profile) : undefined))
+    .catch((error) => console.error('Social: an old sign-in window could not be deleted', error));
+}
+
 export async function addAccount(network: NetworkId, connected: ConnectedAccount): Promise<SocialAccount> {
   const db = socialDb();
   const id = workspaceId();
   const existing = (await db.accounts.where('workspaceId').equals(id).toArray()).find((account) => account.network === network && account.remoteId === connected.remoteId);
+  const before = existing ? (await db.secrets.get(existing.id))?.values.profile : undefined;
   const account: SocialAccount = {
     id: existing?.id ?? newId('acct'),
     workspaceId: id,
@@ -292,8 +311,15 @@ export async function addAccount(network: NetworkId, connected: ConnectedAccount
   await db.accounts.put(account);
   await db.secrets.put({ accountId: account.id, values: connected.secrets });
   await db.meta.delete(`expiryWarned:${account.id}`);
+  // Connected again another way, or signed in again in a new window: the old window's sign-in goes.
+  if (before && before !== connected.secrets.profile) forgetSiteSignIn(before);
   await changed();
   return account;
+}
+
+/** The window sign-in an account uses on this computer (web/window.ts), when it was connected by signing in on the site. */
+export async function siteProfileOf(accountId: string): Promise<string | undefined> {
+  return (await socialDb().secrets.get(accountId))?.values.profile || undefined;
 }
 
 export async function updateAccount(id: string, patch: Partial<Pick<SocialAccount, 'premium' | 'name'>>): Promise<void> {
@@ -304,6 +330,7 @@ export async function updateAccount(id: string, patch: Partial<Pick<SocialAccoun
 /** Disconnects an account: its sign-in is forgotten and posts stop going to it. Posts and their history stay. */
 export async function removeAccount(id: string): Promise<void> {
   const db = socialDb();
+  const profile = (await db.secrets.get(id))?.values.profile;
   await db.transaction('rw', [db.accounts, db.secrets, db.groups, db.posts, db.plugs, db.templates], async () => {
     await db.accounts.delete(id);
     await db.secrets.delete(id);
@@ -318,6 +345,7 @@ export async function removeAccount(id: string): Promise<void> {
     });
     await db.plugs.where('accountId').equals(id).delete();
   });
+  forgetSiteSignIn(profile);
   await changed();
 }
 

@@ -750,6 +750,13 @@ async function settleCutOff(db: SocialDatabase, now: number, here: (workspaceId:
 
 /** Fresh tokens before they run out, and a warning a week before one that can't be refreshed. */
 async function upkeep(db: SocialDatabase, now: number): Promise<void> {
+  // Sign-in windows no account here uses any more (web/cleanup.ts), once a session. It never waits on sending.
+  if (isTauri()) {
+    void db.secrets
+      .toArray()
+      .then((rows) => import('./web/cleanup').then(({ forgetUnusedSignIns }) => forgetUnusedSignIns(new Set(rows.map((row) => row.values.profile).filter((profile): profile is string => !!profile)))))
+      .catch((error) => console.error('Social: unused sign-in windows could not be tidied', error));
+  }
   const last = ((await db.meta.get('upkeepAt'))?.value as number | undefined) ?? 0;
   if (now - last < UPKEEP_EVERY) return;
   await db.meta.put({ key: 'upkeepAt', value: now });

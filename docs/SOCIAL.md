@@ -10,18 +10,31 @@ Click **Accounts**, then **Connect** next to a network. Each network shows the s
 
 - **Bluesky** needs your handle and an app password, which you make in Bluesky under Settings, Privacy and security, App passwords. It works in the browser and in the desktop app.
 - **The other networks** only let apps of your own post for you, and they don't let web pages do it. So they work in the Open Screenshot Generator desktop app, with an app or a token you make on each network's developer site. The connect window says where to click and which address to add there.
-- **X** charges for posting through its API. Check your plan on developer.x.com.
+- **X** connects two ways. **Sign in to X** is free and needs no developer account: see [Signing in to X in the app](#signing-in-to-x-in-the-app). **X API** uses an app of your own on developer.x.com, and X charges for posting through its API. Check your plan there.
 - **LinkedIn** connects your profile or your company Pages: pick **Your profile** or **A company Page** in the connect window. Pages need the Community Management API product on your LinkedIn app, which LinkedIn reviews and gives to registered organizations only, and you need to be an admin or content admin of the Page. Every Page you can post for is added as its own account, and Analytics reads the Page's own posts, including ones made on LinkedIn. A profile shows only the posts sent from here: LinkedIn doesn't let apps read a member's feed.
 - **LinkedIn** and **Facebook** sign-ins last about 60 days. The app reminds you a week before one runs out.
 - **TikTok** takes videos from the app. Its photo posts need pictures on a website verified with TikTok, which the app can't give it. TikTok posts can only be seen by you until TikTok has reviewed your app.
 
 Your keys and tokens stay on this computer, in the app's own storage. They go nowhere but the network they belong to.
 
+### Signing in to X in the app
+
+In the Windows app, **Sign in to X** opens a window on x.com. You sign in as you always do, the window closes once you're in, and from then on posts go out from that sign-in in a hidden window of the app, as if you pressed Post.
+
+- Your X sign-in stays on this computer, in a window of the app with storage of its own for each account, and it never syncs. You type your password on X's own page; the app doesn't keep it. X may email you about a new sign-in from Edge on Windows: that's the app's window, which runs on Microsoft Edge.
+- The app adds nothing to X's pages. It reads them, and types, clicks and adds files the way a person does, so posts, threads, reposts, Check again, Analytics and plugs all work.
+- Who can reply, communities and picture descriptions need the X API: a post through the website goes out without them, and New post says so.
+- The window icon next to the account in Accounts opens its X window, to look or to do what X asks (a check, a notice, cookies). When X signs the account out, click **Sign in again to keep posting**.
+- Disconnecting the account signs it out of its X window and deletes that window's storage.
+- It works in the Windows app for now. On a Mac, X connects through the X API.
+
 ### Set it up with AI
 
 In the desktop app, the AI can walk you through it. Click **Set up with AI** at the top of Accounts, or **Let AI walk me through it** in a network's connect window. You can also ask in Growth's **Ask AI**, for example "help me set up my X account".
 
-Ask AI opens the network's developer site in a browser beside the chat and shows you each step. You sign in yourself, and it asks before every button that changes something in your account. When the keys or the token are ready, it connects the account to Social for you.
+For X, Ask AI first asks how Social should post: by signing in to X in a window of the app, or through the X API. If you pick signing in, it opens the sign-in window and the account connects once you're in. The AI can't see that window.
+
+For the API, Ask AI opens the network's developer site in a browser beside the chat and shows you each step. You sign in yourself, and it asks before every button that changes something in your account. When the keys or the token are ready, it connects the account to Social for you.
 
 - Keys and tokens never reach the AI. Wherever they show, on a page, in something a Copy button copies or in a message you paste, the AI sees "[credential …, 50 characters]" in their place, and the app fills them in when it connects.
 - It never accepts agreements or terms for you, never fills in a use-case or business form, never touches payments, and never presses Regenerate, Delete or Revoke. It points at those and lets you do them.

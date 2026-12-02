@@ -1,5 +1,7 @@
 // X, through its v2 API, with the person's own developer app from
-// developer.x.com. Two ways to connect:
+// developer.x.com, or through the person's own signed-in x.com in a window of
+// the app (details.auth 'browser', in ../web/x.ts), which needs no developer
+// app and no API plan. Two ways to connect through the API:
 //
 // - keys: the app's API Key and API Key Secret, and the Access Token and
 //   Access Token Secret the developer portal makes for the app owner's own
@@ -556,23 +558,35 @@ export async function connectXWithOAuth(input: { clientId: string; clientSecret?
   return connected(user, details, secrets);
 }
 
+/** Signed in on x.com in a window of the app, not through the API. */
+export function inWindow(account: { details: Record<string, string> }): boolean {
+  return account.details.auth === 'browser';
+}
+
+/** The window's code, loaded the first time an account signed in that way posts. */
+const web = () => import('../web/x');
+
 export const x: Connector = {
   network: 'x',
 
   async publish(request, context) {
+    if (inWindow(request.account)) return (await web()).publishInWindow(request, context);
     return createPost(context, request.account, request.secrets, request.text, request.media, { settings: request.settings as Partial<XSettings> | undefined });
   },
 
   async reply(request, context) {
+    if (inWindow(request.account)) return (await web()).publishInWindow(request, context, request.parent.remoteId);
     return createPost(context, request.account, request.secrets, request.text, request.media, { replyTo: request.parent.remoteId });
   },
 
   async repost(request, context) {
+    if (inWindow(request.account)) return (await web()).repostInWindow(request.account, request.secrets, request.target, context);
     const session = await sessionFor(request.account, request.secrets, context);
     await call(context, session, `/2/users/${session.userId}/retweets`, { json: { tweet_id: request.target.remoteId }, unsure: true });
   },
 
   async stats(request, context) {
+    if (inWindow(request.account)) return (await web()).statsInWindow(request.account, request.secrets, request.posts, context);
     const ids = request.posts.map((post) => post.remoteId).filter((id) => /^\d{1,19}$/.test(id));
     if (ids.length === 0) return [];
     const session = await sessionFor(request.account, request.secrets, context);
@@ -585,6 +599,7 @@ export const x: Connector = {
   },
 
   async recent(request, context) {
+    if (inWindow(request.account)) return (await web()).recentInWindow(request.account, request.secrets, request.since, context);
     const session = await sessionFor(request.account, request.secrets, context);
     const out: RemotePost[] = [];
     let token: string | undefined;
@@ -601,6 +616,7 @@ export const x: Connector = {
   },
 
   async followers(request, context) {
+    if (inWindow(request.account)) return (await web()).followersInWindow(request.account, request.secrets, context);
     const session = await sessionFor(request.account, request.secrets, context);
     const me = await call<{ data?: XUser } | null>(context, session, '/2/users/me', { query: { 'user.fields': 'public_metrics' } });
     const count = me?.data?.public_metrics?.followers_count;
@@ -608,6 +624,7 @@ export const x: Connector = {
   },
 
   async find(request, context) {
+    if (inWindow(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context);
     const session = await sessionFor(request.account, request.secrets, context);
     // Replies stay in: an unclear send may have been a follow-up.
     const wanted = comparableX(request.text);
@@ -621,6 +638,7 @@ export const x: Connector = {
 
   async refresh(request, context) {
     const { account, secrets } = request;
+    // A sign-in on x.com lasts as long as X keeps it; there's nothing to refresh.
     if (account.details.auth !== 'oauth' || !secrets.refreshToken) return null;
     if (!closeToEnd(secrets.accessExpiresAt, 10 * 60_000)) return null;
     const fresh = await refreshTokens(context, account.details.clientId, secrets);

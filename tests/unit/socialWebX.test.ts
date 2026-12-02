@@ -1,0 +1,594 @@
+// X through the person's own signed-in x.com in a window of the app
+// (src/lib/social/web): whole posts, replies, sign-ins and checks against a
+// stand-in X window behind a stand-in Tauri. The window answers the reader's
+// questions and takes the browser input the way social_web.rs does, and
+// records every call, so the tests can say what ran in X's page and when.
+
+import { after, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { x as xConnector } from '@/lib/social/connectors/x';
+import { SocialSendError, type ConnectorContext, type UploadFile } from '@/lib/social/connectors/types';
+import type { Box, BoxTarget, PageArticle, PageState, ReadQuery, WebAction } from '@/lib/social/web/protocol';
+import { comparableWords, connectXInWindow, findInWindow, handleIn, plainWords, publishInWindow, statsInWindow } from '@/lib/social/web/x';
+import { countIn, nameInTitle, shortCount, statusOf, timeOfId, viewsIn } from '@/lib/social/web/reader';
+import { isProfile } from '@/lib/social/web/window';
+import type { SocialAccount } from '@/lib/social/types';
+
+const PROFILE = '0123456789abcdef0123456789abcdef';
+
+/** An id as X makes one now: the time in its top bits. */
+const freshId = () => ((BigInt(Date.now()) - BigInt('1288834974657')) << BigInt(22)).toString();
+
+test("X's 2026 page is read by its numbers and addresses, never by its words: ids carry their time, a row's label its views", () => {
+  // From a real post on x.com (27 Nov 2026, 15:37:02 UTC).
+  assert.equal(new Date(timeOfId('2126339525265760442')).toISOString(), '2026-11-27T15:37:02.958Z');
+  assert.equal(timeOfId('20'), 0);
+  assert.equal(viewsIn('36 replies, 237 reposts, 2436 likes, 2920 bookmarks, 90177 views'), 90177);
+  assert.equal(viewsIn('9 views'), 9);
+  assert.equal(viewsIn('1.234 vues'), 1234);
+  assert.equal(viewsIn(''), undefined);
+  assert.equal(countIn('2436 Likes. Like'), 2436);
+  assert.equal(countIn('1,204 reposts. Repost'), 1204);
+  assert.equal(countIn('Bookmark'), 0);
+  assert.equal(shortCount('60.5M Followers'), 60_500_000);
+  assert.equal(shortCount('44 Followers'), 44);
+  assert.equal(nameInTitle('Pine Studio (@pinestudio) / X', 'pinestudio'), 'Pine Studio');
+  assert.equal(nameInTitle('Home / X', 'pinestudio'), '');
+  assert.equal(statusOf('/pinestudio/status/2126339525265760442/analytics'), '2126339525265760442');
+  assert.equal(handleIn('https://x.com/pinestudio'), 'pinestudio');
+  assert.equal(handleIn('https://x.com/home'), '');
+  assert.equal(handleIn('https://x.com/i/user/123456789'), '');
+  assert.equal(handleIn('https://x.com/pinestudio/status/1'), '');
+});
+
+test("words compare the way X's post box and its timeline show them", () => {
+  assert.equal(plainWords('Hello\u00a0world  \r\nsecond line \n\n'), 'Hello world\nsecond line');
+  assert.equal(comparableWords('Pebble is out 🎉 https://example.com/pebble?x=1 now'), 'pebble is out 🎉 now');
+  assert.equal(comparableWords('Pebble is out 🎉 example.com/pebble… now'), 'pebble is out 🎉 now');
+  assert.equal(comparableWords('https://example.com/only-a-link'), '');
+});
+
+// --- a stand-in X window behind a stand-in Tauri -----------------------------------------
+
+/** The exact place of the post box's own file box on the stand-in page. */
+const FILE_BOX_PATH = 'html > body:nth-child(2) > div:nth-child(1) > div:nth-child(3) > input:nth-child(2)';
+
+/** Where the stand-in page draws what the app presses. */
+const SPOTS: Record<BoxTarget, [number, number]> = { editor: [500, 300], post: [800, 600], reply: [100, 400], repost: [200, 400], 'repost-confirm': [300, 450] };
+
+class StandInX {
+  open = false;
+  visible = false;
+  url = '';
+  /** The cookies: a session, and whose. */
+  session = true;
+  userId = '42';
+  handle = 'pebble';
+  locked = false;
+  composer = false;
+  inDialog = false;
+  focused = false;
+  text = '';
+  attached = 0;
+  uploading = 0;
+  toast: PageState['toast'] = null;
+  alerts: string[] = [];
+  /** The id of the post the last press of Post made. */
+  lastPost = '';
+  /** How many reads after a page change still see the page before, as a real window does while the new one loads. */
+  lag = 0;
+  private behind: { url: string; timeline: PageArticle[]; reads: number } | null = null;
+  /** Whether x.com/i/user/<id> goes on to the profile. */
+  resolves = true;
+  /** What typing does: it goes in, or the box ignores it. */
+  takesText = true;
+  pressed = 0;
+  /** What pressing Post does: by default, X makes the post and says so with a link. */
+  onPost: (page: StandInX) => void = (page) => {
+    page.composer = false;
+    page.inDialog = false;
+    page.lastPost = freshId();
+    page.toast = { text: 'Your post was sent. View', status: page.lastPost, href: `/pebble/status/${page.lastPost}` };
+  };
+  /** Called when the sign-in page loads. */
+  onSignInPage: (page: StandInX) => void = () => undefined;
+  timeline: PageArticle[] = [];
+  /** What the Replies tab lists, when it differs from the Posts tab: on X in 2026 it lists replies only. */
+  replies: PageArticle[] | null = null;
+  staged = new Map<string, { name: string; bytes: Uint8Array }>();
+  calls: string[] = [];
+
+  navigate(url: string) {
+    // Until the new page takes over, the window still shows the old one.
+    if (this.lag > 0 && this.url) this.behind = { url: this.url, timeline: this.timeline, reads: this.lag };
+    this.url = url;
+    this.composer = false;
+    this.inDialog = false;
+    this.text = '';
+    this.attached = 0;
+    this.toast = null;
+    const path = new URL(url).pathname;
+    // X sends a user id's address on to the profile, as the page's own address.
+    if (/^\/i\/user\/\d+$/.test(path) && this.session) {
+      if (this.resolves) this.url = `https://x.com/${this.handle}`;
+      return;
+    }
+    if (path === '/i/flow/login') {
+      this.onSignInPage(this);
+      return;
+    }
+    if (path === '/compose/post' && this.session) {
+      this.composer = true;
+      this.inDialog = true;
+    }
+    // A post's own page: the post, and its reply box under it.
+    const status = /^\/i\/status\/(\d+)$/.exec(path);
+    if (status && this.session) {
+      this.composer = true;
+      this.timeline = [{ id: status[1], handle: this.handle, text: 'The post replied under', links: [], postedAt: Date.now() - 60_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
+    }
+  }
+
+  /** Something of X's over the page, so presses at the covered spot land on it. */
+  covered: BoxTarget | null = null;
+
+  articleShown(id?: string) {
+    return /\/i\/status\/(\d+)/.exec(this.url)?.[1] === id;
+  }
+
+  state(): PageState {
+    if (this.uploading > 0) this.uploading -= 1;
+    if (this.behind) {
+      const old = this.behind;
+      old.reads -= 1;
+      if (old.reads <= 0) this.behind = null;
+      return { ...this.fresh(), url: old.url };
+    }
+    return this.fresh();
+  }
+
+  private fresh(): PageState {
+    const signInPage = new URL(this.url).pathname === '/i/flow/login';
+    return {
+      url: this.url,
+      ready: 'complete',
+      visibility: 'visible',
+      automated: false,
+      signedIn: this.session && !signInPage ? true : signInPage ? false : null,
+      handle: this.session && !signInPage ? this.handle : '',
+      locked: this.locked,
+      composer: this.composer,
+      inDialog: this.inDialog,
+      text: this.text,
+      postButton: this.composer ? (this.uploading === 0 && (this.text.trim() || this.attached > 0) ? 'enabled' : 'disabled') : null,
+      attached: this.attached,
+      uploading: this.uploading > 0,
+      alerts: this.alerts,
+      toast: this.toast,
+      width: 1000,
+      height: 760,
+    };
+  }
+
+  box(target: BoxTarget, id?: string): Box {
+    const there =
+      (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : target === 'repost-confirm' ? this.articleShown(/\/i\/status\/(\d+)/.exec(this.url)?.[1]) : false;
+    const [x, y] = SPOTS[target];
+    return { found: !!there, x, y, width: 40, height: 20, inView: true, clear: this.covered !== target };
+  }
+
+  read(query: ReadQuery): unknown {
+    this.calls.push(`read:${query.q}${query.q === 'box' ? `:${query.target}` : ''}`);
+    switch (query.q) {
+      case 'state':
+        return this.state();
+      case 'box':
+        return this.box(query.target, query.id);
+      case 'articles':
+        // A window still on the page before shows that page's posts: someone else's, on the home feed.
+        if (this.behind) return this.behind.timeline;
+        if (this.replies && new URL(this.url).pathname.endsWith('/with_replies')) return this.replies;
+        return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
+      case 'file-box':
+        return { selector: this.composer ? FILE_BOX_PATH : '' };
+      case 'profile':
+        return { found: true, name: 'Pebble Notes', avatar: 'https://pbs.twimg.com/a_400x400.jpg', followers: 310 };
+      case 'me':
+        return { handle: this.handle, name: 'Pebble Notes', avatar: 'https://pbs.twimg.com/a_400x400.jpg' };
+    }
+  }
+
+  act(action: WebAction) {
+    this.calls.push(`act:${action.do}`);
+    switch (action.do) {
+      case 'click': {
+        const hit = (Object.entries(SPOTS) as Array<[BoxTarget, [number, number]]>).find(([, [x, y]]) => x === action.x && y === action.y)?.[0];
+        if (hit === 'editor') this.focused = true;
+        if (hit === 'post' && this.state().postButton === 'enabled') {
+          this.pressed += 1;
+          this.onPost(this);
+        }
+        if (hit === 'reply') {
+          this.composer = true;
+          this.inDialog = true;
+        }
+        break;
+      }
+      case 'text':
+        if (this.focused && this.takesText) this.text += action.text;
+        break;
+      case 'key':
+        if (action.key === 'backspace') this.text = '';
+        break;
+      case 'files':
+        // The post box's own file box, by its exact place, never just the first one on the page.
+        assert.equal(action.selector, FILE_BOX_PATH);
+        assert.ok(action.paths.every((path) => this.staged.has(path)), 'only staged files go into the page');
+        this.attached = action.paths.length;
+        this.uploading = 2;
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+let page = new StandInX();
+const callbacks = new Map<number, (message: unknown) => void>();
+let nextCallback = 1;
+const commands: Array<{ name: string; args?: unknown }> = [];
+
+function emit(payload: unknown) {
+  for (const callback of callbacks.values()) callback({ event: 'abs-social-web', id: 0, payload });
+}
+
+const tauri = {
+  transformCallback(callback: (message: unknown) => void) {
+    const id = nextCallback++;
+    callbacks.set(id, callback);
+    return id;
+  },
+  async invoke(name: string, args: Record<string, unknown> | Uint8Array = {}, options?: { headers?: Record<string, string> }) {
+    commands.push({ name, args });
+    const named = args as Record<string, unknown>;
+    switch (name) {
+      case 'plugin:event|listen':
+        return 1;
+      case 'abs_social_web_open':
+        page.open = true;
+        page.visible = page.visible || named.show === true;
+        page.navigate(String(named.url));
+        return null;
+      case 'abs_social_web_info':
+        return { open: page.open, visible: page.open && page.visible, url: page.open ? page.url : null };
+      case 'abs_social_web_close':
+      case 'abs_social_web_forget':
+        if (page.open) {
+          page.open = false;
+          page.visible = false;
+          emit({ type: 'closed', profile: named.profile });
+        }
+        return null;
+      case 'abs_social_web_signed_in':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        page.calls.push('cookies');
+        return { signedIn: page.session, userId: page.session ? page.userId : '' };
+      case 'abs_social_web_read':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        return JSON.stringify(page.read(JSON.parse(String(named.query)) as ReadQuery) ?? null);
+      case 'abs_social_web_act':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        for (const action of JSON.parse(String(named.actions)) as WebAction[]) page.act(action);
+        return null;
+      case 'abs_social_web_stage': {
+        const path = `C:/staged/${page.staged.size + 1}-${options?.headers?.['x-osg-name']}`;
+        page.staged.set(path, { name: String(options?.headers?.['x-osg-name']), bytes: args as Uint8Array });
+        return path;
+      }
+      case 'abs_social_web_unstage':
+        page.calls.push('unstage');
+        return null;
+      case 'abs_social_web_show':
+        page.visible = named.show === true;
+        return null;
+      default:
+        throw new Error(`unknown command ${name}`);
+    }
+  },
+};
+
+const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+Object.defineProperty(globalThis, 'window', { value: { __TAURI_INTERNALS__: tauri }, configurable: true });
+after(() => {
+  if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor);
+  else Reflect.deleteProperty(globalThis, 'window');
+});
+
+// The page's own storage, where a connect that stopped after the sign-in keeps the window for the next try.
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', {
+  value: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) },
+  configurable: true,
+});
+
+beforeEach(() => {
+  page = new StandInX();
+  commands.length = 0;
+  stored.clear();
+});
+
+const account = (details: Record<string, string> = { auth: 'browser', userId: '42' }): SocialAccount => ({
+  id: 'acct_x',
+  workspaceId: 'ws',
+  network: 'x',
+  remoteId: '42',
+  handle: 'pebble',
+  name: 'Pebble Notes',
+  details,
+  status: 'ok',
+  connectedAt: 0,
+});
+
+function context(extra: Partial<ConnectorContext> = {}): ConnectorContext & { sending: number } {
+  const made = {
+    sending: 0,
+    fetch: (async () => {
+      throw new Error('The window path must not call the API');
+    }) as typeof fetch,
+    saveSecrets: async () => undefined,
+    createSending() {
+      made.sending += 1;
+    },
+    ...extra,
+  };
+  return made;
+}
+
+const picture = (bytes: number): UploadFile => ({
+  blob: new Blob([new Uint8Array(bytes).map((_, index) => index % 251)], { type: 'image/png' }),
+  type: 'image/png',
+  name: 'shot.png',
+  kind: 'image',
+  width: 1290,
+  height: 2796,
+});
+
+const opened = () => commands.filter((command) => command.name === 'abs_social_web_open').map((command) => [(command.args as Record<string, unknown>).url, (command.args as Record<string, unknown>).show]);
+const post = (request: Partial<Parameters<typeof publishInWindow>[0]> = {}, ctx = context(), replyTo?: string) =>
+  publishInWindow({ account: account(), secrets: { profile: PROFILE }, text: 'Pebble Notes turns voice memos into notes.\nTry it today.', media: [], ...request }, ctx, replyTo);
+
+test('a post goes out from a hidden window: a click in the box, the words typed, the picture in X\'s own file box, one press of Post, and the id from X\'s link', async () => {
+  const ctx = context();
+  const image = picture(2_200_000);
+  const published = await post({ media: [image] }, ctx);
+  assert.deepEqual(published, { remoteId: page.lastPost, url: `https://x.com/pebble/status/${page.lastPost}` });
+  assert.deepEqual(opened(), [['https://x.com/compose/post', false]]);
+  assert.equal(page.pressed, 1);
+  assert.equal(ctx.sending, 1);
+  // The picture was staged whole, under a plain name with its type, for the file box.
+  const [[path, staged]] = [...page.staged.entries()];
+  assert.match(path, /1-image\.png$/);
+  assert.deepEqual(Buffer.from(staged.bytes), Buffer.from(await image.blob.arrayBuffer()));
+  // The sign-in was checked by cookie first, the staged files were deleted, and the window closed.
+  assert.ok(page.calls.indexOf('cookies') >= 0 && page.calls.indexOf('cookies') < page.calls.findIndex((call) => call.startsWith('act:')), 'the sign-in is checked before anything is clicked or typed');
+  assert.ok(page.calls.includes('unstage'));
+  assert.equal(page.open, false);
+});
+
+test("words X's box doesn't take never post", async () => {
+  page.takesText = false;
+  await assert.rejects(post(), (error: SocialSendError) => error.retry && !error.unsure && /didn't take the words/.test(error.message));
+  assert.equal(page.pressed, 0);
+});
+
+test("X saying no and keeping the post box is a plain failure with X's words, never an unsure send", async () => {
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Whoops! You already said that.', status: '', href: '' };
+  };
+  await assert.rejects(post(), (error: SocialSendError) => !error.unsure && error.message === "X didn't post it: Whoops! You already said that.");
+});
+
+test('once Post is pressed, a window that closes before X answers leaves the post unsure', async () => {
+  page.onPost = (stand) => {
+    setTimeout(() => {
+      stand.open = false;
+      emit({ type: 'closed', profile: PROFILE });
+    }, 50);
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true);
+});
+
+test("a post box that closes with no link is looked for on the timeline: found is posted, and not found is unsure", async () => {
+  const pressedAround = Date.now();
+  page.onPost = (stand) => {
+    stand.composer = false;
+    stand.inDialog = false;
+    stand.timeline = [
+      { id: '1900000000000000009', handle: 'pebble', text: 'Pebble Notes turns voice memos into notes.\nTry it today.', links: [], postedAt: pressedAround + 1000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false },
+      { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: pressedAround - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false },
+    ];
+  };
+  assert.equal((await post()).remoteId, '1900000000000000009');
+  page = new StandInX();
+  page.onPost = (stand) => {
+    stand.composer = false;
+    stand.inDialog = false;
+    stand.timeline = [{ id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: pressedAround - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true);
+});
+
+test('a window signed out, signed in as someone else, or locked asks for a sign-in and presses nothing', async () => {
+  page.session = false;
+  await assert.rejects(post(), (error: SocialSendError) => error.signIn && /signed @pebble out/.test(error.message));
+  page = new StandInX();
+  page.userId = '77';
+  await assert.rejects(post(), (error: SocialSendError) => error.signIn && /another account/.test(error.message));
+  page = new StandInX();
+  page.locked = true;
+  await assert.rejects(post(), (error: SocialSendError) => error.signIn && /check the account/.test(error.message));
+  assert.equal(page.pressed, 0);
+  await assert.rejects(publishInWindow({ account: account(), secrets: {}, text: 'Hi', media: [] }, context()), (error: SocialSendError) => error.signIn);
+});
+
+test("a follow-up is written in the reply box under the post on its own page", async () => {
+  page.onPost = (stand) => {
+    stand.text = '';
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
+  };
+  const published = await post({ text: 'And a follow-up' }, context(), '1900000000000000001');
+  assert.equal(published.remoteId, page.lastPost);
+  assert.deepEqual(opened(), [['https://x.com/i/status/1900000000000000001', false]]);
+  assert.equal(page.inDialog, false);
+  assert.equal(page.pressed, 1);
+});
+
+test("a reply box that empties without a link is looked for on the timeline", async () => {
+  const pressedAround = Date.now();
+  page.onPost = (stand) => {
+    stand.text = '';
+    // The timeline the app reads next has the reply.
+    setTimeout(() => {
+      stand.timeline = [{ id: '1900000000000000003', handle: 'pebble', text: 'And a follow-up', links: [], postedAt: pressedAround + 500, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
+    }, 0);
+  };
+  const realNavigate = page.navigate.bind(page);
+  page.navigate = (url: string) => {
+    const kept = page.timeline;
+    realNavigate(url);
+    if (url.endsWith('/with_replies')) page.timeline = kept;
+  };
+  const published = await post({ text: 'And a follow-up' }, context(), '1900000000000000001');
+  assert.equal(published.remoteId, '1900000000000000003');
+});
+
+test("a Post button under something of X's (a cookie banner) is never clicked", async () => {
+  page.covered = 'post';
+  await assert.rejects(post(), (error: SocialSendError) => error.retry && !error.unsure && /covers its Post button/.test(error.message));
+  assert.equal(page.pressed, 0);
+});
+
+test('the X connector posts through the window for an account signed in on x.com, and through the API otherwise', async () => {
+  const ctx = context();
+  const published = await xConnector.publish({ account: account(), secrets: { profile: PROFILE }, kind: 'post', text: 'Through the window', media: [], settings: { replySettings: 'everyone', communityUrl: '' } }, ctx);
+  assert.equal(published.remoteId, page.lastPost);
+  commands.length = 0;
+  await assert.rejects(xConnector.publish({ account: account({ auth: 'keys', userId: '42' }), secrets: { apiKey: 'a', apiSecret: 'b', accessToken: 'c', accessSecret: 'd' }, kind: 'post', text: 'Through the API', media: [], settings: { replySettings: 'everyone', communityUrl: '' } }, ctx));
+  assert.equal(commands.length, 0);
+});
+
+test("signing in: a visible window on X's sign-in page, nothing read from the page until the cookies say the person is in, then the account", async () => {
+  page.session = false;
+  page.onSignInPage = (stand) => {
+    setTimeout(() => {
+      stand.session = true;
+      stand.navigate('https://x.com/home');
+    }, 2000);
+  };
+  const connected = await connectXInWindow(context());
+  assert.deepEqual(opened()[0], ['https://x.com/i/flow/login', true]);
+  // While the person signed in, the app only looked at the cookies.
+  const firstRead = page.calls.findIndex((call) => call.startsWith('read:') || call.startsWith('act:'));
+  assert.ok(page.calls.slice(0, firstRead).length >= 2 && page.calls.slice(0, firstRead).every((call) => call === 'cookies'));
+  assert.equal(connected.remoteId, '42');
+  assert.equal(connected.handle, 'pebble');
+  assert.equal(connected.name, 'Pebble Notes');
+  assert.equal(connected.avatar, 'https://pbs.twimg.com/a_400x400.jpg');
+  assert.deepEqual(connected.details, { auth: 'browser', userId: '42' });
+  assert.ok(isProfile(connected.secrets.profile));
+  assert.deepEqual(Object.keys(connected.secrets), ['profile']);
+  assert.equal(page.open, false);
+});
+
+test("a sign-in that worked is never thrown away: when naming the account fails, the next try uses the same window without asking again", async () => {
+  page.session = false;
+  page.resolves = false;
+  page.onSignInPage = (stand) => {
+    setTimeout(() => {
+      stand.session = true;
+      stand.navigate('https://x.com/home');
+    }, 300);
+  };
+  await assert.rejects(connectXInWindow(context()), (error: Error) => /still signed in, so it won't ask again/.test(error.message));
+  assert.equal(commands.some((command) => command.name === 'abs_social_web_forget'), false);
+  const kept = (commands.find((command) => command.name === 'abs_social_web_open')?.args as Record<string, unknown>).profile;
+  // The next try: the same window, at X's home page, signed in already.
+  commands.length = 0;
+  page.resolves = true;
+  const connected = await connectXInWindow(context());
+  assert.equal(connected.secrets.profile, kept);
+  assert.deepEqual(opened()[0], ['https://x.com/home', true]);
+  assert.equal(opened().some(([url]) => url === 'https://x.com/i/flow/login'), false);
+  assert.equal(connected.handle, 'pebble');
+  // Connected: nothing is kept for a next try.
+  assert.equal(stored.size, 0);
+});
+
+test('a sign-in stopped before the person is in deletes the new profile, and one closed by the person says so', async () => {
+  page.session = false;
+  const stop = new AbortController();
+  const waiting = connectXInWindow(context({ signal: stop.signal }));
+  setTimeout(() => stop.abort(), 300);
+  await assert.rejects(waiting, /Stopped/);
+  assert.ok(commands.some((command) => command.name === 'abs_social_web_forget'));
+  page = new StandInX();
+  page.session = false;
+  page.onSignInPage = (stand) => {
+    setTimeout(() => {
+      stand.open = false;
+      emit({ type: 'closed', profile: 'whatever' });
+    }, 300);
+  };
+  await assert.rejects(connectXInWindow(context()), (error: Error) => error.message === 'The X window was closed before you signed in');
+});
+
+test('Check again finds the post by its words, says "not there" only when it looked back far enough, and else "unknown"', async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number, pinned = false): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned });
+  page.timeline = [made('1700000000000000000', 'Pinned and old', sentAt - 9e9, true), made('1900000000000000005', 'Something else', sentAt + 60_000), made('1900000000000000004', 'Pebble Notes is out 🎉 example.com/pebble…', sentAt + 5_000), made('1890000000000000000', 'Old post', sentAt - 3 * 3_600_000)];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Pebble Notes is out 🎉 https://example.com/pebble', sentAt, context()), { remoteId: '1900000000000000004', url: 'https://x.com/pebble/status/1900000000000000004' });
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), null);
+  // Only a pinned old post and newer ones: the timeline didn't reach back to the send.
+  page.timeline = [made('1700000000000000000', 'Pinned and old', sentAt - 9e9, true), made('1900000000000000005', 'Something else', sentAt + 60_000)];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'https://example.com/only-a-link', sentAt, context()), 'unknown');
+  assert.deepEqual(opened().at(-1), ['https://x.com/pebble/with_replies', false]);
+});
+
+test("Check again waits for the window to reach the timeline: a page still showing the home feed never answers \"not there\"", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, handle: string, text: string, at: number): PageArticle => ({ id, handle, text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  // The home feed: other people's posts, old enough to look like the timeline reached back.
+  page.timeline = [made('1800000000000000001', 'someone', 'A post on the home feed', sentAt - 86_400_000)];
+  page.url = 'https://x.com/home';
+  page.open = true;
+  page.lag = 4;
+  const realNavigate = page.navigate.bind(page);
+  page.navigate = (url: string) => {
+    realNavigate(url);
+    if (url.endsWith('/with_replies')) page.timeline = [made('1900000000000000004', 'pebble', 'Pebble Notes is out', sentAt + 5_000), made('1890000000000000000', 'pebble', 'Old post', sentAt - 3 * 3_600_000)];
+  };
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Pebble Notes is out', sentAt, context()), { remoteId: '1900000000000000004', url: 'https://x.com/pebble/status/1900000000000000004' });
+});
+
+test('Check again reads the Posts tab and the Replies tab: a post X lists on Posts only is found, and "not there" needs both to reach back', async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, handle: string, text: string, at: number): PageArticle => ({ id, handle, text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  // As on x.com in December 2026: the new post on Posts; Replies has only replies, around someone else's posts.
+  page.timeline = [made('2128079454455144679', 'pebble', 'Test post. Please ignore', sentAt + 5_000), made('2122239362004078965', 'pebble', 'An older post', sentAt - 86_400_000)];
+  page.replies = [made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000), made('2126339525265760442', 'pebble', 'An older reply', sentAt - 4 * 86_400_000)];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Test post. Please ignore', sentAt, context()), { remoteId: '2128079454455144679', url: 'https://x.com/pebble/status/2128079454455144679' });
+  // Posts reaches back, but Replies shows only newer posts: not finding it proves nothing.
+  page.replies = [made('2128079454455144680', 'pebble', 'A newer reply', sentAt + 9_000)];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  // Both reach back past the send: now it's really not there.
+  page.replies = [made('2126339525265760442', 'pebble', 'An older reply', sentAt - 4 * 86_400_000)];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), null);
+});
+
+test("numbers of posts made here come from the account's own timeline", async () => {
+  page.timeline = [{ id: '1900000000000000004', handle: 'pebble', text: 'Pebble Notes is out', links: [], postedAt: Date.now(), replies: 3, reposts: 2, likes: 12, views: 900, reposted: false, pinned: false }];
+  const stats = await statsInWindow(account(), { profile: PROFILE }, [{ remoteId: '1900000000000000004' }], context());
+  assert.deepEqual(stats.map((item) => [item.remoteId, item.likes, item.comments, item.reposts, item.views]), [['1900000000000000004', 12, 3, 2, 900]]);
+});

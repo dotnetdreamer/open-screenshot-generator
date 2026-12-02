@@ -478,6 +478,9 @@ export async function socialStatusText(): Promise<string> {
         : 'Nothing is connected there yet.'
     );
     lines.push(`The address to register in a developer app as its callback or redirect URL: ${facts.redirectUri}`);
+    if (facts.siteSignIn === false && network && CONNECT_METHODS[network].some((method) => method.id === 'browser')) {
+      lines.push(`Signing in to ${NETWORKS[network].name} in a window of the app (the way "browser") only works in the Windows app, so here ${NETWORKS[network].name} connects through its API. Don't offer the other way.`);
+    }
   } catch (error) {
     console.error('The Social setup could not read Social', error);
     lines.push("Social couldn't be read just now.");
@@ -1068,8 +1071,12 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       goal = 'social';
       socialNetwork = action.network;
       add({ kind: 'notice', tone: 'info', text: `Setting up ${NETWORKS[action.network].name} for Social` });
+      const name = NETWORKS[action.network].name;
+      const twoWays = CONNECT_METHODS[action.network].some((method) => method.id === 'browser');
       events.push(
-        `start_social_setup: this conversation now connects ${NETWORKS[action.network].name} to Social${already ? '' : ", and the Social setup's instructions apply from your next answer"}. The status says what is connected already.`
+        `start_social_setup: this conversation now connects ${name} to Social${already ? '' : ", and the Social setup's instructions apply from your next answer"}. The status says what is connected already.${
+          twoWays ? ` Unless the developer already said, ask whether to sign in to ${name} in a window of the app (free, no developer account) or to use ${name}'s API with their own developer app.` : ''
+        }`
       );
       return 'continue';
     }
@@ -1126,9 +1133,19 @@ async function connectSocial(action: Extract<AssistantAction, { do: 'connect_soc
   }
   if (action.network === 'linkedin') values.target = action.fields.target === 'page' ? 'page' : 'profile';
   publish({ phase: 'acting' });
-  const id = add({ kind: 'step', step: 'connect', text: method.id === 'oauth' ? `Connecting ${name}. Sign in and allow your app in your browser` : `Connecting ${name}`, state: 'running' });
+  const id = add({
+    kind: 'step',
+    step: 'connect',
+    text:
+      method.id === 'browser'
+        ? `Connecting ${name}. Sign in to ${name} in the window that opened`
+        : method.id === 'oauth'
+          ? `Connecting ${name}. Sign in and allow your app in your browser`
+          : `Connecting ${name}`,
+    state: 'running',
+  });
   try {
-    const handles = await unlessStopped((await social()).connect(action.network, method.id, values), signal);
+    const handles = await unlessStopped((await social()).connect(action.network, method.id, values, signal), signal);
     change(id, { state: 'done' });
     const who = handles.map((handle) => `@${handle}`).join(', ');
     add({ kind: 'saved', title: `${name} is connected to Social`, detail: who });
@@ -1273,6 +1290,14 @@ export function sendMessage(text: string, images: string[] = []): void {
   const added = images.slice(0, MAX_PICTURES);
   if (!message && !added.length) return;
   userActed();
+  if (added.length) pictures = [...pictures, ...added].slice(-MAX_PICTURES);
+  if (!message) {
+    const note = added.length === 1 ? '(sent a picture)' : `(sent ${added.length} pictures)`;
+    add({ kind: 'user', text: '', images: added });
+    transcript.push({ role: 'user', text: note });
+    wakeForMessage();
+    return;
+  }
   const pasted = keyInText(message);
   if (pasted) {
     add({ kind: 'user', text: 'A private key (kept out of the chat)' });
@@ -1285,19 +1310,16 @@ export function sendMessage(text: string, images: string[] = []): void {
   add({ kind: 'user', text: message, images: added.length ? added : undefined });
   transcript.push({ role: 'user', text: added.length ? `${message} (sent ${added.length === 1 ? 'a picture' : `${added.length} pictures`})` : message });
   remember(message);
+  wakeForMessage();
+}
+
+/** A message ends a question waiting for a yes (as a no), or a wait for the user, or starts a run. */
+function wakeForMessage(): void {
   if (approval) {
     answerApproval(approval.id, false);
     return;
   }
   if (waiting) {
-  if (added.length) pictures = [...pictures, ...added].slice(-MAX_PICTURES);
-  if (!message) {
-    const note = added.length === 1 ? '(sent a picture)' : `(sent ${added.length} pictures)`;
-    add({ kind: 'user', text: '', images: added });
-    transcript.push({ role: 'user', text: note });
-    wakeForMessage();
-    return;
-  }
     const resolve = waiting.resolve;
     waiting = null;
     resolve('wrote a message');
@@ -1310,11 +1332,6 @@ export function sendMessage(text: string, images: string[] = []): void {
   void run();
 }
 
-  wakeForMessage();
-}
-
-/** A message ends a question waiting for a yes (as a no), or a wait for the user, or starts a run. */
-function wakeForMessage(): void {
 export function stopAssistant(): void {
   controller?.abort();
 }
@@ -1326,6 +1343,7 @@ function reset(): void {
   conversation += 1;
   transcript.length = 0;
   events = [];
+  pictures = [];
   seen = [];
   lastPage = null;
   // A file kept for another job stays until it's saved: an App Store key downloads only once.
@@ -1343,7 +1361,6 @@ export function forgetHeldKeyFiles(): void {
   seoWaiting = null;
   downloadOrigins.clear();
 }
-  pictures = [];
 
 /**
  * Start again with an empty conversation. A turn under way stops first, so

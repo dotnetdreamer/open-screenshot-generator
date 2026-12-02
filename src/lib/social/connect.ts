@@ -21,6 +21,8 @@ export interface ConnectField {
 export interface ConnectMethodSpec {
   id: ConnectMethod;
   label: string;
+  /** For the browser way: the button that opens the network's site. */
+  action?: string;
   steps: string[];
   fields: ConnectField[];
   /** Shown with a copy button: the address to register in the developer app. */
@@ -47,6 +49,18 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   x: [
+    {
+      id: 'browser',
+      label: 'Sign in to X',
+      action: 'Sign in to X',
+      steps: [
+        'Click Sign in to X. A window opens on x.com.',
+        "Sign in as you always do. The window closes once you're in.",
+        'Posts go out from that sign-in on this computer. Keep the app open at post times.',
+      ],
+      fields: [],
+      note: "No developer account and nothing to pay for. Your X sign-in stays on this computer, in the app's own window. X may email you about a new sign-in from Edge on Windows: that's this window, which runs on Microsoft Edge. Who can reply, communities and picture descriptions need the X API.",
+    },
     {
       id: 'keys',
       label: 'Your app keys',
@@ -203,13 +217,22 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
   ],
 };
 
-function context(): ConnectorContext {
-  return { fetch: socialFetch(), saveSecrets: async () => {} };
+function context(signal?: AbortSignal): ConnectorContext {
+  return { fetch: socialFetch(), saveSecrets: async () => {}, signal };
 }
 
-/** Runs the network's own connect function, loaded only now. */
-export async function connectAccount(network: NetworkId, method: ConnectMethod, values: Record<string, string>): Promise<ConnectedAccount[]> {
-  const ctx = context();
+/** The networks that can be signed in to on their own website, in a window of the app. */
+export function signsInOnSite(network: NetworkId): boolean {
+  return CONNECT_METHODS[network].some((method) => method.id === 'browser');
+}
+
+/**
+ * Runs the network's own connect function, loaded only now. `signal` stops
+ * one that waits for the person, such as signing in to X in its window. For
+ * the browser way, `values.profile` signs an account's own window in again.
+ */
+export async function connectAccount(network: NetworkId, method: ConnectMethod, values: Record<string, string>, signal?: AbortSignal): Promise<ConnectedAccount[]> {
+  const ctx = context(signal);
   const many = (result: ConnectedAccount | ConnectedAccount[]) => (Array.isArray(result) ? result : [result]);
   switch (network) {
     case 'bluesky': {
@@ -217,6 +240,10 @@ export async function connectAccount(network: NetworkId, method: ConnectMethod, 
       return many(await connectBluesky({ handle: values.handle ?? '', password: values.password ?? '', service: values.service }, ctx));
     }
     case 'x': {
+      if (method === 'browser') {
+        const { connectXInWindow } = await import('@/lib/social/web/x');
+        return many(await connectXInWindow(ctx, values.profile || undefined));
+      }
       const module = await import('@/lib/social/connectors/x');
       if (method === 'keys') return many(await module.connectXWithKeys({ apiKey: values.apiKey, apiSecret: values.apiSecret, accessToken: values.accessToken, accessSecret: values.accessSecret }, ctx));
       return many(await module.connectXWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret || undefined }, ctx));

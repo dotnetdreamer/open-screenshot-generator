@@ -9,6 +9,7 @@ import { SOCIAL_REDIRECT_URI } from './connectors/oauth';
 import type { ConnectMethod } from './networks';
 import { NETWORKS } from './networks';
 import { addAccount, getSocial, loadSocial } from './store';
+import { siteSignInWorksHere } from './web/window';
 import type { NetworkId } from './types';
 
 export interface SocialSetupFacts {
@@ -18,12 +19,18 @@ export interface SocialSetupFacts {
   accounts: Array<{ network: NetworkId; handle: string; signedInHere: boolean }>;
   /** The address a developer app registers for signing in through the browser. */
   redirectUri: string;
+  /** Whether this app can post through a network's own website after the person signs in there (the Windows app can). */
+  siteSignIn?: boolean;
 }
 
 export interface SocialSetupPort {
   facts(): Promise<SocialSetupFacts>;
-  /** Connects with the network's own connect function and adds what comes back. Returns the handles added. */
-  connect(network: NetworkId, method: ConnectMethod, values: Record<string, string>): Promise<string[]>;
+  /**
+   * Connects with the network's own connect function and adds what comes
+   * back. Returns the handles added. `signal` stops one that waits for the
+   * person, such as signing in to X in its window, and closes that window.
+   */
+  connect(network: NetworkId, method: ConnectMethod, values: Record<string, string>, signal?: AbortSignal): Promise<string[]>;
 }
 
 export const socialSetupPort: SocialSetupPort = {
@@ -34,11 +41,13 @@ export const socialSetupPort: SocialSetupPort = {
       workspace: social.workspace?.name ?? 'My workspace',
       accounts: social.accounts.map((account) => ({ network: account.network, handle: account.handle, signedInHere: social.signedInHere.includes(account.id) && account.status !== 'needs-sign-in' })),
       redirectUri: SOCIAL_REDIRECT_URI,
+      siteSignIn: siteSignInWorksHere(),
     };
   },
-  async connect(network, method, values) {
+  async connect(network, method, values, signal) {
     await loadSocial();
-    const found = await connectAccount(network, method, values);
+    if (method === 'browser' && !siteSignInWorksHere()) throw new Error(`Signing in to ${NETWORKS[network].name} in a window of the app works in the Windows app for now. Use the API instead`);
+    const found = await connectAccount(network, method, values, signal);
     if (found.length === 0) {
       throw new Error(network === 'facebook' ? 'No Pages came back. The token needs pages_show_list, and the person must manage a Page' : `${NETWORKS[network].name} sent back no account`);
     }

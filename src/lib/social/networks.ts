@@ -34,7 +34,12 @@ export type ConnectMethod =
   /** The four keys of the person's own X app, for their own account. */
   | 'keys'
   /** Sign in through the browser with the person's own app (desktop). */
-  | 'oauth';
+  | 'oauth'
+  /**
+   * Sign in on the network's own website, in a window of the app (desktop).
+   * Posts go out through that window: no developer app, no API plan.
+   */
+  | 'browser';
 
 export interface VideoLimits {
   minMs: number;
@@ -170,7 +175,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: { as: 'reply', limit: 280, media: true },
     plugs: true,
     desktopOnly: true,
-    connect: ['keys', 'oauth'],
+    connect: ['browser', 'keys', 'oauth'],
     developerUrl: 'https://developer.x.com/en/portal/dashboard',
   },
   facebook: {

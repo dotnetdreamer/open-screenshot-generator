@@ -141,17 +141,19 @@ function standInGrowth(script: Script) {
 
 function standInSocial(fail?: string) {
   const connects: Array<{ network: NetworkId; method: ConnectMethod; values: Record<string, string> }> = [];
+  const signals: Array<AbortSignal | undefined> = [];
   const accounts: Array<{ network: NetworkId; handle: string; signedInHere: boolean }> = [{ network: 'bluesky', handle: 'pebble.bsky.social', signedInHere: true }];
   const port: SocialSetupPort = {
     facts: async () => ({ workspace: 'Launch week', accounts: [...accounts], redirectUri: REDIRECT }),
-    connect: async (network, method, values) => {
+    connect: async (network, method, values, signal) => {
       connects.push({ network, method, values });
+      signals.push(signal);
       if (fail) throw new Error(fail);
       accounts.push({ network, handle: 'ludowala', signedInHere: true });
       return ['ludowala'];
     },
   };
-  return { port, connects };
+  return { port, connects, signals };
 }
 
 async function until(check: () => boolean, what: string): Promise<void> {
@@ -211,7 +213,10 @@ test("Social's Set up with AI starts the Social setup on its network, with the n
   assert.match(system, /## X\nStart at https:\/\/developer\.x\.com\/en\/portal\/dashboard\./);
   assert.match(system, /Way "keys" \(Your app keys\)\. Fields: apiKey \(API Key\), apiSecret \(API Key Secret, a secret\)/);
   const [prompt] = growth.prompts;
-  assert.match(prompt, /SOCIAL SETUP\nConnecting: X\. Its ways: "keys" \(Your app keys\), "oauth" \(Sign in with X\)\./);
+  assert.match(prompt, /SOCIAL SETUP\nConnecting: X\. Its ways: "browser" \(Sign in to X\), "keys" \(Your app keys\), "oauth" \(Sign in with X\)\./);
+  // The model asks how Social should post before anything else, and knows the sign-in way needs no fields.
+  assert.match(system, /Before anything else, ask them which they want, unless they already said/);
+  assert.match(system, /Way "browser" \(Sign in to X\)\. No fields: connect_social_account opens X in a window of the app/);
   assert.match(prompt, /Accounts go into the workspace "Launch week"\./);
   assert.match(prompt, /Connected there now: Bluesky @pebble\.bsky\.social\./);
   assert.ok(prompt.includes(`callback or redirect URL: ${REDIRECT}`));
@@ -259,6 +264,28 @@ test("X's keys on the page reach the model only as marks, Copy needs no yes, and
   assert.deepEqual([saved?.title, saved?.detail], ['X is connected to Social', '@ludowala']);
 });
 
+test('signing in to X in a window of the app: the model asks which way, then connects with no fields and the conversation can stop the wait', async () => {
+  const { growth, social } = await fresh([
+    '{"say":"Do you want to sign in to X in a window of the app, which is free, or use the X API with a developer app?","next":"user"}',
+    json({ say: 'A window is opening. Sign in to X there.', actions: [{ do: 'connect_social_account', network: 'x', method: 'browser', fields: {} }], next: 'continue' }),
+    '{"say":"X is connected to Social.","next":"user"}',
+  ]);
+  startSocialSetup('x');
+  await until(() => growth.prompts.length === 1, 'the first prompt');
+  await idle();
+  // start_social_setup told the model to ask, and the question is the first answer.
+  assert.match(lastOf('assistant')?.text ?? '', /sign in to X in a window of the app/);
+  sendMessage('Sign in, please. I have no developer account.');
+  await until(() => growth.prompts.length === 3, 'three prompts');
+  await idle();
+  assert.deepEqual(social.connects, [{ network: 'x', method: 'browser', values: {} }]);
+  // The conversation's own stop reaches the sign-in, so stopping closes the X window.
+  assert.ok(social.signals[0] instanceof AbortSignal);
+  const step = [...items()].reverse().find((item) => item.kind === 'step');
+  assert.equal(step && 'text' in step ? step.text : '', 'Connecting X. Sign in to X in the window that opened');
+  assert.match(growth.prompts[2], /connect_social_account: connected @ludowala on X\. It is in Social now\./);
+});
+
 test('a key the model makes up, a mark the app does not hold, or a missing field connects nothing', async () => {
   let browser!: ReturnType<typeof standInBrowser>;
   const made = 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg';
@@ -281,7 +308,7 @@ test('a key the model makes up, a mark the app does not hold, or a missing field
   assert.match(growth.prompts[2], /connect_social_account: the API Key given is not on any page you read or in the developer's messages/);
   assert.match(growth.prompts[3], /connect_social_account: apiSecret names credential 0badc0de, which the app doesn't hold/);
   assert.match(growth.prompts[4], /connect_social_account: Access Token Secret \(accessSecret\) is missing\./);
-  assert.match(growth.prompts[5], /connect_social_account: X connects by "keys" or "oauth"\./);
+  assert.match(growth.prompts[5], /connect_social_account: X connects by "browser" or "keys" or "oauth"\./);
 });
 
 test('a key pasted into the chat is held: the chat and the model show its mark, and a connect can use it', async () => {

@@ -322,6 +322,19 @@ function checkSettings(post: SocialPost, network: NetworkId, infos: MediaInfo[],
   if (network === 'x') {
     const settings = settingsFor('x', post.networks.x?.settings);
     if (settings.communityUrl.trim() && !communityIdFromUrl(settings.communityUrl)) add({ level: 'error', field: 'settings', network, code: 'x-community', message: "That doesn't look like an X community link" });
+    // An account signed in on x.com posts through the website, which leaves these out (src/lib/social/web/x.ts).
+    const onSite = context.accounts.find((account) => account.network === 'x' && account.details.auth === 'browser');
+    if (onSite) {
+      const left = [
+        settings.replySettings !== 'everyone' ? 'who can reply' : '',
+        settings.communityUrl.trim() ? 'the community' : '',
+        mediaFor(post, network).some((item) => item.alt?.trim()) ? 'picture descriptions' : '',
+      ].filter(Boolean);
+      if (left.length > 0) {
+        const named = left.length === 1 ? left[0] : `${left.slice(0, -1).join(', ')} and ${left[left.length - 1]}`;
+        add({ level: 'warning', field: 'settings', network, code: 'x-site-leaves-out', message: `@${onSite.handle} posts through X's website, which leaves out ${named}. Those need the X API` });
+      }
+    }
   }
   if (network === 'instagram') {
     const settings = settingsFor('instagram', post.networks.instagram?.settings);

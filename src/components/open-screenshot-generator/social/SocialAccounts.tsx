@@ -6,12 +6,14 @@
 // Bluesky needs only a handle and an app password, and works in the browser
 // too. Every other network needs an app of the person's own on its developer
 // site (or a token made there), and the desktop app, because those networks
-// refuse calls from web pages. The steps here say where to click, in plain
+// refuse calls from web pages. X can also post through its own website: the
+// person signs in to X in a window of the app, and posts go out from there
+// (src/lib/social/web), with no developer account. The steps here say where to click, in plain
 // words, and the address to register for signing in through the browser.
 // Keys and tokens stay on this computer, in the Social database.
 
-import React, { useMemo, useState } from 'react';
-import { CheckIcon, CopyIcon, ExternalLinkIcon, KeyRoundIcon, Loader2Icon, LogInIcon, PlusIcon, SparklesIcon, Trash2Icon, TriangleAlertIcon, UsersIcon } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppWindowIcon, CheckIcon, CopyIcon, ExternalLinkIcon, KeyRoundIcon, Loader2Icon, LogInIcon, PlusIcon, SparklesIcon, Trash2Icon, TriangleAlertIcon, UsersIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -24,7 +26,8 @@ import { cn } from '@/lib/utils';
 import { CONNECT_METHODS, LINKEDIN_PAGE_STEPS, connectAccount } from '@/lib/social/connect';
 import { SOCIAL_REDIRECT_URI } from '@/lib/social/connectors/oauth';
 import { NETWORKS, NETWORK_ORDER, type ConnectMethod } from '@/lib/social/networks';
-import { addAccount, deleteGroup, removeAccount, saveGroup, updateAccount } from '@/lib/social/store';
+import { addAccount, deleteGroup, removeAccount, saveGroup, siteProfileOf, updateAccount } from '@/lib/social/store';
+import { siteSignInWorksHere } from '@/lib/social/web/window';
 import type { AccountGroup, NetworkId, SocialAccount } from '@/lib/social/types';
 import { ACCENT_BUTTON, AccountAvatar, ConfirmDialog, NetworkBadge, SectionHeader, useSocialView, type ConfirmRequest } from './SocialShared';
 
@@ -61,41 +64,73 @@ function CopyLine({ value }: { value: string }) {
   );
 }
 
-function ConnectDialog({ network, onClose, onSetUpWithAi }: { network: NetworkId; onClose: () => void; onSetUpWithAi?: () => void }) {
+/** Which account a Connect window signs in again, when it was opened for one. */
+interface Reconnect {
+  network: NetworkId;
+  account?: SocialAccount;
+}
+
+function ConnectDialog({ network, account, onClose, onSetUpWithAi }: { network: NetworkId; account?: SocialAccount; onClose: () => void; onSetUpWithAi?: () => void }) {
   const { toast } = useToast();
   const methods = CONNECT_METHODS[network];
-  const [methodId, setMethodId] = useState<ConnectMethod>(methods[0].id);
-  const method = methods.find((entry) => entry.id === methodId) ?? methods[0];
+  // X can post through its website in a window of the app, or through its API.
+  // Posting through the site needs the Windows app for now; elsewhere X connects through its API.
+  const siteMethod = siteSignInWorksHere() ? methods.find((entry) => entry.id === 'browser') : undefined;
+  const apiMethods = methods.filter((entry) => entry.id !== 'browser');
+  const [way, setWay] = useState<'site' | 'api'>(siteMethod && (!account || account.details.auth === 'browser' || !account.details.auth) ? 'site' : 'api');
+  const [methodId, setMethodId] = useState<ConnectMethod>(apiMethods.find((entry) => entry.id === account?.details.auth)?.id ?? apiMethods[0].id);
+  const method = way === 'site' && siteMethod ? siteMethod : (apiMethods.find((entry) => entry.id === methodId) ?? apiMethods[0]);
+  const site = method.id === 'browser';
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const waiting = useRef<AbortController | null>(null);
   // LinkedIn only: the member's own profile, or the company Pages they manage.
   const [target, setTarget] = useState<'profile' | 'page'>('profile');
   const steps = network === 'linkedin' && target === 'page' ? (LINKEDIN_PAGE_STEPS[method.id] ?? method.steps) : method.steps;
   const rules = NETWORKS[network];
   const missing = method.fields.some((field) => !field.optional && !(values[field.key] ?? '').trim());
 
+  // A sign-in still waiting when the window goes is stopped, and its X window closes.
+  useEffect(() => () => waiting.current?.abort(), []);
+
   const run = async () => {
     setBusy(true);
     setError(null);
+    const controller = new AbortController();
+    waiting.current = controller;
     try {
       const typed = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
-      const found = await connectAccount(network, method.id, network === 'linkedin' ? { ...typed, target } : typed);
+      // Signing in again in the account's own window keeps its sign-in in one place.
+      if (site && account) {
+        const profile = await siteProfileOf(account.id);
+        if (profile) typed.profile = profile;
+      }
+      const found = await connectAccount(network, method.id, network === 'linkedin' ? { ...typed, target } : typed, controller.signal);
       if (found.length === 0) throw new Error(network === 'facebook' ? "No Pages came back. Check the token has pages_show_list and that you manage a Page" : 'The network sent back no account');
-      for (const account of found) await addAccount(network, account);
+      for (const entry of found) await addAccount(network, entry);
       track('social_connect', { network, method: method.id, count: found.length });
       toast({ title: found.length === 1 ? `@${found[0].handle} is connected` : `${found.length} accounts connected`, description: `Posts can go to ${rules.name} now.` });
       onClose();
     } catch (reason) {
+      if (controller.signal.aborted) return;
       console.error(`Social: connecting ${rules.name} failed`, reason);
       setError(reason instanceof Error ? reason.message : `${rules.name} didn't connect. Check what you typed and try again`);
     } finally {
+      if (waiting.current === controller) waiting.current = null;
       setBusy(false);
     }
   };
 
+  // Waiting for the person to sign in can be stopped; a form being sent can't.
+  const cancel = () => {
+    if (busy && !site) return;
+    waiting.current?.abort();
+    onClose();
+  };
+
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && cancel()}>
       {/* The title and the buttons stay put and the steps scroll between them, so Connect is in sight on a short window. */}
       <DialogContent className="flex max-h-[90vh] max-w-lg flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="px-6 pb-4 pt-6">
@@ -137,9 +172,41 @@ function ConnectDialog({ network, onClose, onSetUpWithAi }: { network: NetworkId
                 ))}
               </div>
             )}
-            {methods.length > 1 && (
+            {siteMethod && (
+              <div className="flex shrink-0 flex-col gap-1.5">
+                <div className="flex rounded-lg border bg-muted/40 p-0.5" role="radiogroup" aria-label="How the app posts">
+                  {(
+                    [
+                      ['site', siteMethod.label],
+                      ['api', `${rules.name} API`],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={way === value}
+                      disabled={busy}
+                      onClick={() => {
+                        setWay(value);
+                        setError(null);
+                      }}
+                      className={cn('flex-1 rounded-md px-2 py-1.5 text-xs font-medium', way === value ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {way === 'site'
+                    ? `Free. Posts go out through ${rules.name}'s own website in a window of the app, as if you pressed Post.`
+                    : `Needs an ${rules.name} developer account and an app of your own there. ${rules.name} charges for posting through its API.`}
+                </p>
+              </div>
+            )}
+            {!site && apiMethods.length > 1 && (
               <div className="flex shrink-0 rounded-lg border bg-muted/40 p-0.5" role="radiogroup" aria-label="How to connect">
-                {methods.map((entry) => (
+                {apiMethods.map((entry) => (
                   <button
                     key={entry.id}
                     type="button"
@@ -165,10 +232,12 @@ function ConnectDialog({ network, onClose, onSetUpWithAi }: { network: NetworkId
               ))}
             </ol>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => void openExternal(rules.developerUrl)}>
-                <ExternalLinkIcon className="mr-1.5 h-3.5 w-3.5" />
-                {network === 'bluesky' ? 'Open Bluesky settings' : `Open the ${rules.name} developer site`}
-              </Button>
+              {!site && (
+                <Button type="button" variant="outline" size="sm" onClick={() => void openExternal(rules.developerUrl)}>
+                  <ExternalLinkIcon className="mr-1.5 h-3.5 w-3.5" />
+                  {network === 'bluesky' ? 'Open Bluesky settings' : `Open the ${rules.name} developer site`}
+                </Button>
+              )}
               {onSetUpWithAi && (
                 <Button
                   type="button"
@@ -207,7 +276,17 @@ function ConnectDialog({ network, onClose, onSetUpWithAi }: { network: NetworkId
               ))}
             </div>
             {method.note && <p className="rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">{method.note}</p>}
-            <p className="text-[11px] text-muted-foreground">Keys and tokens stay on this computer, in the app&apos;s own storage. They aren&apos;t sent anywhere but {rules.name}.</p>
+            <p className="text-[11px] text-muted-foreground">
+              {site
+                ? `You type your password on ${rules.name}'s own page. The app doesn't keep it.`
+                : `Keys and tokens stay on this computer, in the app's own storage. They aren't sent anywhere but ${rules.name}.`}
+            </p>
+            {site && busy && (
+              <p role="status" className="flex items-center gap-2 rounded-md border bg-muted/40 p-2 text-xs">
+                <Loader2Icon className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                Sign in to {rules.name} in the window that opened. This closes on its own once you&apos;re in.
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 flex-col gap-3 border-t px-6 py-4">
             {error && (
@@ -217,12 +296,22 @@ function ConnectDialog({ network, onClose, onSetUpWithAi }: { network: NetworkId
               </p>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+              <Button type="button" variant="outline" onClick={cancel} disabled={busy && !site}>
                 Cancel
               </Button>
               <Button className={ACCENT_BUTTON} type="submit" disabled={missing || busy}>
-                {busy ? <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" /> : method.id === 'oauth' ? <LogInIcon className="mr-1.5 h-4 w-4" /> : <KeyRoundIcon className="mr-1.5 h-4 w-4" />}
-                {busy ? (method.id === 'oauth' ? 'Waiting for the browser' : 'Connecting') : method.id === 'oauth' ? 'Sign in' : 'Connect'}
+                {busy ? <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" /> : method.id === 'oauth' || site ? <LogInIcon className="mr-1.5 h-4 w-4" /> : <KeyRoundIcon className="mr-1.5 h-4 w-4" />}
+                {busy
+                  ? site
+                    ? 'Waiting for you to sign in'
+                    : method.id === 'oauth'
+                      ? 'Waiting for the browser'
+                      : 'Connecting'
+                  : site
+                    ? (method.action ?? 'Sign in')
+                    : method.id === 'oauth'
+                      ? 'Sign in'
+                      : 'Connect'}
               </Button>
             </DialogFooter>
           </div>
@@ -268,7 +357,25 @@ function GroupEditor({ group, accounts, onClose }: { group: AccountGroup | null;
 
 export function SocialAccounts() {
   const { state, desktop, now, setUpWithAi } = useSocialView();
-  const [connecting, setConnecting] = useState<NetworkId | null>(null);
+  const [connecting, setConnecting] = useState<Reconnect | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  // The account's own X window, at X's home page, for the person to look or do what X asks.
+  const openSite = async (account: SocialAccount) => {
+    setOpening(account.id);
+    try {
+      const profile = await siteProfileOf(account.id);
+      if (!profile) throw new Error(`Sign in to @${account.handle} on this computer first`);
+      const { showXWindow } = await import('@/lib/social/web/x');
+      await showXWindow({ profile });
+    } catch (error) {
+      console.error('Social: the X window did not open', error);
+      toast({ title: "The X window didn't open", description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
+    } finally {
+      setOpening(null);
+    }
+  };
   const [group, setGroup] = useState<AccountGroup | 'new' | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const byNetwork = useMemo(() => {
@@ -324,7 +431,7 @@ export function SocialAccounts() {
                     Desktop app
                   </span>
                 ) : (
-                  <Button size="sm" variant="outline" className="mt-0.5 h-8 shrink-0" onClick={() => setConnecting(network)} aria-label={`Connect ${rules.name}`}>
+                  <Button size="sm" variant="outline" className="mt-0.5 h-8 shrink-0" onClick={() => setConnecting({ network })} aria-label={`Connect ${rules.name}`}>
                     <PlusIcon className="mr-1 h-3.5 w-3.5" />
                     Connect
                   </Button>
@@ -334,6 +441,8 @@ export function SocialAccounts() {
                 <ul className="mt-3 flex flex-col gap-2 border-t pt-3">
                   {accounts.map((account) => {
                     const days = account.expiresAt ? Math.ceil((account.expiresAt - now) / 86_400_000) : null;
+                    const onSite = account.details.auth === 'browser';
+                    const here = state.signedInHere.includes(account.id);
                     return (
                       <li key={account.id} className="flex items-center gap-2.5">
                         <AccountAvatar account={account} size={30} />
@@ -344,18 +453,31 @@ export function SocialAccounts() {
                             {days !== null && days <= 14 && <span className={cn('ml-1.5', days <= 7 && 'text-amber-700 dark:text-amber-400')}>{days <= 0 ? 'sign-in ran out' : `sign-in runs out in ${days} ${days === 1 ? 'day' : 'days'}`}</span>}
                           </p>
                           {account.status === 'needs-sign-in' && (
-                            <button type="button" className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={() => setConnecting(network)}>
+                            <button type="button" className="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={() => setConnecting({ network, account })}>
                               <TriangleAlertIcon className="h-3 w-3" />
-                              Connect again to keep posting
+                              {onSite ? 'Sign in again to keep posting' : 'Connect again to keep posting'}
                             </button>
                           )}
-                          {account.status !== 'needs-sign-in' && !state.signedInHere.includes(account.id) && (
+                          {onSite && here && account.status !== 'needs-sign-in' && <p className="text-[11px] text-muted-foreground">Posts through {rules.name}&apos;s website</p>}
+                          {account.status !== 'needs-sign-in' && !here && (
                             // Synced from another computer: sign-ins stay on the computer they were made on.
-                            <button type="button" className="mt-0.5 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setConnecting(network)} data-testid="social-account-elsewhere">
+                            <button type="button" className="mt-0.5 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setConnecting({ network, account })} data-testid="social-account-elsewhere">
                               Signed in on another computer. Connect it here to post from this one too
                             </button>
                           )}
                         </div>
+                        {onSite && here && (
+                          <button
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+                            aria-label={`Open X as @${account.handle}`}
+                            title="Opens this account's X window, to look or to do what X asks"
+                            disabled={opening === account.id}
+                            onClick={() => void openSite(account)}
+                          >
+                            {opening === account.id ? <Loader2Icon className="h-4 w-4 animate-spin" /> : <AppWindowIcon className="h-4 w-4" />}
+                          </button>
+                        )}
                         {network === 'x' && (
                           <label className="flex items-center gap-1 text-[11px] text-muted-foreground" title="X Premium accounts can post up to 25,000 characters">
                             <Switch checked={!!account.premium} onCheckedChange={(premium) => void updateAccount(account.id, { premium })} aria-label={`@${account.handle} has X Premium`} />
@@ -369,7 +491,9 @@ export function SocialAccounts() {
                           onClick={() =>
                             setConfirm({
                               title: `Disconnect @${account.handle}?`,
-                              body: `Posts stop going to this ${rules.name} account and its sign-in is forgotten here. Posts already on ${rules.name} stay there.`,
+                              body: onSite
+                                ? `Posts stop going to this ${rules.name} account, and the app signs it out of its ${rules.name} window here. Posts already on ${rules.name} stay there.`
+                                : `Posts stop going to this ${rules.name} account and its sign-in is forgotten here. Posts already on ${rules.name} stay there.`,
                               action: 'Disconnect',
                               destructive: true,
                               onConfirm: () => void removeAccount(account.id),
@@ -428,13 +552,14 @@ export function SocialAccounts() {
       </section>
       {connecting && (
         <ConnectDialog
-          network={connecting}
+          network={connecting.network}
+          account={connecting.account}
           onClose={() => setConnecting(null)}
           onSetUpWithAi={
             setUpWithAi
               ? () => {
                   setConnecting(null);
-                  setUpWithAi(connecting);
+                  setUpWithAi(connecting.network);
                 }
               : undefined
           }

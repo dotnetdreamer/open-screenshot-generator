@@ -762,6 +762,13 @@ export function tauriInitScript(config: TauriMockConfig): string {
       case 'abs_growth_browser_info':
         return { open: state.growthBrowser.open, mine: state.growthBrowser.open, url: state.growthBrowser.url };
 
+      // -- Social's windows on the networks' sites (social_web.rs) ---------------
+      // No account is signed in on a site here: no stored sign-ins, and no window open.
+      case 'abs_social_web_profiles':
+        return [];
+      case 'abs_social_web_info':
+        return { open: false, visible: false, url: null };
+
       // -- dialog plugin ---------------------------------------------------
       case 'plugin:dialog|save': {
         const chosen = state.config.savePath;

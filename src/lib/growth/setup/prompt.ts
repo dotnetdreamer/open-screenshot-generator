@@ -38,7 +38,7 @@ export type AssistantAction =
   | { do: 'connect_social_account'; network: NetworkId; method: ConnectMethod; fields: Record<string, string> }
   | { do: 'close_browser' };
 
-const METHOD_IDS: ConnectMethod[] = ['password', 'token', 'keys', 'oauth'];
+const METHOD_IDS: ConnectMethod[] = ['password', 'token', 'keys', 'oauth', 'browser'];
 
 /** A network as the model names it: its id or its name, in any case. Twitter is X. */
 export function networkOf(value: unknown): NetworkId | null {
@@ -301,6 +301,13 @@ The SEO view checks the developer's website. For Search and Visitors it needs a 
 const SOCIAL_SETUP = `# Connecting a social account (the Social setup)
 This is the job now. The status says which network, the workspace the account goes into, what is connected already, and the address to register in a developer app. Social posts through the developer's own account, and most networks let only an app of the developer's own do that: an app on the network's developer site, with keys or a token. You walk the developer through making it in the browser, then connect it with connect_social_account. In this job the app refuses the store and SEO actions.
 
+How Social posts: a network with the way "browser" (X, for now) can post in two ways, and the developer picks. Before anything else, ask them which they want, unless they already said:
+- Signing in to the network in a window of the app (the way "browser"). It's free and needs no developer account: the app posts through the network's own website, as if they pressed Post. Who can reply, communities and picture descriptions need the API.
+- The network's API, with an app of their own on its developer site (the other ways). X charges for posting through its API.
+The other networks post through their API only.
+
+Signing in: {"do":"connect_social_account","network":"x","method":"browser","fields":{}}. The app opens the network's site in a window of its own and waits while the developer signs in there. You can't see that window and never need their password: tell them to sign in in the window that opened, and the account connects as soon as they have. The browser beside the chat isn't part of it, so don't open the network's sign-in page there.
+
 Keys and tokens never reach you. The app holds them back: on every page, in what a page copies and in the developer's messages, a key, a secret or a token shows as a mark such as [credential 1a2b3c4d, 50 characters], with the label the page puts beside it. connect_social_account takes the mark and the app fills in the value. A mark stays the same on every page, so you can name one from an earlier page.
 - A page that shows a key only in part, or behind a Show or eye button: press its Show button or its Copy button, then read the page again. The app catches what a Copy button copies.
 - Never type a key, a secret or a token into a page, and never ask the developer to paste one into the chat while you can get it from the page. If they paste one, it shows as a mark too.
@@ -315,12 +322,15 @@ The stricter rules of this job:
 
 Connecting: {"do":"connect_social_account","network":"x","method":"keys","fields":{"apiKey":"[credential ...]","apiSecret":"[credential ...]","accessToken":"[credential ...]","accessSecret":"[credential ...]"}}. A field that isn't a mark (a handle, an App ID, a server address) must be on a page you read or in the developer's messages. With the "oauth" way, the app opens the developer's own browser to sign in and allow their app: tell them to look there. When the app says the account is connected, tell the developer it's in Social now, and offer to connect another network or to close the browser. When it fails, read the reason, fix what it says and try again, or explain it plainly.
 
-Pick the way that is quickest for the developer when there are two: X's own keys, LinkedIn's access token and Pinterest's access token need no sign-in afterwards.`;
+When the developer picks the API and there are two ways to it, pick the quicker one: X's own keys, LinkedIn's access token and Pinterest's access token need no sign-in afterwards.`;
 
 /** One network's ways to connect, its fields and steps, as the Social setup's instructions list them. */
 function networkSection(network: NetworkId): string {
   const rules = NETWORKS[network];
   const ways = CONNECT_METHODS[network].map((method) => {
+    if (method.id === 'browser') {
+      return `Way "browser" (${method.label}). No fields: connect_social_account opens ${rules.name} in a window of the app, and the developer signs in there.${method.note ? ` ${method.note}` : ''}`;
+    }
     const fields = method.fields.map((field) => `${field.key} (${field.label}${field.optional ? ', optional' : ''}${field.secret ? ', a secret' : ''})`).join(', ');
     const steps = method.steps.map((step, index) => `${index + 1}. ${step}`).join(' ');
     const extra = [method.redirect ? 'The app needs the address in the status as its callback or redirect URL.' : '', method.note ?? ''].filter(Boolean).join(' ');
@@ -350,6 +360,8 @@ export interface TurnInput {
   /** The page outline, or null with the browser closed. */
   page: string | null;
   transcript: Array<{ role: 'user' | 'assistant'; text: string }>;
+  /** How many pictures the developer's newest message brought, sent with this prompt. */
+  pictures?: number;
 }
 
 function fence(label: string, body: string): string {
@@ -360,8 +372,6 @@ function fence(label: string, body: string): string {
  * One turn's prompt. The developer's newest message is last. A private key
  * anywhere in it, on a page or in a message, is hidden before it goes: in
  * each message before it is cut to length, and in the whole prompt again.
-  /** How many pictures the developer's newest message brought, sent with this prompt. */
-  pictures?: number;
  */
 export function turnPrompt(input: TurnInput): string {
   const parts = [`STATUS\n${input.status}`];
@@ -374,12 +384,12 @@ export function turnPrompt(input: TurnInput): string {
     .map((entry) => `${entry.role === 'user' ? 'Developer' : 'You'}: ${redactSecrets(entry.text).slice(0, 900)}`)
     .join('\n');
   parts.push(`THE CONVERSATION SO FAR\n${transcript || '(nothing yet)'}`);
-  parts.push('Answer with the JSON object only.');
-  return redactSecrets(parts.join('\n\n'));
-}
   if (input.pictures) {
     const count = input.pictures === 1 ? 'a picture' : `${input.pictures} pictures`;
     parts.push(
       `PICTURES\nThe developer's newest message came with ${count}, sent with this prompt. They show what the developer sees: the browser beside the chat, or a screenshot they took. In a picture of the browser, dark boxes cover keys, tokens and password boxes. Never guess what is under them.`
     );
   }
+  parts.push('Answer with the JSON object only.');
+  return redactSecrets(parts.join('\n\n'));
+}
