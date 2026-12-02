@@ -450,14 +450,15 @@ function checkFollowUps(post: SocialPost, network: NetworkId, add: (issue: PostI
  * can't see the post would invite a second copy, so the person looks.
  * `hasRef`: the send kept the network's own id for the post (TikTok's
  * publish id, YouTube's video id), so the post itself can be asked about
- * instead of searching. `onSite`: the account posts through TikTok's own
- * website, whose profile shows the account all its videos, whoever may
- * watch them.
+ * instead of searching. `onSite`: the account posts through the network's
+ * own website. TikTok's profile there shows the account all its videos,
+ * whoever may watch them; Instagram's grid dates each post, so one without
+ * words is the one post made soon after Share (web/instagram.ts).
  */
 export function checkAgainBlocker(post: Pick<SocialPost, 'kind' | 'caption' | 'networks'>, network: NetworkId, mediaKinds: MediaKind[] = [], hasRef = false, onSite = false): string | null {
   if ((network === 'tiktok' || network === 'youtube') && hasRef) return null;
   if (post.kind === 'story') return "Stories can't be looked up from here";
-  if (!captionFor(post, network).trim()) return "A post with no words can't be looked up";
+  if (!captionFor(post, network).trim() && !(network === 'instagram' && onSite)) return "A post with no words can't be looked up";
   if (network === 'tiktok' && !onSite) {
     const settings = settingsFor('tiktok', post.networks.tiktok?.settings as never);
     if (settings.destination === 'inbox') return "Posts sent to the TikTok inbox can't be looked up";

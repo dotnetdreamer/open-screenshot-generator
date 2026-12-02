@@ -33,7 +33,7 @@ import {
   connectInWindow,
   goTo as goToPage,
   inWindow as inSiteWindow,
-  madeSince,
+  lookIn,
   pageReady as sitePageReady,
   pageState,
   plainWords,
@@ -81,7 +81,7 @@ const profileOf = (secrets: Record<string, string>) => siteProfileOf(X_SITE, sec
 const articlesOf = async (profile: string) => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
 const pageReady = (profile: string, ready: Parameters<typeof sitePageReady>[2], signal: AbortSignal | undefined, late: string) => sitePageReady(X_SITE, profile, ready, signal, late);
 const goTo = (profile: string, url: string, title: string, signal?: AbortSignal) => goToPage(X_SITE, profile, url, title, signal);
-const inWindow = <T>(profile: string, title: string, url: string, work: () => Promise<T>) => inSiteWindow(X_SITE, profile, title, url, work);
+const inWindow = <T>(profile: string, title: string, url: string, work: () => Promise<T>, posting?: { account: Account; signal?: AbortSignal }) => inSiteWindow(X_SITE, profile, title, url, work, posting);
 
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
@@ -116,10 +116,10 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
       for (const [id, post] of listed) seen.set(id, post);
       if (!reachesBack([...listed.values()], after, mine)) reachedBack = false;
     }
-    const match = madeSince([...seen.values()], text, after, mine);
-    if (match === 'two') return 'unknown';
-    if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
-    answer = reachedBack ? null : 'unknown';
+    // Both tabs together for the post itself; "not there" only when each reached back on its own.
+    const found = lookIn([...seen.values()], text, after, mine);
+    if (found && found !== 'unknown') return { remoteId: found.id, url: postUrl(account.handle, found.id) };
+    answer = found === 'unknown' || !reachedBack ? 'unknown' : null;
   }
   return answer;
 }
@@ -216,7 +216,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     } finally {
       await unstage(profile).catch(() => {});
     }
-  });
+  }, { account, signal: context.signal });
 }
 
 /** Reposts a post from the account's window. */
@@ -243,12 +243,17 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
     }).catch((error) => {
       throw error instanceof SocialSendError && error.unsure ? error : new SocialSendError("X didn't confirm the repost, so it may be there", { unsure: true });
     });
-  });
+  }, { account, signal: context.signal });
 }
 
 // Reading the account's posts back
 
-/** The posts the timeline on screen shows, scrolling down until `enough` or `pages` run out. */
+/**
+ * The posts the timeline on screen shows, in the order it lists them,
+ * scrolling down until `enough` or `pages` run out. Once `enough` holds, one
+ * more page is read: a page can end on a post the account answered, with its
+ * reply still below.
+ */
 async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<Map<string, PageArticle>> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
@@ -263,7 +268,14 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
   });
   let still = 0;
-  for (let page = 1; page < pages && seen.size > 0 && !enough([...seen.values()]); page += 1) {
+  let more = 1;
+  for (let page = 1; seen.size > 0; page += 1) {
+    if (enough([...seen.values()])) {
+      if (more === 0) break;
+      more -= 1;
+    } else if (page >= pages) {
+      break;
+    }
     await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.9) }]);
     await sleep(1500, signal);
     if ((await collect()) === 0) {

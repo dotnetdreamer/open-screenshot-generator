@@ -11,15 +11,16 @@ import { after, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SocialSendError, type ConnectorContext, type UploadFile } from '@/lib/social/connectors/types';
 import type { Box, BoxTarget, PageArticle, PageProfile, PageState, ReadQuery, WebAction } from '@/lib/social/web/protocol';
-import { CLOCK_ALLOWANCE, earlierOf, earlierRef, linksIn, madeSince, reachesBack, samePost } from '@/lib/social/web/site';
+import { CLOCK_ALLOWANCE, earlierOf, earlierRef, linksIn, lookIn, madeSince, reachesBack, samePost } from '@/lib/social/web/site';
 import { findInWindow as findOnFacebook, publishInWindow as postToFacebook } from '@/lib/social/web/facebook';
 import { findInWindow as findOnYouTube, publishInWindow as postToYouTube } from '@/lib/social/web/youtube';
-import { publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
+import { findInWindow as findOnInstagram, publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
 import { publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
 import { publishInWindow as postToPinterest } from '@/lib/social/web/pinterest';
-import { connectXInWindow } from '@/lib/social/web/x';
+import { publishInWindow as postToThreads } from '@/lib/social/web/threads';
+import { connectXInWindow, publishInWindow as postToX } from '@/lib/social/web/x';
 import { checkAgainBlocker, validatePost, type MediaInfo } from '@/lib/social/validate';
-import { refusesPictures } from '@/lib/ai/translateStrings';
+import { refusesPictures, sayingPictureRefusals } from '@/lib/ai/translateStrings';
 import type { SocialAccount, SocialPost } from '@/lib/social/types';
 
 const PROFILE = 'feedfacefeedfacefeedfacefeedface';
@@ -307,6 +308,23 @@ test('the post a send made is the account\'s own, made since Post was pressed (g
   assert.equal(earlierOf('8723409234'), null);
 });
 
+test("a whole link that is only the start of the post's is another link; a list reaches back by the last of the account's own posts", () => {
+  assert.equal(samePost('Try it at example.com/app', 'Try it at https://example.com/application'), false);
+  assert.equal(samePost('Try it at example.com/applic…', 'Try it at https://example.com/application'), true);
+  const pressed = Date.UTC(2026, 11, 2, 15);
+  const own = (post: PageArticle) => post.handle === 'pine';
+  // A reply shows the older post it answers above it: an old post of the account's own above a newer one isn't reaching back.
+  const parent = article({ id: 'parent', handle: 'pine', text: 'The thread', postedAt: pressed - 9e6 });
+  const reply = article({ id: 'reply', handle: 'pine', text: 'Something else', postedAt: pressed + 1000 });
+  const older = article({ id: 'older', handle: 'pine', text: 'Old', postedAt: pressed - 9e7 });
+  assert.equal(reachesBack([parent, reply], pressed, own), false);
+  assert.equal(reachesBack([parent, reply, older], pressed, own), true);
+  // A post of the account's own made since whose words the page didn't give may be the one: never "not there".
+  assert.equal(lookIn([article({ id: 'blank', handle: 'pine', text: '', postedAt: pressed + 1000 }), older], 'Launch day', pressed, own), 'unknown');
+  assert.equal(lookIn([reply, older], 'Launch day', pressed, own), null);
+  assert.equal(lookIn([reply], 'Launch day', pressed, own), 'unknown');
+});
+
 // --- Facebook: dates it never shows, so what the profile had before counts --------------
 
 const facebookAccount = { handle: 'pine.studio', remoteId: '7', details: { auth: 'browser', userId: '7', profileUrl: 'https://www.facebook.com/pine.studio' } } as unknown as SocialAccount;
@@ -376,6 +394,13 @@ test('Facebook, Check again: a post found is one the profile didn\'t have before
   // A post whose address Facebook never gives can't be told from an older one: no id is made up for it.
   facebookPage([{ place: '1', text: 'Launch day is here' }]);
   assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
+  // Two new posts with these words: which one the send made can't be told.
+  facebookPage([
+    { place: '1', text: 'Launch day is here', permalink: 'pfbidNEW1' },
+    { place: '2', text: 'Launch day is here', permalink: 'pfbidNEW2' },
+    { place: '3', text: 'Launch day is here', permalink: 'pfbidOLD2024' },
+  ]);
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
 });
 
 test("Facebook: a post window that closes with no new post on the profile is unsure, and an older post with the same words isn't taken for it", async () => {
@@ -403,8 +428,8 @@ const CHANNEL = 'UCpinestudio0000000000aa';
 const youtubeAccount = { handle: 'pinestudio', remoteId: CHANNEL, details: { auth: 'browser', channelId: CHANNEL } } as unknown as SocialAccount;
 const VIDEO = 'abcDEF12345';
 
-/** YouTube Studio's upload window, step by step. `publishes` says what Done does. */
-function studio(options: { publishes: boolean; takesTags?: boolean; channel?: string }) {
+/** YouTube Studio's upload window, step by step. `publishes` says what Done does; `tagsAs`, what its chips make of the tags typed. */
+function studio(options: { publishes: boolean; takesTags?: boolean; channel?: string; tagsAs?: (typed: string[]) => string[] }) {
   const studioState = { step: 'pick', title: '', description: '', kids: '', privacy: '', tags: [] as string[], focus: '', showMore: false, published: false, pressedPublish: 0 };
   page.session = true;
   page.script = {
@@ -446,7 +471,7 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
     typed: (text) => {
       if (studioState.focus === 'title') studioState.title += text;
       else if (studioState.focus === 'description') studioState.description += text;
-      else if (studioState.focus === 'tags' && options.takesTags) studioState.tags.push(...text.split(',').map((tag) => tag.trim()).filter(Boolean));
+      else if (studioState.focus === 'tags' && options.takesTags) studioState.tags.push(...(options.tagsAs ?? ((typed) => typed))(text.split(',').map((tag) => tag.trim()).filter(Boolean)));
     },
     key: (key) => {
       if (key === 'backspace' && studioState.focus === 'title') studioState.title = '';
@@ -486,6 +511,13 @@ test("YouTube: tags Studio doesn't take stop the video before Publish; tags it t
   const taken = studio({ publishes: true, takesTags: true });
   await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: ['launch', 'notes'] } }, context()));
   assert.deepEqual(taken.tags, ['launch', 'notes']);
+  // As many chips as tags, but one of them isn't the post's: stopped too.
+  const otherwise = studio({ publishes: true, takesTags: true, tagsAs: (typed) => typed.map((tag) => (tag === 'notes' ? 'notez' : tag)) });
+  await assert.rejects(
+    finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: ['launch', 'notes'] } }, context())),
+    (error: SocialSendError) => !error.unsure && /didn't take the tags/.test(error.message)
+  );
+  assert.equal(otherwise.pressedPublish, 0);
 });
 
 test("YouTube, Check again: the video the send uploaded, by its id, found once anyone with its link can watch it", async () => {
@@ -554,7 +586,49 @@ test("Instagram: a post with no caption is the one new post on the grid since Sh
   assert.equal(posted.remoteId, shared);
 });
 
+test('Instagram, Check again: a new post whose caption can\'t be read is "can\'t tell", and a post without a caption is the one made soon after Share', async () => {
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  page.session = true;
+  page.userId = '9';
+  const old = article({ id: shortcode(clock - 7 * 86_400_000), handle: 'pine', text: 'Old', postedAt: clock - 7 * 86_400_000 });
+  const fresh = article({ id: shortcode(clock + 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: clock + 60_000 });
+  // The new post's own page never shows its caption.
+  page.script = { articles: (url) => (new URL(url).pathname === '/pine/' ? [fresh, old] : []) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day', clock, context())), 'unknown');
+  // No caption: the one post made within twenty minutes of Share is it; a later one isn't counted.
+  const later = article({ id: shortcode(clock + 45 * 60_000), handle: 'pine', postedAt: clock + 45 * 60_000 });
+  const soon = article({ id: shortcode(clock + 90_000), handle: 'pine', postedAt: clock + 90_000 });
+  page.script = { articles: (url) => (new URL(url).pathname === '/pine/' ? [later, soon, old] : []) };
+  assert.deepEqual(await finish(findOnInstagram(instagram, { profile: PROFILE }, '', clock, context())), { remoteId: soon.id, url: `https://www.instagram.com/p/${soon.id}/` });
+  page.script = { articles: (url) => (new URL(url).pathname === '/pine/' ? [later, soon, { ...soon, id: shortcode(clock + 120_000), postedAt: clock + 120_000 }, old] : []) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, '', clock, context())), 'unknown');
+});
+
 // --- whose window it is -------------------------------------------------------------------
+
+test('a window whose cookies name no one never posts: Threads asks its own page, X and Instagram post nothing', async () => {
+  const typedOrPressed = () => page.calls.filter((call) => call.startsWith('act:'));
+  // Threads, connected while its cookie named no one: its menu says who the window is signed in as.
+  page.session = true;
+  page.userId = '';
+  page.script = { state: () => ({ handle: 'bee', signedIn: true, composer: true, inDialog: true }) };
+  const threads = { handle: 'ant', remoteId: 'ant', details: { auth: 'browser' } } as unknown as SocialAccount;
+  await assert.rejects(finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), (error: SocialSendError) => error.signIn && /signed in to another account/.test(error.message));
+  assert.deepEqual(typedOrPressed(), []);
+  // X and Instagram, connected with their id cookie, which the window no longer has.
+  for (const [post, network] of [[postToX, 'X'], [postToInstagram, 'Instagram']] as const) {
+    page = new StandIn();
+    page.session = true;
+    page.userId = '';
+    page.script = { state: () => ({ composer: true, inDialog: true, signedIn: true }) };
+    const account = { handle: 'ant', remoteId: '1', details: { auth: 'browser', userId: '1' } } as unknown as SocialAccount;
+    await assert.rejects(
+      finish(post({ account, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())),
+      (error: SocialSendError) => error.signIn && new RegExp(`${network} didn't say which account`).test(error.message)
+    );
+    assert.deepEqual(typedOrPressed(), [], network);
+  }
+});
 
 test('LinkedIn, Pinterest and YouTube, whose cookies name no one: a window signed in as someone else posts nothing', async () => {
   const typedOrPressed = () => page.calls.filter((call) => call.startsWith('act:'));
@@ -663,6 +737,13 @@ test("TikTok's website: who can watch is said to be TikTok's own setting, Check 
     const left = validatePost(post({ media: [{ mediaId: 'clip', coverAt: 1500 }], networks: { pinterest: { settings: { boardId: 'Ideas', boardName: 'Ideas' } } } }), { accounts: [siteAccount(network)], media, now: 1_900_000_000_000, desktop: true, publicMedia: true, scheduling: true });
     assert.match(left.find((issue) => issue.code === 'site-leaves-out')?.message ?? '', /the video's cover/, network);
   }
+});
+
+test('a refusal of the pictures is said plainly whichever way the AI is reached, and other failures pass as they are', async () => {
+  await assert.rejects(sayingPictureRefusals(Promise.reject(new Error('No endpoints found that support image input')), ['data:image/png;base64,AA']), /can't look at pictures/);
+  await assert.rejects(sayingPictureRefusals(Promise.reject(new Error('No endpoints found that support image input')), []), /No endpoints/);
+  await assert.rejects(sayingPictureRefusals(Promise.reject(new Error('Rate limit reached')), ['data:image/png;base64,AA']), /Rate limit/);
+  assert.equal(await sayingPictureRefusals(Promise.resolve('fine'), ['data:image/png;base64,AA']), 'fine');
 });
 
 test("a model that can't look at pictures is told apart from other failures", () => {

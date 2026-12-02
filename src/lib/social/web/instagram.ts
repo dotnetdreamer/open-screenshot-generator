@@ -85,10 +85,18 @@ async function openCreate(profile: string, signal?: AbortSignal): Promise<void> 
   }
 }
 
+/** How many of the grid's posts made since the send are opened to read their captions; more than that can't be told apart. */
+const CAPTIONS_READ = 8;
+/** A post without a caption is the one the send made only when Instagram made it this soon after Share (a video takes a while). */
+const CAPTIONLESS_WITHIN = 20 * 60_000;
+
 /**
  * Finds the post a send made on the profile's grid: made since `after` (its
  * shortcode says when), with these words and links. A post without words is
- * the one new tile, when there's exactly one. 'unknown' when two would do.
+ * the one tile made within CAPTIONLESS_WITHIN of `after`, when there's exactly
+ * one. 'unknown' when two would do, when a new post's caption couldn't be
+ * read, or when there are more new posts than are read; "not there" only
+ * when every new post was read and none is it, and the grid reaches back.
  */
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
@@ -100,13 +108,15 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
   const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE);
   const mine = () => true;
   if (!plainWords(text)) {
-    // No caption to tell it by: the grid's one post made since the send is it, and two can't be told apart.
-    if (fresh.length === 1) return { remoteId: fresh[0].id, url: postUrl(fresh[0].id) };
-    if (fresh.length > 1) return 'unknown';
+    // No caption to tell it by: the grid's one post made soon after the send is it, and two can't be told apart.
+    const soon = fresh.filter((tile) => tile.postedAt <= after + CAPTIONLESS_WITHIN);
+    if (soon.length === 1) return { remoteId: soon[0].id, url: postUrl(soon[0].id) };
+    if (soon.length > 1) return 'unknown';
     return reachesBack(tiles, after, mine) ? null : 'unknown';
   }
   const matches: PageArticle[] = [];
-  for (const tile of fresh.slice(0, 4)) {
+  let unread = fresh.length > CAPTIONS_READ;
+  for (const tile of fresh.slice(0, CAPTIONS_READ)) {
     if (samePost(tile.text, text)) {
       matches.push(tile);
       continue;
@@ -114,10 +124,13 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
     // The grid's picture text isn't always the caption: the post's own page has it.
     await goTo(SITE, profile, postUrl(tile.id), 'Checking Instagram', signal);
     const page = await waitFor(profile, async () => (await postsOf(profile)).find((post) => post.id === tile.id && !!post.text) ?? null, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
-    if (page && samePost(page.text, text)) matches.push(tile);
+    if (!page) unread = true;
+    else if (samePost(page.text, text)) matches.push(tile);
   }
   if (matches.length > 1) return 'unknown';
   if (matches.length === 1) return { remoteId: matches[0].id, url: postUrl(matches[0].id) };
+  // A new post whose caption couldn't be read may be the one: "not there" would invite a second copy.
+  if (unread) return 'unknown';
   if (fresh.length > 0) return null;
   // Nothing new on the grid: "not there" only when it shows posts from before the send.
   return reachesBack(tiles, after, mine) ? null : 'unknown';
@@ -179,11 +192,11 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     } finally {
       await unstage(profile).catch(() => {});
     }
-  });
+  }, { account: request.account, signal: context.signal });
 }
 
+/** Check again, on the profile's grid (lookOnGrid): by its words, or for a post without, as the one post made soon after Share. */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
-  if (!plainWords(text)) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(SITE, profile, 'Checking Instagram', `https://www.instagram.com/${account.handle}/`, async () => {
     await checkSignIn(SITE, profile, account);

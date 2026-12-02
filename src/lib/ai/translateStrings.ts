@@ -257,28 +257,41 @@ export function refusesPictures(error: unknown): boolean {
   );
 }
 
+/**
+ * `work`, with a model's refusal of the pictures sent with it said plainly,
+ * whichever way the AI is reached: a model that reads words only turns
+ * pictures away in its own terms.
+ */
+export async function sayingPictureRefusals<T>(work: Promise<T>, images: readonly string[]): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (images.length && refusesPictures(error)) throw new Error("The AI model you picked can't look at pictures. Remove them, or pick a model that can");
+    throw error;
+  }
+}
+
 async function runPanel(transport: PanelTransport, system: string, user: string, signal?: AbortSignal, images: string[] = []): Promise<string> {
   if (transport.kind === 'api') {
-    const result = await generateText({
-      model: createModel({
-        provider: transport.provider,
-        model: transport.model,
-        apiKey: transport.apiKey,
-        baseUrl: transport.baseUrl,
+    const result = await sayingPictureRefusals(
+      generateText({
+        model: createModel({
+          provider: transport.provider,
+          model: transport.model,
+          apiKey: transport.apiKey,
+          baseUrl: transport.baseUrl,
+        }),
+        // `system` as a message field is rejected by the SDK; this is the
+        // supported channel for it.
+        instructions: system,
+        // Pictures need a message of parts. The SDK reads a data URL's type and bytes itself.
+        ...(images.length
+          ? { messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: user }, ...images.map((image) => ({ type: 'image' as const, image }))] }] }
+          : { prompt: user }),
+        abortSignal: signal,
       }),
-      // `system` as a message field is rejected by the SDK; this is the
-      // supported channel for it.
-      instructions: system,
-      // Pictures need a message of parts. The SDK reads a data URL's type and bytes itself.
-      ...(images.length
-        ? { messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: user }, ...images.map((image) => ({ type: 'image' as const, image }))] }] }
-        : { prompt: user }),
-      abortSignal: signal,
-    }).catch((error: unknown) => {
-      // A model that reads words only turns pictures away in its own terms; say it plainly.
-      if (images.length && refusesPictures(error)) throw new Error("The AI model you picked can't look at pictures. Remove them, or pick a model that can");
-      throw error;
-    });
+      images
+    );
     return result.text;
   }
 
@@ -287,18 +300,24 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
   const prompt = `${system}\n\n${user}`;
 
   if (transport.kind === 'free') {
-    return runFreeProvider({
-      provider: transport.provider,
-      model: transport.model,
-      prompt,
-      images,
-      signal,
-    });
+    return sayingPictureRefusals(
+      runFreeProvider({
+        provider: transport.provider,
+        model: transport.model,
+        prompt,
+        images,
+        signal,
+      }),
+      images
+    );
   }
 
-  return runViaEmbeddedWebview(
-    { provider: transport.provider, prompt, images: images.map((dataUrl, index) => ({ fileName: `picture-${index + 1}.jpg`, dataUrl })) },
-    { signal }
+  return sayingPictureRefusals(
+    runViaEmbeddedWebview(
+      { provider: transport.provider, prompt, images: images.map((dataUrl, index) => ({ fileName: `picture-${index + 1}.jpg`, dataUrl })) },
+      { signal }
+    ),
+    images
   );
 }
 

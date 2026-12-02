@@ -23,26 +23,34 @@ import {
   connectInWindow,
   goTo,
   inWindow,
-  madeSince,
+  lookIn,
   pageReady,
   pageState,
   plainWords,
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  reachesBack,
   showSiteWindow,
   stageMedia,
   typeWords,
   waitForFiles,
   type Account,
   type Expected,
+  type SiteFlow,
 } from './site';
 import { SITES } from './sites';
 import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 
-const SITE = SITES.threads;
+// Its cookie may name no one on threads.com: then a post first checks the profile link Threads' menu shows (isAccount).
+const SITE: SiteFlow = { ...SITES.threads, isAccount: (profile, account, signal) => isAccount(profile, account, signal) };
 const COMPOSE = 'https://www.threads.com/intent/post';
+
+/** Whether the window is signed in as this account, from the profile link Threads' own menu shows. */
+async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
+  await openWindow(profile, 'threads', 'https://www.threads.com/', { show: false, title: 'Checking Threads' });
+  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Threads didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
+  return handle.toLowerCase() === account.handle.toLowerCase();
+}
 
 const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
 const postsOf = async (profile: string) => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
@@ -65,10 +73,8 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   // A profile shows the posts the account reposted too, under their own authors.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
-  const match = madeSince(posts, text, after, mine);
-  if (match === 'two') return 'unknown';
-  if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
-  return reachesBack(posts, after, mine) ? null : 'unknown';
+  const found = lookIn(posts, text, after, mine);
+  return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(account.handle, found.id) } : found;
 }
 
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
@@ -146,7 +152,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     } finally {
       await unstage(profile).catch(() => {});
     }
-  });
+  }, { account: request.account, signal: context.signal });
 }
 
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {

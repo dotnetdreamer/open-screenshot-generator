@@ -311,35 +311,40 @@ async function forgetSiteSignIn(profile: string | undefined): Promise<void> {
 /**
  * Adds an account, or brings an account connected before up to date with its
  * new sign-in. A sign-in window another account uses is refused: posts for
- * one account must never go out from another's sign-in.
+ * one account must never go out from another's sign-in. The look and the
+ * write are one transaction, so two connects at once can't both take the same
+ * window, nor both add the same account.
  */
 export async function addAccount(network: NetworkId, connected: ConnectedAccount): Promise<SocialAccount> {
   const db = socialDb();
   const id = workspaceId();
-  const existing = (await db.accounts.where('workspaceId').equals(id).toArray()).find((account) => account.network === network && account.remoteId === connected.remoteId);
-  const profile = connected.secrets.profile;
-  if (profile) {
-    const other = await accountWithProfile(profile, existing?.id);
-    if (other) throw new Error(`That ${NETWORKS[network].name} window is @${other.handle}'s. Sign in again, in a window of its own`);
-  }
-  const before = existing ? (await db.secrets.get(existing.id))?.values.profile : undefined;
-  const account: SocialAccount = {
-    id: existing?.id ?? newId('acct'),
-    workspaceId: id,
-    network,
-    remoteId: connected.remoteId,
-    handle: connected.handle,
-    name: connected.name,
-    avatar: connected.avatar,
-    details: connected.details,
-    premium: connected.premium ?? existing?.premium,
-    expiresAt: connected.expiresAt,
-    status: 'ok',
-    connectedAt: existing?.connectedAt ?? Date.now(),
-  };
-  await db.accounts.put(account);
-  await db.secrets.put({ accountId: account.id, values: connected.secrets });
-  await db.meta.delete(`expiryWarned:${account.id}`);
+  const { account, before } = await db.transaction('rw', [db.accounts, db.secrets, db.meta], async () => {
+    const existing = (await db.accounts.where('workspaceId').equals(id).toArray()).find((entry) => entry.network === network && entry.remoteId === connected.remoteId);
+    const profile = connected.secrets.profile;
+    if (profile) {
+      const other = await accountWithProfile(profile, existing?.id);
+      if (other) throw new Error(`That ${NETWORKS[network].name} window is @${other.handle}'s. Sign in again, in a window of its own`);
+    }
+    const before = existing ? (await db.secrets.get(existing.id))?.values.profile : undefined;
+    const account: SocialAccount = {
+      id: existing?.id ?? newId('acct'),
+      workspaceId: id,
+      network,
+      remoteId: connected.remoteId,
+      handle: connected.handle,
+      name: connected.name,
+      avatar: connected.avatar,
+      details: connected.details,
+      premium: connected.premium ?? existing?.premium,
+      expiresAt: connected.expiresAt,
+      status: 'ok',
+      connectedAt: existing?.connectedAt ?? Date.now(),
+    };
+    await db.accounts.put(account);
+    await db.secrets.put({ accountId: account.id, values: connected.secrets });
+    await db.meta.delete(`expiryWarned:${account.id}`);
+    return { account, before };
+  });
   // Connected again another way, or signed in again in a new window: the old window's sign-in goes, unless another account uses it.
   if (before && before !== connected.secrets.profile) await forgetSiteSignIn(before);
   await changed();

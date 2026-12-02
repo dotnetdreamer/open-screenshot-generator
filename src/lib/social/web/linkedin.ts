@@ -28,7 +28,7 @@ import {
   connectInWindow,
   goTo,
   inWindow,
-  madeSince,
+  lookIn,
   pageReady,
   pageState,
   plainWords,
@@ -36,7 +36,6 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  reachesBack,
   showSiteWindow,
   stageMedia,
   typeWords,
@@ -111,10 +110,8 @@ async function lookOnActivity(profile: string, account: Account, text: string, a
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   // The activity page lists what the member reposted too, by whoever wrote it.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
-  const match = madeSince(posts, text, after, mine);
-  if (match === 'two') return 'unknown';
-  if (match) return { remoteId: match.id, url: activityUrl(match.id) };
-  return reachesBack(posts, after, mine) ? null : 'unknown';
+  const found = lookIn(posts, text, after, mine);
+  return found && found !== 'unknown' ? { remoteId: found.id, url: activityUrl(found.id) } : found;
 }
 
 /** Whether the window is signed in as this member: linkedin.com/in/me goes on to their own address. */

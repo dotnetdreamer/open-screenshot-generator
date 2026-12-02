@@ -184,19 +184,22 @@ async function earlierOnProfile(profile: string, account: Account, text: string,
 /**
  * Finds the new post among the first ones on the profile: alike in words,
  * with an address, and none of the posts the profile had before (`earlier`).
- * 'unknown' when it can't be told apart: an earlier one gave no address, or
- * a post that may be it gave none. null when no post is alike.
+ * 'unknown' when it can't be told apart: an earlier one gave no address, a
+ * post that may be it gave none, or two new ones would do. null when no post
+ * is alike.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, earlier: Earlier, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   const candidates = (await profilePosts(profile, account, signal)).slice(0, NEWEST).filter((post) => alike(post, text));
   if (candidates.length === 0) return null;
+  const fresh: Published[] = [];
   for (const post of candidates) {
     const found = await permalinkOf(profile, post);
     if (!found) return 'unknown';
-    if (earlier.ids.includes(found.remoteId)) continue;
-    return earlier.complete ? found : 'unknown';
+    if (!earlier.ids.includes(found.remoteId)) fresh.push(found);
   }
-  return null;
+  if (fresh.length === 0) return null;
+  // Two new posts with these words: which one the send made can't be told.
+  return fresh.length === 1 && earlier.complete ? fresh[0] : 'unknown';
 }
 
 const comparable = (text: string) => comparableWords(text);
@@ -293,7 +296,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     } finally {
       await unstage(profile).catch(() => {});
     }
-  });
+  }, { account: request.account, signal: context.signal });
 }
 
 /**

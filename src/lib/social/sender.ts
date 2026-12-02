@@ -282,7 +282,12 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
         ...contextFor(db, account, record),
         createSending: () => {
           createSent = true;
-          pressedAt ??= Date.now();
+          if (pressedAt !== undefined) return;
+          pressedAt = Date.now();
+          // Written now, not only at the end: if the app closes before the send does, Check again still knows when Post was pressed.
+          const id = record.id;
+          const at = pressedAt;
+          void db.deliveries.update(id, { pressedAt: at }).catch((error) => console.error('Social: the time Post was pressed could not be kept', error));
         },
       }
     );
@@ -744,8 +749,9 @@ async function settleCutOff(db: SocialDatabase, now: number, here: (workspaceId:
   for (const delivery of sending) {
     // A send another computer has on its way arrives here by sync: only that computer knows how it ends.
     if (now - delivery.updatedAt < STALE_SENDING || !here(delivery.workspaceId)) continue;
-    // The record says sending from when the send began, before anything went to the network: nothing older is its post.
-    await db.deliveries.update(delivery.id, { status: 'unsure', error: 'The app closed while this post was being sent', pendingAt: undefined, pressedAt: delivery.updatedAt });
+    // When Post was pressed, kept the moment it was (sendRun's createSending); else, as nothing was pressed or
+    // that write didn't land, when the send began: the earliest the post can have been made.
+    await db.deliveries.update(delivery.id, { status: 'unsure', error: 'The app closed while this post was being sent', pendingAt: undefined, pressedAt: delivery.pressedAt ?? delivery.updatedAt });
     await addNotice(db, {
       workspaceId: delivery.workspaceId,
       kind: 'unsure',

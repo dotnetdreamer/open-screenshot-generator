@@ -95,6 +95,9 @@ class StandInX {
   timeline: PageArticle[] = [];
   /** What the Replies tab lists, when it differs from the Posts tab: on X in 2026 it lists replies only. */
   replies: PageArticle[] | null = null;
+  /** The Replies tab a page at a time, each scroll showing one more. */
+  repliesPages: PageArticle[][] | null = null;
+  scrolls = 0;
   staged = new Map<string, { name: string; bytes: Uint8Array }>();
   calls: string[] = [];
 
@@ -107,6 +110,7 @@ class StandInX {
     this.text = '';
     this.attached = 0;
     this.toast = null;
+    this.scrolls = 0;
     const path = new URL(url).pathname;
     // X sends a user id's address on to the profile, as the page's own address.
     if (/^\/i\/user\/\d+$/.test(path) && this.session) {
@@ -187,6 +191,7 @@ class StandInX {
       case 'articles':
         // A window still on the page before shows that page's posts: someone else's, on the home feed.
         if (this.behind) return this.behind.timeline;
+        if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.scrolls + 1).flat();
         if (this.replies && new URL(this.url).pathname.endsWith('/with_replies')) return this.replies;
         return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
       case 'file-box':
@@ -219,6 +224,9 @@ class StandInX {
         break;
       case 'key':
         if (action.key === 'backspace') this.text = '';
+        break;
+      case 'wheel':
+        this.scrolls += 1;
         break;
       case 'files':
         // The post box's own file box, by its exact place, never just the first one on the page.
@@ -609,6 +617,18 @@ test('"not there" needs the account\'s own replies to reach back: an older post 
   // The Replies tab as far as it loaded: a newer reply of the account's, under someone else's post from before the send.
   page.replies = [made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000), made('2128079454455144680', 'pebble', 'A newer reply', sentAt + 9_000)];
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+});
+
+test("a reply below an older post of the account's own that it answers is still read: the scan goes a page past where the list seems to reach back", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
+  // The Replies tab: its first page ends on the account's own older post the new follow-up answers; the follow-up is below it.
+  page.repliesPages = [
+    [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
+    [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
+  ];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });
 
 test("numbers of posts made here come from the account's own timeline", async () => {

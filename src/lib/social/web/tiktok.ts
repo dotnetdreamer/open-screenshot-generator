@@ -27,6 +27,7 @@ import {
   boxOf,
   checkSignIn,
   CLOCK_ALLOWANCE,
+  comparableWords,
   connectInWindow,
   goTo,
   inWindow,
@@ -87,6 +88,8 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   const match = madeSince(fresh, text, after, () => true) ?? (fresh.length === 1 && !fresh[0].text ? fresh[0] : null);
   if (match === 'two') return 'unknown';
   if (match) return { remoteId: match.id, url: videoUrl(account.handle, match.id) };
+  // A video made since whose tile shows no words may be the one: "not there" would invite a second copy.
+  if (fresh.some((video) => !comparableWords(video.text))) return 'unknown';
   return reachesBack(videos, after, mine) ? null : 'unknown';
 }
 

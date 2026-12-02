@@ -439,6 +439,32 @@ test.describe('Social', () => {
     expect((await bluesky.records()).length).toBe(1);
   });
 
+  test('a send the app closed in the middle of keeps the moment Post was pressed, which Check again counts from', async ({ page, app, isDesktop }) => {
+    const bluesky = await serveBluesky(page, isDesktop);
+    const view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const [account] = await socialRows<{ id: string; workspaceId: string }>(page, 'accounts');
+    // Bluesky never answers, as when the app closes while the post is on its way.
+    await bluesky.holdPosts('Pressed, then the app closed');
+    const at = Date.now() - 60_000;
+    await putSocialRows(page, 'posts', [{ id: 'post_pressed', caption: 'Pressed, then the app closed', workspaceId: account.workspaceId, state: 'scheduled', at, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: [account.id], media: [], networks: {}, followUps: [], repeat: null, createdAt: at, updatedAt: at }]);
+    const before = Date.now();
+    await wakeSender(page);
+    await expect.poll(async () => (await bluesky.records()).map((entry) => entry.record.text), { timeout: 20_000 }).toContain('Pressed, then the app closed');
+    // Kept with the record the moment the post went to Bluesky, while its answer is still on the way.
+    type Row = { status: string; pressedAt?: number; updatedAt: number };
+    await expect.poll(async () => (await socialRows<Row>(page, 'deliveries'))[0]?.pressedAt ?? 0).toBeGreaterThanOrEqual(before);
+    const [sending] = await socialRows<Row>(page, 'deliveries');
+    expect(sending.status).toBe('sending');
+    // The app closes mid-send and opens again more than ten minutes later.
+    await ageDeliveries(page, 11 * 60_000);
+    await page.reload();
+    await expect.poll(async () => (await socialRows<Row>(page, 'deliveries'))[0]?.status, { timeout: 30_000 }).toBe('unsure');
+    const [unsure] = await socialRows<Row>(page, 'deliveries');
+    // Check again counts from when Post was pressed, not from when the send began.
+    expect(unsure.pressedAt).toBe(sending.pressedAt);
+  });
+
   test('a one-off post found eight days late gets its record, a notice and Post now', async ({ page, app, isDesktop }) => {
     let bluesky = await serveBluesky(page, isDesktop);
     const view = await openSocial(page, app);

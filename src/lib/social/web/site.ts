@@ -132,10 +132,15 @@ export function linksIn(text: string): Array<{ key: string; cut: boolean }> {
   return (text.split(NO_BREAK).join(' ').match(LINK) ?? []).map(linkKey).filter((link) => !!link.key);
 }
 
-/** A link a page shows against the one the post has: the same, or its start when the page cut it short. */
+/**
+ * A link a page shows against the one the post has: the same, or, when the
+ * page cut it short (it ends in an ellipsis), its start. A whole link that is
+ * only the start of the post's (/app for /application) is another link.
+ */
 function sameLink(shown: { key: string; cut: boolean }, wanted: { key: string } | undefined): boolean {
   if (!wanted) return false;
   if (shown.key === wanted.key) return true;
+  if (!shown.cut) return false;
   const host = (key: string) => key.split('/')[0];
   // A page that cuts a long link keeps its site whole and drops the end of its address.
   return host(shown.key) === host(wanted.key) && shown.key.length > host(shown.key).length && wanted.key.startsWith(shown.key);
@@ -171,14 +176,32 @@ export function madeSince<T extends { text: string; postedAt: number }>(posts: T
 }
 
 /**
- * Whether what a page listed reaches back past `after`: it shows one of the
- * account's own posts, not a pinned one, made before then. Only then can a
- * post that isn't among them be said not to be there; someone else's post
- * (a reposted one, or the one a reply answers) says nothing about the
- * account's.
+ * Whether what a page listed, newest first, reaches back past `after`: the
+ * last of the account's own posts it lists (not a pinned one) was made before
+ * then. Only then can a post that isn't among them be said not to be there.
+ * Someone else's post (a reposted one) says nothing about the account's, and
+ * an older post of the account's own can sit above a newer one (a reply
+ * shows the post it answers above it), so the last one is what counts.
  */
 export function reachesBack<T extends { postedAt: number; pinned: boolean }>(posts: T[], after: number, own: (post: T) => boolean): boolean {
-  return posts.some((post) => own(post) && !post.pinned && post.postedAt > 0 && post.postedAt < after - CLOCK_ALLOWANCE);
+  const listed = posts.filter((post) => own(post) && !post.pinned && post.postedAt > 0);
+  const last = listed[listed.length - 1];
+  return !!last && last.postedAt < after - CLOCK_ALLOWANCE;
+}
+
+/**
+ * What a page's list, newest first, says about the post a send made: the
+ * post (madeSince), or 'unknown' when two would do, when a post of the
+ * account's own made since shows no words (it could be the one, unread), or
+ * when the list doesn't reach back past `after`; null, "not there", only when
+ * none of that holds.
+ */
+export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean): T | 'unknown' | null {
+  const match = madeSince(posts, text, after, own);
+  if (match === 'two') return 'unknown';
+  if (match) return match;
+  if (posts.some((post) => own(post) && post.postedAt >= after - CLOCK_ALLOWANCE && !comparableWords(post.text))) return 'unknown';
+  return reachesBack(posts, after, own) ? null : 'unknown';
 }
 
 /**
@@ -209,20 +232,25 @@ export function earlierOf(ref: string | undefined): Earlier | null {
 
 /**
  * Signed in, from the window's cookies, as this account when the site names
- * it there. With `page`, a site whose cookies don't name the account is asked
- * on its own pages (SiteFlow.isAccount); only a post going out needs that,
- * as it moves the window.
+ * it there. With `page` (a post going out), whose window it is must be known:
+ * when the cookies don't name the account (none of the site's does, the id
+ * cookie is missing, or the account was connected without one), the site's
+ * own pages are asked (SiteFlow.isAccount), and a site that has no way to say
+ * posts nothing. Asking may move the window.
  */
 export async function checkSignIn(site: SiteFlow, profile: string, account: Account, options: { page?: boolean; signal?: AbortSignal } = {}): Promise<SignedIn> {
   const session = await signedIn(profile, site.network);
-  if (!session.signedIn) throw new SocialSendError(`${site.name} signed ${account.handle.startsWith('@') ? account.handle : `@${account.handle}`} out on this computer. Sign in again from Accounts`, { signIn: true });
+  const handle = account.handle.startsWith('@') ? account.handle : `@${account.handle}`;
+  if (!session.signedIn) throw new SocialSendError(`${site.name} signed ${handle} out on this computer. Sign in again from Accounts`, { signIn: true });
   const id = account.details.userId;
-  const elsewhere = () => new SocialSendError(`The ${site.name} window is signed in to another account. Sign in to @${account.handle} again from Accounts`, { signIn: true });
+  const elsewhere = () => new SocialSendError(`The ${site.name} window is signed in to another account. Sign in to ${handle} again from Accounts`, { signIn: true });
   if (session.userId && id) {
     if (session.userId !== id) throw elsewhere();
     return session;
   }
-  if (options.page && site.isAccount && !(await site.isAccount(profile, account, options.signal))) throw elsewhere();
+  if (!options.page) return session;
+  if (!site.isAccount) throw new SocialSendError(`${site.name} didn't say which account its window is signed in to. Sign in to ${handle} again from Accounts`, { signIn: true });
+  if (!(await site.isAccount(profile, account, options.signal))) throw elsewhere();
   return session;
 }
 
@@ -314,12 +342,17 @@ export async function inWindow<T>(site: SiteFlow, profile: string, title: string
   return withProfile(profile, async () => {
     const before = await windowInfo(profile).catch(() => ({ open: false, visible: false, url: null }));
     try {
-      if (posting) {
-        // Its cookies are read from an open window: the site's home page, so no page of the work loads before.
+      if (posting && site.isAccount) {
+        // A site that may need its own pages asked: its cookies are read from an open window at its home page, so
+        // no page of the work loads before, and the work's page is opened after.
         if (!before.open) await openWindow(profile, site.network, site.home, { show: false, title });
         await checkSignIn(site, profile, posting.account, { page: true, signal: posting.signal });
+        await goTo(site, profile, url, title);
+      } else {
+        await goTo(site, profile, url, title);
+        // A site whose cookies must name the account says so here, before any of the work, or nothing goes out.
+        if (posting) await checkSignIn(site, profile, posting.account, { page: true, signal: posting.signal });
       }
-      await goTo(site, profile, url, title);
       return await work();
     } finally {
       if (!before.visible) await closeWindow(profile).catch(() => {});

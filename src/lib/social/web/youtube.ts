@@ -175,19 +175,30 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
   }, { account: request.account, signal: context.signal });
 }
 
+/** A tag as compared: no # in front, spaces squeezed, small letters. */
+const tagKey = (tag: string) => tag.replace(/^#/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
 /**
  * The tags, typed into the tags box under Show more, which makes each one a
- * chip. Checked by the chips: a post whose tags Studio didn't take stops
- * before anything is published, rather than going out without them.
+ * chip. Checked by the chips' own words: every tag the post has must be one
+ * of them, so a post whose tags Studio didn't take, or took otherwise, stops
+ * before anything is published rather than going out without them.
  */
 async function addTags(profile: string, tags: string[], signal?: AbortSignal): Promise<void> {
-  const shown = (state: PageState | null) => (state?.settings?.tags ?? '').split('\n').filter(Boolean).length;
-  const before = shown(await pageState(profile));
+  const shown = (state: PageState | null) => new Set((state?.settings?.tags ?? '').split('\n').map(tagKey).filter(Boolean));
+  const wanted = tags.map(tagKey).filter(Boolean);
   await press(profile, 'option');
   await sleep(800, signal);
   if (!(await pressWhenThere(profile, 'link', 5000, signal))) throw new SocialSendError("YouTube Studio's tags box isn't on the page. Take the tags out of the post, or connect YouTube's API");
   await act(profile, [{ do: 'text', text: `${tags.join(', ')},` }]);
-  const taken = await waitFor(profile, async () => (shown(await pageState(profile)) >= before + tags.length ? true : null), { timeout: 8000, signal, late: 'tags' }).catch((error) => {
+  const taken = await waitFor(
+    profile,
+    async () => {
+      const chips = shown(await pageState(profile));
+      return wanted.every((tag) => chips.has(tag)) ? true : null;
+    },
+    { timeout: 8000, signal, late: 'tags' }
+  ).catch((error) => {
     if (error instanceof SocialSendError && error.message === 'tags') return false;
     throw error;
   });
