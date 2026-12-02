@@ -15,6 +15,7 @@ import type {
   ActionAnswer,
   ControlDescription,
   CopiedAnswer,
+  CoverAnswer,
   DriverCommand,
   Expected,
   PageSnapshot,
@@ -283,6 +284,39 @@ export const driver = {
   clear: () => runDriver<ActionAnswer>({ cmd: 'clear' }),
   copied: (hold?: boolean) => runDriver<CopiedAnswer>({ cmd: 'copied', hold }),
 };
+
+/**
+ * Whether this app can take a picture of the browser: the Windows desktop app
+ * for now, where WebView2 draws one (growth_browser.rs). Elsewhere a
+ * screenshot pasted into the chat does the same.
+ */
+export function canPictureBrowser(): boolean {
+  return available() && typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
+}
+
+/**
+ * A picture of the page the browser shows, as a PNG data URL, with its keys,
+ * tokens and password boxes covered first (the driver's `cover`). The picture
+ * is taken only once a frame with the covers in it has been drawn; a page that
+ * never draws one, because the browser is hidden, gets no picture.
+ */
+export async function pictureBrowser(): Promise<string> {
+  if (!state.open) throw new Error('Open the browser first');
+  const covered = await runDriver<CoverAnswer>({ cmd: 'cover' });
+  try {
+    if (!covered?.ok) throw new Error('The page is still loading. Try again in a moment');
+    const until = Date.now() + 2000;
+    let painted = false;
+    while (!painted && Date.now() < until) {
+      await pause(50);
+      painted = (await runDriver<CoverAnswer>({ cmd: 'cover', check: true }))?.painted === true;
+    }
+    if (!painted) throw new Error("The browser isn't on screen. Show it, then try again");
+    return await invoke<string>('abs_growth_browser_capture');
+  } finally {
+    await runDriver<CoverAnswer>({ cmd: 'uncover' }).catch((error) => console.error('Taking the covers off the page failed', error));
+  }
+}
 
 /** Everything the assistant uses, in one object, so a test can hand it a stand-in. */
 export const growthBrowser = {

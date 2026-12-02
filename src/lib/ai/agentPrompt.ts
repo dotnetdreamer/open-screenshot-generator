@@ -112,6 +112,15 @@ export interface AgentPromptRequest {
    * is refused rather than answered without it.
    */
   folders?: string[];
+  /** Pictures for the AI to look at with the prompt, as data URLs (at most 4). */
+  images?: string[];
+}
+
+/** A picture as Rust takes it with a prompt (PromptImage in claude_code.rs): its type and its base64. */
+export function promptImageOf(dataUrl: string): { mediaType: string; data: string } {
+  const match = /^data:([^;,]+);base64,(.*)$/.exec(dataUrl);
+  if (!match) throw new Error('That picture could not be read');
+  return { mediaType: match[1], data: match[2] };
 }
 
 function stopped(): DOMException {
@@ -249,6 +258,7 @@ async function promptOnce(request: AgentPromptRequest): Promise<string> {
   const folders = request.folders?.length ? request.folders : null;
   if (folders && request.agent !== 'claude') throw new Error(ONLY_CLAUDE_READS_CODE);
   const choices = storedAgentChoices();
+  const images = request.images?.length ? request.images.map(promptImageOf) : null;
   // Rust takes the prompt and its Stop as two calls, matched by this id.
   const id = crypto.randomUUID();
   const answer =
@@ -259,6 +269,7 @@ async function promptOnce(request: AgentPromptRequest): Promise<string> {
           prompt: request.user,
           model: request.model ?? choices.claudeModel ?? null,
           folders,
+          images,
         })
       : invoke<string>('abs_codex_prompt', {
           id,
@@ -266,6 +277,7 @@ async function promptOnce(request: AgentPromptRequest): Promise<string> {
           prompt: request.user,
           model: request.model ?? choices.codexModel ?? null,
           effort: request.effort ?? null,
+          images,
         });
   const stop = request.agent === 'claude' ? 'abs_claude_prompt_stop' : 'abs_codex_prompt_stop';
   return untilStopped(answer, request.signal, () => {

@@ -381,6 +381,33 @@ async fn capture_window_png<R: Runtime>(_window: &tauri::WebviewWindow<R>) -> Re
     Err("screenshot capture is only available on Windows".to_string())
 }
 
+/// A child webview's page as a PNG data URL, as capture_window_png takes a
+/// window's. The wait for the picture runs on a blocking thread, so no async
+/// worker is held up for it.
+#[cfg(windows)]
+pub(crate) async fn capture_webview_png<R: Runtime>(webview: &tauri::Webview<R>) -> Result<String, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+
+    let (tx, rx) = std::sync::mpsc::channel::<Result<Vec<u8>, String>>();
+    webview
+        .with_webview(move |platform| {
+            if let Err(err) = unsafe { start_capture(platform.controller(), tx.clone()) } {
+                let _ = tx.send(Err(err));
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    let bytes = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(8)))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|_| "The picture took too long. Try again".to_string())??;
+    Ok(format!("data:image/png;base64,{}", STANDARD.encode(&bytes)))
+}
+
+#[cfg(not(windows))]
+pub(crate) async fn capture_webview_png<R: Runtime>(_webview: &tauri::Webview<R>) -> Result<String, String> {
+    Err("A picture of the browser works in the Windows app for now. Take a screenshot and paste it into the chat".to_string())
+}
+
 /// Kick off a CapturePreview into an in-memory stream; the completion handler
 /// reads the PNG bytes back and sends them on `tx`. Must run on the UI thread.
 #[cfg(windows)]

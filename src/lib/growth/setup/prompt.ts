@@ -360,6 +360,8 @@ function fence(label: string, body: string): string {
  * One turn's prompt. The developer's newest message is last. A private key
  * anywhere in it, on a page or in a message, is hidden before it goes: in
  * each message before it is cut to length, and in the whole prompt again.
+  /** How many pictures the developer's newest message brought, sent with this prompt. */
+  pictures?: number;
  */
 export function turnPrompt(input: TurnInput): string {
   const parts = [`STATUS\n${input.status}`];
@@ -375,3 +377,9 @@ export function turnPrompt(input: TurnInput): string {
   parts.push('Answer with the JSON object only.');
   return redactSecrets(parts.join('\n\n'));
 }
+  if (input.pictures) {
+    const count = input.pictures === 1 ? 'a picture' : `${input.pictures} pictures`;
+    parts.push(
+      `PICTURES\nThe developer's newest message came with ${count}, sent with this prompt. They show what the developer sees: the browser beside the chat, or a screenshot they took. In a picture of the browser, dark boxes cover keys, tokens and password boxes. Never guess what is under them.`
+    );
+  }

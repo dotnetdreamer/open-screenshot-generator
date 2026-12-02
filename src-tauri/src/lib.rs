@@ -163,6 +163,7 @@ pub fn run() {
             // Settings first: it manages the state the other modules read.
             settings::register(app.handle())?;
             splash::register(app.handle());
+            growth_browser::abs_growth_browser_capture,
             // Works out once whether this install updates itself (updater.rs).
             updater::register(app.handle());
             // The window backgroundColor in tauri.conf.json is there so Windows

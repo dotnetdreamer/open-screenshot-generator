@@ -727,6 +727,7 @@ declare global {
       .ring{position:fixed;border:2px solid #7c5cff;border-radius:10px;box-shadow:0 0 0 4px rgba(124,92,255,.25);transition:all .2s ease;animation:pulse 1.6s ease-in-out infinite}
       .note{position:fixed;max-width:280px;background:#7c5cff;color:#fff;font:600 13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:7px 10px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
       .tap{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(124,92,255,.55);animation:tap .6s ease-out forwards}
+      .cover{position:fixed;background:#18181b;border-radius:4px}
       @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(124,92,255,.12)}}
       @keyframes tap{from{transform:scale(.4);opacity:1}to{transform:scale(3.2);opacity:0}}`;
     root.append(style);
@@ -766,6 +767,101 @@ declare global {
     dot.style.top = `${y}px`;
     root.append(dot);
     setTimeout(() => dot.remove(), 700);
+  };
+
+  // --- covering what a picture of the page must not show ------------------------------
+
+  /** Frames drawn since the boxes went up. At two, a frame with them in it is on screen. */
+  let coverFrames = 0;
+
+  const uncover = () => {
+    overlay?.root.querySelectorAll('.cover').forEach((node) => node.remove());
+    coverFrames = 0;
+  };
+
+  /**
+   * Boxes over what a picture of the page must not show: each key or token
+   * in the text (the runs holdCredentials would hold), a private key, a key
+   * split over short elements (covered whole), a box whose value holds one,
+   * and every password, code or card box. They sit in the overlay, which takes
+   * no clicks. Frames from the same site are searched too; a frame from
+   * another site can't be read, so what it shows is left as it is.
+   */
+  const cover = (): Array<{ left: number; top: number; width: number; height: number }> => {
+    const { root } = layer();
+    uncover();
+    const boxes: Array<{ left: number; top: number; width: number; height: number }> = [];
+    const add = (rect: { left: number; top: number; width: number; height: number }, dx: number, dy: number) => {
+      if (rect.width >= 1 && rect.height >= 1) boxes.push({ left: rect.left + dx, top: rect.top + dy, width: rect.width, height: rect.height });
+    };
+    const ours = (el: Element | null) => !el || !!el.closest('osg-growth-overlay');
+    const visit = (doc: Document, dx: number, dy: number, depth: number) => {
+      const body = doc.body;
+      if (!body) return;
+      const range = doc.createRange();
+      const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.nodeValue ?? '';
+        if (text.trim().length < 8 || ours(node.parentElement)) continue;
+        if (hasSecret(text)) {
+          range.selectNodeContents(node);
+          for (const rect of Array.from(range.getClientRects())) add(rect, dx, dy);
+          continue;
+        }
+        const found = new Map<string, string>();
+        holdCredentials(text, found);
+        for (const value of found.values()) {
+          for (let at = text.indexOf(value); at >= 0; at = text.indexOf(value, at + value.length)) {
+            range.setStart(node, at);
+            range.setEnd(node, at + value.length);
+            for (const rect of Array.from(range.getClientRects())) add(rect, dx, dy);
+          }
+        }
+      }
+      // A key split over short elements is in no one text node. The element's
+      // text as the page shows it runs the pieces together.
+      for (const el of Array.from(body.querySelectorAll('*'))) {
+        const length = el.textContent?.length ?? 0;
+        if (el.children.length < 2 || length < 16 || length > 400 || ours(el)) continue;
+        if (!Array.from(el.children).every((child) => (child.textContent?.length ?? 0) < 16)) continue;
+        const found = new Map<string, string>();
+        holdCredentials(htmlElement(el)?.innerText ?? '', found);
+        if (found.size) add(el.getBoundingClientRect(), dx, dy);
+      }
+      for (const el of Array.from(body.querySelectorAll('input, textarea, [contenteditable], [role="textbox"]'))) {
+        if (ours(el)) continue;
+        const value = is(el, 'input') || is(el, 'textarea') ? el.value : el.textContent ?? '';
+        const found = new Map<string, string>();
+        if (value) holdCredentials(value, found);
+        if (secretOf(el) || found.size || hasSecret(value)) add(el.getBoundingClientRect(), dx, dy);
+      }
+      if (depth >= 3) return;
+      for (const frame of Array.from(body.querySelectorAll('iframe, frame'))) {
+        let inner: Document | null = null;
+        try {
+          inner = (frame as HTMLIFrameElement).contentDocument;
+        } catch {
+          inner = null;
+        }
+        if (!inner) continue;
+        const box = frame.getBoundingClientRect();
+        visit(inner, dx + box.left + frame.clientLeft, dy + box.top + frame.clientTop, depth + 1);
+      }
+    };
+    visit(document, 0, 0, 0);
+    for (const box of boxes) {
+      const block = document.createElement('div');
+      block.className = 'cover';
+      block.style.cssText = `left:${box.left - 3}px;top:${box.top - 2}px;width:${box.width + 6}px;height:${box.height + 4}px`;
+      root.append(block);
+    }
+    requestAnimationFrame(() => {
+      coverFrames = 1;
+      requestAnimationFrame(() => {
+        coverFrames = 2;
+      });
+    });
+    return boxes;
   };
 
   const centre = (el: Element) => {
@@ -993,6 +1089,17 @@ declare global {
           pointed = null;
           drawPointer();
           return answer({ ok: true });
+        case 'cover':
+          if (command.check === true) {
+            return answer({ ok: true, covered: overlay?.root.querySelectorAll('.cover').length ?? 0, painted: coverFrames >= 2 });
+          }
+          {
+            const boxes = cover();
+            return answer({ ok: true, covered: boxes.length, painted: false, boxes });
+          }
+        case 'uncover':
+          uncover();
+          return answer({ ok: true, covered: 0, painted: false });
         case 'copied': {
           if (command.hold === true) holding = true;
           // Without hold, as before: a copy that looks like a piece of a private key is never handed over.

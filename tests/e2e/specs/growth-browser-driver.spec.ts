@@ -377,4 +377,36 @@ test.describe('the Growth browser driver', () => {
     expect(read.text).toContain('[sign-in form from x.com: the user signs in here]');
     expect(read.signIn).toBe(true);
   });
+
+  test('before a picture of the page, keys and password boxes are covered, and uncover takes the covers off', async ({ page }) => {
+    const KEY = 'AbC123dEf456GhI789jKl012';
+    await consolePage(
+      page,
+      `<h1>Keys and tokens</h1>
+       <p>Consumer Key <code id="whole">${KEY}</code> keep it safe</p>
+       <p id="split"><span>AbC1</span><span>23dE</span><span>f456</span><span>GhI7</span><span>89jK</span><span>l012</span></p>
+       <label>Secret <input id="held" value="${KEY}"></label>
+       <label>Password <input id="password" type="password" value="hunter2hunter2"></label>
+       <iframe id="frame" style="width:420px;height:80px" srcdoc="<p>Token <code id='inner'>${KEY}</code></p>"></iframe>
+       <p id="plain">Read the docs at developer.x.com before you start</p>`
+    );
+    await expect(page.frameLocator('#frame').locator('#inner')).toBeAttached();
+    type Box = { left: number; top: number; width: number; height: number };
+    const covered = await run<{ ok: boolean; covered: number; boxes: Box[] }>(page, { cmd: 'cover' });
+    expect(covered.ok).toBe(true);
+    const under = (rect: { x: number; y: number; width: number; height: number } | null) => {
+      if (!rect) throw new Error('not on the page');
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      return covered.boxes.some((box) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height);
+    };
+    // A key on its own, one split over short spans, a box holding a key, a password box, and a key in a frame from the same site.
+    for (const selector of ['#whole', '#split', '#held', '#password']) expect(under(await page.locator(selector).boundingBox()), selector).toBe(true);
+    expect(under(await page.frameLocator('#frame').locator('#inner').boundingBox()), 'in the frame').toBe(true);
+    expect(under(await page.locator('#plain').boundingBox()), 'plain words stay').toBe(false);
+    expect(under(await page.locator('h1').boundingBox()), 'the heading stays').toBe(false);
+    await expect.poll(async () => (await run<{ painted: boolean }>(page, { cmd: 'cover', check: true })).painted).toBe(true);
+    await run(page, { cmd: 'uncover' });
+    expect((await run<{ covered: number }>(page, { cmd: 'cover', check: true })).covered).toBe(0);
+  });
 });

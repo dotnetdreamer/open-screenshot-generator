@@ -242,7 +242,7 @@ export function readTranslations(reply: string, wanted: Set<string>): Record<str
 
 // --- running -----------------------------------------------------------------
 
-async function runPanel(transport: PanelTransport, system: string, user: string, signal?: AbortSignal): Promise<string> {
+async function runPanel(transport: PanelTransport, system: string, user: string, signal?: AbortSignal, images: string[] = []): Promise<string> {
   if (transport.kind === 'api') {
     const result = await generateText({
       model: createModel({
@@ -254,7 +254,10 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
       // `system` as a message field is rejected by the SDK; this is the
       // supported channel for it.
       instructions: system,
-      prompt: user,
+      // Pictures need a message of parts. The SDK reads a data URL's type and bytes itself.
+      ...(images.length
+        ? { messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: user }, ...images.map((image) => ({ type: 'image' as const, image }))] }] }
+        : { prompt: user }),
       abortSignal: signal,
     });
     return result.text;
@@ -269,12 +272,15 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
       provider: transport.provider,
       model: transport.model,
       prompt,
-      images: [],
+      images,
       signal,
     });
   }
 
-  return runViaEmbeddedWebview({ provider: transport.provider, prompt, images: [] }, { signal });
+  return runViaEmbeddedWebview(
+    { provider: transport.provider, prompt, images: images.map((dataUrl, index) => ({ fileName: `picture-${index + 1}.jpg`, dataUrl })) },
+    { signal }
+  );
 }
 
 /**
@@ -326,14 +332,17 @@ export async function runAiPrompt(request: {
   signal?: AbortSignal;
   /** Passed to a free provider whose model can be asked to think less; the others ignore it. */
   effort?: 'low';
+  /** Pictures for the model to look at, as data URLs. */
+  images?: string[];
 }): Promise<string> {
   const transport = resolveTransport();
   if (!transport) {
     throw new Error('No AI provider is set up. Add an API key in the AI panel, or a local model in Settings');
   }
+  const images = request.images ?? [];
   if (transport.kind === 'free') {
     const prompt = `${request.system}\n\n${request.user}`;
-    return runFreeProvider({ provider: transport.provider, model: transport.model, prompt, images: [], signal: request.signal, effort: request.effort });
+    return runFreeProvider({ provider: transport.provider, model: transport.model, prompt, images, signal: request.signal, effort: request.effort });
   }
-  return runPanel(transport, request.system, request.user, request.signal);
+  return runPanel(transport, request.system, request.user, request.signal, images);
 }

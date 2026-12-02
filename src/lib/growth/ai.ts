@@ -138,7 +138,7 @@ export function growthAiUnavailableReason(): string | null {
 }
 
 /** One prompt to whichever AI writes for Growth. */
-async function runGrowthPrompt(request: { system: string; user: string; signal?: AbortSignal; effort?: 'low' }): Promise<string> {
+async function runGrowthPrompt(request: { system: string; user: string; signal?: AbortSignal; effort?: 'low'; images?: string[] }): Promise<string> {
   const writer = pickWriter();
   if (!writer) throw new Error(growthAiUnavailableReason() ?? 'Set up an AI first');
   if (writer.kind === 'agent') {
@@ -150,6 +150,7 @@ async function runGrowthPrompt(request: { system: string; user: string; signal?:
       // Claude Code takes no effort here. Codex answers a long job at low
       // effort and everything else at the CLI's default.
       effort: writer.agent === 'codex' && request.effort === 'low' ? 'low' : undefined,
+      images: request.images,
     });
   }
   return runAiPrompt(request);
@@ -158,9 +159,10 @@ async function runGrowthPrompt(request: { system: string; user: string; signal?:
 /**
  * One turn of the Ask AI assistant (setup/assistant.ts). The assistant's
  * actions are named in its answer and run by the page, so the AI still gets
- * one prompt and no tools.
+ * one prompt and no tools. `images` are pictures the user sent with their
+ * newest message, as data URLs.
  */
-export function runAssistantTurn(request: { system: string; user: string; signal?: AbortSignal }): Promise<string> {
+export function runAssistantTurn(request: { system: string; user: string; signal?: AbortSignal; images?: string[] }): Promise<string> {
   return runGrowthPrompt(request);
 }
 

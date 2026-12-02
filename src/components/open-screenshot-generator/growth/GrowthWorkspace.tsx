@@ -655,7 +655,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
         }
         return { digest: digestCache.current!.digest, appName: app.name };
       },
-      ask: (system, user, signal) => runAssistantTurn({ system, user, signal }),
+      ask: (system, user, signal, images) => runAssistantTurn({ system, user, signal, images }),
       saveAppleKey: (value) => {
         const before = getStoreCredentials().appstore;
         if (before) forgetAppStoreToken(before);

@@ -45,9 +45,10 @@ use tauri::webview::{PageLoadEvent, PageLoadPayload};
 use tauri::{AppHandle, Emitter, Manager, Runtime, WindowEvent};
 
 use crate::claude_code::{
-    claim_prompt_slot, first_line, hide_console, home_dir, kill_tree, login_shell_path, merged_path, pump_lines,
-    require_editor_window, run_capture_with, run_once, valid_spawn_id, valid_uuid, write_if_changed,
-    Captured, OnceDir, OnceOutcome, PromptRuns, StartingGuard, MAX_PROMPT_TEXT, PROMPT_BAD_ID, PROMPT_TIMEOUT, SKILLS,
+    check_prompt_images, claim_prompt_slot, first_line, hide_console, home_dir, kill_tree, login_shell_path, merged_path,
+    pump_lines, require_editor_window, run_capture_with, run_once, valid_spawn_id, valid_uuid, write_if_changed,
+    Captured, OnceDir, OnceOutcome, PromptImage, PromptRuns, StartingGuard, MAX_PROMPT_TEXT, PROMPT_BAD_ID,
+    PROMPT_TIMEOUT, SKILLS,
 };
 use crate::outside::Io;
 
@@ -2189,7 +2190,10 @@ const PROMPT_STOPPED: &str = "Codex was stopped";
 /// (`--ephemeral`) and the last message written to `output`. Codex still keeps
 /// its caches, logs and state database in that home. `-` reads the
 /// text from stdin. The effort override is unquoted, like mcp_overrides, so a
-/// Windows npm shim passes it on as it is.
+/// Windows npm shim passes it on as it is. Each of `images` is a picture file
+/// for Codex to look at; `--image` takes more than one value, so `--` ends the
+/// options before the `-`.
+#[allow(clippy::too_many_arguments)]
 fn prompt_command(
     binary: &Path,
     workspace: &Workspace,
@@ -2198,6 +2202,7 @@ fn prompt_command(
     model: Option<&str>,
     effort: Option<&str>,
     path: &str,
+    images: &[PathBuf],
 ) -> Command {
     let mut command = Command::new(binary);
     command
@@ -2214,6 +2219,12 @@ fn prompt_command(
     }
     if let Some(effort) = effort {
         command.arg("-c").arg(format!("model_reasoning_effort={effort}"));
+    }
+    for image in images {
+        command.arg("--image").arg(image);
+    }
+    if !images.is_empty() {
+        command.arg("--");
     }
     command.arg("-");
     scrub_env(&mut command);
@@ -2273,6 +2284,7 @@ fn prompt_blocking<R: Runtime>(
     window: &str,
     system: &str,
     prompt: &str,
+    images: &[PromptImage],
     model: Option<&str>,
     effort: Option<&str>,
 ) -> Result<String, String> {
@@ -2298,7 +2310,8 @@ fn prompt_blocking<R: Runtime>(
     }
     let dir = OnceDir::create("osg-codex-prompt")?;
     let output = dir.root.join("answer.md");
-    let command = prompt_command(&binary, &workspace, &dir.cwd, &output, model, effort, &state.path());
+    let pictures = write_prompt_images(&dir.root, images)?;
+    let command = prompt_command(&binary, &workspace, &dir.cwd, &output, model, effort, &state.path(), &pictures);
     let instructions = system.trim();
     let input = if instructions.is_empty() { prompt.to_string() } else { format!("{instructions}\n\n{prompt}") };
     match run_once(command, input, PROMPT_TIMEOUT, &ticket)? {
@@ -2308,11 +2321,32 @@ fn prompt_blocking<R: Runtime>(
     }
 }
 
+/// Each picture as a file in the prompt's own folder, which goes when the
+/// prompt is done, named by its place and type.
+fn write_prompt_images(folder: &Path, images: &[PromptImage]) -> Result<Vec<PathBuf>, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    let mut files = Vec::with_capacity(images.len());
+    for (index, image) in images.iter().enumerate() {
+        let extension = match image.media_type.as_str() {
+            "image/jpeg" => "jpg",
+            "image/gif" => "gif",
+            "image/webp" => "webp",
+            _ => "png",
+        };
+        let bytes = STANDARD.decode(&image.data).map_err(|_| "That picture could not be sent to Codex".to_string())?;
+        let file = folder.join(format!("picture-{}.{extension}", index + 1));
+        std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
+        files.push(file);
+    }
+    Ok(files)
+}
+
 /// Send one prompt to Codex and return its answer. `id` is the page's own for
 /// this call (a UUID), which abs_codex_prompt_stop takes; `system` goes ahead
 /// of the prompt; `model` and `effort` are Codex's own names, or none for the
-/// CLI's defaults.
+/// CLI's defaults; `images` go with the prompt for Codex to look at.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn abs_codex_prompt<R: Runtime>(
     app: AppHandle<R>,
     window: tauri::Window<R>,
@@ -2321,6 +2355,7 @@ pub async fn abs_codex_prompt<R: Runtime>(
     prompt: String,
     model: Option<String>,
     effort: Option<String>,
+    images: Option<Vec<PromptImage>>,
 ) -> Result<String, String> {
     require_editor_window(&window)?;
     if !valid_uuid(&id) {
@@ -2329,6 +2364,8 @@ pub async fn abs_codex_prompt<R: Runtime>(
     if system.len() + prompt.len() > MAX_PROMPT_TEXT {
         return Err(PROMPT_TOO_LONG.into());
     }
+    let images = images.unwrap_or_default();
+    check_prompt_images(&images)?;
     let model = model.filter(|model| !model.is_empty());
     if model.as_deref().is_some_and(|model| !valid_model(model)) {
         return Err("Codex does not take that model name".into());
@@ -2339,7 +2376,7 @@ pub async fn abs_codex_prompt<R: Runtime>(
     }
     let label = window.label().to_string();
     tauri::async_runtime::spawn_blocking(move || {
-        prompt_blocking(&app, &id, &label, &system, &prompt, model.as_deref(), effort.as_deref())
+        prompt_blocking(&app, &id, &label, &system, &prompt, &images, model.as_deref(), effort.as_deref())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -3205,6 +3242,7 @@ done
             Some("gpt-6.1-sol"),
             Some("low"),
             "/usr/bin",
+            &[],
         );
         let expected: Vec<&str> = vec![
             "exec",
@@ -3237,10 +3275,32 @@ done
         assert_eq!(env.get("PWD"), Some(&None), "not where the app was started");
         assert_eq!(env.get("OLDPWD"), Some(&None));
 
-        let defaults = prompt_command(Path::new("codex"), &workspace, Path::new("/w"), Path::new("/a"), None, None, "/usr/bin");
+        let defaults = prompt_command(Path::new("codex"), &workspace, Path::new("/w"), Path::new("/a"), None, None, "/usr/bin", &[]);
         let args = prompt_args(&defaults);
         assert!(!args.iter().any(|arg| arg == "--model" || arg == "-c"));
         assert_eq!(args.last().map(String::as_str), Some("-"));
+    }
+
+    #[test]
+    fn a_one_shot_prompt_with_pictures_names_each_file_then_reads_stdin() {
+        let workspace = Workspace { home: "/ws/home".into(), user: "/ws/user".into(), cwd: "/ws/session".into() };
+        let pictures = [PathBuf::from("/once/picture-1.png"), PathBuf::from("/once/picture-2.jpg")];
+        let command = prompt_command(Path::new("codex"), &workspace, Path::new("/w"), Path::new("/a"), None, None, "/usr/bin", &pictures);
+        let args = prompt_args(&command);
+        let tail: Vec<&str> = args[args.len() - 6..].iter().map(String::as_str).collect();
+        // `--image` takes several files, so without `--` it would take `-` as one more.
+        assert_eq!(tail, ["--image", "/once/picture-1.png", "--image", "/once/picture-2.jpg", "--", "-"]);
+
+        let folder = temp_dir("prompt-pictures");
+        std::fs::create_dir_all(&folder).unwrap();
+        let written = write_prompt_images(&folder, &[
+            PromptImage { media_type: "image/png".into(), data: "iVBORw0KGgo=".into() },
+            PromptImage { media_type: "image/jpeg".into(), data: "/9j/4AAQ".into() },
+        ])
+        .unwrap();
+        assert_eq!(written, [folder.join("picture-1.png"), folder.join("picture-2.jpg")]);
+        assert_eq!(std::fs::read(&written[0]).unwrap(), b"\x89PNG\r\n\x1a\n");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

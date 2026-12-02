@@ -55,7 +55,7 @@ export const MAX_STEPS = 24;
 export type StepKind = 'open' | 'click' | 'type' | 'pick' | 'scroll' | 'point' | 'read' | 'connect';
 
 export type ChatItem =
-  | { id: string; kind: 'user'; text: string }
+  | { id: string; kind: 'user'; text: string; images?: string[] }
   | { id: string; kind: 'assistant'; text: string; choices: string[] }
   | { id: string; kind: 'step'; step: StepKind; text: string; state: 'running' | 'done' | 'failed'; detail?: string }
   | {
@@ -106,7 +106,8 @@ export interface AssistantEnv {
   facts(): SetupFacts;
   /** The numbers of the app on screen, when it has any. */
   numbers(): { digest: unknown; appName: string } | null;
-  ask(system: string, user: string, signal: AbortSignal): Promise<string>;
+  /** `images`: pictures from the user's newest message, as data URLs. */
+  ask(system: string, user: string, signal: AbortSignal, images?: string[]): Promise<string>;
   saveAppleKey(value: AppStoreCredentials): void;
   saveVendorNumber(value: string): void;
   savePlayKey(value: PlayCredentials): void;
@@ -135,6 +136,10 @@ let serial = 0;
 
 const transcript: Array<{ role: 'user' | 'assistant'; text: string }> = [];
 let events: string[] = [];
+/** Pictures the user sent that no prompt has carried yet. The next one takes them, once. */
+let pictures: string[] = [];
+/** The most pictures one message, and so one prompt, carries. */
+export const MAX_PICTURES = 4;
 /** Pages, copies, messages and file names: where a value has to appear to be saved. */
 let seen: string[] = [];
 let lastPage: PageSnapshot | null = null;
@@ -1209,11 +1214,12 @@ async function run(): Promise<void> {
           : goal === 'seo' && seoPort
             ? `${seoStatusText(seoPort.facts())}\n${statusText(current.facts())}`
             : statusText(current.facts());
-      const prompt = turnPrompt({ status, events, page, transcript });
+      const images = pictures.splice(0);
+      const prompt = turnPrompt({ status, events, page, transcript, pictures: images.length });
       events = [];
       unanswered = false;
       budget -= 1;
-      const raw = await current.ask(systemPrompt(numbers?.digest ?? null, numbers?.appName ?? null, goal), prompt, stop.signal);
+      const raw = await current.ask(systemPrompt(numbers?.digest ?? null, numbers?.appName ?? null, goal), prompt, stop.signal, images.length ? images : undefined);
       if (stop.signal.aborted) throw stopped();
       const reply = readReply(raw);
       if (reply.say || reply.choices.length) add({ kind: 'assistant', text: reply.say, choices: reply.choices });
@@ -1257,10 +1263,15 @@ async function run(): Promise<void> {
   }
 }
 
-/** A message from the user. A key pasted into it is taken out and saved, never sent. */
-export function sendMessage(text: string): void {
+/**
+ * A message from the user, with any pictures they added (data URLs), which go
+ * to the AI with the next prompt. A key pasted into it is taken out and saved,
+ * never sent.
+ */
+export function sendMessage(text: string, images: string[] = []): void {
   let message = text.trim();
-  if (!message) return;
+  const added = images.slice(0, MAX_PICTURES);
+  if (!message && !added.length) return;
   userActed();
   const pasted = keyInText(message);
   if (pasted) {
@@ -1271,14 +1282,22 @@ export function sendMessage(text: string): void {
   }
   // In the Social setup a key or a token pasted into the chat is held like one on a page: the chat shows its mark too.
   if (goal === 'social') message = holdCredentials(message, held);
-  add({ kind: 'user', text: message });
-  transcript.push({ role: 'user', text: message });
+  add({ kind: 'user', text: message, images: added.length ? added : undefined });
+  transcript.push({ role: 'user', text: added.length ? `${message} (sent ${added.length === 1 ? 'a picture' : `${added.length} pictures`})` : message });
   remember(message);
   if (approval) {
     answerApproval(approval.id, false);
     return;
   }
   if (waiting) {
+  if (added.length) pictures = [...pictures, ...added].slice(-MAX_PICTURES);
+  if (!message) {
+    const note = added.length === 1 ? '(sent a picture)' : `(sent ${added.length} pictures)`;
+    add({ kind: 'user', text: '', images: added });
+    transcript.push({ role: 'user', text: note });
+    wakeForMessage();
+    return;
+  }
     const resolve = waiting.resolve;
     waiting = null;
     resolve('wrote a message');
@@ -1291,6 +1310,11 @@ export function sendMessage(text: string): void {
   void run();
 }
 
+  wakeForMessage();
+}
+
+/** A message ends a question waiting for a yes (as a no), or a wait for the user, or starts a run. */
+function wakeForMessage(): void {
 export function stopAssistant(): void {
   controller?.abort();
 }
@@ -1319,6 +1343,7 @@ export function forgetHeldKeyFiles(): void {
   seoWaiting = null;
   downloadOrigins.clear();
 }
+  pictures = [];
 
 /**
  * Start again with an empty conversation. A turn under way stops first, so

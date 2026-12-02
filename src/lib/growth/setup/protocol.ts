@@ -40,7 +40,24 @@ export type DriverCommand =
   | { cmd: 'scroll'; to?: 'up' | 'down' | 'top' | 'bottom' }
   | { cmd: 'point'; ref: number; note?: string }
   | { cmd: 'clear' }
-  | { cmd: 'copied'; hold?: boolean };
+  | { cmd: 'copied'; hold?: boolean }
+  /**
+   * Before a picture of the page: a box over every key, token and private
+   * key the page shows, and over every password or code box. `check` draws
+   * nothing and says whether the boxes have been on screen for a frame.
+   */
+  | { cmd: 'cover'; check?: boolean }
+  | { cmd: 'uncover' };
+
+export interface CoverAnswer {
+  ok: boolean;
+  /** How many boxes are over the page. */
+  covered: number;
+  /** The boxes have been drawn, so a picture taken now shows them. */
+  painted: boolean;
+  /** Where the boxes are, in CSS pixels from the page's top left. Only `cover` without `check` says. */
+  boxes?: Array<{ left: number; top: number; width: number; height: number }>;
+}
 
 export interface PingAnswer {
   url: string;

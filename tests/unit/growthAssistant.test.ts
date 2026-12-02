@@ -367,6 +367,8 @@ type Script = Array<string | ((prompt: string) => string | Promise<string>)>;
 
 function standInGrowth(script: Script) {
   const prompts: string[] = [];
+  /** The pictures each prompt carried, in step with `prompts`. */
+  const pictures: string[][] = [];
   const systems: string[] = [];
   const saved: {
     apple: AppStoreCredentials | null;
@@ -389,9 +391,10 @@ function standInGrowth(script: Script) {
     reason: null,
     facts,
     numbers: () => null,
-    ask: async (system, user, signal) => {
+    ask: async (system, user, signal, images) => {
       systems.push(system);
       prompts.push(user);
+      pictures.push(images ?? []);
       signalSeen = signal;
       const next = script.shift();
       if (next === undefined) return '{"say":"","next":"user"}';
@@ -415,7 +418,7 @@ function standInGrowth(script: Script) {
     setStores: () => undefined,
     refresh: async () => ({ appName: 'Ludo Wala', lines: ['Reviews and replies: Up to date'] }),
   };
-  return { env, prompts, systems, saved, signal: () => signalSeen };
+  return { env, prompts, pictures, systems, saved, signal: () => signalSeen };
 }
 
 async function until(check: () => boolean, what: string): Promise<void> {
@@ -519,6 +522,33 @@ test('an App Store key is made, approved, caught and saved, and no key reaches t
   for (const prompt of [...setup.growth.prompts, ...setup.growth.systems]) {
     assert.doesNotMatch(prompt, /PRIVATE KEY|MIGTAgEAMBMG/, 'a key reached the model');
   }
+});
+
+test('pictures sent in the chat go to the AI with the next prompt only, and the prompt says what they are', async () => {
+  const { growth } = await fresh([
+    json({ say: 'The list is empty in your picture.', next: 'user' }),
+    json({ say: 'Glad to help.', next: 'user' }),
+    json({ say: 'That is the Keys page.', next: 'user' }),
+  ]);
+  const picture = 'data:image/jpeg;base64,/9j/4AAQ';
+  sendMessage('Why are there no options?', [picture]);
+  await idle();
+  assert.deepEqual(growth.pictures[0], [picture]);
+  assert.match(growth.prompts[0], /PICTURES\nThe developer's newest message came with a picture/);
+  assert.match(growth.prompts[0], /Developer: Why are there no options\? \(sent a picture\)/);
+  assert.deepEqual(lastOf('user')!.images, [picture]);
+
+  sendMessage('Thanks');
+  await idle();
+  assert.deepEqual(growth.pictures[1], [], 'a picture goes with one prompt only');
+  assert.doesNotMatch(growth.prompts[1], /PICTURES/);
+
+  // Pictures alone are a message too, and more than four are cut to four.
+  sendMessage('', [picture, picture, picture, picture, picture]);
+  await idle();
+  assert.equal(growth.pictures[2].length, 4);
+  assert.match(growth.prompts[2], /came with 4 pictures/);
+  assert.equal(lastOf('user')!.text, '');
 });
 
 test('a refused click is not made, and the model hears why', async () => {

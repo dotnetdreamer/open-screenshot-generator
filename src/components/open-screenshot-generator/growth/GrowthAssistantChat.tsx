@@ -10,6 +10,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   BookOpenIcon,
+  CameraIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
   CircleAlertIcon,
@@ -29,20 +30,25 @@ import {
   SparklesIcon,
   SquareIcon,
   XCircleIcon,
+  XIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { readScreenshotFile } from '@/lib/ai/imageUtils';
 import {
   addKeyFile,
   answerApproval,
   finishWaiting,
+  MAX_PICTURES,
   sendMessage,
   stopAssistant,
   type AssistantPhase,
   type ChatItem,
   type StepKind,
 } from '@/lib/growth/setup/assistant';
+import { canPictureBrowser, pictureBrowser } from '@/lib/growth/setup/browser';
 import type { SyncProgress } from '@/lib/growth/types';
 import { cn } from '@/lib/utils';
+import { useBrowser } from './GrowthBrowserPane';
 import { Gated } from './GrowthShared';
 
 type StepItem = Extract<ChatItem, { kind: 'step' }>;
@@ -240,10 +246,19 @@ export function AssistantMessages({ items, phase, running, progress, onPickKeyFi
         switch (row.kind) {
           case 'user':
             return (
-              <div key={row.id} className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-foreground px-3.5 py-2 text-sm text-background">
-                  {row.text}
-                </p>
+              <div key={row.id} className="flex flex-col items-end gap-1.5">
+                {row.images && row.images.length > 0 && (
+                  <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5" data-testid="growth-assistant-sent-pictures">
+                    {row.images.map((image, index) => (
+                      <img key={index} src={image} alt={`Picture ${index + 1} you sent`} className="h-20 max-w-[160px] rounded-lg border object-cover" />
+                    ))}
+                  </div>
+                )}
+                {row.text && (
+                  <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-foreground px-3.5 py-2 text-sm text-background">
+                    {row.text}
+                  </p>
+                )}
               </div>
             );
           case 'assistant':
@@ -374,6 +389,16 @@ export interface AssistantComposerProps {
  * does (another section, the editor), and the words wait here for it.
  */
 let unsent = '';
+/** Pictures added to the unsent message, kept the same way. */
+let unsentPictures: string[] = [];
+
+/** A data URL as a file, for the picture reader. */
+function fileOf(dataUrl: string, name: string): File {
+  const comma = dataUrl.indexOf(',');
+  const type = /^data:([^;,]+)/.exec(dataUrl)?.[1] ?? 'image/png';
+  const bytes = Uint8Array.from(atob(dataUrl.slice(comma + 1)), (char) => char.charCodeAt(0));
+  return new File([bytes], name, { type });
+}
 
 export function AssistantComposer({ reason, running, placeholder, onPickKeyFile, initial }: AssistantComposerProps) {
   const [draft, setDraftState] = useState(initial ?? unsent);
@@ -381,6 +406,14 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
     unsent = value;
     setDraftState(value);
   };
+  const [pictures, setPicturesState] = useState<string[]>(unsentPictures);
+  const setPictures = (value: string[]) => {
+    unsentPictures = value;
+    setPicturesState(value);
+  };
+  const [picturing, setPicturing] = useState(false);
+  const [pictureNote, setPictureNote] = useState<string | null>(null);
+  const browser = useBrowser();
   const box = useRef<HTMLTextAreaElement>(null);
 
   // The box grows with what is typed, up to about six lines.
@@ -391,14 +424,73 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
     element.style.height = `${Math.min(element.scrollHeight, 150)}px`;
   }, [draft]);
 
+  // Each picture is the small JPEG the agents send (readScreenshotFile), so it costs few tokens.
+  const addPictures = async (files: File[]) => {
+    const room = MAX_PICTURES - unsentPictures.length;
+    if (room <= 0) {
+      setPictureNote(`A message can have ${MAX_PICTURES} pictures at most`);
+      return;
+    }
+    const read = await Promise.all(
+      files.slice(0, room).map((file) =>
+        readScreenshotFile(file).then(
+          (shot) => shot.aiDataUrl,
+          (error) => {
+            console.error('Reading a picture for Ask AI failed', error);
+            return null;
+          }
+        )
+      )
+    );
+    const good = read.filter((picture): picture is string => !!picture);
+    if (good.length) setPictures([...unsentPictures, ...good].slice(0, MAX_PICTURES));
+    if (good.length < read.length) setPictureNote('That picture could not be read');
+    else setPictureNote(files.length > room ? `A message can have ${MAX_PICTURES} pictures at most` : null);
+  };
+
+  const pictureOfBrowser = async () => {
+    if (picturing) return;
+    setPicturing(true);
+    setPictureNote(null);
+    try {
+      await addPictures([fileOf(await pictureBrowser(), 'browser.png')]);
+    } catch (error) {
+      console.error('Taking a picture of the browser failed', error);
+      setPictureNote(error instanceof Error ? error.message : "The picture wasn't taken. Try again");
+    } finally {
+      setPicturing(false);
+    }
+  };
+
+  const canSend = !!draft.trim() || pictures.length > 0;
   const send = () => {
-    if (reason || !draft.trim()) return;
-    sendMessage(draft);
+    if (reason || !canSend) return;
+    sendMessage(draft, pictures);
     setDraft('');
+    setPictures([]);
+    setPictureNote(null);
   };
 
   return (
     <div className="rounded-2xl border bg-card shadow-sm transition-shadow focus-within:border-[hsl(var(--growth-assistant))]/50 focus-within:shadow-[0_0_0_3px_hsl(var(--growth-assistant)/0.12)]">
+      {pictures.length > 0 && (
+        <div className="flex flex-wrap gap-2 px-3 pt-3" data-testid="growth-assistant-pictures">
+          {pictures.map((picture, index) => (
+            <div key={index} className="relative h-14 w-14 overflow-hidden rounded-lg border bg-muted">
+              <img src={picture} alt={`Picture ${index + 1}`} className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => setPictures(unsentPictures.filter((_, at) => at !== index))}
+                aria-label={`Remove picture ${index + 1}`}
+                title="Remove this picture"
+                className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/90 text-foreground shadow"
+              >
+                <XIcon className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <textarea
         ref={box}
         value={draft}
@@ -410,10 +502,21 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
             send();
           }
         }}
+        onPaste={(event) => {
+          const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+          if (!files.length) return;
+          event.preventDefault();
+          void addPictures(files);
+        }}
         placeholder={placeholder}
         aria-label="Your message"
         className="block max-h-[150px] w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm outline-none [font-family:inherit] placeholder:text-muted-foreground"
       />
+      {pictureNote && (
+        <p className="px-4 pb-1 text-xs text-muted-foreground" role="status">
+          {pictureNote}
+        </p>
+      )}
       <div className="flex items-center gap-2 px-2 pb-2">
         {onPickKeyFile && (
           <Button
@@ -427,14 +530,29 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
             Add a key file
           </Button>
         )}
+        {browser.open && canPictureBrowser() && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2 text-xs text-muted-foreground"
+            onClick={() => void pictureOfBrowser()}
+            disabled={picturing}
+            title="Adds a picture of the page to your message. Keys and password boxes are covered first"
+          >
+            {picturing ? <Loader2Icon className="mr-1 h-3.5 w-3.5 animate-spin" /> : <CameraIcon className="mr-1 h-3.5 w-3.5" />}
+            Screenshot the browser
+          </Button>
+        )}
         <span className="ml-auto" />
-        {running ? (
+        {running && (
           <Button size="icon" variant="outline" className="h-8 w-8 shrink-0 rounded-full" onClick={stopAssistant} title="Stop">
             <SquareIcon className="h-3 w-3 fill-current" />
           </Button>
-        ) : (
+        )}
+        {/* While the assistant runs, a message still goes: it answers a question or ends a wait. */}
+        {(!running || canSend) && (
           <Gated reason={reason}>
-            <Button size="icon" className="h-8 w-8 shrink-0 rounded-full" aria-label="Send" disabled={!draft.trim()} onClick={send}>
+            <Button size="icon" className="h-8 w-8 shrink-0 rounded-full" aria-label="Send" disabled={!canSend} onClick={send}>
               <ArrowUpIcon className="h-4 w-4" />
             </Button>
           </Gated>

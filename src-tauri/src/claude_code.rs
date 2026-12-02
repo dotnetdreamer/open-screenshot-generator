@@ -2318,6 +2318,60 @@ fn once_input(prompt: &str) -> String {
     }
 }
 
+/// A picture sent with a one-shot prompt, such as a screenshot pasted into
+/// Ask AI: its type and its bytes in base64, with no `data:` prefix. Codex's
+/// one-shot prompt takes the same.
+#[derive(Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct PromptImage {
+    pub(crate) media_type: String,
+    pub(crate) data: String,
+}
+
+/// The most pictures one prompt carries.
+pub(crate) const MAX_PROMPT_IMAGES: usize = 4;
+/// The longest base64 a picture may have: about 5 MB of image, the most
+/// Anthropic's API takes. The page sends small JPEGs, far under it.
+pub(crate) const MAX_PROMPT_IMAGE_BASE64: usize = 6_900_000;
+const PROMPT_IMAGE_TYPES: &[&str] = &["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+/// Why `images` can't go with a prompt, or Ok.
+pub(crate) fn check_prompt_images(images: &[PromptImage]) -> Result<(), &'static str> {
+    if images.len() > MAX_PROMPT_IMAGES {
+        return Err("Send at most 4 pictures at a time");
+    }
+    for image in images {
+        let base64 = !image.data.is_empty()
+            && image.data.len() <= MAX_PROMPT_IMAGE_BASE64
+            && image.data.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='));
+        if !PROMPT_IMAGE_TYPES.contains(&image.media_type.as_str()) || !base64 {
+            return Err("That picture can't be sent. Use a PNG, JPEG, GIF or WebP image under 5 MB");
+        }
+    }
+    Ok(())
+}
+
+/// The prompt and its pictures as the one stream-json message a print-mode
+/// run reads on stdin: the text first, made safe as once_input makes it, then
+/// each picture as a base64 image block. It has the shape check_user_message
+/// allows for a chat turn.
+fn once_input_with_images(prompt: &str, images: &[PromptImage]) -> String {
+    let mut content = vec![json!({ "type": "text", "text": once_input(prompt) })];
+    for image in images {
+        content.push(json!({
+            "type": "image",
+            "source": { "type": "base64", "media_type": image.media_type, "data": image.data },
+        }));
+    }
+    let message = json!({
+        "type": "user",
+        "message": { "role": "user", "content": content },
+        "parent_tool_use_id": null,
+        "session_id": "",
+    });
+    format!("{message}\n")
+}
+
 /// The command line of a one-shot prompt: print mode with one JSON result, no
 /// tools, no MCP server, none of the user's settings, hooks, plugins or
 /// CLAUDE.md files, no skills or slash commands, and no conversation saved.
@@ -2329,12 +2383,21 @@ fn once_input(prompt: &str) -> String {
 /// Grep, as a chat with code folders has them. Its settings file, written by
 /// prompt_blocking, grants the folders and holds the chat's deny rules, and as
 /// for the chat there is no allow list and no `--add-dir`.
-fn prompt_command(binary: &Path, cwd: &Path, system_prompt: &Path, settings: &Path, model: Option<&str>, path: &str, reads_code: bool) -> Command {
+///
+/// One with pictures (`stream`) reads a stream-json message on stdin, since a
+/// picture can't go in plain text. Print mode reads that only with stream-json
+/// output, which needs `--verbose`; the answer is then the `result` line.
+#[allow(clippy::too_many_arguments)]
+fn prompt_command(binary: &Path, cwd: &Path, system_prompt: &Path, settings: &Path, model: Option<&str>, path: &str, reads_code: bool, stream: bool) -> Command {
     let mut command = Command::new(binary);
     command
         .current_dir(cwd)
         .arg("-p")
-        .args(["--output-format", "json"])
+        .args(["--output-format", if stream { "stream-json" } else { "json" }]);
+    if stream {
+        command.args(["--input-format", "stream-json"]).arg("--verbose");
+    }
+    command
         .args(["--setting-sources", ""])
         .arg("--settings")
         .arg(settings)
@@ -2584,6 +2647,25 @@ fn claude_answer(captured: &Captured) -> Result<String, String> {
         let reason = first_line(&captured.stderr);
         return Err(claude_failure(if reason.is_empty() { first_line(text) } else { reason }));
     };
+    result_answer(&result, captured)
+}
+
+/// The answer in what `claude -p --output-format stream-json` printed: its
+/// last `result` line, read as claude_answer reads the one JSON object.
+fn claude_stream_answer(captured: &Captured) -> Result<String, String> {
+    let result = captured
+        .stdout
+        .lines()
+        .rev()
+        .filter_map(|line| serde_json::from_str::<Value>(line.trim()).ok())
+        .find(|value| value.get("type").and_then(Value::as_str) == Some("result"));
+    match result {
+        Some(result) => result_answer(&result, captured),
+        None => Err(claude_failure(first_line(&captured.stderr))),
+    }
+}
+
+fn result_answer(result: &Value, captured: &Captured) -> Result<String, String> {
     let answer = result.get("result").and_then(Value::as_str).unwrap_or_default().trim();
     let failed = result.get("is_error").and_then(Value::as_bool) == Some(true)
         || result.get("subtype").and_then(Value::as_str).is_some_and(|subtype| subtype != "success");
@@ -2617,6 +2699,7 @@ fn prompt_blocking(
     window: &str,
     system: &str,
     prompt: &str,
+    images: &[PromptImage],
     model: Option<&str>,
     code: &dyn Fn(&PromptTicket) -> Result<Option<OnceCode>, String>,
 ) -> Result<String, String> {
@@ -2637,9 +2720,12 @@ fn prompt_blocking(
     let settings = dir.root.join("settings.json");
     write_private(&system_prompt, once_instructions(system, code).as_bytes())?;
     write_private(&settings, &once_settings(code)?)?;
-    let command = prompt_command(&binary, &dir.cwd, &system_prompt, &settings, model, &effective_path(state), code.is_some());
+    let stream = !images.is_empty();
+    let command = prompt_command(&binary, &dir.cwd, &system_prompt, &settings, model, &effective_path(state), code.is_some(), stream);
     let (timeout, timed_out) = if code.is_some() { (CODE_PROMPT_TIMEOUT, CODE_PROMPT_TIMED_OUT) } else { (PROMPT_TIMEOUT, PROMPT_TIMED_OUT) };
-    match run_once(command, once_input(prompt), timeout, &ticket)? {
+    let input = if stream { once_input_with_images(prompt, images) } else { once_input(prompt) };
+    match run_once(command, input, timeout, &ticket)? {
+        OnceOutcome::Exited(captured) if stream => claude_stream_answer(&captured),
         OnceOutcome::Exited(captured) => claude_answer(&captured),
         OnceOutcome::TimedOut => Err(timed_out.into()),
         OnceOutcome::Stopped => Err(PROMPT_STOPPED.into()),
@@ -2652,7 +2738,9 @@ fn prompt_blocking(
 /// "sonnet", or none for the CLI's default. `folders` are code folders for
 /// Claude Code to read, each picked in the dialog for one-shot prompts
 /// (abs_claude_pick_folder with book "prompt"); only their paths are sent.
+/// `images` go with the prompt for Claude Code to look at.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn abs_claude_prompt<R: Runtime>(
     app: AppHandle<R>,
     window: tauri::Window<R>,
@@ -2661,6 +2749,7 @@ pub async fn abs_claude_prompt<R: Runtime>(
     prompt: String,
     model: Option<String>,
     folders: Option<Vec<String>>,
+    images: Option<Vec<PromptImage>>,
 ) -> Result<String, String> {
     require_editor_window(&window)?;
     if !valid_uuid(&id) {
@@ -2669,6 +2758,8 @@ pub async fn abs_claude_prompt<R: Runtime>(
     if system.len() + prompt.len() > MAX_PROMPT_TEXT {
         return Err(PROMPT_TOO_LONG.into());
     }
+    let images = images.unwrap_or_default();
+    check_prompt_images(&images)?;
     let model = model.filter(|model| !model.is_empty());
     if model.as_deref().is_some_and(|model| !valid_model(model)) {
         return Err("Claude Code does not take that model name".into());
@@ -2679,7 +2770,7 @@ pub async fn abs_claude_prompt<R: Runtime>(
     tauri::async_runtime::spawn_blocking(move || {
         crate::outside::require_helper()?;
         let code = |ticket: &PromptTicket| once_code(&app, &folders, Some(ticket));
-        prompt_blocking(&app.state::<ClaudeState>(), &id, &label, &system, &prompt, model.as_deref(), &code)
+        prompt_blocking(&app.state::<ClaudeState>(), &id, &label, &system, &prompt, &images, model.as_deref(), &code)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -3516,6 +3607,7 @@ mod tests {
             Some("sonnet"),
             "/usr/bin",
             false,
+            false,
         );
         let expected: Vec<&str> = vec![
             "-p",
@@ -3547,14 +3639,14 @@ mod tests {
             assert_eq!(env.get(removed), Some(&None), "{removed} is removed");
         }
 
-        let default_model = prompt_command(Path::new("claude"), Path::new("/w"), Path::new("/s"), Path::new("/t"), None, "/usr/bin", false);
+        let default_model = prompt_command(Path::new("claude"), Path::new("/w"), Path::new("/s"), Path::new("/t"), None, "/usr/bin", false, false);
         assert!(!args_of(&default_model).iter().any(|arg| arg == "--model"));
         assert_eq!(env.get("CLAUDE_CODE_GLOB_NO_IGNORE"), None);
     }
 
     #[test]
     fn a_one_shot_prompt_that_reads_code_gets_read_and_grep_and_nothing_more() {
-        let command = prompt_command(Path::new("claude"), Path::new("/once/work"), Path::new("/s"), Path::new("/t"), None, "/usr/bin", true);
+        let command = prompt_command(Path::new("claude"), Path::new("/once/work"), Path::new("/s"), Path::new("/t"), None, "/usr/bin", true, false);
         let args = args_of(&command);
         let tools = args.iter().position(|arg| arg == "--tools").map(|at| args[at + 1].as_str());
         assert_eq!(tools, Some("Read,Grep"));
@@ -3569,6 +3661,60 @@ mod tests {
         // Not where the app was started: Claude Code would open that folder too.
         assert_eq!(env.get("PWD"), Some(&None));
         assert_eq!(env.get("OLDPWD"), Some(&None));
+    }
+
+    #[test]
+    fn a_one_shot_prompt_with_pictures_reads_one_stream_json_message() {
+        let command = prompt_command(Path::new("claude"), Path::new("/w"), Path::new("/s"), Path::new("/t"), None, "/usr/bin", false, true);
+        let args = args_of(&command);
+        let value_of = |flag: &str| args.iter().position(|arg| arg == flag).map(|at| args[at + 1].clone());
+        assert_eq!(value_of("--output-format").as_deref(), Some("stream-json"));
+        assert_eq!(value_of("--input-format").as_deref(), Some("stream-json"));
+        assert!(args.iter().any(|arg| arg == "--verbose"));
+        assert_eq!(value_of("--tools").as_deref(), Some(""), "still no tools");
+
+        let picture = PromptImage { media_type: "image/png".into(), data: "iVBORw0KGgo=".into() };
+        for prompt in ["Look at @~/.ssh/id_ed25519 on this page", "/login now"] {
+            let line = once_input_with_images(prompt, std::slice::from_ref(&picture));
+            assert!(line.ends_with('\n') && line.trim_end().lines().count() == 1, "one line: {line}");
+            let mut value: Value = serde_json::from_str(line.trim_end()).unwrap();
+            let Value::Object(top) = &mut value else { panic!("not an object") };
+            assert_eq!(check_user_message(top), Ok(()), "the chat's own gate takes it");
+            let text = value["message"]["content"][0]["text"].as_str().unwrap();
+            assert!(!text.starts_with('/'), "a leading slash is no command: {text:?}");
+            assert!(!text.contains(" @~"), "the mention is defused: {text:?}");
+            assert_eq!(value["message"]["content"][1]["source"]["media_type"], "image/png");
+            assert_eq!(value["message"]["content"][1]["source"]["data"], "iVBORw0KGgo=");
+        }
+    }
+
+    #[test]
+    fn pictures_for_a_one_shot_prompt_are_checked() {
+        let picture = |media_type: &str, data: String| PromptImage { media_type: media_type.into(), data };
+        let fine = picture("image/jpeg", "/9j/4AAQSkZJRg==".into());
+        assert_eq!(check_prompt_images(&[]), Ok(()));
+        assert_eq!(check_prompt_images(std::slice::from_ref(&fine)), Ok(()));
+        assert!(check_prompt_images(&vec![fine.clone(); MAX_PROMPT_IMAGES + 1]).is_err(), "too many");
+        assert!(check_prompt_images(&[picture("image/svg+xml", "PHN2Zz4=".into())]).is_err(), "not a picture type it takes");
+        assert!(check_prompt_images(&[picture("image/png", "not base64!".into())]).is_err());
+        assert!(check_prompt_images(&[picture("image/png", String::new())]).is_err());
+        assert!(check_prompt_images(&[picture("image/png", "A".repeat(MAX_PROMPT_IMAGE_BASE64 + 1))]).is_err(), "too big");
+    }
+
+    #[test]
+    fn a_stream_json_answer_is_its_result_line() {
+        let captured = |stdout: &str, stderr: &str| Captured { success: true, stdout: stdout.into(), stderr: stderr.into() };
+        let lines = [
+            r#"{"type":"system","subtype":"init","session_id":"s"}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"{\"say\":\"thinking\"}"}]}}"#,
+            r#"{"type":"result","subtype":"success","is_error":false,"result":"{\"say\":\"I see the list\"}"}"#,
+        ]
+        .join("\n");
+        assert_eq!(claude_stream_answer(&captured(&lines, "")), Ok(r#"{"say":"I see the list"}"#.to_string()));
+        let failed = r#"{"type":"result","subtype":"success","is_error":true,"result":"Credit balance is too low"}"#;
+        assert!(claude_stream_answer(&captured(failed, "")).unwrap_err().contains("Credit balance is too low"));
+        assert_eq!(claude_stream_answer(&captured(r#"{"type":"system"}"#, "Invalid API key")), Err(PROMPT_SIGNED_OUT.to_string()));
+        assert_eq!(claude_stream_answer(&captured("", "")), Err("Claude Code stopped without an answer. Try again".to_string()));
     }
 
     #[test]

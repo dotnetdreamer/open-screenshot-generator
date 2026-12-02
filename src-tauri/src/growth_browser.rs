@@ -746,6 +746,20 @@ pub async fn abs_growth_browser_run<R: Runtime>(
     Ok(text)
 }
 
+/// A picture of the page the browser shows, as a PNG data URL, for the user
+/// to send to Ask AI. The page covers its keys and private boxes before this
+/// (the driver's `cover`). Windows only for now; elsewhere it says to paste a
+/// screenshot instead.
+#[tauri::command]
+pub async fn abs_growth_browser_capture<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+    webview: tauri::Webview<R>,
+) -> Result<String, String> {
+    let browser = owner_guard(&app, &window, &webview)?;
+    crate::web_session::capture_webview_png(&browser).await
+}
+
 /// Close the browser. Its sign-ins stay, in the app's own browser profile.
 #[tauri::command]
 pub async fn abs_growth_browser_close<R: Runtime>(
