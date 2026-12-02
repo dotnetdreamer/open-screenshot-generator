@@ -31,6 +31,8 @@ The card at the top of the chat shows what's connected and what's left. Click a 
 
 After setup, ask about your numbers in the same chat. Ask AI uses the same AI as the rest of Growth (see Which AI Growth uses).
 
+**Pictures in the chat.** Paste a picture into the message box (Ctrl or Cmd+V) to send it with your next message, up to four at a time. In the Windows app, **Screenshot the browser** adds a picture of the page beside the chat. Before it's taken, the app finds every key, token and private key the page shows, and every password, code or card box, and paints a dark box over each one in the picture, never on the page. Parts of the page the app can't read, such as a frame from another site, are covered whole. If the page moves while the picture is taken, the app takes it again, and after a few tries asks you to wait until the page is still. On a Mac, take a screenshot yourself and paste it. The AI you picked has to be able to look at pictures; one that can't says so.
+
 ## Set up Growth for the App Store
 
 Growth uses the same App Store Connect API key as the screenshot upload. If you already upload screenshots from Open Screenshot Generator, Growth may work right away.

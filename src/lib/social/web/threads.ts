@@ -23,18 +23,20 @@ import {
   connectInWindow,
   goTo,
   inWindow,
+  madeSince,
   pageReady,
   pageState,
   plainWords,
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  sameWords,
+  reachesBack,
   showSiteWindow,
   stageMedia,
   typeWords,
   waitForFiles,
   type Account,
+  type Expected,
 } from './site';
 import { SITES } from './sites';
 import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
@@ -49,6 +51,11 @@ export function postUrl(handle: string, code: string): string {
   return `https://www.threads.com/@${handle}/post/${code}`;
 }
 
+/**
+ * Looks for the post on the profile: the account's own, made since `after`,
+ * with its words and links (madeSince). 'unknown' when two would do, or when
+ * the account's own posts listed don't reach back that far.
+ */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.threads.com/@${account.handle}`, 'Checking Threads', signal);
   await pageReady(SITE, profile, () => true, signal, "Threads' profile didn't open in time. Try again in a few minutes");
@@ -56,9 +63,12 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
     const found = await postsOf(profile);
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
-  const match = posts.find((post) => post.postedAt >= after - 60_000 && sameWords(post.text, text));
+  // A profile shows the posts the account reposted too, under their own authors.
+  const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
+  const match = madeSince(posts, text, after, mine);
+  if (match === 'two') return 'unknown';
   if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
-  return posts.some((post) => post.postedAt && post.postedAt < after - 60_000) ? null : 'unknown';
+  return reachesBack(posts, after, mine) ? null : 'unknown';
 }
 
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
@@ -175,7 +185,7 @@ async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: s
   return { handle, name: page?.name || handle, avatar: page?.avatar };
 }
 
-export async function connectThreadsInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+export async function connectThreadsInWindow(context: ConnectorContext, given?: string, expected?: Expected): Promise<ConnectedAccount> {
   return connectInWindow(
     SITE,
     context,
@@ -185,7 +195,8 @@ export async function connectThreadsInWindow(context: ConnectorContext, given?: 
         return { remoteId: session.userId || user.handle, handle: user.handle, name: user.name, avatar: user.avatar };
       },
     },
-    given
+    given,
+    expected
   );
 }
 

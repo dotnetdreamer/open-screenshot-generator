@@ -10,9 +10,10 @@
 // time it was posted, so the app can tell it from older ones.
 //
 // The upload page's own settings are left as TikTok has them: who can watch
-// is Everyone, and comments, Duet and Stitch are on. A post that asks for
-// anything else, or says it promotes a brand, isn't sent this way: it needs
-// TikTok's API.
+// is TikTok's setting for the account (Everyone, unless the account is
+// private; New post says so), and comments, Duet and Stitch are on. A post
+// that asks for anything else, or says it promotes a brand, isn't sent this
+// way: it needs TikTok's API. The cover is the one TikTok picks.
 //
 // Built from TikTok Studio as it was in 2025; not yet checked on a live
 // account (reader/tiktok.ts).
@@ -25,25 +26,30 @@ import { timeOfVideo } from './reader/tiktok';
 import {
   boxOf,
   checkSignIn,
+  CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
   inWindow,
+  madeSince,
   pageReady,
   pageState,
   press,
   profileOf as siteProfileOf,
   putFiles,
-  sameWords,
+  reachesBack,
   showSiteWindow,
   stageMedia,
   typeWords,
   uploadWait,
   type Account,
+  type Expected,
+  type SiteFlow,
 } from './site';
 import { SITES } from './sites';
 import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 
-const SITE = SITES.tiktok;
+// Its multi_sids cookie names the account; for one connected without it, a post first checks the page (isAccount).
+const SITE: SiteFlow = { ...SITES.tiktok, isAccount: (profile, account, signal) => isAccount(profile, account, signal) };
 const UPLOAD = 'https://www.tiktok.com/tiktokstudio/upload?from=webapp';
 
 const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
@@ -62,6 +68,12 @@ export function notOnTheUploadPage(settings: Partial<TikTokSettings> | undefined
   return asks;
 }
 
+/**
+ * Looks for the video on the profile: the account's own, made since `after`
+ * (its id says when), with its words. A tile without words is it when it's
+ * the only video made since. 'unknown' when two would do, or when the
+ * account's own videos listed don't reach back that far.
+ */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.tiktok.com/@${account.handle}`, 'Checking TikTok', signal);
   await pageReady(SITE, profile, () => true, signal, "TikTok's profile didn't open in time. Try again in a few minutes");
@@ -69,11 +81,20 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
     const found = (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
-  const fresh = videos.filter((video) => !video.pinned && video.postedAt >= after - 60_000);
-  // A video's words aren't always on its tile: the newest one since the send is it when there's just one.
-  const match = fresh.find((video) => sameWords(video.text, text)) ?? (fresh.length === 1 && !fresh[0].text ? fresh[0] : undefined);
+  const mine = (video: PageArticle) => !video.handle || video.handle.toLowerCase() === account.handle.toLowerCase();
+  const fresh = videos.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
+  // A video's words aren't always on its tile: the one video since the send is it then.
+  const match = madeSince(fresh, text, after, () => true) ?? (fresh.length === 1 && !fresh[0].text ? fresh[0] : null);
+  if (match === 'two') return 'unknown';
   if (match) return { remoteId: match.id, url: videoUrl(account.handle, match.id) };
-  return videos.some((video) => !video.pinned && video.postedAt && video.postedAt < after - 60_000) ? null : 'unknown';
+  return reachesBack(videos, after, mine) ? null : 'unknown';
+}
+
+/** For an account whose cookie gave no id: whether the window is signed in as it, from the profile link TikTok's menu shows. */
+async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
+  await openWindow(profile, 'tiktok', 'https://www.tiktok.com/', { show: false, title: 'Checking TikTok' });
+  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "TikTok didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
+  return handle.toLowerCase() === account.handle.toLowerCase();
 }
 
 export interface WindowPost {
@@ -135,7 +156,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     } finally {
       await unstage(profile).catch(() => {});
     }
-  });
+  }, { account: request.account, signal: context.signal });
 }
 
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
@@ -190,7 +211,7 @@ async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: s
   return { handle, name: page?.name || handle, avatar: page?.avatar };
 }
 
-export async function connectTikTokInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+export async function connectTikTokInWindow(context: ConnectorContext, given?: string, expected?: Expected): Promise<ConnectedAccount> {
   return connectInWindow(
     SITE,
     context,
@@ -200,7 +221,8 @@ export async function connectTikTokInWindow(context: ConnectorContext, given?: s
         return { remoteId: session.userId || user.handle, handle: user.handle, name: user.name, avatar: user.avatar };
       },
     },
-    given
+    given,
+    expected
   );
 }
 

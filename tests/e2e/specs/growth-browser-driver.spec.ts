@@ -378,7 +378,7 @@ test.describe('the Growth browser driver', () => {
     expect(read.signIn).toBe(true);
   });
 
-  test('before a picture of the page, keys and password boxes are covered, and uncover takes the covers off', async ({ page }) => {
+  test('before a picture of the page, keys and password boxes are measured for covers, and nothing is drawn on the page', async ({ page }) => {
     const KEY = 'AbC123dEf456GhI789jKl012';
     await consolePage(
       page,
@@ -391,22 +391,119 @@ test.describe('the Growth browser driver', () => {
        <p id="plain">Read the docs at developer.x.com before you start</p>`
     );
     await expect(page.frameLocator('#frame').locator('#inner')).toBeAttached();
-    type Box = { left: number; top: number; width: number; height: number };
-    const covered = await run<{ ok: boolean; covered: number; boxes: Box[] }>(page, { cmd: 'cover' });
+    const covered = await run<CoverAnswer>(page, { cmd: 'cover' });
     expect(covered.ok).toBe(true);
-    const under = (rect: { x: number; y: number; width: number; height: number } | null) => {
-      if (!rect) throw new Error('not on the page');
-      const x = rect.x + rect.width / 2;
-      const y = rect.y + rect.height / 2;
-      return covered.boxes.some((box) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height);
-    };
+    const under = covers(covered.boxes);
     // A key on its own, one split over short spans, a box holding a key, a password box, and a key in a frame from the same site.
     for (const selector of ['#whole', '#split', '#held', '#password']) expect(under(await page.locator(selector).boundingBox()), selector).toBe(true);
     expect(under(await page.frameLocator('#frame').locator('#inner').boundingBox()), 'in the frame').toBe(true);
     expect(under(await page.locator('#plain').boundingBox()), 'plain words stay').toBe(false);
     expect(under(await page.locator('h1').boundingBox()), 'the heading stays').toBe(false);
+    expect([covered.width, covered.height]).toEqual(await page.evaluate(() => [innerWidth, innerHeight]));
+    // Rust paints the covers into the picture: nothing is drawn on the page, where a dialog of the page's could sit over it.
+    expect(await page.evaluate(() => document.querySelector('osg-growth-overlay'))).toBeNull();
     await expect.poll(async () => (await run<{ painted: boolean }>(page, { cmd: 'cover', check: true })).painted).toBe(true);
     await run(page, { cmd: 'uncover' });
-    expect((await run<{ covered: number }>(page, { cmd: 'cover', check: true })).covered).toBe(0);
+  });
+
+  test("what the driver can't read is covered whole, and keys in open shadow roots and modal dialogs are covered", async ({ page }) => {
+    const KEY = 'AbC123dEf456GhI789jKl012';
+    // A frame from another site, served at its own address.
+    await page.route('https://other.example/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><label>Verification code <input value="333333"></label>' })
+    );
+    await consolePage(
+      page,
+      `<h1>Synthetic screenshot audit</h1>
+       <p><label>Verification code <input id="plain-code" value="111111"></label></p>
+       <div id="shadow-host"></div>
+       <iframe id="other" src="https://other.example/frame" style="width:400px;height:60px"></iframe>
+       <iframe id="opaque" src="data:text/html,<p>Token ${KEY}</p>" style="width:400px;height:60px"></iframe>
+       <iframe id="deep" style="width:420px;height:200px"></iframe>
+       <dialog id="modal"><p>Your new key <code id="dialog-key">${KEY}</code></p></dialog>
+       <script>
+         const root = document.getElementById('shadow-host').attachShadow({ mode: 'open' });
+         root.innerHTML = '<label>Verification code <input id="shadow-code" value="222222"></label><p>Key <code id="shadow-key">${KEY}</code></p>';
+         // Frames four deep: the driver reads three, and covers the fourth whole.
+         const nest = (frame, left) => {
+           const doc = frame.contentDocument;
+           doc.open();
+           doc.write(left === 0 ? '<p id="deepest">Token ${KEY}</p>' : '<iframe style="width:380px;height:150px"></iframe>');
+           doc.close();
+           if (left > 0) nest(doc.querySelector('iframe'), left - 1);
+         };
+         nest(document.getElementById('deep'), 3);
+         document.getElementById('modal').showModal();
+       </script>`
+    );
+    await expect(page.frameLocator('#other').locator('input')).toBeAttached();
+    const covered = await run<CoverAnswer>(page, { cmd: 'cover' });
+    const under = covers(covered.boxes);
+    expect(under(await page.locator('#plain-code').boundingBox()), 'the box in the page').toBe(true);
+    expect(under(await page.locator('#shadow-code').boundingBox()), 'the box in an open shadow root').toBe(true);
+    expect(under(await page.locator('#shadow-key').boundingBox()), 'the key in an open shadow root').toBe(true);
+    expect(under(await page.locator('#dialog-key').boundingBox()), 'the key in a modal dialog').toBe(true);
+    // Whole frames: the other site's, the one with no origin of its own, and the fourth frame down.
+    const whole = (box: { x: number; y: number; width: number; height: number } | null) => {
+      if (!box) throw new Error('not on the page');
+      return (covered.boxes ?? []).some((cover) => cover.left <= box.x + 1 && cover.top <= box.y + 1 && cover.left + cover.width >= box.x + box.width - 1 && cover.top + cover.height >= box.y + box.height - 1);
+    };
+    expect(whole(await page.locator('#other').boundingBox()), "another site's frame").toBe(true);
+    expect(whole(await page.locator('#opaque').boundingBox()), 'a frame with no origin of its own').toBe(true);
+    const fourth = page.frameLocator('#deep').frameLocator('iframe').frameLocator('iframe').locator('iframe');
+    expect(whole(await fourth.boundingBox()), 'the frame past three').toBe(true);
+    expect(whole(await page.locator('#deep').boundingBox()), 'a frame the driver can read is not covered whole').toBe(false);
+  });
+
+  test('a key that moves (an animation on it) is said to move, and a scroll after cover shows on recheck', async ({ page }) => {
+    const KEY = 'AbC123dEf456GhI789jKl012';
+    await consolePage(
+      page,
+      `<style>@keyframes slide { from { transform: translateX(0) } to { transform: translateX(80px) } } .moving { animation: slide 2s linear infinite; display: inline-block }</style>
+       <p>Key <code id="still">${KEY}</code></p>
+       <div style="height:2400px"></div>`
+    );
+    const still = await run<CoverAnswer>(page, { cmd: 'cover' });
+    expect(still.moving).toBe(false);
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect.poll(async () => (await run<CoverAnswer>(page, { cmd: 'recheck' })).changed).toBe(true);
+    const after = await run<CoverAnswer>(page, { cmd: 'recheck' });
+    expect(after.boxes?.[0]?.top).toBeLessThan((still.boxes?.[0]?.top ?? 0) - 150);
+    await run(page, { cmd: 'uncover' });
+    // A key in an element an animation moves.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.getElementById('still')!.classList.add('moving');
+    });
+    expect((await run<CoverAnswer>(page, { cmd: 'cover' })).moving).toBe(true);
+    await run(page, { cmd: 'uncover' });
   });
 });
+
+interface CoverBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+interface CoverAnswer {
+  ok: boolean;
+  covered: number;
+  painted: boolean;
+  boxes?: CoverBox[];
+  width?: number;
+  height?: number;
+  moving?: boolean;
+  changed?: boolean;
+}
+
+/** Whether the middle of an element's box is under one of the covers. */
+function covers(boxes: CoverBox[] | undefined) {
+  return (rect: { x: number; y: number; width: number; height: number } | null) => {
+    if (!rect) throw new Error('not on the page');
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    return (boxes ?? []).some((box) => x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height);
+  };
+}

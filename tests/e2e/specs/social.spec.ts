@@ -927,6 +927,73 @@ test.describe('Social', () => {
     expect((await bluesky.records()).length).toBe(0);
   });
 
+  test.describe("accounts signed in on a network's website", () => {
+    // Posting through a network's website is the Windows app's for now; elsewhere it isn't offered.
+    test.skip(({ isDesktop }) => !isDesktop || process.platform !== 'win32', "The website way is the Windows app's");
+    // Every sign-in window here is signed in as @bee (X user 2), whichever account it belongs to.
+    test.use({
+      tauriConfig: {
+        responses: {
+          abs_social_web_open: null,
+          abs_social_web_close: null,
+          abs_social_web_show: null,
+          abs_social_web_signed_in: { signedIn: true, userId: '2' },
+          abs_social_web_info: { open: true, visible: false, url: 'https://x.com/bee' },
+          abs_social_web_read: JSON.stringify({ found: true, name: 'Bee' }),
+        },
+      },
+    });
+
+    /** X accounts signed in on x.com, as an older version of the app could have left them, and Social open on Accounts. */
+    async function withXAccounts(page: import('@playwright/test').Page, app: { dismissStartDialog(): Promise<void> }, accounts: Array<{ id: string; remoteId: string; handle: string; profile: string; status?: string }>) {
+      await openSocial(page, app);
+      const [workspace] = await socialRows<{ id: string }>(page, 'workspaces');
+      await putSocialRows(
+        page,
+        'accounts',
+        accounts.map((account) => ({ id: account.id, workspaceId: workspace.id, network: 'x', remoteId: account.remoteId, handle: account.handle, name: account.handle, details: { auth: 'browser', userId: account.remoteId }, status: account.status ?? 'ok', connectedAt: Date.now() }))
+      );
+      await putSocialRows(page, 'secrets', accounts.map((account) => ({ accountId: account.id, values: { profile: account.profile } })));
+      await page.reload();
+      const view = await openSocial(page, app);
+      await section(view, 'Accounts').click();
+      return view;
+    }
+
+    test("Sign in again takes only the same account: a window signed in as someone else is turned away, and no one is added", async ({ page, app, tauri }) => {
+      const own = 'a'.repeat(32);
+      const view = await withXAccounts(page, app, [{ id: 'acct_ant', remoteId: '1', handle: 'ant', profile: own, status: 'needs-sign-in' }]);
+      await view.getByRole('button', { name: 'Sign in again to keep posting' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Sign in to X', exact: true }).click();
+      await expect(dialog.getByText('The window for @ant is signed in as @bee')).toBeVisible();
+      // It looked in @ant's own window, and changed nothing: @bee isn't added, and @ant keeps its window.
+      expect(new Set((await tauri.callsTo('abs_social_web_open')).map((call) => (call.args as { profile: string }).profile))).toEqual(new Set([own]));
+      expect((await socialRows<{ id: string }>(page, 'accounts')).map((row) => row.id)).toEqual(['acct_ant']);
+      expect((await socialRows<{ accountId: string; values: { profile: string } }>(page, 'secrets')).map((row) => [row.accountId, row.values.profile])).toEqual([['acct_ant', own]]);
+      expect(await tauri.callsTo('abs_social_web_forget')).toEqual([]);
+    });
+
+    test('Disconnect leaves a sign-in window another account still uses, and deletes it with the last one', async ({ page, app, tauri }) => {
+      const shared = 'b'.repeat(32);
+      const view = await withXAccounts(page, app, [
+        { id: 'acct_ant', remoteId: '1', handle: 'ant', profile: shared },
+        { id: 'acct_bee', remoteId: '2', handle: 'bee', profile: shared },
+      ]);
+      const disconnect = async (handle: string) => {
+        await view.getByRole('button', { name: `Disconnect @${handle}` }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Disconnect', exact: true }).click();
+        await expect(view.getByRole('button', { name: `Disconnect @${handle}` })).toHaveCount(0);
+      };
+      await disconnect('ant');
+      // Give a forget a moment to have gone out, had it been asked for.
+      await page.waitForTimeout(500);
+      expect(await tauri.callsTo('abs_social_web_forget')).toEqual([]);
+      await disconnect('bee');
+      await expect.poll(async () => (await tauri.callsTo('abs_social_web_forget')).map((call) => (call.args as { profile: string }).profile)).toEqual([shared]);
+    });
+  });
+
   test('networks that refuse web pages say so in the browser, and connect in the desktop app', async ({ page, app, isDesktop }) => {
     const view = await openSocial(page, app);
     await section(view, 'Accounts').click();

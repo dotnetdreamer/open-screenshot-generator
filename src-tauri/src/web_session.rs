@@ -388,6 +388,18 @@ async fn capture_window_png<R: Runtime>(_window: &tauri::WebviewWindow<R>) -> Re
 pub(crate) async fn capture_webview_png<R: Runtime>(webview: &tauri::Webview<R>) -> Result<String, String> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
 
+    let bytes = capture_webview_bytes(webview).await?;
+    Ok(format!("data:image/png;base64,{}", STANDARD.encode(&bytes)))
+}
+
+#[cfg(not(windows))]
+pub(crate) async fn capture_webview_png<R: Runtime>(_webview: &tauri::Webview<R>) -> Result<String, String> {
+    Err("A picture of the browser works in the Windows app for now. Take a screenshot and paste it into the chat".to_string())
+}
+
+/// A child webview's page as the PNG's own bytes.
+#[cfg(windows)]
+pub(crate) async fn capture_webview_bytes<R: Runtime>(webview: &tauri::Webview<R>) -> Result<Vec<u8>, String> {
     let (tx, rx) = std::sync::mpsc::channel::<Result<Vec<u8>, String>>();
     webview
         .with_webview(move |platform| {
@@ -396,16 +408,49 @@ pub(crate) async fn capture_webview_png<R: Runtime>(webview: &tauri::Webview<R>)
             }
         })
         .map_err(|e| e.to_string())?;
-    let bytes = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(8)))
+    tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(8)))
         .await
         .map_err(|e| e.to_string())?
-        .map_err(|_| "The picture took too long. Try again".to_string())??;
-    Ok(format!("data:image/png;base64,{}", STANDARD.encode(&bytes)))
+        .map_err(|_| "The picture took too long. Try again".to_string())?
 }
 
-#[cfg(not(windows))]
-pub(crate) async fn capture_webview_png<R: Runtime>(_webview: &tauri::Webview<R>) -> Result<String, String> {
-    Err("A picture of the browser works in the Windows app for now. Take a screenshot and paste it into the chat".to_string())
+/// One DevTools Protocol method on a child webview, waited for on this
+/// (blocking) thread while the window's thread runs it, as social_web.rs does
+/// for its windows. The page can't see it. Never call it on the window's thread.
+#[cfg(windows)]
+pub(crate) fn devtools_call<R: Runtime>(
+    webview: &tauri::Webview<R>,
+    method: &str,
+    params: serde_json::Value,
+    timeout: std::time::Duration,
+) -> Result<serde_json::Value, String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows::core::HSTRING;
+
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let name = method.to_string();
+    let body = params.to_string();
+    webview
+        .with_webview(move |platform| {
+            let sent = (|| -> Result<(), String> {
+                let core = unsafe { platform.controller().CoreWebView2() }.map_err(|e| e.to_string())?;
+                let reply = tx.clone();
+                let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |outcome: windows::core::Result<()>, json: String| -> windows::core::Result<()> {
+                    let _ = reply.send(match outcome {
+                        Ok(()) => Ok(json),
+                        Err(error) => Err(if json.is_empty() { error.to_string() } else { json }),
+                    });
+                    Ok(())
+                }));
+                unsafe { core.CallDevToolsProtocolMethod(&HSTRING::from(name.as_str()), &HSTRING::from(body.as_str()), &handler) }.map_err(|e| e.to_string())
+            })();
+            if let Err(error) = sent {
+                let _ = tx.send(Err(error));
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    let text = rx.recv_timeout(timeout).map_err(|_| format!("The page didn't answer {method} in time"))??;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
 /// Kick off a CapturePreview into an in-memory stream; the completion handler

@@ -266,6 +266,7 @@ export function articles(): PageArticle[] {
       pinned: false,
       thumb: picture?.src || undefined,
       url: post?.url,
+      place,
     };
   });
 }

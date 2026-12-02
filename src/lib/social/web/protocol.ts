@@ -136,6 +136,8 @@ export interface PageArticle {
   thumb?: string;
   /** Its own address, when the page gives one. */
   url?: string;
+  /** Its place in the page's list where the page numbers its posts (Facebook's aria-posinset): the same before and after its address fills in. */
+  place?: string;
 }
 
 export interface PageProfile {

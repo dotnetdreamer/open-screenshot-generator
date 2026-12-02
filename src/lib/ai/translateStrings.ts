@@ -242,6 +242,21 @@ export function readTranslations(reply: string, wanted: Set<string>): Record<str
 
 // --- running -----------------------------------------------------------------
 
+/**
+ * Whether an API's error says the model takes no pictures ("image input is
+ * not supported", "does not support images", "no endpoints found that
+ * support image input", "not a multimodal model"), as opposed to a picture
+ * that is too big or any other failure.
+ */
+export function refusesPictures(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.message} ${String((error as { responseBody?: unknown }).responseBody ?? '')}` : String(error);
+  return (
+    /(?:does not|doesn't|do not|don't|not|no endpoints? found that) support(?:s)? (?:image|vision|picture)/i.test(message) ||
+    /image[ _]?(?:input|content|parts?|url)s? (?:is|are) (?:not supported|unsupported|only supported)/i.test(message) ||
+    /not (?:a )?(?:vision|multimodal|multi-modal) model/i.test(message)
+  );
+}
+
 async function runPanel(transport: PanelTransport, system: string, user: string, signal?: AbortSignal, images: string[] = []): Promise<string> {
   if (transport.kind === 'api') {
     const result = await generateText({
@@ -259,6 +274,10 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
         ? { messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: user }, ...images.map((image) => ({ type: 'image' as const, image }))] }] }
         : { prompt: user }),
       abortSignal: signal,
+    }).catch((error: unknown) => {
+      // A model that reads words only turns pictures away in its own terms; say it plainly.
+      if (images.length && refusesPictures(error)) throw new Error("The AI model you picked can't look at pictures. Remove them, or pick a model that can");
+      throw error;
     });
     return result.text;
   }

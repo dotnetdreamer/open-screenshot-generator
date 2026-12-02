@@ -33,17 +33,20 @@ import {
   connectInWindow,
   goTo as goToPage,
   inWindow as inSiteWindow,
+  madeSince,
   pageReady as sitePageReady,
   pageState,
   plainWords,
   press,
   profileOf as siteProfileOf,
   putFiles,
+  reachesBack,
   showSiteWindow,
   stageMedia,
   typeWords as typeSiteWords,
   waitForFiles,
   type Account,
+  type Expected,
   type SiteFlow,
 } from './site';
 
@@ -88,27 +91,34 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
 }
 
 /**
- * Looks on the account's own timeline for a post with these words, made since
- * `after`. With `tries`, looks again a few seconds apart, for a post X is
- * still putting up.
+ * Looks on the account's own timeline for the post a send made: the
+ * account's own, made since `after` by X's clock, with these words and the
+ * same links (madeSince). Two that would do are 'unknown', as is a timeline
+ * that doesn't reach back past `after` with the account's own posts. With
+ * `tries`, looks again a few seconds apart, for a post X is still putting up.
  */
 async function lookOnTimeline(profile: string, account: Account, text: string, after: number, signal?: AbortSignal, tries = 1): Promise<Published | null | 'unknown'> {
-  const wanted = comparableWords(text);
-  if (!wanted) return 'unknown';
+  if (!comparableWords(text)) return 'unknown';
+  const mine = (post: PageArticle) => own(post, account);
   let answer: Published | null | 'unknown' = 'unknown';
   for (let attempt = 0; attempt < tries; attempt += 1) {
     if (attempt > 0) await sleep(4000, signal);
     // X lists an account's posts and its replies on two tabs, so both are read. "Not there" needs both
-    // to reach back past the send without it; anything less proves nothing.
+    // to reach back past the send with the account's own posts; anything less proves nothing. A post by
+    // someone else (one it reposted, or the one a reply answers) says nothing about how far back the
+    // account's own were read.
     let reachedBack = true;
+    const seen = new Map<string, PageArticle>();
     for (const tab of ['', '/with_replies']) {
       // Loaded afresh each time, so a post just made shows.
       await goTo(profile, `https://x.com/${account.handle}${tab}`, 'Checking X', signal);
-      const seen = await readTimeline(profile, account, (posts) => posts.some((post) => !post.pinned && post.postedAt < after - 60_000), 4, signal);
-      const match = [...seen.values()].find((post) => own(post, account) && post.postedAt >= after - 60_000 && comparableWords(post.text) === wanted);
-      if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
-      if (![...seen.values()].some((post) => !post.pinned && post.postedAt && post.postedAt < after - 60_000)) reachedBack = false;
+      const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
+      for (const [id, post] of listed) seen.set(id, post);
+      if (!reachesBack([...listed.values()], after, mine)) reachedBack = false;
     }
+    const match = madeSince([...seen.values()], text, after, mine);
+    if (match === 'two') return 'unknown';
+    if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
     answer = reachedBack ? null : 'unknown';
   }
   return answer;
@@ -377,7 +387,7 @@ async function whoIs(profile: string, userId: string, signal?: AbortSignal): Pro
  * account once they have (site.ts connectInWindow). With `given`, the
  * account's own window signs in again.
  */
-export async function connectXInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+export async function connectXInWindow(context: ConnectorContext, given?: string, expected?: Expected): Promise<ConnectedAccount> {
   return connectInWindow(
     X_SITE,
     context,
@@ -388,7 +398,8 @@ export async function connectXInWindow(context: ConnectorContext, given?: string
         return { remoteId: session.userId, handle: user.handle, name: user.name, avatar: user.avatar };
       },
     },
-    given
+    given,
+    expected
   );
 }
 

@@ -21,7 +21,9 @@ Your keys and tokens stay on this computer, in the app's own storage. They go no
 In the Windows app, **Sign in to X** (or Facebook, LinkedIn, Instagram, Threads, TikTok, YouTube, Pinterest) opens a window on the network's own site. You sign in as you always do, the window closes once you're in, and from then on posts go out from that sign-in in a hidden window of the app, as if you pressed Post.
 
 - Your sign-in stays on this computer, in a window of the app with storage of its own for each account, and it never syncs. You type your password on the network's own page; the app doesn't keep it. The network may tell you about a new sign-in from Edge on Windows: that's the app's window, which runs on Microsoft Edge.
-- The app adds nothing to the network's pages. It reads them, and types, clicks and adds files the way a person does. When the network doesn't say where a new post is, the app finds it on the account's own page.
+- The app adds nothing to the network's pages. It reads them, and types, clicks and adds files the way a person does.
+- Before anything goes out, the app checks that the window is still signed in as that account: from the network's cookies, or on LinkedIn, Pinterest and YouTube, whose cookies don't say, from the network's own page. A window signed in as someone else posts nothing. **Sign in again** only takes the same account; to add another one, use **Connect**.
+- When the network doesn't say where a new post is, the app finds it on the account's own page: one of the account's own posts, made after Post was pressed, with the same words and links. If two would do, or the page doesn't reach back that far, the post shows **Check needed** instead. Facebook and Pinterest posts don't show when they were made, so before posting the app notes the posts the account already has with the same words, and only a post that wasn't there counts.
 - The window icon next to the account in Accounts opens its window, to look or to do what the network asks (a check, a notice, cookies). When the network signs the account out, click **Sign in again to keep posting**.
 - Disconnecting the account signs it out of its window and deletes that window's storage.
 - It works in the Windows app for now. On a Mac, the networks connect through their APIs.
@@ -33,13 +35,13 @@ What each network's website can't do, and New post says so before sending:
 | X | Posts, threads, reposts, Check again, Analytics, plugs | Who can reply, communities, picture descriptions |
 | Facebook | Posts to your profile, with the audience Facebook gives your new posts | Posting for a Page, stories |
 | LinkedIn | Posts and comments from your profile | Posting for a company Page, connections-only posts |
-| Instagram | Posts, carousels, videos (as Reels); any account, no professional account needed | Stories, collaborators, Reels kept off the grid |
+| Instagram | Posts, carousels, videos (as Reels); any account, no professional account needed | Stories, collaborators, Reels kept off the grid, a video cover you pick |
 | Threads | Posts with words, pictures and videos | A topic, who can reply |
-| TikTok | Videos for everyone, with comments, Duet and Stitch on | Any other choice in TikTok's settings |
-| YouTube | Videos with their title, visibility, "made for kids" and tags | Nothing; if Google turns the sign-in away, use the API |
-| Pinterest | One picture or video per Pin, on a board you pick by its name | Carousel Pins |
+| TikTok | Videos, with comments, Duet and Stitch on. Who can watch is TikTok's own setting for the account: Everyone, unless the account is private | Any other choice in TikTok's settings, a video cover you pick |
+| YouTube | Videos with their title, visibility, "made for kids" and tags. A video counts as posted once Studio says it's published | Nothing; if Google turns the sign-in away, use the API |
+| Pinterest | One picture or video per Pin, on a board you pick by its name | Carousel Pins, a video cover you pick |
 
-Picture descriptions need the API on every network. Facebook and X are checked on live accounts; the other networks' windows follow each site as it was in 2025 and get their first live run when you sign in to them.
+Picture descriptions need the API on every network. On live accounts, X was checked with a post with a picture, a reply and Check again, and Facebook with a post with a picture and Check again. X's videos, reposts, Analytics and plugs, and the other networks' windows, follow each site as it was in 2025 and get their first live run when you sign in to them.
 
 ### Set it up with AI
 
@@ -87,7 +89,7 @@ Posts go out from this computer while Open Screenshot Generator is open, whichev
 
 - If the app is closed at a post's time, the post goes out when you open it again, up to a day late. After that it moves to **Failed**, so nothing old goes out by surprise. Open it and click **Post now** or **Pick a new time**.
 - When a network is busy or down, the app tries again 4 times over about 40 minutes.
-- If the app can't tell whether a post went out (the connection dropped while sending, or the network's answer was cut off), it doesn't send it twice. The post shows **Check needed**: click **Check again** and the app looks on the network. Some posts can't be looked up that way, such as stories, posts with no words, and TikTok inbox uploads: then the post says why, and you look on the network yourself before you post it again.
+- If the app can't tell whether a post went out (the connection dropped while sending, or the network's answer was cut off), it doesn't send it twice. The post shows **Check needed**: click **Check again** and the app looks on the network, for a post made from the moment Post was pressed. Some posts can't be looked up that way, such as stories, posts with no words, and TikTok inbox uploads: then the post says why, and you look on the network yourself before you post it again. Through YouTube's website, Check again finds a video once anyone with its link can watch it; a private one you check in Studio.
 - Anything that didn't go out shows in **Inbox**, with the reason in plain words, and as a number on the Social button.
 
 ## The calendar

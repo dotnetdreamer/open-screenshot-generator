@@ -16,6 +16,7 @@ import type {
   ControlDescription,
   CopiedAnswer,
   CoverAnswer,
+  CoverBox,
   DriverCommand,
   Expected,
   PageSnapshot,
@@ -294,27 +295,63 @@ export function canPictureBrowser(): boolean {
   return available() && typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent);
 }
 
+/** Whether two measures of where to cover agree, to within a pixel: the page didn't move what matters in between. */
+export function sameCovers(a: CoverBox[] | undefined, b: CoverBox[] | undefined): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  const key = (box: CoverBox) => [box.left, box.top, box.width, box.height].map((value) => Math.round(value));
+  const sorted = (boxes: CoverBox[]) => boxes.map(key).sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3]);
+  const left = sorted(a);
+  const right = sorted(b);
+  return left.every((box, index) => box.every((value, at) => Math.abs(value - right[index][at]) <= 1));
+}
+
+/** Waits until the page has drawn two frames since the count began: it's on screen, and shows what was measured. */
+async function untilDrawn(again: boolean): Promise<boolean> {
+  if (again) await runDriver<CoverAnswer>({ cmd: 'cover', check: true, again: true });
+  const until = Date.now() + 2000;
+  while (Date.now() < until) {
+    await pause(50);
+    if ((await runDriver<CoverAnswer>({ cmd: 'cover', check: true }))?.painted === true) return true;
+  }
+  return false;
+}
+
+/** What Rust gives back: the picture with the covers painted in, and whether the parts no page script can read stayed put while it was taken. */
+interface Capture {
+  png: string;
+  steady: boolean;
+}
+
 /**
- * A picture of the page the browser shows, as a PNG data URL, with its keys,
- * tokens and password boxes covered first (the driver's `cover`). The picture
- * is taken only once a frame with the covers in it has been drawn; a page that
- * never draws one, because the browser is hidden, gets no picture.
+ * A picture of the page the browser shows, as a PNG data URL, covered
+ * wherever the driver found a key, a token, a password, code or card box, or
+ * a part of the page it can't read (`cover`). Nothing is drawn on the page:
+ * Rust paints the covers into the picture itself (growth_browser.rs), where
+ * no dialog of the page's can sit over them, and covers closed shadow roots
+ * it finds itself. The page is measured before the picture and again after
+ * it; a picture is kept only when the two agree, nothing that needs a cover
+ * is moving, and nothing scrolled in between. Otherwise it's taken again, a
+ * few times, then refused. A page that draws no frames, because the browser
+ * is hidden, gets no picture.
  */
 export async function pictureBrowser(): Promise<string> {
   if (!state.open) throw new Error('Open the browser first');
-  const covered = await runDriver<CoverAnswer>({ cmd: 'cover' });
   try {
-    if (!covered?.ok) throw new Error('The page is still loading. Try again in a moment');
-    const until = Date.now() + 2000;
-    let painted = false;
-    while (!painted && Date.now() < until) {
-      await pause(50);
-      painted = (await runDriver<CoverAnswer>({ cmd: 'cover', check: true }))?.painted === true;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt > 0) await pause(400);
+      const before = await runDriver<CoverAnswer>({ cmd: 'cover' });
+      if (!before?.ok || !before.boxes || !before.width) throw new Error('The page is still loading. Try again in a moment');
+      if (!(await untilDrawn(false))) throw new Error("The browser isn't on screen. Show it, then try again");
+      if (before.moving) continue;
+      const taken = await invoke<Capture>('abs_growth_browser_capture', { boxes: before.boxes, width: before.width });
+      // Two more frames, so a scroll the screen made while the picture was taken reaches the page before it's measured again.
+      if (!(await untilDrawn(true))) throw new Error("The browser isn't on screen. Show it, then try again");
+      const after = await runDriver<CoverAnswer>({ cmd: 'recheck' });
+      if (taken.steady && after?.ok && !after.changed && !after.moving && after.width === before.width && sameCovers(before.boxes, after.boxes)) return taken.png;
     }
-    if (!painted) throw new Error("The browser isn't on screen. Show it, then try again");
-    return await invoke<string>('abs_growth_browser_capture');
+    throw new Error('The page kept changing while the picture was taken. Try again once it is still');
   } finally {
-    await runDriver<CoverAnswer>({ cmd: 'uncover' }).catch((error) => console.error('Taking the covers off the page failed', error));
+    await runDriver<CoverAnswer>({ cmd: 'uncover' }).catch((error) => console.error('The page could not stop being watched', error));
   }
 }
 

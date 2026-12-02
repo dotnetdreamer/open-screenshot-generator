@@ -328,8 +328,19 @@ export interface Delivery {
   remoteId?: string;
   /** A second id some networks need to reply under the post (Bluesky's cid). */
   remoteRef?: string;
-  /** While unsure: the network's own id for a post it may still be making (TikTok's publish id), so Check again can ask it. */
+  /**
+   * While unsure: what Check again asks with. The network's own id for a post
+   * it may still be making (TikTok's publish id, YouTube's video id), or the
+   * posts the account already had that the new one could be taken for
+   * (Facebook, Pinterest: site.ts earlierRef).
+   */
   pendingRef?: string;
+  /**
+   * While unsure: when the send pressed the network's Post (or, after the app
+   * closed mid-send, when the send began), by this computer's clock. Check
+   * again counts only posts made since then.
+   */
+  pressedAt?: number;
   url?: string;
   postedAt?: number;
   updatedAt: number;

@@ -587,6 +587,30 @@ test('Check again reads the Posts tab and the Replies tab: a post X lists on Pos
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), null);
 });
 
+test('Check again never takes an earlier post that differs only by its link, and never picks between two that would both do', async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const old = made('1890000000000000000', 'Old post', sentAt - 3 * 3_600_000);
+  // A post made a few seconds before Post was pressed, with the same words and another link.
+  page.timeline = [made('1900000000000000001', 'Pebble 2.0 is out example.com/v1', sentAt - 10_000), old];
+  page.replies = [old];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Pebble 2.0 is out https://example.com/v2', sentAt, context()), null);
+  // Nor is a post with a link the one without.
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Pebble 2.0 is out', sentAt, context()), null);
+  // Two of the account's own posts since the send would both do: which one is the app's can't be told.
+  page.timeline = [made('1900000000000000003', 'Same words', sentAt + 5_000), made('1900000000000000002', 'Same words', sentAt + 2_000), old];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Same words', sentAt, context()), 'unknown');
+});
+
+test('"not there" needs the account\'s own replies to reach back: an older post by someone else on the Replies tab proves nothing', async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, handle: string, text: string, at: number): PageArticle => ({ id, handle, text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  page.timeline = [made('2122239362004078965', 'pebble', 'An older post', sentAt - 86_400_000)];
+  // The Replies tab as far as it loaded: a newer reply of the account's, under someone else's post from before the send.
+  page.replies = [made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000), made('2128079454455144680', 'pebble', 'A newer reply', sentAt + 9_000)];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+});
+
 test("numbers of posts made here come from the account's own timeline", async () => {
   page.timeline = [{ id: '1900000000000000004', handle: 'pebble', text: 'Pebble Notes is out', links: [], postedAt: Date.now(), replies: 3, reposts: 2, likes: 12, views: 900, reposted: false, pinned: false }];
   const stats = await statsInWindow(account(), { profile: PROFILE }, [{ remoteId: '1900000000000000004' }], context());

@@ -280,22 +280,48 @@ export async function setSlots(slots: WeeklySlot[]): Promise<void> {
 
 // Accounts
 
-/** Adds an account, or brings an account connected before up to date with its new sign-in. */
+/**
+ * The account, in any workspace, whose sign-in window (web/window.ts) is
+ * `profile`, other than `except`. One window holds one account's sign-in;
+ * records written before that was checked may still share one.
+ */
+async function accountWithProfile(profile: string, except?: string): Promise<SocialAccount | undefined> {
+  const db = socialDb();
+  const row = (await db.secrets.toArray()).find((entry) => entry.values.profile === profile && entry.accountId !== except);
+  return row ? db.accounts.get(row.accountId) : undefined;
+}
+
+/** Whether another account uses the sign-in window `profile` too, so signing in again must not reuse it. */
+export async function siteProfileShared(profile: string, accountId: string): Promise<boolean> {
+  return !!(await accountWithProfile(profile, accountId));
+}
+
 /**
  * Deletes a sign-in made in a window of the app (web/window.ts) that no
- * account uses any more. Desktop only; on the web there are none.
+ * account uses any more. Desktop only; on the web there are none. A window
+ * another account still uses stays.
  */
-function forgetSiteSignIn(profile: string | undefined): void {
-  if (!profile) return;
+async function forgetSiteSignIn(profile: string | undefined): Promise<void> {
+  if (!profile || (await accountWithProfile(profile))) return;
   void import('./web/window')
     .then(({ forgetProfile, isProfile }) => (isProfile(profile) ? forgetProfile(profile) : undefined))
     .catch((error) => console.error('Social: an old sign-in window could not be deleted', error));
 }
 
+/**
+ * Adds an account, or brings an account connected before up to date with its
+ * new sign-in. A sign-in window another account uses is refused: posts for
+ * one account must never go out from another's sign-in.
+ */
 export async function addAccount(network: NetworkId, connected: ConnectedAccount): Promise<SocialAccount> {
   const db = socialDb();
   const id = workspaceId();
   const existing = (await db.accounts.where('workspaceId').equals(id).toArray()).find((account) => account.network === network && account.remoteId === connected.remoteId);
+  const profile = connected.secrets.profile;
+  if (profile) {
+    const other = await accountWithProfile(profile, existing?.id);
+    if (other) throw new Error(`That ${NETWORKS[network].name} window is @${other.handle}'s. Sign in again, in a window of its own`);
+  }
   const before = existing ? (await db.secrets.get(existing.id))?.values.profile : undefined;
   const account: SocialAccount = {
     id: existing?.id ?? newId('acct'),
@@ -314,8 +340,8 @@ export async function addAccount(network: NetworkId, connected: ConnectedAccount
   await db.accounts.put(account);
   await db.secrets.put({ accountId: account.id, values: connected.secrets });
   await db.meta.delete(`expiryWarned:${account.id}`);
-  // Connected again another way, or signed in again in a new window: the old window's sign-in goes.
-  if (before && before !== connected.secrets.profile) forgetSiteSignIn(before);
+  // Connected again another way, or signed in again in a new window: the old window's sign-in goes, unless another account uses it.
+  if (before && before !== connected.secrets.profile) await forgetSiteSignIn(before);
   await changed();
   return account;
 }
@@ -348,7 +374,8 @@ export async function removeAccount(id: string): Promise<void> {
     });
     await db.plugs.where('accountId').equals(id).delete();
   });
-  forgetSiteSignIn(profile);
+  // Looked at after the row is gone: only another account still using the window keeps it.
+  await forgetSiteSignIn(profile);
   await changed();
 }
 

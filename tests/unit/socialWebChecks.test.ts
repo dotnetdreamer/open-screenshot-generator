@@ -1,0 +1,675 @@
+// What keeps a post going through a network's website honest about what
+// happened (src/lib/social/web): a post found on the account's page is the
+// one the send made (made since Post was pressed, with the same words and
+// links, and on Facebook not one the profile already had), a window signed in
+// as someone else posts nothing, Sign in again takes only the same account,
+// YouTube counts a video as posted only once Studio says so, and a sign-in
+// isn't lost when its window closes right after it. Each runs against a
+// stand-in window behind a stand-in Tauri, on a clock the test moves.
+
+import { after, beforeEach, mock, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SocialSendError, type ConnectorContext, type UploadFile } from '@/lib/social/connectors/types';
+import type { Box, BoxTarget, PageArticle, PageProfile, PageState, ReadQuery, WebAction } from '@/lib/social/web/protocol';
+import { CLOCK_ALLOWANCE, earlierOf, earlierRef, linksIn, madeSince, reachesBack, samePost } from '@/lib/social/web/site';
+import { findInWindow as findOnFacebook, publishInWindow as postToFacebook } from '@/lib/social/web/facebook';
+import { findInWindow as findOnYouTube, publishInWindow as postToYouTube } from '@/lib/social/web/youtube';
+import { publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
+import { publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
+import { publishInWindow as postToPinterest } from '@/lib/social/web/pinterest';
+import { connectXInWindow } from '@/lib/social/web/x';
+import { checkAgainBlocker, validatePost, type MediaInfo } from '@/lib/social/validate';
+import { refusesPictures } from '@/lib/ai/translateStrings';
+import type { SocialAccount, SocialPost } from '@/lib/social/types';
+
+const PROFILE = 'feedfacefeedfacefeedfacefeedface';
+
+// --- the clock ----------------------------------------------------------------------
+
+/** Lets what is already due run: the promise jobs queued so far, a few rounds deep. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 12; i += 1) await new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+/** Runs `work` to its end, moving the clock a quarter of a second at a time. */
+async function finish<T>(work: Promise<T>, limit = 15 * 60_000): Promise<T> {
+  let done = false;
+  let value: T | undefined;
+  let failure: unknown;
+  work.then(
+    (result) => {
+      done = true;
+      value = result;
+    },
+    (error) => {
+      done = true;
+      failure = error ?? new Error('failed');
+    }
+  );
+  for (let spent = 0; spent < limit; spent += 250) {
+    await settle();
+    if (done) break;
+    mock.timers.tick(250);
+  }
+  await settle();
+  if (!done) throw new Error('The flow never ended');
+  if (failure) throw failure;
+  return value as T;
+}
+
+let clock = Date.UTC(2026, 11, 2, 12);
+
+// --- a stand-in window behind a stand-in Tauri ----------------------------------------
+
+/** What a test's page does: where an address goes, what the page shows, and what a press or the pointer does there. */
+interface Script {
+  go?(url: string): string;
+  state?(url: string): Partial<PageState>;
+  articles?(url: string): PageArticle[];
+  /** Whether `target` (with its id or name) is on the page. */
+  has?(target: BoxTarget, key: string): boolean;
+  press?(target: BoxTarget, key: string): void;
+  hover?(target: BoxTarget, key: string): void;
+  typed?(text: string): void;
+  key?(key: string): void;
+  profile?(): PageProfile;
+}
+
+class StandIn {
+  open = false;
+  visible = false;
+  url = '';
+  session = true;
+  userId = '';
+  script: Script = {};
+  /** What ran in the window, in order. */
+  calls: string[] = [];
+  forgotten: string[] = [];
+  private spots: string[] = [];
+
+  /** The spot on the page a target is drawn at: its own, the same for as long as the test runs. */
+  spot(key: string): [number, number] {
+    let at = this.spots.indexOf(key);
+    if (at < 0) at = this.spots.push(key) - 1;
+    return [100 + (at % 8) * 100, 100 + Math.floor(at / 8) * 60];
+  }
+
+  private keyAt(x: number, y: number): string | undefined {
+    return this.spots.find((key) => {
+      const [sx, sy] = this.spot(key);
+      return sx === x && sy === y;
+    });
+  }
+
+  navigate(url: string) {
+    this.url = this.script.go?.(url) ?? url;
+  }
+
+  state(): PageState {
+    return {
+      url: this.url,
+      ready: 'complete',
+      visibility: 'visible',
+      automated: false,
+      signedIn: true,
+      handle: '',
+      locked: false,
+      composer: false,
+      inDialog: false,
+      text: '',
+      postButton: null,
+      attached: 0,
+      uploading: false,
+      alerts: [],
+      toast: null,
+      width: 1000,
+      height: 760,
+      ...this.script.state?.(this.url),
+    };
+  }
+
+  box(target: BoxTarget, id?: string, name?: string): Box {
+    const key = `${target}${id ?? name ? `:${id ?? name}` : ''}`;
+    const found = this.script.has?.(target, id ?? name ?? '') ?? false;
+    const [x, y] = this.spot(key);
+    return { found, x, y, width: 40, height: 20, inView: true, clear: true };
+  }
+
+  read(query: ReadQuery): unknown {
+    this.calls.push(`read:${query.q}`);
+    switch (query.q) {
+      case 'state':
+        return this.state();
+      case 'box':
+        return this.box(query.target, query.id, query.name);
+      case 'articles':
+        return this.script.articles?.(this.url) ?? [];
+      case 'file-box':
+        return { selector: 'html > body:nth-child(2) > input:nth-child(1)' };
+      case 'profile':
+        return this.script.profile?.() ?? { found: true, name: 'Pine Studio' };
+      default:
+        return null;
+    }
+  }
+
+  act(action: WebAction) {
+    this.calls.push(`act:${action.do}`);
+    const split = (key: string): [BoxTarget, string] => {
+      const at = key.indexOf(':');
+      return at < 0 ? [key as BoxTarget, ''] : [key.slice(0, at) as BoxTarget, key.slice(at + 1)];
+    };
+    if (action.do === 'click' || action.do === 'hover') {
+      const key = this.keyAt(action.x, action.y);
+      if (!key) return;
+      const [target, rest] = split(key);
+      if (action.do === 'click') this.script.press?.(target, rest);
+      else this.script.hover?.(target, rest);
+    } else if (action.do === 'text') {
+      this.script.typed?.(action.text);
+    } else if (action.do === 'key') {
+      this.script.key?.(action.key);
+    }
+  }
+}
+
+let page = new StandIn();
+const callbacks = new Map<number, (message: unknown) => void>();
+let nextCallback = 1;
+
+function emit(payload: unknown) {
+  for (const callback of callbacks.values()) callback({ event: 'abs-social-web', id: 0, payload });
+}
+
+const tauri = {
+  transformCallback(callback: (message: unknown) => void) {
+    const id = nextCallback++;
+    callbacks.set(id, callback);
+    return id;
+  },
+  async invoke(name: string, args: Record<string, unknown> | Uint8Array = {}) {
+    const named = args as Record<string, unknown>;
+    switch (name) {
+      case 'plugin:event|listen':
+        return 1;
+      case 'abs_social_web_open':
+        page.open = true;
+        page.visible = page.visible || named.show === true;
+        page.navigate(String(named.url));
+        page.calls.push(`open:${page.url}`);
+        return null;
+      case 'abs_social_web_info':
+        return { open: page.open, visible: page.open && page.visible, url: page.open ? page.url : null };
+      case 'abs_social_web_close':
+        if (page.open) {
+          page.open = false;
+          page.visible = false;
+          emit({ type: 'closed', profile: named.profile });
+        }
+        return null;
+      case 'abs_social_web_forget':
+        page.forgotten.push(String(named.profile));
+        page.open = false;
+        return null;
+      case 'abs_social_web_signed_in':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        page.calls.push('cookies');
+        return { signedIn: page.session, userId: page.session ? page.userId : '' };
+      case 'abs_social_web_read':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        return JSON.stringify(page.read(JSON.parse(String(named.query)) as ReadQuery) ?? null);
+      case 'abs_social_web_act':
+        if (!page.open) throw new Error('The sign-in window is closed');
+        for (const action of JSON.parse(String(named.actions)) as WebAction[]) page.act(action);
+        return null;
+      case 'abs_social_web_stage':
+        return 'C:/staged/1-file';
+      case 'abs_social_web_unstage':
+      case 'abs_social_web_show':
+        return null;
+      default:
+        throw new Error(`unknown command ${name}`);
+    }
+  },
+};
+
+const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+Object.defineProperty(globalThis, 'window', { value: { __TAURI_INTERNALS__: tauri }, configurable: true });
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', {
+  value: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) },
+  configurable: true,
+});
+after(() => {
+  mock.timers.reset();
+  if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor);
+  else Reflect.deleteProperty(globalThis, 'window');
+});
+
+beforeEach(() => {
+  clock += 3_600_000;
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: clock });
+  page = new StandIn();
+  stored.clear();
+});
+
+function context(extra: Partial<ConnectorContext> = {}): ConnectorContext & { sending: number } {
+  const made = {
+    sending: 0,
+    fetch: (async () => {
+      throw new Error('The window path must not call the API');
+    }) as typeof fetch,
+    saveSecrets: async () => undefined,
+    createSending() {
+      made.sending += 1;
+    },
+    ...extra,
+  };
+  return made;
+}
+
+const article = (extra: Partial<PageArticle> & { id: string }): PageArticle => ({ handle: '', text: '', links: [], postedAt: 0, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, ...extra });
+
+const video: UploadFile = { blob: new Blob([new Uint8Array(64)], { type: 'video/mp4' }), type: 'video/mp4', name: 'clip.mp4', kind: 'video', width: 1080, height: 1920 };
+const picture: UploadFile = { blob: new Blob([new Uint8Array(64)], { type: 'image/png' }), type: 'image/png', name: 'shot.png', kind: 'image', width: 1290, height: 2796 };
+
+// --- matching a post to the one a send made ---------------------------------------------
+
+test("two posts that differ only by their link aren't taken for each other; a link a page cut short still matches", () => {
+  assert.equal(samePost('Pebble 2.0 is out example.com/v1', 'Pebble 2.0 is out https://example.com/v2'), false);
+  assert.equal(samePost('Pebble 2.0 is out example.com/v2', 'Pebble 2.0 is out https://www.example.com/v2/'), true);
+  assert.equal(samePost('Pebble 2.0 is out example.com/release-no…', 'Pebble 2.0 is out https://example.com/release-notes/2.0'), true);
+  assert.equal(samePost('Pebble 2.0 is out other.com/release-no…', 'Pebble 2.0 is out https://example.com/release-notes/2.0'), false);
+  // A post with a link isn't the one without, and the other way round.
+  assert.equal(samePost('Pebble 2.0 is out example.com/v1', 'Pebble 2.0 is out'), false);
+  // A page that turns the link into a card shows none of it: then only the words can say.
+  assert.equal(samePost('Pebble 2.0 is out', 'Pebble 2.0 is out https://example.com/v2'), true);
+  assert.deepEqual(linksIn('See https://Example.com/A. And www.x.com/b…'), [{ key: 'example.com/A', cut: false }, { key: 'x.com/b', cut: true }]);
+});
+
+test('the post a send made is the account\'s own, made since Post was pressed (give or take the clock), and two that would do are "two"', () => {
+  const pressed = Date.UTC(2026, 11, 2, 15);
+  const own = (post: PageArticle) => post.handle === 'pine';
+  const posts = [
+    article({ id: 'old', handle: 'pine', text: 'Launch day', postedAt: pressed - CLOCK_ALLOWANCE - 1000 }),
+    article({ id: 'theirs', handle: 'someone', text: 'Launch day', postedAt: pressed + 1000 }),
+  ];
+  assert.equal(madeSince(posts, 'Launch day', pressed, own), null);
+  const mine = article({ id: 'new', handle: 'pine', text: 'Launch day', postedAt: pressed + 2000 });
+  assert.equal(madeSince([...posts, mine], 'Launch day', pressed, own), mine);
+  assert.equal(madeSince([...posts, mine, { ...mine, id: 'again' }], 'Launch day', pressed, own), 'two');
+  // Reaching back takes one of the account's own posts from before, never a pinned one or someone else's.
+  assert.equal(reachesBack([article({ id: 'a', handle: 'someone', postedAt: pressed - 9e6 })], pressed, own), false);
+  assert.equal(reachesBack([article({ id: 'b', handle: 'pine', postedAt: pressed - 9e6, pinned: true })], pressed, own), false);
+  assert.equal(reachesBack([article({ id: 'c', handle: 'pine', postedAt: pressed - 9e6 })], pressed, own), true);
+  assert.deepEqual(earlierOf(earlierRef({ ids: ['pfbid1'], complete: false })), { ids: ['pfbid1'], complete: false });
+  assert.equal(earlierOf('8723409234'), null);
+});
+
+// --- Facebook: dates it never shows, so what the profile had before counts --------------
+
+const facebookAccount = { handle: 'pine.studio', remoteId: '7', details: { auth: 'browser', userId: '7', profileUrl: 'https://www.facebook.com/pine.studio' } } as unknown as SocialAccount;
+
+interface FacebookPost {
+  place: string;
+  text: string;
+  /** Its own address, which Facebook fills in once the pointer passes over its date; none when it never does. */
+  permalink?: string;
+}
+
+/** Facebook's profile and home page: posts whose links fill in on hover, and a post window that closes on Post. */
+function facebookPage(posts: FacebookPost[], onPost: (posts: FacebookPost[]) => void = () => {}) {
+  const filled = new Set<string>();
+  let composer = false;
+  let text = '';
+  page.session = true;
+  page.userId = '7';
+  page.script = {
+    go(url) {
+      filled.clear();
+      composer = new URL(url).pathname === '/';
+      text = '';
+      return url;
+    },
+    state: () => ({ composer, inDialog: composer, text, postButton: composer ? (text ? 'enabled' : 'disabled') : null }),
+    articles: (url) =>
+      new URL(url).pathname.startsWith('/pine.studio')
+        ? posts.map((post) =>
+            filled.has(post.place) && post.permalink
+              ? article({ id: post.permalink, text: post.text, url: `https://www.facebook.com/pine.studio/posts/${post.permalink}`, place: post.place })
+              : article({ id: `#${post.place}`, text: post.text, place: post.place })
+          )
+        : [],
+    has: (target, key) => (target === 'permalink' ? posts.some((post) => post.place === key) : target === 'editor' || target === 'post' ? composer : false),
+    hover: (target, key) => {
+      if (target === 'permalink') filled.add(key);
+    },
+    press: (target) => {
+      if (target === 'post' && composer && text) {
+        composer = false;
+        onPost(posts);
+      }
+    },
+    typed: (words) => {
+      text += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') text = '';
+    },
+  };
+}
+
+test('Facebook, Check again: a post found is one the profile didn\'t have before the send, never an older one with the same words', async () => {
+  const ref = earlierRef({ ids: ['pfbidOLD2024'], complete: true });
+  // Only the post from 2024 with these words: the new one never showed.
+  facebookPage([{ place: '1', text: 'Launch day is here', permalink: 'pfbidOLD2024' }]);
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
+  // Without the list the send kept, any post found could be an older one.
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context())), 'unknown');
+  // The new one above it: found, by its own address.
+  facebookPage([
+    { place: '1', text: 'Launch day is here', permalink: 'pfbidNEW' },
+    { place: '2', text: 'Launch day is here', permalink: 'pfbidOLD2024' },
+  ]);
+  assert.deepEqual(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), { remoteId: 'pfbidNEW', url: 'https://www.facebook.com/pine.studio/posts/pfbidNEW' });
+  // A post whose address Facebook never gives can't be told from an older one: no id is made up for it.
+  facebookPage([{ place: '1', text: 'Launch day is here' }]);
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
+});
+
+test("Facebook: a post window that closes with no new post on the profile is unsure, and an older post with the same words isn't taken for it", async () => {
+  facebookPage([{ place: '1', text: 'Launch day is here', permalink: 'pfbidOLD2024' }]);
+  const ctx = context();
+  await assert.rejects(
+    finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, ctx)),
+    (error: SocialSendError) => error.unsure && !!error.ref && earlierOf(error.ref)?.ids.includes('pfbidOLD2024') === true
+  );
+  assert.equal(ctx.sending, 1);
+  // Posted for real: the new post above the old one is the answer.
+  facebookPage([{ place: '1', text: 'Launch day is here', permalink: 'pfbidOLD2024' }], (posts) => {
+    posts.forEach((post, index) => (post.place = String(index + 2)));
+    posts.unshift({ place: '1', text: 'Launch day is here', permalink: 'pfbidNEW' });
+  });
+  assert.deepEqual(await finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())), {
+    remoteId: 'pfbidNEW',
+    url: 'https://www.facebook.com/pine.studio/posts/pfbidNEW',
+  });
+});
+
+// --- YouTube: posted only once Studio says so --------------------------------------------
+
+const CHANNEL = 'UCpinestudio0000000000aa';
+const youtubeAccount = { handle: 'pinestudio', remoteId: CHANNEL, details: { auth: 'browser', channelId: CHANNEL } } as unknown as SocialAccount;
+const VIDEO = 'abcDEF12345';
+
+/** YouTube Studio's upload window, step by step. `publishes` says what Done does. */
+function studio(options: { publishes: boolean; takesTags?: boolean; channel?: string }) {
+  const studioState = { step: 'pick', title: '', description: '', kids: '', privacy: '', tags: [] as string[], focus: '', showMore: false, published: false, pressedPublish: 0 };
+  page.session = true;
+  page.script = {
+    go: (url) => {
+      const path = new URL(url).pathname;
+      // Studio opened at a channel the Google account doesn't have goes on to its own.
+      if (options.channel && path.startsWith(`/channel/${CHANNEL}`)) return `https://studio.youtube.com/channel/${options.channel}/videos`;
+      return url;
+    },
+    state: (url) => ({
+      signedIn: true,
+      handle: '',
+      composer: studioState.step !== 'pick' && !studioState.published,
+      inDialog: !studioState.published,
+      text: studioState.description,
+      step: studioState.published ? 'published' : studioState.step,
+      postButton: studioState.step === 'visibility' ? 'enabled' : null,
+      nextButton: ['details', 'elements', 'checks'].includes(studioState.step) ? 'enabled' : null,
+      toast: studioState.step === 'pick' ? null : { text: 'Upload complete', status: VIDEO, href: `https://youtu.be/${VIDEO}` },
+      settings: { title: studioState.title, kids: studioState.kids, privacy: studioState.privacy, tags: studioState.tags.join('\n') },
+      url,
+    }),
+    has: (target) =>
+      target === 'title' || target === 'description' || target === 'setting' || target === 'next' || target === 'post' || target === 'option' ? studioState.step !== 'pick' : target === 'link' ? studioState.showMore : false,
+    press: (target, key) => {
+      if (target === 'title' || target === 'description') studioState.focus = target;
+      if (target === 'link') studioState.focus = 'tags';
+      if (target === 'option') studioState.showMore = true;
+      if (target === 'setting') {
+        if (key.startsWith('VIDEO_MADE_FOR_KIDS')) studioState.kids = key.endsWith('NOT_MFK') ? 'no' : 'yes';
+        else studioState.privacy = key;
+      }
+      if (target === 'next') studioState.step = ({ details: 'elements', elements: 'checks', checks: 'visibility' } as Record<string, string>)[studioState.step] ?? studioState.step;
+      if (target === 'post') {
+        studioState.pressedPublish += 1;
+        if (options.publishes) studioState.published = true;
+      }
+    },
+    typed: (text) => {
+      if (studioState.focus === 'title') studioState.title += text;
+      else if (studioState.focus === 'description') studioState.description += text;
+      else if (studioState.focus === 'tags' && options.takesTags) studioState.tags.push(...text.split(',').map((tag) => tag.trim()).filter(Boolean));
+    },
+    key: (key) => {
+      if (key === 'backspace' && studioState.focus === 'title') studioState.title = '';
+    },
+  };
+  // Files go into the upload window's file box: the Details step, with the video's own link.
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') studioState.step = 'details';
+  };
+  return studioState;
+}
+
+test('YouTube: Publish pressed with the upload window still on Visibility is unsure, never posted, and keeps the video id for Check again', async () => {
+  const shown = studio({ publishes: false });
+  await assert.rejects(
+    finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [] } }, context())),
+    (error: SocialSendError) => error.unsure && error.ref === VIDEO && /didn't say the video was published/.test(error.message)
+  );
+  assert.equal(shown.pressedPublish, 1);
+  // Studio saying it's published: posted, with that id.
+  studio({ publishes: true });
+  assert.deepEqual(
+    await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [] } }, context())),
+    { remoteId: VIDEO, url: `https://youtu.be/${VIDEO}` }
+  );
+});
+
+test("YouTube: tags Studio doesn't take stop the video before Publish; tags it takes go out with it", async () => {
+  const refused = studio({ publishes: true, takesTags: false });
+  await assert.rejects(
+    finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: ['launch', 'notes'] } }, context())),
+    (error: SocialSendError) => !error.unsure && /didn't take the tags/.test(error.message)
+  );
+  assert.equal(refused.pressedPublish, 0);
+  const taken = studio({ publishes: true, takesTags: true });
+  await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: ['launch', 'notes'] } }, context()));
+  assert.deepEqual(taken.tags, ['launch', 'notes']);
+});
+
+test("YouTube, Check again: the video the send uploaded, by its id, found once anyone with its link can watch it", async () => {
+  const asked: string[] = [];
+  const answering = (status: number) => context({ fetch: (async (url: string) => (asked.push(url), new Response('{}', { status }))) as unknown as typeof fetch });
+  assert.deepEqual(await findOnYouTube(youtubeAccount, {}, 'Launch day', 0, answering(200), VIDEO), { remoteId: VIDEO, url: `https://youtu.be/${VIDEO}` });
+  assert.equal(asked[0], `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${VIDEO}`)}`);
+  // Private, a draft, or still processing: from outside, the same.
+  assert.equal(await findOnYouTube(youtubeAccount, {}, 'Launch day', 0, answering(401), VIDEO), 'unknown');
+  // No id kept: a video with the same title could be an older one.
+  asked.length = 0;
+  assert.equal(await findOnYouTube(youtubeAccount, {}, 'Launch day', 0, answering(200)), 'unknown');
+  assert.equal(asked.length, 0);
+});
+
+// --- Instagram: a post with no caption ----------------------------------------------------
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function shortcode(at: number): string {
+  let id = (BigInt(at - 1314220021721) << BigInt(23)) + BigInt(77);
+  let code = '';
+  while (id > BigInt(0)) {
+    code = ALPHABET[Number(id % BigInt(64))] + code;
+    id /= BigInt(64);
+  }
+  return code;
+}
+
+test("Instagram: a post with no caption is the one new post on the grid since Share, not left unsure", async () => {
+  const weekAgo = shortcode(clock - 7 * 86_400_000);
+  let step = 'none';
+  let shared = '';
+  page.session = true;
+  page.userId = '9';
+  page.script = {
+    go: (url) => url,
+    state: (url) => ({
+      signedIn: true,
+      composer: step === 'caption',
+      inDialog: step !== 'none',
+      step,
+      nextButton: step === 'media' || step === 'caption' ? 'enabled' : null,
+      url,
+    }),
+    articles: (url) =>
+      new URL(url).pathname === '/pine/'
+        ? [...(shared ? [article({ id: shared, handle: 'pine', postedAt: Date.now() })] : []), article({ id: weekAgo, handle: 'pine', text: 'Photo by Pine on a Monday', postedAt: clock - 7 * 86_400_000 })]
+        : [],
+    has: (target) => (target === 'start' ? step === 'none' : target === 'next' ? step === 'media' : target === 'post' ? step === 'caption' : false),
+    press: (target) => {
+      if (target === 'start') step = 'pick';
+      else if (target === 'next') step = 'caption';
+      else if (target === 'post') {
+        step = 'none';
+        shared = shortcode(Date.now() + 2000);
+      }
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') step = 'media';
+  };
+  const account = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  const posted = await finish(postToInstagram({ account, secrets: { profile: PROFILE }, text: '', media: [picture] }, context()));
+  assert.equal(posted.remoteId, shared);
+});
+
+// --- whose window it is -------------------------------------------------------------------
+
+test('LinkedIn, Pinterest and YouTube, whose cookies name no one: a window signed in as someone else posts nothing', async () => {
+  const typedOrPressed = () => page.calls.filter((call) => call.startsWith('act:'));
+  // LinkedIn: linkedin.com/in/me goes on to the member signed in.
+  page.script = { go: (url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/someone-else/' : url) };
+  const linkedIn = { handle: 'pine-studio', remoteId: 'pine-studio', details: { auth: 'browser' } } as unknown as SocialAccount;
+  await assert.rejects(finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), (error: SocialSendError) => error.signIn && /signed in to another account/.test(error.message));
+  assert.deepEqual(typedOrPressed(), []);
+  assert.ok(!page.calls.some((call) => call.includes('shareActive')), "the share box never opened");
+  // Pinterest: the profile link in its header.
+  page = new StandIn();
+  page.script = { state: () => ({ handle: 'someone' }) };
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  await assert.rejects(
+    finish(postToPinterest({ account: pinterest, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture], settings: { boardId: 'Ideas', boardName: 'Ideas' } }, context())),
+    (error: SocialSendError) => error.signIn
+  );
+  assert.deepEqual(typedOrPressed(), []);
+  // YouTube: Studio opened at the channel goes on to another one.
+  page = new StandIn();
+  studio({ publishes: true, channel: 'UCsomeoneelse0000000000b' });
+  await assert.rejects(
+    finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [] } }, context())),
+    (error: SocialSendError) => error.signIn
+  );
+  assert.deepEqual(typedOrPressed(), []);
+});
+
+/** X: x.com/i/user/<id> goes on to that account's profile. */
+function xWindow(accounts: Record<string, string>) {
+  page.script = {
+    go: (url) => {
+      const id = /\/i\/user\/(\d+)$/.exec(new URL(url).pathname)?.[1];
+      return id && accounts[id] ? `https://x.com/${accounts[id]}` : url;
+    },
+    profile: () => ({ found: true, name: 'Someone' }),
+  };
+}
+
+test("Sign in again takes only the same account: someone else signed in is turned away, and the account's window is kept", async () => {
+  page.session = true;
+  page.userId = '2';
+  xWindow({ '2': 'bee' });
+  await assert.rejects(
+    finish(connectXInWindow(context(), PROFILE, { remoteId: '1', handle: 'ant' })),
+    (error: SocialSendError) => /The window for @ant is signed in as @bee/.test(error.message)
+  );
+  assert.deepEqual(page.forgotten, []);
+  // The same account: connected again in its own window.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '1';
+  xWindow({ '1': 'ant' });
+  const again = await finish(connectXInWindow(context(), PROFILE, { remoteId: '1', handle: 'ant' }));
+  assert.deepEqual([again.remoteId, again.handle, again.secrets.profile], ['1', 'ant', PROFILE]);
+});
+
+test('a sign-in is kept when its window closes right after it, before the app looked at the cookies again', async () => {
+  page.session = false;
+  page.userId = '2';
+  xWindow({ '2': 'bee' });
+  let looked = 0;
+  const realInvoke = tauri.invoke.bind(tauri);
+  tauri.invoke = async (name: string, args: Record<string, unknown> | Uint8Array = {}) => {
+    const answer = await realInvoke(name, args);
+    // The person signs in and closes the window between two looks at the cookies.
+    if (name === 'abs_social_web_signed_in' && ++looked === 1) {
+      page.session = true;
+      page.open = false;
+      emit({ type: 'closed', profile: (args as Record<string, unknown>).profile });
+    }
+    return answer;
+  };
+  try {
+    const connected = await finish(connectXInWindow(context()));
+    assert.equal(connected.handle, 'bee');
+    assert.deepEqual(page.forgotten, []);
+  } finally {
+    tauri.invoke = realInvoke;
+  }
+});
+
+// --- what New post and Check again say -------------------------------------------------------
+
+function siteAccount(network: SocialAccount['network']): SocialAccount {
+  return { id: `${network}-site`, workspaceId: 'w', network, remoteId: '1', handle: 'pine', name: 'Pine', details: { auth: 'browser' }, status: 'ok', connectedAt: 0 };
+}
+
+const media = new Map<string, MediaInfo>([['clip', { id: 'clip', name: 'clip.mp4', kind: 'video', type: 'video/mp4', size: 5_000_000, width: 1080, height: 1920, duration: 20_000 }]]);
+
+function post(extra: Partial<SocialPost> = {}): SocialPost {
+  return { id: 'p', workspaceId: 'w', state: 'scheduled', at: 2_000_000_000_000, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: [], caption: 'Hello', media: [], networks: {}, followUps: [], repeat: null, createdAt: 0, updatedAt: 0, ...extra };
+}
+
+test("TikTok's website: who can watch is said to be TikTok's own setting, Check again can look for it, and a cover picked here is said to be left out", () => {
+  const issues = validatePost(post({ media: [{ mediaId: 'clip', coverAt: 1500 }] }), { accounts: [siteAccount('tiktok')], media, now: 1_900_000_000_000, desktop: true, publicMedia: true, scheduling: true });
+  assert.ok(!issues.some((issue) => issue.code === 'tt-privacy'));
+  assert.equal(issues.find((issue) => issue.code === 'tt-site-audience')?.level, 'info');
+  assert.match(issues.find((issue) => issue.code === 'site-leaves-out')?.message ?? '', /the video's cover/);
+  // With who can watch left as TikTok has it, the account's own profile still shows the video to Check again.
+  assert.equal(checkAgainBlocker(post({ media: [{ mediaId: 'clip' }] }), 'tiktok', ['video'], false, true), null);
+  assert.equal(checkAgainBlocker(post({ media: [{ mediaId: 'clip' }] }), 'tiktok', ['video'], false, false), 'TikTok only shows apps the videos everyone can see');
+  // YouTube's website keeps the video's id: Check again asks about it, words or not.
+  assert.equal(checkAgainBlocker(post({ caption: '' }), 'youtube', ['video'], true, true), null);
+  for (const network of ['instagram', 'pinterest'] as const) {
+    const left = validatePost(post({ media: [{ mediaId: 'clip', coverAt: 1500 }], networks: { pinterest: { settings: { boardId: 'Ideas', boardName: 'Ideas' } } } }), { accounts: [siteAccount(network)], media, now: 1_900_000_000_000, desktop: true, publicMedia: true, scheduling: true });
+    assert.match(left.find((issue) => issue.code === 'site-leaves-out')?.message ?? '', /the video's cover/, network);
+  }
+});
+
+test("a model that can't look at pictures is told apart from other failures", () => {
+  assert.equal(refusesPictures(new Error('No endpoints found that support image input')), true);
+  assert.equal(refusesPictures(new Error('This model does not support images.')), true);
+  assert.equal(refusesPictures(new Error('Invalid content type. image_url is only supported by certain models.')), true);
+  assert.equal(refusesPictures(new Error('Image input is not supported for this model')), true);
+  assert.equal(refusesPictures(new Error('The image is too large')), false);
+  assert.equal(refusesPictures(new Error('Rate limit reached')), false);
+});

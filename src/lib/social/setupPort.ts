@@ -47,7 +47,9 @@ export const socialSetupPort: SocialSetupPort = {
   async connect(network, method, values, signal) {
     await loadSocial();
     if (method === 'browser' && !siteSignInWorksHere()) throw new Error(`Signing in to ${NETWORKS[network].name} in a window of the app works in the Windows app for now. Use the API instead`);
-    const found = await connectAccount(network, method, values, signal);
+    // The AI never picks a sign-in window: one of its own is made, or a kept one is used, never an account's.
+    const { profile: _profile, signInAgain: _again, ...own } = values;
+    const found = await connectAccount(network, method, own, signal);
     if (found.length === 0) {
       throw new Error(network === 'facebook' ? 'No Pages came back. The token needs pages_show_list, and the person must manage a Page' : `${NETWORKS[network].name} sent back no account`);
     }

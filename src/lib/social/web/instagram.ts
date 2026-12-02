@@ -21,6 +21,7 @@ import { timeOfCode } from './reader/meta';
 import {
   boxOf,
   checkSignIn,
+  CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
   inWindow,
@@ -31,11 +32,13 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  sameWords,
+  reachesBack,
+  samePost,
   showSiteWindow,
   stageMedia,
   typeWords,
   type Account,
+  type Expected,
 } from './site';
 import { SITES } from './sites';
 import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
@@ -82,7 +85,11 @@ async function openCreate(profile: string, signal?: AbortSignal): Promise<void> 
   }
 }
 
-/** Finds the newest post on the profile's grid whose caption is these words, made since `after`. */
+/**
+ * Finds the post a send made on the profile's grid: made since `after` (its
+ * shortcode says when), with these words and links. A post without words is
+ * the one new tile, when there's exactly one. 'unknown' when two would do.
+ */
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
   await pageReady(SITE, profile, () => true, signal, "Instagram's profile didn't open in time. Try again in a few minutes");
@@ -90,17 +97,30 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
     const found = await postsOf(profile);
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
-  const fresh = tiles.filter((tile) => tile.postedAt >= after - 60_000).slice(0, 4);
-  for (const tile of fresh) {
-    if (sameWords(tile.text, text)) return { remoteId: tile.id, url: postUrl(tile.id) };
+  const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE);
+  const mine = () => true;
+  if (!plainWords(text)) {
+    // No caption to tell it by: the grid's one post made since the send is it, and two can't be told apart.
+    if (fresh.length === 1) return { remoteId: fresh[0].id, url: postUrl(fresh[0].id) };
+    if (fresh.length > 1) return 'unknown';
+    return reachesBack(tiles, after, mine) ? null : 'unknown';
+  }
+  const matches: PageArticle[] = [];
+  for (const tile of fresh.slice(0, 4)) {
+    if (samePost(tile.text, text)) {
+      matches.push(tile);
+      continue;
+    }
     // The grid's picture text isn't always the caption: the post's own page has it.
     await goTo(SITE, profile, postUrl(tile.id), 'Checking Instagram', signal);
     const page = await waitFor(profile, async () => (await postsOf(profile)).find((post) => post.id === tile.id && !!post.text) ?? null, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
-    if (page && sameWords(page.text, text)) return { remoteId: tile.id, url: postUrl(tile.id) };
+    if (page && samePost(page.text, text)) matches.push(tile);
   }
+  if (matches.length > 1) return 'unknown';
+  if (matches.length === 1) return { remoteId: matches[0].id, url: postUrl(matches[0].id) };
   if (fresh.length > 0) return null;
   // Nothing new on the grid: "not there" only when it shows posts from before the send.
-  return tiles.some((tile) => tile.postedAt && tile.postedAt < after - 60_000) ? null : 'unknown';
+  return reachesBack(tiles, after, mine) ? null : 'unknown';
 }
 
 async function pressShare(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
@@ -209,7 +229,7 @@ async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: s
   return { handle, name: page?.name || handle, avatar: page?.avatar };
 }
 
-export async function connectInstagramInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+export async function connectInstagramInWindow(context: ConnectorContext, given?: string, expected?: Expected): Promise<ConnectedAccount> {
   return connectInWindow(
     SITE,
     context,
@@ -220,7 +240,8 @@ export async function connectInstagramInWindow(context: ConnectorContext, given?
         return { remoteId: session.userId, handle: user.handle, name: user.name, avatar: user.avatar };
       },
     },
-    given
+    given,
+    expected
   );
 }
 

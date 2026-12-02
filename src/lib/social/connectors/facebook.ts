@@ -348,7 +348,7 @@ export const facebook: Connector = {
   },
 
   async find(request, context) {
-    if (signedInOnSite(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context);
+    if (signedInOnSite(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context, request.ref);
     const wanted = request.text.trim();
     if (!wanted) return null;
     const posts = await recentPosts({ ...request, since: request.after - 60_000 }, context, false);

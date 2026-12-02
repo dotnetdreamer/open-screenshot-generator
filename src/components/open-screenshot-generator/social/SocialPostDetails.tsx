@@ -87,7 +87,7 @@ export function SocialPostDetails({ occurrence, onClose }: { occurrence: Occurre
       const row = state.media.find((entry) => entry.id === item.mediaId);
       return row ? [row.kind] : [];
     });
-    const unsearchable = delivery?.status === 'unsure' ? checkAgainBlocker(post, account.network, kinds, !!delivery?.pendingRef) : null;
+    const unsearchable = delivery?.status === 'unsure' ? checkAgainBlocker(post, account.network, kinds, !!delivery?.pendingRef, account.details.auth === 'browser') : null;
     return (
       <div key={accountId} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="social-delivery">
         <div className="flex items-start gap-3">

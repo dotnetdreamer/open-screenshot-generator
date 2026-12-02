@@ -543,6 +543,12 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
             Screenshot the browser
           </Button>
         )}
+        {/* Only the Windows app can take the picture itself; elsewhere a screenshot pasted here does the same. */}
+        {browser.open && !canPictureBrowser() && (
+          <span className="px-2 text-xs text-muted-foreground" data-testid="growth-assistant-paste-hint">
+            Paste a screenshot to show the AI the page
+          </span>
+        )}
         <span className="ml-auto" />
         {running && (
           <Button size="icon" variant="outline" className="h-8 w-8 shrink-0 rounded-full" onClick={stopAssistant} title="Stop">

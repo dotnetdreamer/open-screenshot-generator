@@ -746,18 +746,81 @@ pub async fn abs_growth_browser_run<R: Runtime>(
     Ok(text)
 }
 
-/// A picture of the page the browser shows, as a PNG data URL, for the user
-/// to send to Ask AI. The page covers its keys and private boxes before this
-/// (the driver's `cover`). Windows only for now; elsewhere it says to paste a
-/// screenshot instead.
+/// A picture of the browser for Ask AI: the PNG with its covers painted in,
+/// and whether the closed shadow roots stayed where they were while it was
+/// taken (the app takes another picture when they didn't).
+#[derive(Serialize)]
+pub struct BrowserPicture {
+    png: String,
+    steady: bool,
+}
+
+/// The most places a page may ask to have covered in one picture.
+const MAX_COVERS: usize = 5000;
+
+/// A picture of the page the browser shows, for the user to send to Ask AI,
+/// covered at `boxes` (in CSS pixels of a view `width` wide: the driver's
+/// `cover`, src/lib/growth/setup/driver.ts) and over every closed shadow root,
+/// which no script in the page can read; those are found through the
+/// DevTools protocol just before and just after the picture, and covered
+/// where they were both times (page_covers.rs). The covers are painted into
+/// the picture, never onto the page, so no window of the page's can sit over
+/// them. Windows only for now; elsewhere it says to paste a screenshot.
 #[tauri::command]
 pub async fn abs_growth_browser_capture<R: Runtime>(
     app: AppHandle<R>,
     window: tauri::Window<R>,
     webview: tauri::Webview<R>,
-) -> Result<String, String> {
+    boxes: Vec<crate::page_covers::CoverBox>,
+    width: f64,
+) -> Result<BrowserPicture, String> {
     let browser = owner_guard(&app, &window, &webview)?;
-    crate::web_session::capture_webview_png(&browser).await
+    if !(width.is_finite() && width > 0.0) || boxes.len() > MAX_COVERS {
+        return Err("The page couldn't be measured for the picture. Try again".into());
+    }
+    picture(browser, boxes, width).await
+}
+
+#[cfg(windows)]
+async fn picture<R: Runtime>(browser: tauri::Webview<R>, boxes: Vec<crate::page_covers::CoverBox>, width: f64) -> Result<BrowserPicture, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+
+    let closed = |browser: tauri::Webview<R>| async move {
+        tauri::async_runtime::spawn_blocking(move || closed_root_covers(&browser)).await.map_err(|e| e.to_string())?
+    };
+    let before = closed(browser.clone()).await?;
+    let bytes = crate::web_session::capture_webview_bytes(&browser).await?;
+    let after = closed(browser.clone()).await?;
+    let steady = crate::page_covers::same_covers(&before, &after);
+    let mut covers = boxes;
+    covers.extend(before);
+    covers.extend(after);
+    let painted = crate::page_covers::paint(&bytes, &covers, width)?;
+    Ok(BrowserPicture { png: format!("data:image/png;base64,{}", STANDARD.encode(painted)), steady })
+}
+
+#[cfg(not(windows))]
+async fn picture<R: Runtime>(_browser: tauri::Webview<R>, _boxes: Vec<crate::page_covers::CoverBox>, _width: f64) -> Result<BrowserPicture, String> {
+    Err("A picture of the browser works in the Windows app for now. Take a screenshot and paste it into the chat".to_string())
+}
+
+/// Where the page's closed shadow roots are, from the DevTools protocol's view
+/// of every shadow root and same-process frame (page_covers::closed_root_hosts).
+/// One that isn't drawn has no box and needs no cover. Runs on a blocking thread.
+#[cfg(windows)]
+fn closed_root_covers<R: Runtime>(browser: &tauri::Webview<R>) -> Result<Vec<crate::page_covers::CoverBox>, String> {
+    let call = |method: &str, params: Value| crate::web_session::devtools_call(browser, method, params, Duration::from_secs(10));
+    let document = call("DOM.getDocument", json!({ "depth": -1, "pierce": true })).map_err(|_| "The page couldn't be read for the picture. Try again".to_string())?;
+    let mut covers = Vec::new();
+    for host in crate::page_covers::closed_root_hosts(&document) {
+        if let Ok(model) = call("DOM.getBoxModel", json!({ "backendNodeId": host })) {
+            if let Some(cover) = crate::page_covers::box_of_quad(&model["model"]["border"]) {
+                covers.push(cover);
+            }
+        }
+    }
+    let _ = call("DOM.disable", json!({}));
+    Ok(covers)
 }
 
 /// Close the browser. Its sign-ins stay, in the app's own browser profile.

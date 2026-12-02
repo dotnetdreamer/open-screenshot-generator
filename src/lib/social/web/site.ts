@@ -37,6 +37,13 @@ const ELLIPSIS = String.fromCharCode(0x2026);
 
 export type Account = Pick<SocialAccount, 'handle' | 'remoteId' | 'details'>;
 
+/**
+ * How far this computer's clock may be from a network's. A post's time comes
+ * from the network (its id), the time Post was pressed from this computer, so
+ * a post counts as made since a moment from this long before it.
+ */
+export const CLOCK_ALLOWANCE = 30_000;
+
 /** A network's website, as its flow knows it. */
 export interface SiteFlow {
   network: WebNetwork;
@@ -48,6 +55,12 @@ export interface SiteFlow {
   signIn: string;
   /** Whether the window at `current` is the page `wanted` asked for, when the site sends some pages on. */
   samePage?(current: string, wanted: string): boolean;
+  /**
+   * For a site whose cookies don't name the account: whether the window is
+   * signed in as `account`, from the site's own pages. Asked before anything
+   * goes out, and it may leave the window on another page.
+   */
+  isAccount?(profile: string, account: Account, signal?: AbortSignal): Promise<boolean>;
 }
 
 export function profileOf(site: SiteFlow, secrets: Record<string, string>): string {
@@ -99,12 +112,117 @@ export function sameWords(shown: string, wanted: string): boolean {
   return cut.length >= 40 && b.startsWith(cut);
 }
 
-/** Signed in, from the window's cookies, as this account when the site names it there. */
-export async function checkSignIn(site: SiteFlow, profile: string, account: Account): Promise<SignedIn> {
+const LINK = /(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?/gi;
+
+/** A link as pages show it: no https:// or www., the host in small letters, nothing after its last character. */
+function linkKey(raw: string): { key: string; cut: boolean } {
+  const cut = /(?:\.\.\.|…)$/.test(raw);
+  const link = raw
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/(?:\.\.\.|…|[.,;:!?)\]}'"])+$/u, '');
+  const slash = link.indexOf('/');
+  const host = (slash < 0 ? link : link.slice(0, slash)).toLowerCase();
+  const path = slash < 0 ? '' : link.slice(slash).replace(/\/+$/, '');
+  return { key: host + path, cut };
+}
+
+/** The links in a post's words, as compared: see linkKey. */
+export function linksIn(text: string): Array<{ key: string; cut: boolean }> {
+  return (text.split(NO_BREAK).join(' ').match(LINK) ?? []).map(linkKey).filter((link) => !!link.key);
+}
+
+/** A link a page shows against the one the post has: the same, or its start when the page cut it short. */
+function sameLink(shown: { key: string; cut: boolean }, wanted: { key: string } | undefined): boolean {
+  if (!wanted) return false;
+  if (shown.key === wanted.key) return true;
+  const host = (key: string) => key.split('/')[0];
+  // A page that cuts a long link keeps its site whole and drops the end of its address.
+  return host(shown.key) === host(wanted.key) && shown.key.length > host(shown.key).length && wanted.key.startsWith(shown.key);
+}
+
+/**
+ * Whether a post a page shows is this one: the same words (sameWords), and
+ * the same links where the page shows them, so two posts that differ only by
+ * their link aren't taken for each other. A page that turns a link into a
+ * card shows none of it, and then only the words can say.
+ */
+export function samePost(shown: string, wanted: string): boolean {
+  if (!sameWords(shown, wanted)) return false;
+  const seen = linksIn(shown);
+  if (seen.length === 0) return true;
+  const asked = linksIn(wanted);
+  // A long post the page folded shows only its first links.
+  const whole = comparableWords(shown) === comparableWords(wanted);
+  if (whole ? seen.length !== asked.length : seen.length > asked.length) return false;
+  return seen.every((link, index) => sameLink(link, asked[index]));
+}
+
+/**
+ * The post a send made, among the posts a page lists: one of the account's
+ * own (`own`), made since `after` by the network's clock, with the post's
+ * words and links. 'two' when more than one would do, so the app can't tell
+ * which is its own; null when none does.
+ */
+export function madeSince<T extends { text: string; postedAt: number }>(posts: T[], text: string, after: number, own: (post: T) => boolean): T | 'two' | null {
+  const found = posts.filter((post) => own(post) && post.postedAt >= after - CLOCK_ALLOWANCE && samePost(post.text, text));
+  if (found.length > 1) return 'two';
+  return found[0] ?? null;
+}
+
+/**
+ * Whether what a page listed reaches back past `after`: it shows one of the
+ * account's own posts, not a pinned one, made before then. Only then can a
+ * post that isn't among them be said not to be there; someone else's post
+ * (a reposted one, or the one a reply answers) says nothing about the
+ * account's.
+ */
+export function reachesBack<T extends { postedAt: number; pinned: boolean }>(posts: T[], after: number, own: (post: T) => boolean): boolean {
+  return posts.some((post) => own(post) && !post.pinned && post.postedAt > 0 && post.postedAt < after - CLOCK_ALLOWANCE);
+}
+
+/**
+ * What a send keeps for Check again on a site whose posts carry no time
+ * (Facebook, Pinterest): the posts the account already had that the new one
+ * could be taken for, by id. `complete` is false when one of them didn't
+ * give its id, and then a post found later can't be told from it.
+ */
+export interface Earlier {
+  ids: string[];
+  complete: boolean;
+}
+
+export function earlierRef(earlier: Earlier): string {
+  return JSON.stringify({ earlier: earlier.ids.slice(0, 20), complete: earlier.complete });
+}
+
+export function earlierOf(ref: string | undefined): Earlier | null {
+  if (!ref) return null;
+  try {
+    const value = JSON.parse(ref) as { earlier?: unknown; complete?: unknown };
+    if (!Array.isArray(value.earlier) || typeof value.complete !== 'boolean') return null;
+    return { ids: value.earlier.filter((id): id is string => typeof id === 'string'), complete: value.complete };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Signed in, from the window's cookies, as this account when the site names
+ * it there. With `page`, a site whose cookies don't name the account is asked
+ * on its own pages (SiteFlow.isAccount); only a post going out needs that,
+ * as it moves the window.
+ */
+export async function checkSignIn(site: SiteFlow, profile: string, account: Account, options: { page?: boolean; signal?: AbortSignal } = {}): Promise<SignedIn> {
   const session = await signedIn(profile, site.network);
   if (!session.signedIn) throw new SocialSendError(`${site.name} signed ${account.handle.startsWith('@') ? account.handle : `@${account.handle}`} out on this computer. Sign in again from Accounts`, { signIn: true });
   const id = account.details.userId;
-  if (session.userId && id && session.userId !== id) throw new SocialSendError(`The ${site.name} window is signed in to another account. Sign in to @${account.handle} again from Accounts`, { signIn: true });
+  const elsewhere = () => new SocialSendError(`The ${site.name} window is signed in to another account. Sign in to @${account.handle} again from Accounts`, { signIn: true });
+  if (session.userId && id) {
+    if (session.userId !== id) throw elsewhere();
+    return session;
+  }
+  if (options.page && site.isAccount && !(await site.isAccount(profile, account, options.signal))) throw elsewhere();
   return session;
 }
 
@@ -188,12 +306,19 @@ export async function goTo(site: SiteFlow, profile: string, url: string, title: 
 /**
  * Work in the profile's window, opened hidden at `url`. A window the person
  * has on screen is used as it is and stays open; one opened for the work
- * closes after it.
+ * closes after it. With `posting`, the window must first be signed in as
+ * that account, by its cookies or the site's own pages (checkSignIn): what
+ * goes out never goes out from someone else's account.
  */
-export async function inWindow<T>(site: SiteFlow, profile: string, title: string, url: string, work: () => Promise<T>): Promise<T> {
+export async function inWindow<T>(site: SiteFlow, profile: string, title: string, url: string, work: () => Promise<T>, posting?: { account: Account; signal?: AbortSignal }): Promise<T> {
   return withProfile(profile, async () => {
     const before = await windowInfo(profile).catch(() => ({ open: false, visible: false, url: null }));
     try {
+      if (posting) {
+        // Its cookies are read from an open window: the site's home page, so no page of the work loads before.
+        if (!before.open) await openWindow(profile, site.network, site.home, { show: false, title });
+        await checkSignIn(site, profile, posting.account, { page: true, signal: posting.signal });
+      }
       await goTo(site, profile, url, title);
       return await work();
     } finally {
@@ -357,16 +482,28 @@ export interface ConnectOptions {
   signedIn?(session: SignedIn): boolean;
 }
 
+/** The account a Sign in again is for: whoever signs in must be it. */
+export interface Expected {
+  remoteId: string;
+  handle: string;
+}
+
+/** Someone other than the account being signed in again signed in. Nothing about either account changes. */
+class SomeoneElse extends SocialSendError {}
+
 /**
  * Opens the site in a window of the app for the person to sign in, and
  * connects the account once they have. While they sign in nothing runs in
  * the site's page: the window's cookies say when they're in. With `given`,
  * the account's own window signs in again. Otherwise the window a stopped try
  * kept is used, or a new profile is made. A profile that never got signed in
- * to is deleted; one that did is never thrown away.
+ * to is deleted; one that did is never thrown away. With `expected` (Sign in
+ * again), whoever signs in must be that account: anyone else is turned away,
+ * and the window keeps their sign-in only if it was the account's own.
  */
-export async function connectInWindow(site: SiteFlow, context: ConnectorContext, options: ConnectOptions, given?: string): Promise<ConnectedAccount> {
-  const kept = isProfile(given) ? null : pendingProfile(site.network);
+export async function connectInWindow(site: SiteFlow, context: ConnectorContext, options: ConnectOptions, given?: string, expected?: Expected): Promise<ConnectedAccount> {
+  // A window a stopped connect kept may hold anyone's sign-in: Sign in again for one account starts afresh instead.
+  const kept = isProfile(given) || expected ? null : pendingProfile(site.network);
   const profile = isProfile(given) ? given : (kept ?? newProfile());
   const title = `Sign in to ${site.name}`;
   const isIn = options.signedIn ?? ((session: SignedIn) => session.signedIn);
@@ -384,12 +521,27 @@ export async function connectInWindow(site: SiteFlow, context: ConnectorContext,
           return isIn(found) ? found : null;
         },
         { timeout: 30 * 60_000, every: 1500, signal: context.signal, late: `The ${site.name} sign-in took too long. Try again` }
-      );
+      ).catch(async (error) => {
+        // Closed right after signing in, before the next look at the cookies: the profile still holds them.
+        if (!(error instanceof WindowClosedError)) throw error;
+        await openWindow(profile, site.network, site.home, { show: false, title });
+        const last = await signedIn(profile, site.network);
+        if (!isIn(last)) throw error;
+        return last;
+      });
       signedInSeen = true;
       // The person is done with the window: it hides while the app reads who they are.
       await showWindow(profile, false).catch(() => {});
       const user = await options.identify(profile, session, context.signal);
       await closeWindow(profile).catch(() => {});
+      if (expected && user.remoteId !== expected.remoteId) {
+        const own = isProfile(given);
+        throw new SomeoneElse(
+          own
+            ? `The window for @${expected.handle} is signed in as @${user.handle}. Open it from Accounts, sign out of @${user.handle} there and sign in as @${expected.handle}`
+            : `You signed in as @${user.handle}, not @${expected.handle}. Sign in again as @${expected.handle}, or connect @${user.handle} as an account of its own`
+        );
+      }
       if (kept === profile) setPending(site.network, null);
       return {
         remoteId: user.remoteId,
@@ -402,6 +554,14 @@ export async function connectInWindow(site: SiteFlow, context: ConnectorContext,
     });
   } catch (error) {
     await closeWindow(profile).catch(() => {});
+    if (error instanceof SomeoneElse) {
+      // The account's own window stays as the person left it; a new one made for this try goes.
+      if (!isProfile(given)) {
+        await forgetProfile(profile).catch(() => {});
+        if (kept === profile) setPending(site.network, null);
+      }
+      throw new SocialSendError(error.message);
+    }
     if (signedInSeen) {
       // Signed in: the window keeps the sign-in for the next try.
       if (!isProfile(given)) setPending(site.network, profile);

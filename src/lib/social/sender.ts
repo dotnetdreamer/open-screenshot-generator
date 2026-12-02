@@ -182,7 +182,7 @@ interface SendTarget {
  */
 async function afterPosted(db: SocialDatabase, post: SocialPost, account: SocialAccount, record: Delivery, published: Published, postedAt: number): Promise<Delivery> {
   const network = account.network;
-  const done: Delivery = { ...record, status: 'posted', remoteId: published.remoteId, remoteRef: published.remoteRef, url: published.url, postedAt, error: undefined, nextTryAt: undefined, updatedAt: Date.now() };
+  const done: Delivery = { ...record, status: 'posted', remoteId: published.remoteId, remoteRef: published.remoteRef, url: published.url, postedAt, error: undefined, nextTryAt: undefined, pressedAt: undefined, updatedAt: Date.now() };
   const rules = NETWORKS[network].followUps;
   // The follow-ups as they were when this send started; a record from before that copy was kept has the post's,
   // unless the post is waiting for approval, when it gets none.
@@ -254,6 +254,8 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
     sent: { text: post.kind === 'story' ? '' : captionFor(post, network), followUps: structuredClone(post.followUps) },
   };
   let createSent = false;
+  // When the network's Post was pressed: Check again looks only at posts made since.
+  let pressedAt: number | undefined;
   try {
     const secrets = (await db.secrets.get(account.id))?.values;
     if (!secrets) throw new SocialSendError(`Connect ${networkName(network)} again: its sign-in is missing`, { signIn: true });
@@ -280,6 +282,7 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
         ...contextFor(db, account, record),
         createSending: () => {
           createSent = true;
+          pressedAt ??= Date.now();
         },
       }
     );
@@ -295,8 +298,10 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
     }
     const retryAt = error.retry && !error.unsure ? nextTryAt(attempts, failedAt) : null;
     const status: Delivery['status'] = error.unsure ? 'unsure' : retryAt !== null ? 'retrying' : 'failed';
-    // An unsure send keeps the network's own id for the post when it gave one (TikTok's publish id), for Check again.
-    const failed: Delivery = { ...record, status, error: error.message, nextTryAt: retryAt ?? undefined, pendingAt: retryAt ?? undefined, pendingRef: status === 'unsure' ? error.ref : undefined, updatedAt: failedAt };
+    // An unsure send keeps what Check again asks with: the network's own id for the post when it gave one (TikTok's
+    // publish id), or what the account already had (Facebook), and when Post was pressed (else when this send began).
+    const unsure = status === 'unsure';
+    const failed: Delivery = { ...record, status, error: error.message, nextTryAt: retryAt ?? undefined, pendingAt: retryAt ?? undefined, pendingRef: unsure ? error.ref : undefined, pressedAt: unsure ? (pressedAt ?? record.updatedAt) : undefined, updatedAt: failedAt };
     await db.deliveries.put(failed);
     if (status !== 'retrying' && !error.signIn) {
       await addNotice(db, {
@@ -739,7 +744,8 @@ async function settleCutOff(db: SocialDatabase, now: number, here: (workspaceId:
   for (const delivery of sending) {
     // A send another computer has on its way arrives here by sync: only that computer knows how it ends.
     if (now - delivery.updatedAt < STALE_SENDING || !here(delivery.workspaceId)) continue;
-    await db.deliveries.update(delivery.id, { status: 'unsure', error: 'The app closed while this post was being sent', pendingAt: undefined });
+    // The record says sending from when the send began, before anything went to the network: nothing older is its post.
+    await db.deliveries.update(delivery.id, { status: 'unsure', error: 'The app closed while this post was being sent', pendingAt: undefined, pressedAt: delivery.updatedAt });
     await addNotice(db, {
       workspaceId: delivery.workspaceId,
       kind: 'unsure',
@@ -862,7 +868,7 @@ export async function retryDelivery(id: string, at = Date.now()): Promise<void> 
   const delivery = await db.deliveries.get(id);
   if (!delivery || delivery.status === 'posted' || delivery.status === 'sending') return;
   // The 24 hour rule now counts from the time the person picked.
-  await db.deliveries.update(id, { status: 'retrying', attempts: 0, nextTryAt: at, pendingAt: at, lateFrom: at, pendingRef: undefined, error: undefined, updatedAt: Date.now() });
+  await db.deliveries.update(id, { status: 'retrying', attempts: 0, nextTryAt: at, pendingAt: at, lateFrom: at, pendingRef: undefined, pressedAt: undefined, error: undefined, updatedAt: Date.now() });
   await db.notices.where('postId').equals(delivery.postId).modify((notice) => {
     if (notice.runAt === delivery.runAt && notice.accountId === delivery.accountId) notice.read = true;
   });
@@ -889,13 +895,15 @@ export async function checkDelivery(id: string): Promise<CheckAnswer> {
   const rows = await db.media.bulkGet(mediaFor(post, account.network).map((item) => item.mediaId));
   const kinds = rows.flatMap((row) => (row ? [row.kind] : []));
   const ref = delivery.pendingRef;
-  if (!canSearchFor(post, account.network, kinds, !!ref)) return 'unknown';
+  if (!canSearchFor(post, account.network, kinds, !!ref, signedInOnSite(account))) return 'unknown';
   const connector = await loadConnector(account.network);
   if (!connector.find) return 'unknown';
   const secrets = (await db.secrets.get(account.id))?.values ?? {};
   // The words the send carried, not the post's words now: a series can have been edited since.
   const text = delivery.sent?.text ?? captionFor(post, account.network);
-  const found = await connector.find({ account, secrets, text, after: delivery.updatedAt - HOUR, ref }, contextFor(db, account));
+  // From when Post was pressed; a record kept before that was noted says only when it ended, so from an hour before.
+  const after = delivery.pressedAt ?? delivery.updatedAt - HOUR;
+  const found = await connector.find({ account, secrets, text, after, ref }, contextFor(db, account));
   if (found === 'pending' || found === 'unknown') return found;
   if (found) {
     // Found means it went out when it was sent, so its follow-ups and plug go on from there.

@@ -267,7 +267,9 @@ export function signsInOnSite(network: NetworkId): boolean {
 /**
  * Runs the network's own connect function, loaded only now. `signal` stops
  * one that waits for the person, such as signing in to X in its window. For
- * the browser way, `values.profile` signs an account's own window in again.
+ * the browser way, `values.profile` signs an account's own window in again,
+ * and `values.signInAgain` (the account's remote id, with `values.handle`)
+ * says whoever signs in must be that account.
  */
 export async function connectAccount(network: NetworkId, method: ConnectMethod, values: Record<string, string>, signal?: AbortSignal): Promise<ConnectedAccount[]> {
   const ctx = context(signal);
@@ -275,23 +277,24 @@ export async function connectAccount(network: NetworkId, method: ConnectMethod, 
   // Signing in on the network's own website, in a window of the app. With `profile`, the account's own window signs in again.
   if (method === 'browser') {
     const given = values.profile || undefined;
+    const expected = values.signInAgain ? { remoteId: values.signInAgain, handle: values.handle || values.signInAgain } : undefined;
     switch (network) {
       case 'x':
-        return many(await (await import('@/lib/social/web/x')).connectXInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/x')).connectXInWindow(ctx, given, expected));
       case 'facebook':
-        return many(await (await import('@/lib/social/web/facebook')).connectFacebookInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/facebook')).connectFacebookInWindow(ctx, given, expected));
       case 'linkedin':
-        return many(await (await import('@/lib/social/web/linkedin')).connectLinkedInInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/linkedin')).connectLinkedInInWindow(ctx, given, expected));
       case 'instagram':
-        return many(await (await import('@/lib/social/web/instagram')).connectInstagramInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/instagram')).connectInstagramInWindow(ctx, given, expected));
       case 'threads':
-        return many(await (await import('@/lib/social/web/threads')).connectThreadsInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/threads')).connectThreadsInWindow(ctx, given, expected));
       case 'tiktok':
-        return many(await (await import('@/lib/social/web/tiktok')).connectTikTokInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/tiktok')).connectTikTokInWindow(ctx, given, expected));
       case 'youtube':
-        return many(await (await import('@/lib/social/web/youtube')).connectYouTubeInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/youtube')).connectYouTubeInWindow(ctx, given, expected));
       case 'pinterest':
-        return many(await (await import('@/lib/social/web/pinterest')).connectPinterestInWindow(ctx, given));
+        return many(await (await import('@/lib/social/web/pinterest')).connectPinterestInWindow(ctx, given, expected));
       case 'bluesky':
         throw new Error("Bluesky connects with an app password: that's signing in already");
     }

@@ -312,6 +312,8 @@ function checkOnSite(post: SocialPost, network: NetworkId, context: ValidateCont
   const leaves: string[] = [];
   if (post.kind === 'story' && (network === 'facebook' || network === 'instagram')) refuses.push('stories');
   if (media.some((item) => item.alt?.trim())) leaves.push('picture descriptions');
+  // The website ways take the cover the site picks for a video; only the APIs take one picked here.
+  if ((network === 'instagram' || network === 'tiktok' || network === 'pinterest') && media.some((item) => typeof item.coverAt === 'number')) leaves.push("the video's cover");
   switch (network) {
     case 'instagram': {
       const settings = settingsFor('instagram', post.networks.instagram?.settings);
@@ -347,6 +349,8 @@ function checkOnSite(post: SocialPost, network: NetworkId, context: ValidateCont
   for (const account of accounts) {
     if (refuses.length > 0) add({ level: 'error', field: 'settings', network, accountId: account.id, code: 'site-refuses', message: `@${account.handle} posts through ${possessive(name)} website, which can't do ${inWords(refuses)}. Change it here, or connect ${possessive(name)} API` });
     if (leaves.length > 0) add({ level: 'warning', field: 'settings', network, accountId: account.id, code: 'site-leaves-out', message: `@${account.handle} posts through ${possessive(name)} website, which leaves out ${inWords(leaves)}. Those need the ${name} API` });
+    // The app can't set who can watch on TikTok's upload page; the video gets what that page has for the account.
+    if (network === 'tiktok' && refuses.length === 0) add({ level: 'info', field: 'settings', network, accountId: account.id, code: 'tt-site-audience', message: `@${account.handle} posts through TikTok's website, so who can watch is TikTok's own setting for the account: Everyone, unless the account is private` });
   }
 }
 
@@ -445,13 +449,16 @@ function checkFollowUps(post: SocialPost, network: NetworkId, add: (issue: PostI
  * uploads, private posts or photo posts. "Not there" from a search that
  * can't see the post would invite a second copy, so the person looks.
  * `hasRef`: the send kept the network's own id for the post (TikTok's
- * publish id), so its status can be asked instead of searching.
+ * publish id, YouTube's video id), so the post itself can be asked about
+ * instead of searching. `onSite`: the account posts through TikTok's own
+ * website, whose profile shows the account all its videos, whoever may
+ * watch them.
  */
-export function checkAgainBlocker(post: Pick<SocialPost, 'kind' | 'caption' | 'networks'>, network: NetworkId, mediaKinds: MediaKind[] = [], hasRef = false): string | null {
-  if (network === 'tiktok' && hasRef) return null;
+export function checkAgainBlocker(post: Pick<SocialPost, 'kind' | 'caption' | 'networks'>, network: NetworkId, mediaKinds: MediaKind[] = [], hasRef = false, onSite = false): string | null {
+  if ((network === 'tiktok' || network === 'youtube') && hasRef) return null;
   if (post.kind === 'story') return "Stories can't be looked up from here";
   if (!captionFor(post, network).trim()) return "A post with no words can't be looked up";
-  if (network === 'tiktok') {
+  if (network === 'tiktok' && !onSite) {
     const settings = settingsFor('tiktok', post.networks.tiktok?.settings as never);
     if (settings.destination === 'inbox') return "Posts sent to the TikTok inbox can't be looked up";
     if (settings.privacy !== 'PUBLIC_TO_EVERYONE') return 'TikTok only shows apps the videos everyone can see';
@@ -460,8 +467,8 @@ export function checkAgainBlocker(post: Pick<SocialPost, 'kind' | 'caption' | 'n
   return null;
 }
 
-export function canSearchFor(post: Pick<SocialPost, 'kind' | 'caption' | 'networks'>, network: NetworkId, mediaKinds: MediaKind[] = [], hasRef = false): boolean {
-  return checkAgainBlocker(post, network, mediaKinds, hasRef) === null;
+export function canSearchFor(post: Pick<SocialPost, 'kind' | 'caption' | 'networks'>, network: NetworkId, mediaKinds: MediaKind[] = [], hasRef = false, onSite = false): boolean {
+  return checkAgainBlocker(post, network, mediaKinds, hasRef, onSite) === null;
 }
 
 /** The id in an X community link such as https://x.com/i/communities/1234567890. */

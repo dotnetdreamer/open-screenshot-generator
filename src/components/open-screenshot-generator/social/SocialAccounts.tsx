@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 import { CONNECT_METHODS, LINKEDIN_PAGE_STEPS, connectAccount } from '@/lib/social/connect';
 import { SOCIAL_REDIRECT_URI } from '@/lib/social/connectors/oauth';
 import { NETWORKS, NETWORK_ORDER, possessive, type ConnectMethod } from '@/lib/social/networks';
-import { addAccount, deleteGroup, removeAccount, saveGroup, siteProfileOf, updateAccount } from '@/lib/social/store';
+import { addAccount, deleteGroup, removeAccount, saveGroup, siteProfileOf, siteProfileShared, updateAccount } from '@/lib/social/store';
 import { siteSignInWorksHere } from '@/lib/social/web/window';
 import type { AccountGroup, NetworkId, SocialAccount } from '@/lib/social/types';
 import { ACCENT_BUTTON, AccountAvatar, ConfirmDialog, NetworkBadge, SectionHeader, useSocialView, type ConfirmRequest } from './SocialShared';
@@ -102,10 +102,13 @@ function ConnectDialog({ network, account, onClose, onSetUpWithAi }: { network: 
     waiting.current = controller;
     try {
       const typed = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
-      // Signing in again in the account's own window keeps its sign-in in one place.
+      // Signing in again in the account's own window keeps its sign-in in one place. Only this account may sign in
+      // there; a window another account shares (kept from before that was checked) isn't reused.
       if (site && account) {
         const profile = await siteProfileOf(account.id);
-        if (profile) typed.profile = profile;
+        if (profile && !(await siteProfileShared(profile, account.id))) typed.profile = profile;
+        typed.signInAgain = account.remoteId;
+        typed.handle = account.handle;
       }
       const found = await connectAccount(network, method.id, network === 'linkedin' ? { ...typed, target } : typed, controller.signal);
       if (found.length === 0) throw new Error(network === 'facebook' ? "No Pages came back. Check the token has pages_show_list and that you manage a Page" : 'The network sent back no account');

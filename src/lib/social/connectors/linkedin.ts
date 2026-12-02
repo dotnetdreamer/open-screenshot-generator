@@ -537,6 +537,12 @@ export const linkedin: Connector = {
     return out;
   },
 
+  /** Check again: a member signed in on linkedin.com is looked for on their recent activity. The API has no search for it. */
+  async find(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context);
+    return 'unknown';
+  },
+
   async refresh(request, context) {
     const { account, secrets } = request;
     // A sign-in on linkedin.com lasts as long as LinkedIn keeps it; there's nothing to refresh.

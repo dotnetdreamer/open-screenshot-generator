@@ -18,7 +18,7 @@
  */
 
 import { holdCredentials } from './credentials';
-import type { DriverCommand, Expected } from './protocol';
+import type { CoverBox, DriverCommand, Expected } from './protocol';
 import { HIDDEN_KEY, hasSecret, redactSecrets } from './secrets';
 
 declare global {
@@ -727,7 +727,6 @@ declare global {
       .ring{position:fixed;border:2px solid #7c5cff;border-radius:10px;box-shadow:0 0 0 4px rgba(124,92,255,.25);transition:all .2s ease;animation:pulse 1.6s ease-in-out infinite}
       .note{position:fixed;max-width:280px;background:#7c5cff;color:#fff;font:600 13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:7px 10px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
       .tap{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(124,92,255,.55);animation:tap .6s ease-out forwards}
-      .cover{position:fixed;background:#18181b;border-radius:4px}
       @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(124,92,255,.12)}}
       @keyframes tap{from{transform:scale(.4);opacity:1}to{transform:scale(3.2);opacity:0}}`;
     root.append(style);
@@ -769,43 +768,86 @@ declare global {
     setTimeout(() => dot.remove(), 700);
   };
 
-  // --- covering what a picture of the page must not show ------------------------------
+  // --- where a picture of the page must be covered ----------------------------------
 
-  /** Frames drawn since the boxes went up. At two, a frame with them in it is on screen. */
+  /** Frames drawn since `cover` (or a `check` with `again`). At two, the page is on screen and a picture shows it as measured. */
   let coverFrames = 0;
+  /** Since `cover`: the page or a part of it scrolled, or the view changed size. */
+  let coverChanged = false;
+  let stopWatching: (() => void) | null = null;
+
+  const countFrames = () => {
+    coverFrames = 0;
+    requestAnimationFrame(() => {
+      coverFrames = 1;
+      requestAnimationFrame(() => {
+        coverFrames = 2;
+      });
+    });
+  };
 
   const uncover = () => {
-    overlay?.root.querySelectorAll('.cover').forEach((node) => node.remove());
+    stopWatching?.();
+    stopWatching = null;
     coverFrames = 0;
+    coverChanged = false;
+  };
+
+  /** Frames the driver can't look into: another site's, a sandboxed one, an embedded document. */
+  const FRAMES = 'iframe, frame, object, embed, fencedframe, portal';
+  /** How deep frames inside frames are read; any deeper is covered whole. */
+  const FRAME_DEPTH = 3;
+
+  const isShadowRoot = (node: Node | null): node is ShadowRoot => !!node && node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
+
+  /** Something running an animation or a transition on `el` or what holds it, up through shadow hosts and frames. */
+  const animating = (el: Element | null, frames: Element[]): boolean => {
+    const runs = (node: Element) => typeof node.getAnimations === 'function' && node.getAnimations().some((animation) => animation.playState === 'running');
+    for (let node: Element | null = el; node; ) {
+      if (runs(node)) return true;
+      const parent: Node | null = node.parentNode;
+      node = isShadowRoot(parent) ? parent.host : node.parentElement;
+    }
+    return frames.some((frame) => animating(frame, []));
   };
 
   /**
-   * Boxes over what a picture of the page must not show: each key or token
-   * in the text (the runs holdCredentials would hold), a private key, a key
-   * split over short elements (covered whole), a box whose value holds one,
-   * and every password, code or card box. They sit in the overlay, which takes
-   * no clicks. Frames from the same site are searched too; a frame from
-   * another site can't be read, so what it shows is left as it is.
+   * Where a picture of the page must be covered: each key or token in the
+   * text (the runs holdCredentials would hold), a private key, a key split
+   * over short elements (covered whole), a box whose value holds one, and
+   * every password, code or card box. Open shadow roots and frames from the
+   * same site are read too. What the driver can't read is covered whole: a
+   * frame from another site or a sandboxed one, an embedded document, and
+   * frames past FRAME_DEPTH. (A closed shadow root can't be seen from here at
+   * all; growth_browser.rs finds those through the DevTools protocol.)
+   * In CSS pixels from the top left of the page's view.
    */
-  const cover = (): Array<{ left: number; top: number; width: number; height: number }> => {
-    const { root } = layer();
-    uncover();
-    const boxes: Array<{ left: number; top: number; width: number; height: number }> = [];
+  const measure = (): { boxes: CoverBox[]; moving: boolean; roots: Array<Document | ShadowRoot> } => {
+    const boxes: CoverBox[] = [];
+    let moving = false;
+    const roots: Array<Document | ShadowRoot> = [];
     const add = (rect: { left: number; top: number; width: number; height: number }, dx: number, dy: number) => {
       if (rect.width >= 1 && rect.height >= 1) boxes.push({ left: rect.left + dx, top: rect.top + dy, width: rect.width, height: rect.height });
     };
     const ours = (el: Element | null) => !el || !!el.closest('osg-growth-overlay');
-    const visit = (doc: Document, dx: number, dy: number, depth: number) => {
-      const body = doc.body;
-      if (!body) return;
+    const secretAt = (el: Element | null, frames: Element[]) => {
+      if (!moving && animating(el, frames)) moving = true;
+    };
+    // `frames`: the frame elements this root sits in, innermost first.
+    const visit = (root: Document | ShadowRoot, dx: number, dy: number, depth: number, frames: Element[]) => {
+      const doc = root.nodeType === Node.DOCUMENT_NODE ? (root as Document) : root.ownerDocument;
+      const top = root.nodeType === Node.DOCUMENT_NODE ? (root as Document).body : root;
+      if (!doc || !top) return;
+      roots.push(root);
       const range = doc.createRange();
-      const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      const walker = doc.createTreeWalker(top, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const text = node.nodeValue ?? '';
         if (text.trim().length < 8 || ours(node.parentElement)) continue;
         if (hasSecret(text)) {
           range.selectNodeContents(node);
           for (const rect of Array.from(range.getClientRects())) add(rect, dx, dy);
+          secretAt(node.parentElement, frames);
           continue;
         }
         const found = new Map<string, string>();
@@ -815,53 +857,94 @@ declare global {
             range.setStart(node, at);
             range.setEnd(node, at + value.length);
             for (const rect of Array.from(range.getClientRects())) add(rect, dx, dy);
+            secretAt(node.parentElement, frames);
           }
         }
       }
+      const elements = Array.from(top.querySelectorAll('*'));
       // A key split over short elements is in no one text node. The element's
       // text as the page shows it runs the pieces together.
-      for (const el of Array.from(body.querySelectorAll('*'))) {
+      for (const el of elements) {
         const length = el.textContent?.length ?? 0;
         if (el.children.length < 2 || length < 16 || length > 400 || ours(el)) continue;
         if (!Array.from(el.children).every((child) => (child.textContent?.length ?? 0) < 16)) continue;
         const found = new Map<string, string>();
         holdCredentials(htmlElement(el)?.innerText ?? '', found);
-        if (found.size) add(el.getBoundingClientRect(), dx, dy);
+        if (found.size) {
+          add(el.getBoundingClientRect(), dx, dy);
+          secretAt(el, frames);
+        }
       }
-      for (const el of Array.from(body.querySelectorAll('input, textarea, [contenteditable], [role="textbox"]'))) {
-        if (ours(el)) continue;
+      for (const el of elements) {
+        if (ours(el) || !(is(el, 'input') || is(el, 'textarea') || el.hasAttribute('contenteditable') || el.getAttribute('role') === 'textbox')) continue;
         const value = is(el, 'input') || is(el, 'textarea') ? el.value : el.textContent ?? '';
         const found = new Map<string, string>();
         if (value) holdCredentials(value, found);
-        if (secretOf(el) || found.size || hasSecret(value)) add(el.getBoundingClientRect(), dx, dy);
-      }
-      if (depth >= 3) return;
-      for (const frame of Array.from(body.querySelectorAll('iframe, frame'))) {
-        let inner: Document | null = null;
-        try {
-          inner = (frame as HTMLIFrameElement).contentDocument;
-        } catch {
-          inner = null;
+        if (secretOf(el) || found.size || hasSecret(value)) {
+          add(el.getBoundingClientRect(), dx, dy);
+          secretAt(el, frames);
         }
-        if (!inner) continue;
+      }
+      // An open shadow root is read like the page; it draws where its host is, so the same offsets hold.
+      for (const el of elements) {
+        if (el.shadowRoot && !ours(el)) visit(el.shadowRoot, dx, dy, depth, frames);
+      }
+      for (const frame of elements.filter((el) => el.matches(FRAMES))) {
         const box = frame.getBoundingClientRect();
-        visit(inner, dx + box.left + frame.clientLeft, dy + box.top + frame.clientTop, depth + 1);
+        let inner: Document | null = null;
+        if (depth < FRAME_DEPTH) {
+          try {
+            inner = (frame as HTMLIFrameElement).contentDocument ?? (frame as HTMLEmbedElement).getSVGDocument?.() ?? null;
+          } catch {
+            inner = null;
+          }
+        }
+        if (!inner) {
+          // Another site's frame, a sandboxed one, an embedded document, or one too deep: covered whole.
+          add(box, dx, dy);
+          secretAt(frame, frames);
+          continue;
+        }
+        visit(inner, dx + box.left + frame.clientLeft, dy + box.top + frame.clientTop, depth + 1, [frame, ...frames]);
       }
     };
-    visit(document, 0, 0, 0);
-    for (const box of boxes) {
-      const block = document.createElement('div');
-      block.className = 'cover';
-      block.style.cssText = `left:${box.left - 3}px;top:${box.top - 2}px;width:${box.width + 6}px;height:${box.height + 4}px`;
-      root.append(block);
+    visit(document, 0, 0, 0, []);
+    return { boxes, moving, roots };
+  };
+
+  /**
+   * `cover`: measures, and from then on notes a scroll anywhere on the page
+   * or in its same-site frames and a change of the view's size, which move
+   * what was measured. The page's own changes elsewhere don't count: `recheck`
+   * measures again, and the two have to match.
+   */
+  const cover = () => {
+    uncover();
+    const found = measure();
+    const note = () => {
+      coverChanged = true;
+    };
+    const windows = new Set<Window>([window]);
+    for (const root of found.roots) {
+      const view = (root.nodeType === Node.DOCUMENT_NODE ? (root as Document) : root.ownerDocument)?.defaultView;
+      if (view) windows.add(view);
     }
-    requestAnimationFrame(() => {
-      coverFrames = 1;
-      requestAnimationFrame(() => {
-        coverFrames = 2;
-      });
-    });
-    return boxes;
+    for (const view of windows) {
+      view.addEventListener('scroll', note, { capture: true, passive: true });
+      view.addEventListener('resize', note, { passive: true });
+    }
+    stopWatching = () => {
+      for (const view of windows) {
+        try {
+          view.removeEventListener('scroll', note, { capture: true });
+          view.removeEventListener('resize', note);
+        } catch {
+          // A frame that went away took its listeners with it.
+        }
+      }
+    };
+    countFrames();
+    return found;
   };
 
   const centre = (el: Element) => {
@@ -1091,12 +1174,17 @@ declare global {
           return answer({ ok: true });
         case 'cover':
           if (command.check === true) {
-            return answer({ ok: true, covered: overlay?.root.querySelectorAll('.cover').length ?? 0, painted: coverFrames >= 2 });
+            if (command.again === true) countFrames();
+            return answer({ ok: true, covered: 0, painted: coverFrames >= 2 });
           }
           {
-            const boxes = cover();
-            return answer({ ok: true, covered: boxes.length, painted: false, boxes });
+            const found = cover();
+            return answer({ ok: true, covered: found.boxes.length, painted: false, boxes: found.boxes, moving: found.moving, width: innerWidth, height: innerHeight });
           }
+        case 'recheck': {
+          const found = measure();
+          return answer({ ok: true, covered: found.boxes.length, painted: coverFrames >= 2, boxes: found.boxes, moving: found.moving, changed: coverChanged, width: innerWidth, height: innerHeight });
+        }
         case 'uncover':
           uncover();
           return answer({ ok: true, covered: 0, painted: false });

@@ -37,6 +37,9 @@ serde_json = "1"
 # (on Windows) the assistant-window screenshots. Cross-platform because
 # `export_png { save: true }` writes files on every desktop platform.
 base64 = "0.22"
+# Painting the covers into Ask AI's picture of the browser (page_covers.rs).
+# Already in the tree through muda, tray-icon and ico, so no new crate.
+png = "0.18"
 
 # Minimal blocking HTTP server for the opt-in local MCP server (mcp_server.rs).
 # Localhost only, one accept thread + a thread per request; no async runtime, and

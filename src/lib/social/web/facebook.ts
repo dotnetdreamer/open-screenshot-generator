@@ -24,7 +24,10 @@ import {
   boxOf,
   checkSignIn,
   clearBox,
+  comparableWords,
   connectInWindow,
+  earlierOf,
+  earlierRef,
   goTo,
   inWindow,
   pageReady,
@@ -34,12 +37,14 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  sameWords,
+  samePost,
   showSiteWindow,
   stageMedia,
   typeWords,
   waitForFiles,
   type Account,
+  type Earlier,
+  type Expected,
   type SiteFlow,
 } from './site';
 import { samePath } from './site';
@@ -107,12 +112,13 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
   await waitForFiles(FACEBOOK_SITE, profile, media, context, (state) => state.attached >= media.length && !state.uploading && state.postButton === 'enabled');
 }
 
-/**
- * Finds the post with these words among the first ones on the profile, made
- * since the send, and reads its address by passing the pointer over its date.
- * null when it isn't among them.
- */
-async function lookOnProfile(profile: string, account: Account, text: string, signal?: AbortSignal): Promise<Published | null> {
+/** How many of the profile's first posts are read for a new one: it shows first, or near it under a pinned post or a life event. */
+const NEWEST = 5;
+/** And how many are read before Post is pressed, one more, as a new post moves the others down one. */
+const BEFORE = NEWEST + 1;
+
+/** The profile's first posts, scrolling until some show. */
+async function profilePosts(profile: string, account: Account, signal?: AbortSignal): Promise<PageArticle[]> {
   await goTo(FACEBOOK_SITE, profile, profilePage(account), 'Checking Facebook', signal);
   await pageReady(FACEBOOK_SITE, profile, () => true, signal, "Facebook's profile didn't open in time. Try again in a few minutes");
   // The profile lists its posts below its header: scroll until some show.
@@ -128,12 +134,20 @@ async function lookOnProfile(profile: string, account: Account, text: string, si
       await sleep(900, signal);
     }
   }
-  // A new post is the first, or near it when the profile pins one or shows a life event first.
-  const match = posts.slice(0, 4).find((post) => sameWords(post.text, text) || (!comparable(text) && !post.text));
-  if (!match) return null;
-  if (match.url && !match.id.startsWith('#')) return { remoteId: match.id, url: match.url };
-  // Facebook fills the post's own link in when the pointer passes over its date.
-  const place = match.id.slice(1);
+  return posts;
+}
+
+/** A post the new one could be taken for: the same words and links, or for a post without words, one without. */
+const alike = (post: PageArticle, text: string) => (comparable(text) ? samePost(post.text, text) : !post.text.trim());
+
+/**
+ * A post's own address: given, or filled in by Facebook when the pointer
+ * passes over its date (reader/facebook.ts), as it does for a person. null
+ * when Facebook doesn't give it.
+ */
+async function permalinkOf(profile: string, post: PageArticle): Promise<Published | null> {
+  if (post.url && !post.id.startsWith('#')) return { remoteId: post.id, url: post.url };
+  const place = post.id.slice(1);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const date = await boxOf(profile, 'permalink', place);
     if (!date?.found) break;
@@ -143,17 +157,57 @@ async function lookOnProfile(profile: string, account: Account, text: string, si
       continue;
     }
     await act(profile, [{ do: 'hover', x: date.x, y: date.y }, { do: 'pause', ms: 900 }]);
-    const filled = (await postsOf(profile)).find((post) => post.id !== match.id && sameWords(post.text, match.text) && !!post.url);
+    // The same post, at the same place in the list, now with its own address.
+    const filled = (await postsOf(profile)).find((entry) => entry.place === place && !!entry.url && !entry.id.startsWith('#'));
     if (filled?.url) return { remoteId: filled.id, url: filled.url };
   }
-  // There, but Facebook didn't give its address: the profile is the best link there is, and the id says it's the app's own.
-  return { remoteId: `site-${Date.now()}`, url: account.details.profileUrl || undefined };
+  return null;
 }
 
-const comparable = (text: string) => plainWords(text).trim();
+/**
+ * The posts on the profile a new one with these words could be taken for,
+ * read before Post is pressed. Facebook's dates can't be read, so a post the
+ * profile already had is told from the new one by its address.
+ */
+async function earlierOnProfile(profile: string, account: Account, text: string, signal?: AbortSignal): Promise<Earlier> {
+  const posts = (await profilePosts(profile, account, signal)).slice(0, BEFORE).filter((post) => alike(post, text));
+  const ids: string[] = [];
+  let complete = true;
+  for (const post of posts) {
+    const found = await permalinkOf(profile, post);
+    if (found) ids.push(found.remoteId);
+    else complete = false;
+  }
+  return { ids, complete };
+}
 
-/** Presses Post and waits for Facebook to take the post. From the press on, anything unclear means the post may be there. */
-async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
+/**
+ * Finds the new post among the first ones on the profile: alike in words,
+ * with an address, and none of the posts the profile had before (`earlier`).
+ * 'unknown' when it can't be told apart: an earlier one gave no address, or
+ * a post that may be it gave none. null when no post is alike.
+ */
+async function lookOnProfile(profile: string, account: Account, text: string, earlier: Earlier, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
+  const candidates = (await profilePosts(profile, account, signal)).slice(0, NEWEST).filter((post) => alike(post, text));
+  if (candidates.length === 0) return null;
+  for (const post of candidates) {
+    const found = await permalinkOf(profile, post);
+    if (!found) return 'unknown';
+    if (earlier.ids.includes(found.remoteId)) continue;
+    return earlier.complete ? found : 'unknown';
+  }
+  return null;
+}
+
+const comparable = (text: string) => comparableWords(text);
+
+/**
+ * Presses Post and waits for Facebook to take the post. From the press on,
+ * anything unclear means the post may be there, and the posts the profile
+ * had before (`earlier`) go with that answer for Check again.
+ */
+async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], earlier: Earlier, context: ConnectorContext): Promise<Published> {
+  const ref = earlierRef(earlier);
   const before = await pageState(profile);
   const button = await boxOf(profile, 'post');
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
@@ -187,16 +241,22 @@ async function pressPost(profile: string, account: Account, text: string, media:
     });
     if ('refused' in outcome) throw new SocialSendError(`Facebook didn't post it: ${outcome.refused}`);
     // Facebook shows a new post on the profile a moment after the window closes.
+    let seen: Published | null | 'unknown' = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (attempt > 0) await sleep(5000, context.signal);
-      const found = await lookOnProfile(profile, account, text, context.signal);
-      if (found) return found;
+      seen = await lookOnProfile(profile, account, text, earlier, context.signal);
+      if (seen && seen !== 'unknown') return seen;
     }
-    throw new SocialSendError("Facebook closed its post window but the post didn't show on the profile, so it may be there", { unsure: true });
+    throw new SocialSendError(
+      seen === 'unknown'
+        ? "Facebook closed its post window, but the post on the profile couldn't be told from an earlier one with the same words, so it may be there"
+        : "Facebook closed its post window but the post didn't show on the profile, so it may be there",
+      { unsure: true, ref }
+    );
   } catch (error) {
     if (error instanceof SocialSendError && (error.unsure || /^Facebook didn't post it/.test(error.message))) throw error;
     console.error('Social: the Facebook window stopped after Post', error);
-    throw new SocialSendError('The Facebook window stopped before Facebook confirmed the post, so it may be there', { unsure: true });
+    throw new SocialSendError('The Facebook window stopped before Facebook confirmed the post, so it may be there', { unsure: true, ref });
   }
 }
 
@@ -207,20 +267,26 @@ export interface WindowPost {
   media: UploadFile[];
 }
 
-/** A post to the signed-in profile's timeline, from the account's window. */
+/**
+ * A post to the signed-in profile's timeline, from the account's window.
+ * First the profile is read for posts the new one could be taken for, as
+ * Facebook's dates can't be read; then the post is written from the home page.
+ */
 export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
   const profile = profileOf(request.secrets);
   if (!request.text.trim() && request.media.length === 0) throw new SocialSendError('A Facebook post needs words or a picture');
-  return inWindow(FACEBOOK_SITE, profile, 'Posting to Facebook', HOME, async () => {
+  return inWindow(FACEBOOK_SITE, profile, 'Posting to Facebook', profilePage(request.account), async () => {
     try {
       await checkSignIn(FACEBOOK_SITE, profile, request.account);
+      const earlier = await earlierOnProfile(profile, request.account, request.text, context.signal);
+      await goTo(FACEBOOK_SITE, profile, HOME, 'Posting to Facebook', context.signal);
       await openPostWindow(profile, context.signal);
       // Whatever an earlier draft left in the box goes when the words are typed; with no words, it goes on its own.
       const state = await pageState(profile);
       if (request.text.trim()) await typeWords(FACEBOOK_SITE, profile, request.text, context.signal);
       else if (state?.text.trim()) await clearBox(FACEBOOK_SITE, profile, context.signal);
       if (request.media.length > 0) await addFiles(profile, request.media, context);
-      return await pressPost(profile, request.account, request.text, request.media, context);
+      return await pressPost(profile, request.account, request.text, request.media, earlier, context);
     } catch (error) {
       if (error instanceof WindowClosedError) throw new SocialSendError('The Facebook window closed before the post was ready. The app tries again in a few minutes', { retry: true });
       throw error;
@@ -231,16 +297,19 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
 }
 
 /**
- * Check again: looks for a post with these words among the newest on the
- * profile. Facebook's dates can't be read, so a post that isn't there is
- * 'unknown', never "not there": only the person can say.
+ * Check again: looks for the post among the newest on the profile, told from
+ * the posts the profile had before the send by their addresses (`ref`, kept
+ * by the send). Facebook's dates can't be read, so without that list a post
+ * found could be an older one, and a post that isn't there is 'unknown',
+ * never "not there": only the person can say.
  */
-export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext): Promise<Published | 'unknown'> {
-  if (!comparable(text)) return 'unknown';
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, ref?: string): Promise<Published | 'unknown'> {
+  const earlier = earlierOf(ref);
+  if (!comparable(text) || !earlier) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(FACEBOOK_SITE, profile, 'Checking Facebook', profilePage(account), async () => {
     await checkSignIn(FACEBOOK_SITE, profile, account);
-    return (await lookOnProfile(profile, account, text, context.signal)) ?? 'unknown';
+    return (await lookOnProfile(profile, account, text, earlier, context.signal)) ?? 'unknown';
   });
 }
 
@@ -284,7 +353,7 @@ async function whoIs(profile: string, userId: string, signal?: AbortSignal): Pro
 }
 
 /** Opens Facebook in a window of the app for the person to sign in, and connects their profile once they have. */
-export async function connectFacebookInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+export async function connectFacebookInWindow(context: ConnectorContext, given?: string, expected?: Expected): Promise<ConnectedAccount> {
   return connectInWindow(
     FACEBOOK_SITE,
     context,
@@ -295,7 +364,8 @@ export async function connectFacebookInWindow(context: ConnectorContext, given?:
         return { remoteId: session.userId, handle: user.handle, name: user.name, avatar: user.avatar, details: { profileUrl: user.address } };
       },
     },
-    given
+    given,
+    expected
   );
 }
 

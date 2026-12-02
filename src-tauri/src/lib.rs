@@ -11,6 +11,7 @@ mod mcp_server;
 mod migrate;
 mod oauth;
 mod outside;
+mod page_covers;
 mod panels;
 mod settings;
 mod social_upload;

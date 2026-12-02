@@ -8,7 +8,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, alerts, boxOf, editorText, first, one, pathTo, plainState, shortCount, switchOf, words } from './common';
+import { all, alerts, boxOf, editorText, first, one, pathTo, plainState, shortCount, switchOf, visible, words } from './common';
 
 /** The video id in an address: youtu.be/<id>, /watch?v=<id>, /shorts/<id>, /video/<id>/edit. */
 export function videoIdOf(href: string | null | undefined): string {
@@ -63,13 +63,28 @@ function progressOf(): { uploading: boolean; progress?: number; text: string } {
 const radio = (name: string) => first(dialog(), [`tp-yt-paper-radio-button[name="${name}"]`, `[name="${name}"][role="radio"]`]);
 const checked = (element: Element | null) => !!element && (element.getAttribute('aria-checked') === 'true' || element.hasAttribute('checked') || element.classList.contains('iron-selected'));
 
+/**
+ * What Studio shows once Publish (Done) has taken a video: its "Video
+ * published" window with the share link, or the one saying it will be
+ * published once processing ends. Named elements, in every language.
+ */
+function publishedShown(): boolean {
+  // Studio keeps these windows in the page when they're closed: only one on screen counts.
+  return all(document, 'ytcp-video-share-dialog tp-yt-paper-dialog, ytcp-uploads-still-processing-dialog tp-yt-paper-dialog').some(visible);
+}
+
+/** The tags the Details step holds, one chip each, under Show more. */
+function tagsShown(scope: HTMLElement | null): string[] {
+  return all(scope ?? document, '#tags-container ytcp-chip, ytcp-form-input-container#tags-container ytcp-chip').map((chip) => words(first(chip, ['#chip-text', '#text']) ?? chip)).filter(Boolean);
+}
+
 export function state(): PageState {
   const scope = dialog();
   const title = titleBox();
   const description = descriptionBox();
   const next = first(scope, ['#next-button', 'ytcp-button#next-button']);
   const done = first(scope, ['#done-button', 'ytcp-button#done-button']);
-  const step = stepOf(scope);
+  const step = publishedShown() ? 'published' : stepOf(scope);
   const link = videoLink();
   const upload = progressOf();
   const privacy = ['PUBLIC', 'UNLISTED', 'PRIVATE'].find((name) => checked(radio(name))) ?? '';
@@ -90,7 +105,7 @@ export function state(): PageState {
     toast: link ? { text: upload.text, status: videoIdOf(link), href: link } : null,
     step,
     nextButton: switchOf(next ?? null),
-    settings: { title: title ? editorText(title) : '', privacy, kids },
+    settings: { title: title ? editorText(title) : '', privacy, kids, tags: tagsShown(scope).join('\n') },
   };
 }
 

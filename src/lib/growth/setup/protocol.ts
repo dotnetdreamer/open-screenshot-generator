@@ -42,21 +42,41 @@ export type DriverCommand =
   | { cmd: 'clear' }
   | { cmd: 'copied'; hold?: boolean }
   /**
-   * Before a picture of the page: a box over every key, token and private
-   * key the page shows, and over every password or code box. `check` draws
-   * nothing and says whether the boxes have been on screen for a frame.
+   * Before a picture of the page: where every key, token and private key the
+   * page shows is, every password, code or card box, and every part of the
+   * page the driver can't read (a frame from another site), for the picture
+   * to be covered there (growth_browser.rs paints the covers into it; nothing
+   * is drawn on the page). From then on the page is watched for scrolling.
+   * `check` measures nothing and says whether the page has drawn two frames
+   * since; with `again`, the count starts over. `recheck` measures again and
+   * says whether the page scrolled since `cover`.
    */
-  | { cmd: 'cover'; check?: boolean }
+  | { cmd: 'cover'; check?: boolean; again?: boolean }
+  | { cmd: 'recheck' }
   | { cmd: 'uncover' };
+
+export interface CoverBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 export interface CoverAnswer {
   ok: boolean;
-  /** How many boxes are over the page. */
+  /** How many boxes there are to cover. */
   covered: number;
-  /** The boxes have been drawn, so a picture taken now shows them. */
+  /** The page has drawn two frames since `cover` (or `check` with `again`): it is on screen, and a picture taken now shows the page as measured. */
   painted: boolean;
-  /** Where the boxes are, in CSS pixels from the page's top left. Only `cover` without `check` says. */
-  boxes?: Array<{ left: number; top: number; width: number; height: number }>;
+  /** Where to cover, in CSS pixels from the top left of the page's view. `cover` and `recheck` say. */
+  boxes?: CoverBox[];
+  /** The width and height of the page's view in CSS pixels, to scale the boxes to the picture. */
+  width?: number;
+  height?: number;
+  /** Something to cover is moving (an animation on it or around it), so where it is now won't hold. */
+  moving?: boolean;
+  /** `recheck`: the page or a part of it scrolled, or the view changed size, since `cover`. */
+  changed?: boolean;
 }
 
 export interface PingAnswer {
