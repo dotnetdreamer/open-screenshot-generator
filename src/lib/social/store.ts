@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { loadConnector } from './connectors';
+import { isPageAccount } from './connectors/site';
 import type { Board, ConnectedAccount, ConnectorContext } from './connectors/types';
 import { newId, socialDb, type MediaRow, type SocialDatabase } from './db';
 import { socialFetch } from './http';
@@ -213,8 +214,10 @@ export async function updateSettings(patch: Partial<SocialSettings>): Promise<vo
  * it off. The sender checks the same at send time (pictureHost in sender.ts).
  */
 export function canHostPictures(snapshot: SocialState = state): boolean {
-  return snapshot.pictureHost !== null && snapshot.accounts.some((account) => account.network === 'facebook' && account.status === 'ok');
+  return snapshot.pictureHost !== null && snapshot.accounts.some((account) => isPageAccount(account) && account.status === 'ok');
 }
+
+export { isPageAccount };
 
 export async function setPictureHost(accountId: string | null | undefined): Promise<void> {
   const key = `pictureHost:${workspaceId()}`;

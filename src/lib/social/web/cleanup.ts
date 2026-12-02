@@ -5,8 +5,8 @@
 // one whose window is open (someone may be signing in), one a stopped connect
 // kept for its next try, or one touched in the last ten minutes.
 
-import { forgetProfile, siteSignInWorksHere, storedProfiles, windowInfo } from './window';
-import { keptSignIn } from './x';
+import { keptSignIns } from './site';
+import { forgetProfile, siteSignInWorksHere, storedProfiles, WEB_NETWORKS, windowInfo } from './window';
 
 let ran = false;
 
@@ -14,10 +14,10 @@ let ran = false;
 export async function forgetUnusedSignIns(inUse: Set<string>): Promise<number> {
   if (ran || !siteSignInWorksHere()) return 0;
   ran = true;
-  const kept = keptSignIn();
+  const kept = new Set(keptSignIns(WEB_NETWORKS));
   let deleted = 0;
   for (const profile of await storedProfiles()) {
-    if (inUse.has(profile) || profile === kept) continue;
+    if (inUse.has(profile) || kept.has(profile)) continue;
     const window = await windowInfo(profile).catch(() => ({ open: true }));
     if (window.open) continue;
     try {

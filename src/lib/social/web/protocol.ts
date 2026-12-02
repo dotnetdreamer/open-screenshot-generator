@@ -1,29 +1,71 @@
 // What the app asks of Social's windows on the networks' sites
 // (social_web.rs): what to read on the page (reader.ts, which changes
-// nothing), and what to do there through the browser's own input.
+// nothing), and what to do there through the browser's own input. The reader
+// knows which site it is on from the page's address, so a question means the
+// same on every site, and each site's reader answers it its own way.
 
 /** What to read. */
 export type ReadQuery =
   /** Where the page is and what it shows. */
   | { q: 'state' }
   /** Where something to press is, in the page's own pixels. */
-  | { q: 'box'; target: BoxTarget; id?: string }
+  | { q: 'box'; target: BoxTarget; id?: string; name?: string }
   /** The posts on the page. */
   | { q: 'articles' }
   /** Where the post box's own file box is, as an address the browser can find again. */
   | { q: 'file-box' }
   /** A profile page's name, picture and followers. */
   | { q: 'profile'; handle: string }
-  /** The signed-in account, from the side menu. */
+  /** The signed-in account, from the page's menus. */
   | { q: 'me' }
-  /** For developers, when X changes its page: the test ids and roles on it. */
+  /** Pinterest's boards, from the board picker on the page. */
+  | { q: 'boards' }
+  /** For developers, when a site changes its page: the test ids and roles on it. */
   | { q: 'markers' }
   /** For developers: what can be typed in, pressed or followed inside `root`, with its attributes. */
   | { q: 'outline'; root?: string }
   /** For developers: the HTML of the first element `root` finds, cut short. */
-  | { q: 'html'; root: string };
+  | { q: 'html'; root: string }
+  /** For developers: the elements around the smallest one whose words hold `text`, from it up to the page. */
+  | { q: 'probe'; text: string }
+  /** For developers: every link inside `root` (or the page), with where it goes and what it says. */
+  | { q: 'links'; root?: string; match?: string };
 
-export type BoxTarget = 'editor' | 'post' | 'reply' | 'repost' | 'repost-confirm';
+/**
+ * Something to press. Each site's reader knows the ones its flow uses:
+ * - editor, post: the post box and its Post (or Share, Publish) button
+ * - start: what opens the post box (Facebook's "What's on your mind?", LinkedIn's Start a post)
+ * - next: Next in a post window of several steps (Instagram, YouTube, LinkedIn's media editor)
+ * - media: what opens the post window's own file box (LinkedIn's Add media)
+ * - close, discard: closing a post window, and leaving its draft behind
+ * - remove-media: taking a picture out of the post box
+ * - reply, repost, repost-confirm: X's buttons on a post (`id` names the post)
+ * - comment-editor, comment-post: the comment box under a post and its button (LinkedIn)
+ * - option: an item in an open list, by its words (`name`), such as a Pinterest board
+ * - setting: a site's own control for a post setting (`name` says which)
+ */
+export type BoxTarget =
+  | 'editor'
+  | 'post'
+  | 'start'
+  | 'next'
+  | 'media'
+  | 'close'
+  | 'discard'
+  | 'remove-media'
+  | 'reply'
+  | 'repost'
+  | 'repost-confirm'
+  | 'comment-editor'
+  | 'comment-post'
+  | 'option'
+  | 'setting'
+  | 'title'
+  | 'description'
+  | 'link'
+  | 'board'
+  /** Facebook: the date link at the top of the post the page lists at `id` (its aria-posinset), which Facebook fills in on hover. */
+  | 'permalink';
 
 export interface PageState {
   url: string;
@@ -35,11 +77,11 @@ export interface PageState {
   /** true when the page shows an account, false on a sign-in page, null while it can't tell. */
   signedIn: boolean | null;
   handle: string;
-  /** X locked the account or wants a check before it can be used. */
+  /** The site locked the account or wants a check before it can be used. */
   locked: boolean;
   /** A post box is on the page. */
   composer: boolean;
-  /** It is in a window over the page (X's compose or reply window), not the page's own. */
+  /** It is in a window over the page (a compose or reply window), not the page's own. */
   inDialog: boolean;
   /** The words in it. */
   text: string;
@@ -48,10 +90,20 @@ export interface PageState {
   attached: number;
   uploading: boolean;
   alerts: string[];
-  /** X's last toast, with the id and address of the post its link goes to ("Your post was sent. View"). */
+  /** The site's last toast, with the id and address of the post its link goes to ("Your post was sent. View"). */
   toast: { text: string; status: string; href: string } | null;
   width: number;
   height: number;
+  /** Where a post window of several steps is, in the site reader's own words ('caption', 'media', 'details'...). */
+  step?: string;
+  /** That window's Next (or Done) button. */
+  nextButton?: 'enabled' | 'disabled' | null;
+  /** A question the site put over the post window (Facebook's "Save this post as a draft?"). */
+  asking?: boolean;
+  /** How far an upload is, from 0 to 1, when the site shows it. */
+  progress?: number;
+  /** What the site's own controls for a post's settings say now, by name (YouTube's visibility, TikTok's who can watch). */
+  settings?: Record<string, string>;
 }
 
 export interface Box {
@@ -82,6 +134,8 @@ export interface PageArticle {
   reposted: boolean;
   pinned: boolean;
   thumb?: string;
+  /** Its own address, when the page gives one. */
+  url?: string;
 }
 
 export interface PageProfile {
@@ -89,20 +143,26 @@ export interface PageProfile {
   name: string;
   avatar?: string;
   followers?: number;
+  /** The handle the page shows, when it shows one (YouTube's @handle). */
+  handle?: string;
 }
 
 export interface PageMe {
   handle: string;
   name: string;
   avatar?: string;
+  /** The account's own address on the site. */
+  url?: string;
 }
 
 /** One thing done through the browser's own input. Coordinates are the page's pixels. */
 export type WebAction =
   | { do: 'click'; x: number; y: number }
+  /** The pointer moved over a spot without pressing: some sites fill a link in only then (Facebook's post dates). */
+  | { do: 'hover'; x: number; y: number }
   /** Words, as typed: what a keyboard or a paste puts in. A new line is Enter. */
   | { do: 'text'; text: string }
-  | { do: 'key'; key: 'enter' | 'select-all' | 'backspace' | 'escape' }
+  | { do: 'key'; key: 'enter' | 'select-all' | 'backspace' | 'escape' | 'tab' }
   /** Files for the file box matching `selector`, from where the app staged them. */
   | { do: 'files'; selector: string; paths: string[] }
   | { do: 'wheel'; x: number; y: number; dy: number }

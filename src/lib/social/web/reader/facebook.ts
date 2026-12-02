@@ -1,0 +1,295 @@
+/**
+ * Reads facebook.com for Social's Facebook window (../facebook.ts), changing
+ * nothing. Facebook's classes are scrambled and its labels follow the
+ * person's language, so this goes by structure, as checked on the live site
+ * (December 2026):
+ * - "What's on your mind?" sits in a region of the page with a file box of
+ *   its own (input type=file, images and videos). Pressing it opens the
+ *   "Create post" window.
+ * - That window is the dialog holding the Lexical text box
+ *   (contenteditable, role=textbox). Its own file box takes pictures and
+ *   videos, which show from the files themselves (blob: addresses). Its Post
+ *   button is the lowest button with words, as wide as the window. Close is
+ *   the button with no words at the top right.
+ * - Closing a window with words in it asks whether to keep a draft: a small
+ *   dialog over it, with no text box.
+ */
+
+import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
+import { all, alerts, attachedIn, boxOf, countIn, dialogs, editorText, one, pathTo, plainState, pressables, rightmost, richText, shortCount, shown, switchOf, visible, words } from './common';
+
+const EDITOR = '[contenteditable="true"][role="textbox"]';
+
+/** The "Create post" window: the dialog in front that holds the text box. */
+function composer(): HTMLElement | null {
+  const open = dialogs();
+  for (let index = open.length - 1; index >= 0; index -= 1) {
+    if (all(open[index], EDITOR).some(visible)) return open[index];
+  }
+  return null;
+}
+
+/** A dialog in front of the post window that has no text box: Facebook asking something ("Save this post as a draft?"). */
+function question(over: HTMLElement | null): HTMLElement | null {
+  if (!over) return null;
+  const open = dialogs();
+  const front = open[open.length - 1];
+  return front && front !== over && !front.contains(over) && !all(front, EDITOR).some(visible) && pressables(front).length > 0 ? front : null;
+}
+
+function editorIn(scope: ParentNode | null): HTMLElement | null {
+  return scope ? (all<HTMLElement>(scope, EDITOR).find(visible) ?? null) : null;
+}
+
+/** The lowest button with words in the window: Post (or Next, when Facebook adds a step before Post). */
+function postButtonIn(scope: HTMLElement | null): HTMLElement | null {
+  if (!scope) return null;
+  const withWords = pressables(scope).filter((button) => !!words(button) && button.getBoundingClientRect().width > 120);
+  return withWords.reduce<HTMLElement | null>((lowest, button) => (!lowest || button.getBoundingClientRect().bottom > lowest.getBoundingClientRect().bottom ? button : lowest), null);
+}
+
+/** The button with no words at the window's top right: Close. */
+function closeButtonIn(scope: HTMLElement | null): HTMLElement | null {
+  if (!scope) return null;
+  const frame = scope.getBoundingClientRect();
+  return rightmost(pressables(scope).filter((button) => !words(button) && button.getBoundingClientRect().top - frame.top < 70));
+}
+
+/** Leaving a draft behind: the question's button that isn't its main one. Facebook draws the main one filled, to the right. */
+function discardIn(asking: HTMLElement | null): HTMLElement | null {
+  if (!asking) return null;
+  const withWords = pressables(asking).filter((button) => !!words(button));
+  const named = withWords.find((button) => /delete|discard|leave/i.test(`${button.getAttribute('aria-label') ?? ''} ${words(button)}`));
+  if (named) return named;
+  if (withWords.length < 2) return null;
+  // The two answers sit side by side; keeping the draft is the right one.
+  return withWords.reduce((left, button) => (button.getBoundingClientRect().left < left.getBoundingClientRect().left ? button : left));
+}
+
+/** Taking a picture back out: the button with no words at the top right of the pictures. */
+function removeMediaIn(scope: HTMLElement | null): HTMLElement | null {
+  if (!scope) return null;
+  const media = all<HTMLElement>(scope, '[role="group"]').find((group) => !!group.querySelector('img[src^="blob:"], video') && visible(group));
+  if (!media) return null;
+  const frame = media.getBoundingClientRect();
+  return rightmost(pressables(media).filter((button) => !words(button) && button.getBoundingClientRect().top - frame.top < 60));
+}
+
+/**
+ * The page's own "What's on your mind?": the small area around a file box
+ * outside any dialog that also holds a button with words.
+ */
+function startArea(): HTMLElement | null {
+  for (const input of all<HTMLInputElement>(document, 'input[type="file"]')) {
+    if (input.closest('[role="dialog"]')) continue;
+    let area: HTMLElement | null = input.parentElement;
+    for (let depth = 0; area && area !== document.body && depth < 12; depth += 1) {
+      const rect = area.getBoundingClientRect();
+      if (rect.height > 260) break;
+      if (rect.height > 0 && visible(area) && pressables(area).some((button) => !!words(button))) return area;
+      area = area.parentElement;
+    }
+  }
+  return null;
+}
+
+function startButton(): HTMLElement | null {
+  const area = startArea();
+  return area ? (pressables(area).find((button) => !!words(button)) ?? null) : null;
+}
+
+/** The id and address of a post a link goes to: /posts/<id>, ?story_fbid=<id>, /permalink/<id>, /videos/<id>, /photo/?fbid=<id>, /reel/<id>. */
+export function postOf(href: string | null | undefined): { id: string; url: string } | null {
+  if (!href) return null;
+  let url: URL;
+  try {
+    url = new URL(href, 'https://www.facebook.com');
+  } catch {
+    return null;
+  }
+  if (!/(^|\.)facebook\.com$/.test(url.hostname)) return null;
+  const path = url.pathname;
+  const story = url.searchParams.get('story_fbid') ?? url.searchParams.get('fbid');
+  const match = /\/(?:posts|permalink|videos|reel)\/([A-Za-z0-9_]+)/.exec(path);
+  const id = match?.[1] ?? story ?? '';
+  if (!id || id.length < 5) return null;
+  const clean = new URL(url.origin + path);
+  if (story && !match) clean.searchParams.set(url.searchParams.has('story_fbid') ? 'story_fbid' : 'fbid', story);
+  if (url.searchParams.get('id') && /permalink\.php|story\.php/.test(path)) clean.searchParams.set('id', url.searchParams.get('id')!);
+  return { id, url: clean.toString() };
+}
+
+/** Facebook's last toast or notice, with the post its link goes to. */
+function toast(): PageState['toast'] {
+  const boxes = all<HTMLElement>(document, '[role="alert"], [role="status"], [aria-live="polite"], [aria-live="assertive"]').filter((box) => visible(box) && !!words(box));
+  for (let index = boxes.length - 1; index >= 0; index -= 1) {
+    const link = all<HTMLAnchorElement>(boxes[index], 'a[href]').map((anchor) => postOf(anchor.getAttribute('href'))).find(Boolean);
+    return { text: words(boxes[index]).slice(0, 300), status: link?.id ?? '', href: link?.url ?? '' };
+  }
+  return null;
+}
+
+/** The signed-in profile's address, from the post window's picture link or the page's own profile link. */
+function profileLink(): string {
+  const window = composer();
+  const inWindow = window ? one<HTMLAnchorElement>(window, 'a[href*="facebook.com/"][role="link"], a[href^="/"][role="link"]') : null;
+  return inWindow?.getAttribute('href') ?? '';
+}
+
+export function state(): PageState {
+  const path = location.pathname;
+  const loginForm = !!one(document, 'form input[name="pass"], form#login_form, input[name="email"][type="text"] ~ input[name="pass"]');
+  const signInPage = /^\/(login|login\.php|two_step_verification|auth_platform|recover)(\/|$)/.test(path) || loginForm;
+  const signedInPage = !!one(document, 'input[type="search"][role="combobox"], [role="navigation"] [aria-haspopup="dialog"]') && !loginForm;
+  const window = composer();
+  const editor = editorIn(window);
+  const button = postButtonIn(window);
+  const asking = question(window);
+  return {
+    ...plainState(),
+    signedIn: signInPage ? false : signedInPage ? true : null,
+    handle: '',
+    locked: /^\/(checkpoint|nt\/screen|confirmemail)(\/|$)/.test(path),
+    composer: !!editor,
+    inDialog: !!window,
+    text: editor ? editorText(editor) : '',
+    postButton: switchOf(button),
+    attached: attachedIn(window),
+    uploading: !!(window && all(window, '[role="progressbar"]').some(shown)),
+    alerts: alerts(),
+    toast: toast(),
+    step: window ? 'compose' : startButton() ? 'page' : 'none',
+    asking: !!asking,
+  };
+}
+
+export function fileBox(): { selector: string } {
+  const window = composer();
+  const input = window ? one<HTMLInputElement>(window, 'input[type="file"]') : (startArea()?.querySelector<HTMLInputElement>('input[type="file"]') ?? null);
+  return { selector: input ? pathTo(input) : '' };
+}
+
+export function box(target: BoxTarget, id?: string): Box {
+  const window = composer();
+  switch (target) {
+    case 'start':
+      return boxOf(startButton());
+    case 'editor':
+      return boxOf(editorIn(window));
+    case 'post':
+      return boxOf(postButtonIn(window));
+    case 'close':
+      return boxOf(closeButtonIn(window));
+    case 'discard':
+      return boxOf(discardIn(question(window)));
+    case 'remove-media':
+      return boxOf(removeMediaIn(window));
+    case 'permalink':
+      return boxOf(permalinkBox(id));
+    default:
+      return boxOf(null);
+  }
+}
+
+// Posts on the page ----------------------------------------------------------------
+
+/** The posts the page lists, each a feed unit Facebook numbers with aria-posinset, outermost only. */
+function cards(): HTMLElement[] {
+  return all<HTMLElement>(document, '[aria-posinset]').filter((card) => shown(card) && !card.parentElement?.closest('[aria-posinset]'));
+}
+
+/** A post's words: Facebook's own message box when it marks one, else the longest block of words that isn't a link or its header. */
+function messageOf(card: HTMLElement): string {
+  const marked = one<HTMLElement>(card, '[data-ad-preview="message"], [data-ad-comet-preview="message"]');
+  if (marked) return richText(marked).trim();
+  const top = card.getBoundingClientRect().top;
+  const blocks = all<HTMLElement>(card, 'div[dir="auto"]').filter((block) => shown(block) && !block.closest('a, [role="button"]') && block.getBoundingClientRect().top - top > 50 && !block.querySelector('div[dir="auto"]'));
+  const longest = blocks.map((block) => richText(block).trim()).sort((a, b) => b.length - a.length)[0];
+  return longest ?? '';
+}
+
+/**
+ * The date link at the top of a post, which is its own link. Facebook leaves
+ * it pointing nowhere ("?__cft__...#?") until the pointer passes over it, and
+ * spells its date with hidden letters, so it is found by its place: the
+ * header's link that isn't the poster's own.
+ */
+function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
+  const top = card.getBoundingClientRect().top;
+  const header = all<HTMLAnchorElement>(card, 'a[href]').filter((anchor) => shown(anchor) && anchor.getBoundingClientRect().top - top < 90);
+  const posterPath = (() => {
+    const first = header[0]?.getAttribute('href') ?? '';
+    try {
+      return new URL(first, location.href).pathname;
+    } catch {
+      return '';
+    }
+  })();
+  return (
+    header.find((anchor) => !!postOf(anchor.getAttribute('href'))) ??
+    header.find((anchor) => {
+      const href = anchor.getAttribute('href') ?? '';
+      if (/^[?#]/.test(href)) return true;
+      try {
+        return new URL(href, location.href).pathname !== posterPath;
+      } catch {
+        return false;
+      }
+    }) ??
+    null
+  );
+}
+
+/**
+ * The posts the page shows. Each one's id and address come from its own
+ * link once Facebook has filled it in (see dateLinkOf); until then the post
+ * is listed by its place on the page ("#3"), and the flow passes the pointer
+ * over its date to fill the link in.
+ */
+export function articles(): PageArticle[] {
+  return cards().map((card) => {
+    const place = card.getAttribute('aria-posinset') ?? '';
+    const own = dateLinkOf(card);
+    const post = postOf(own?.getAttribute('href')) ?? all<HTMLAnchorElement>(card, 'a[href]').map((anchor) => postOf(anchor.getAttribute('href'))).find((found) => !!found && /\/posts\//.test(found.url)) ?? null;
+    const labels = all(card, '[aria-label]').map((element) => element.getAttribute('aria-label') ?? '');
+    const picture = all<HTMLImageElement>(card, 'img').find((image) => image.getBoundingClientRect().width > 120);
+    return {
+      id: post?.id ?? `#${place}`,
+      handle: '',
+      text: messageOf(card),
+      links: [],
+      postedAt: 0,
+      replies: countIn(labels.find((label) => /comment/i.test(label))),
+      reposts: countIn(labels.find((label) => /share/i.test(label))),
+      likes: countIn(labels.find((label) => /reaction|like/i.test(label))),
+      reposted: false,
+      pinned: false,
+      thumb: picture?.src || undefined,
+      url: post?.url,
+    };
+  });
+}
+
+/** The date link of the post listed at `place` (its aria-posinset), for the pointer to pass over. */
+function permalinkBox(place: string | undefined): HTMLAnchorElement | null {
+  const card = cards().find((found) => found.getAttribute('aria-posinset') === place);
+  return card ? dateLinkOf(card) : null;
+}
+
+// Accounts -------------------------------------------------------------------------
+
+export function profile(): PageProfile {
+  const heading = all<HTMLElement>(document, '[role="main"] h1, h1').find(visible);
+  const name = heading ? words(heading) : '';
+  // Profile pictures are drawn as SVG images.
+  const picture = one<SVGImageElement>(document, '[role="main"] svg image, [role="main"] a[href*="photo"] svg image');
+  const avatar = picture?.getAttribute('xlink:href') ?? picture?.getAttribute('href') ?? undefined;
+  const counts = all<HTMLAnchorElement>(document, '[role="main"] a[href*="followers"], [role="main"] a[href*="friends"]').map((anchor) => words(anchor));
+  const followers = counts.find((text) => /follower/i.test(text)) ?? counts[0];
+  return { found: !!name, name, avatar, followers: followers ? shortCount(followers) : undefined };
+}
+
+export function me(): PageMe {
+  const href = profileLink();
+  return { handle: '', name: '', url: href };
+}

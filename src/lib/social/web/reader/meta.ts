@@ -1,0 +1,278 @@
+/**
+ * Reads instagram.com and threads.com for Social's Instagram and Threads
+ * windows (../instagram.ts, ../threads.ts), changing nothing. Meta's pages
+ * have no stable markers and their labels change with the person's
+ * language, so this goes by structure: the post window is the dialog in
+ * front, its words are the one text box, its buttons sit in its header
+ * (Instagram) or along its foot (Threads), and posts are known by their own
+ * links (/p/<code>, /reel/<code>, /@user/post/<code>). English labels are
+ * tried first where Meta draws an icon and nothing else.
+ *
+ * Built from Meta's pages as they were in 2025; not yet checked on a live
+ * account.
+ */
+
+import type { Box, BoxTarget, PageArticle, PageProfile, PageState } from '../protocol';
+import { all, alerts, attachedIn, boxOf, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, rightmost, shortCount, shown, visible, words } from './common';
+
+type Host = 'instagram' | 'threads';
+
+const TEXTBOX = ['[contenteditable="true"][role="textbox"]', 'div[contenteditable="true"]', 'textarea'];
+
+/** The post window: the front dialog with a file box, a text box or the files being posted. */
+function postWindow(): HTMLElement | null {
+  return frontDialog((dialog) => !!dialog.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"], video'));
+}
+
+/**
+ * A small dialog in front of the post window with no file box and no text
+ * box: Instagram asking something ("Video posts are now shared as reels",
+ * with OK). Its main button is its last one with words.
+ */
+function question(): HTMLElement | null {
+  const open = dialogs();
+  const front = open[open.length - 1];
+  if (!front || !postWindow() || front === postWindow()) return null;
+  if (front.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"]')) return null;
+  return pressables(front).some((button) => !!words(button)) ? front : null;
+}
+
+/**
+ * Instagram's post window keeps Back on the left of its header and Next (or
+ * Share) on the right: the clickable at the far right of the header row,
+ * with words on it.
+ */
+function headerRight(dialog: HTMLElement | null): HTMLElement | null {
+  if (!dialog) return null;
+  const frame = dialog.getBoundingClientRect();
+  return rightmost(
+    pressables(dialog).filter((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.top - frame.top < 64 && rect.left > frame.left + frame.width / 2 && !!words(element);
+    })
+  );
+}
+
+/** Threads' Post button: the last clickable with words along the foot of the post window. */
+function footRight(dialog: HTMLElement | null): HTMLElement | null {
+  if (!dialog) return null;
+  const frame = dialog.getBoundingClientRect();
+  return rightmost(
+    pressables(dialog).filter((element) => {
+      const rect = element.getBoundingClientRect();
+      return frame.bottom - rect.bottom < 90 && rect.left > frame.left + frame.width / 2 && !!words(element);
+    })
+  );
+}
+
+/** The shortcode of a post, from its address: /p/<code>/, /reel/<code>/, or Threads' /@user/post/<code>. */
+export function codeOf(href: string | null | undefined): string {
+  const match = /\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,})/.exec(href ?? '') ?? /\/@[^/]+\/post\/([A-Za-z0-9_-]{5,})/.exec(href ?? '');
+  return match ? match[1] : '';
+}
+
+/**
+ * When an Instagram or Threads post was made, from its shortcode: the code is
+ * the media id in base 64, and the id's top bits are milliseconds since
+ * Instagram's epoch (2011-08-24), like X's.
+ */
+export function timeOfCode(code: string): number {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // A code longer than an id's 11 characters carries more after it; only the id's part counts.
+  const id = code.slice(0, 11);
+  if (!/^[A-Za-z0-9_-]{5,11}$/.test(id)) return 0;
+  let value = BigInt(0);
+  for (const character of id) value = value * BigInt(64) + BigInt(alphabet.indexOf(character));
+  const made = Number(value >> BigInt(23)) + 1314220021721;
+  return made > Date.UTC(2011, 7, 1) && made < Date.UTC(2100, 0, 1) ? made : 0;
+}
+
+function signedInHandle(host: Host): string {
+  if (host === 'threads') {
+    const link = all<HTMLAnchorElement>(document, 'a[href^="/@"]').find((anchor) => visible(anchor) && anchor.getBoundingClientRect().left < 120 && !/\/post\//.test(anchor.getAttribute('href') ?? ''));
+    return link ? (link.getAttribute('href') ?? '').replace(/^\/@/, '').split(/[/?#]/)[0] : '';
+  }
+  // Instagram's side menu links to the profile with its picture in it.
+  const link = all<HTMLAnchorElement>(document, 'a[href^="/"]').find((anchor) => {
+    const href = anchor.getAttribute('href') ?? '';
+    return /^\/[A-Za-z0-9._]{1,30}\/$/.test(href) && anchor.getBoundingClientRect().left < 260 && !!anchor.querySelector('img') && visible(anchor);
+  });
+  return link ? (link.getAttribute('href') ?? '').replace(/\//g, '') : '';
+}
+
+/** Instagram's Create in its side menu: its English label, else the menu item just above the profile link. */
+function instagramCreate(): HTMLElement | null {
+  for (const label of ['New post', 'Create']) {
+    const icon = all<SVGElement>(document, `svg[aria-label="${label}"]`).find(visible);
+    const clickable = icon?.closest('a, [role="link"], [role="button"], button') as HTMLElement | null;
+    if (clickable) return clickable;
+  }
+  const handle = signedInHandle('instagram');
+  const items = all<HTMLElement>(document, 'a[href], [role="link"], [role="button"]')
+    .filter((element) => visible(element) && element.getBoundingClientRect().left < 260 && !!element.querySelector('svg, img') && !element.parentElement?.closest('a[href], [role="link"], [role="button"]'))
+    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+  const index = items.findIndex((element) => element.getAttribute('href') === `/${handle}/`);
+  return index > 0 ? items[index - 1] : null;
+}
+
+/** Threads' way into a new post: its "What's new?" at the top of the feed, else Create in its side menu. */
+function threadsStart(): HTMLElement | null {
+  for (const label of ['Create', 'New thread', 'Create a post']) {
+    const icon = all<SVGElement>(document, `svg[aria-label="${label}"]`).find(visible);
+    const clickable = icon?.closest('a, [role="link"], [role="button"], button') as HTMLElement | null;
+    if (clickable) return clickable;
+  }
+  return null;
+}
+
+/** The first item of a menu that has just opened (Instagram's Create offers Post first). */
+function menuFirst(): HTMLElement | null {
+  const menus = all<HTMLElement>(document, '[role="menu"], [role="listbox"]').filter(visible);
+  const menu = menus[menus.length - 1];
+  if (menu) return (all<HTMLElement>(menu, '[role="menuitem"], [role="option"], a[href], [role="link"], [role="button"]').find(visible) as HTMLElement | undefined) ?? null;
+  const post = all<SVGElement>(document, 'svg[aria-label="Post"]').find(visible);
+  return (post?.closest('a, [role="link"], [role="button"], button') as HTMLElement | null) ?? null;
+}
+
+/** Meta's toasts and confirmations ("Posted. View", "Your post has been shared."), with the post a link goes to. */
+function toast(): PageState['toast'] {
+  const boxes = all<HTMLElement>(document, '[role="alert"], [role="status"], [aria-live="polite"], [aria-live="assertive"]').filter(visible);
+  for (let index = boxes.length - 1; index >= 0; index -= 1) {
+    const text = words(boxes[index]);
+    if (!text) continue;
+    const link = all<HTMLAnchorElement>(boxes[index], 'a[href]').map((anchor) => anchor.getAttribute('href') ?? '').find((href) => !!codeOf(href));
+    return { text: text.slice(0, 300), status: link ? codeOf(link) : '', href: link ?? '' };
+  }
+  return null;
+}
+
+export function state(host: Host): PageState {
+  const path = location.pathname;
+  const signInPage = host === 'instagram' ? /^\/(accounts\/(login|emailsignup|onetap)|challenge\/action)(\/|$)/.test(path) : /^\/(login|signup)(\/|$)/.test(path);
+  const handle = signedInHandle(host);
+  const window = postWindow();
+  const editor = first(window, TEXTBOX);
+  const file = window ? one<HTMLInputElement>(window, 'input[type="file"]') : null;
+  const attached = attachedIn(window);
+  const right = host === 'instagram' ? headerRight(window) : null;
+  const post = host === 'threads' ? footRight(window) : right;
+  const asking = !!question();
+  const step =
+    host === 'threads'
+      ? !window ? 'none' : editor ? 'compose' : 'other'
+      : !window
+        ? 'none'
+        : editor
+          ? 'caption'
+          : file && attached === 0 && !right
+            ? 'pick'
+            : right
+              ? 'media'
+              : 'busy';
+  return {
+    ...plainState(),
+    signedIn: signInPage ? false : handle ? true : null,
+    handle,
+    locked: /^\/(challenge|accounts\/suspended|accounts\/disabled)(\/|$)/.test(path),
+    composer: !!editor,
+    inDialog: !!window,
+    text: editor ? editorText(editor) : '',
+    postButton: post ? (isOff(post) ? 'disabled' : 'enabled') : null,
+    attached,
+    uploading: !!(window && all(window, '[role="progressbar"]').some(shown)),
+    alerts: alerts(),
+    toast: toast(),
+    step,
+    nextButton: right ? (isOff(right) ? 'disabled' : 'enabled') : null,
+    asking,
+  };
+}
+
+/** The posts the page shows, by their own links. */
+export function posts(host: Host): PageArticle[] {
+  const seen = new Map<string, PageArticle>();
+  if (host === 'instagram') {
+    // A profile's grid: each tile links to its post. The words are in the tile's picture's alt text, when Instagram writes them there.
+    all<HTMLAnchorElement>(document, 'main a[href*="/p/"], main a[href*="/reel/"]').forEach((anchor) => {
+      const href = anchor.getAttribute('href') ?? '';
+      const code = codeOf(href);
+      if (!code || seen.has(code)) return;
+      const picture = one<HTMLImageElement>(anchor, 'img');
+      seen.set(code, { id: code, handle: /^\/([A-Za-z0-9._]{1,30})\/(?:p|reel)\//.exec(href)?.[1] ?? '', text: picture?.alt ?? '', links: [], postedAt: timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined });
+    });
+    // A post's own page: its caption is the page's heading.
+    const code = codeOf(location.pathname);
+    if (code) {
+      const caption = first(document, ['main h1', 'article h1', 'h1']);
+      const time = one(document, 'main time[datetime], article time[datetime]')?.getAttribute('datetime');
+      seen.set(code, { id: code, handle: '', text: caption ? caption.innerText || words(caption) : '', links: [], postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+    }
+    return [...seen.values()];
+  }
+  // Threads: each post holds a link to itself around its time.
+  all<HTMLAnchorElement>(document, 'a[href*="/post/"]').forEach((anchor) => {
+    const href = anchor.getAttribute('href') ?? '';
+    const code = codeOf(href);
+    if (!code || seen.has(code) || !anchor.querySelector('time')) return;
+    const box = (anchor.closest('[data-pressable-container="true"]') as HTMLElement | null) ?? (anchor.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement | null);
+    const time = anchor.querySelector('time')?.getAttribute('datetime');
+    const textBox = box
+      ? all<HTMLElement>(box, 'span[dir="auto"], div[dir="auto"]')
+          .filter((element) => !element.closest('a') && words(element).length > 0)
+          .sort((a, b) => words(b).length - words(a).length)[0]
+      : null;
+    seen.set(code, {
+      id: code,
+      handle: /^\/@([^/]+)\/post\//.exec(href)?.[1] ?? '',
+      text: textBox ? textBox.innerText || words(textBox) : '',
+      links: [],
+      postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code),
+      replies: 0,
+      reposts: 0,
+      likes: 0,
+      reposted: false,
+      pinned: false,
+    });
+  });
+  return [...seen.values()];
+}
+
+export function profile(host: Host, handle: string): PageProfile {
+  // "Name (@handle) • Instagram photos and videos", "Name (@handle) on Threads".
+  const named = new RegExp(`^(.*?)\\s*\\(@${handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'i').exec(document.title);
+  const name = named ? named[1].trim() : '';
+  const avatar = first<HTMLImageElement>(document, host === 'instagram' ? ['header img', 'main img[alt*="profile" i]'] : ['main img[alt*="profile" i]', 'img[alt*="profile" i]']);
+  const followers = all<HTMLElement>(document, host === 'instagram' ? 'header a[href$="/followers/"] span[title], header a[href$="/followers/"], header li' : 'main span, main div[role="button"] span')
+    .map((element) => element.getAttribute('title') || words(element))
+    .find((text) => /follow/i.test(text) || /^[\d.,]+$/.test(text));
+  return { found: !!name, name, avatar: avatar?.src || undefined, followers: followers ? shortCount(followers) : undefined };
+}
+
+export function fileBox(): { selector: string } {
+  const window = postWindow();
+  const input = window ? one<HTMLInputElement>(window, 'input[type="file"]') : null;
+  return { selector: input ? pathTo(input) : '' };
+}
+
+export function box(host: Host, target: BoxTarget): Box {
+  const window = postWindow();
+  const asking = question();
+  switch (target) {
+    case 'start':
+      return boxOf(host === 'instagram' ? instagramCreate() : threadsStart());
+    case 'option':
+      return boxOf(menuFirst());
+    case 'editor':
+      return boxOf(first(window, TEXTBOX));
+    case 'next':
+      // A question over the window is answered with its main button first.
+      if (asking) return boxOf(rightmost(pressables(asking).filter((button) => !!words(button))));
+      return boxOf(host === 'threads' ? footRight(window) : headerRight(window));
+    case 'post':
+      return boxOf(host === 'threads' ? footRight(window) : headerRight(window));
+    case 'close':
+      return boxOf(window ? rightmost(pressables(window).filter((button) => !words(button) && button.getBoundingClientRect().top - window.getBoundingClientRect().top < 64)) : null);
+    default:
+      return boxOf(null);
+  }
+}

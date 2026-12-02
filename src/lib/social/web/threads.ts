@@ -1,0 +1,201 @@
+// Threads through the person's own signed-in threads.com, in a window of the
+// app (social_web.rs): no Meta app, no tester invite. Words, pictures and
+// videos. A topic and who can reply still need the Threads API
+// (connectors/threads.ts).
+//
+// A post: Threads' own "post" link (threads.com/intent/post) opens its post
+// window over the feed; the words are typed, the files go into its own file
+// box, and Post is pressed. Threads says "Posted" with a link to the post;
+// failing that, the post is found on the profile by its words. A post's
+// shortcode carries the time it was made, so Check again can tell how far
+// back it looked.
+//
+// Built from threads.com as it was in 2025; not yet checked on a live
+// account (reader/meta.ts).
+
+import { type SiteConnector } from '../connectors/site';
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
+import type { PageArticle, PageProfile } from './protocol';
+import { timeOfCode } from './reader/meta';
+import {
+  boxOf,
+  checkSignIn,
+  connectInWindow,
+  goTo,
+  inWindow,
+  pageReady,
+  pageState,
+  plainWords,
+  pressWhenThere,
+  profileOf as siteProfileOf,
+  putFiles,
+  sameWords,
+  showSiteWindow,
+  stageMedia,
+  typeWords,
+  waitForFiles,
+  type Account,
+} from './site';
+import { SITES } from './sites';
+import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+
+const SITE = SITES.threads;
+const COMPOSE = 'https://www.threads.com/intent/post';
+
+const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
+const postsOf = async (profile: string) => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+
+export function postUrl(handle: string, code: string): string {
+  return `https://www.threads.com/@${handle}/post/${code}`;
+}
+
+async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
+  await goTo(SITE, profile, `https://www.threads.com/@${account.handle}`, 'Checking Threads', signal);
+  await pageReady(SITE, profile, () => true, signal, "Threads' profile didn't open in time. Try again in a few minutes");
+  const posts = await waitFor(profile, async () => {
+    const found = await postsOf(profile);
+    return found.length > 0 ? found : null;
+  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+  const match = posts.find((post) => post.postedAt >= after - 60_000 && sameWords(post.text, text));
+  if (match) return { remoteId: match.id, url: postUrl(account.handle, match.id) };
+  return posts.some((post) => post.postedAt && post.postedAt < after - 60_000) ? null : 'unknown';
+}
+
+async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
+  const before = await pageState(profile);
+  const earlier = before?.toast?.status ?? '';
+  const button = await boxOf(profile, 'post');
+  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
+  if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
+  const pressedAt = Date.now();
+  context.createSending?.();
+  try {
+    await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
+    let keptSince = 0;
+    const outcome = await waitFor(
+      profile,
+      async (): Promise<{ id: string } | { gone: true } | { refused: string } | null> => {
+        const state = await pageState(profile);
+        if (!state) return null;
+        // "Posted. View": the toast's link is the new post.
+        if (state.toast?.status && state.toast.status !== earlier && timeOfCode(state.toast.status) >= pressedAt - 5 * 60_000) return { id: state.toast.status };
+        if (!state.inDialog && Date.now() - pressedAt > 2500) return { gone: true };
+        const kept = state.composer && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
+        if (!kept) {
+          keptSince = 0;
+          return null;
+        }
+        keptSince ||= Date.now();
+        return Date.now() - keptSince > 20_000 ? { refused: state.alerts[0] || state.toast?.text || 'Threads kept the post in its window' } : null;
+      },
+      { timeout: media.some((file) => file.kind === 'video') ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
+    ).catch((error) => {
+      if (error instanceof SocialSendError && error.message === 'timeout') return { gone: true } as const;
+      throw error;
+    });
+    if ('id' in outcome) return { remoteId: outcome.id, url: postUrl(account.handle, outcome.id) };
+    if ('refused' in outcome) throw new SocialSendError(`Threads didn't post it: ${outcome.refused}`);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt > 0) await sleep(5000, context.signal);
+      const found = await lookOnProfile(profile, account, text, pressedAt, context.signal);
+      if (found && found !== 'unknown') return found;
+    }
+    throw new SocialSendError("Threads didn't show the post after Post was pressed, so it may be there", { unsure: true });
+  } catch (error) {
+    if (error instanceof SocialSendError && (error.unsure || /^Threads didn't post it/.test(error.message))) throw error;
+    console.error('Social: the Threads window stopped after Post', error);
+    throw new SocialSendError('The Threads window stopped before Threads confirmed the post, so it may be there', { unsure: true });
+  }
+}
+
+export interface WindowPost {
+  account: Account;
+  secrets: Record<string, string>;
+  text: string;
+  media: UploadFile[];
+}
+
+export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  if (!request.text.trim() && request.media.length === 0) throw new SocialSendError('A Threads post needs words or a picture');
+  return inWindow(SITE, profile, 'Posting to Threads', COMPOSE, async () => {
+    try {
+      await checkSignIn(SITE, profile, request.account);
+      const shown = await pageReady(SITE, profile, (state) => state.composer || !!state.signedIn, context.signal, "Threads' page didn't open in time. The app tries again in a few minutes");
+      if (!shown.composer && !(await pressWhenThere(profile, 'start', 20_000, context.signal))) throw new SocialSendError("Threads' post window didn't open. The app tries again in a few minutes", { retry: true });
+      await pageReady(SITE, profile, (state) => state.composer && state.inDialog, context.signal, "Threads' post window didn't open in time. The app tries again in a few minutes");
+      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      if (request.media.length > 0) {
+        await putFiles(SITE, profile, await stageMedia(profile, request.media, context));
+        await waitForFiles(SITE, profile, request.media, context, (state) => state.attached >= request.media.length && !state.uploading && state.postButton === 'enabled');
+      }
+      return await pressPost(profile, request.account, request.text, request.media, context);
+    } catch (error) {
+      if (error instanceof WindowClosedError) throw new SocialSendError('The Threads window closed before the post was ready. The app tries again in a few minutes', { retry: true });
+      throw error;
+    } finally {
+      await unstage(profile).catch(() => {});
+    }
+  });
+}
+
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
+  if (!plainWords(text)) return 'unknown';
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Checking Threads', `https://www.threads.com/@${account.handle}`, async () => {
+    await checkSignIn(SITE, profile, account);
+    return lookOnProfile(profile, account, text, after, context.signal);
+  });
+}
+
+export async function recentInWindow(account: Account, secrets: Record<string, string>, since: number, context: ConnectorContext): Promise<RemotePost[]> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading Threads', `https://www.threads.com/@${account.handle}`, async () => {
+    await checkSignIn(SITE, profile, account);
+    const state = await pageReady(SITE, profile, () => true, context.signal, "Threads' profile didn't open in time. Try again in a few minutes");
+    const seen = new Map<string, PageArticle>();
+    for (let page = 0; page < 6; page += 1) {
+      for (const post of await postsOf(profile)) seen.set(post.id, post);
+      if ([...seen.values()].some((post) => post.postedAt && post.postedAt < since)) break;
+      await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.9) }]);
+      await sleep(1500, context.signal);
+    }
+    return [...seen.values()].filter((post) => post.handle.toLowerCase() === account.handle.toLowerCase() && post.postedAt >= since).map((post) => ({ remoteId: post.id, url: postUrl(account.handle, post.id), text: post.text, postedAt: post.postedAt }));
+  });
+}
+
+async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
+  await openWindow(profile, 'threads', 'https://www.threads.com/', { show: false, title: 'Sign in to Threads' });
+  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Threads didn't say which account this is" });
+  await openWindow(profile, 'threads', `https://www.threads.com/@${handle}`, { show: false, title: 'Sign in to Threads' });
+  const page = await waitFor(profile, async () => {
+    const found = await read<PageProfile>(profile, { q: 'profile', handle });
+    return found?.found ? found : null;
+  }, { timeout: 15_000, signal, late: 'no profile' }).catch(() => null);
+  return { handle, name: page?.name || handle, avatar: page?.avatar };
+}
+
+export async function connectThreadsInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+  return connectInWindow(
+    SITE,
+    context,
+    {
+      identify: async (profile, session, signal) => {
+        const user = await whoIs(profile, signal);
+        return { remoteId: session.userId || user.handle, handle: user.handle, name: user.name, avatar: user.avatar };
+      },
+    },
+    given
+  );
+}
+
+export async function showThreadsWindow(secrets: Record<string, string>): Promise<void> {
+  await showSiteWindow(SITE, secrets);
+}
+
+/** What Threads' connector hands to this window for an account signed in on threads.com (connectors/site.ts). */
+export const siteConnector: SiteConnector = {
+  publish: (request, context) => publishInWindow(request, context),
+  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context),
+  recent: (request, context) => recentInWindow(request.account, request.secrets, request.since, context),
+};

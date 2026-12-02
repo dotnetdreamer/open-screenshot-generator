@@ -1,0 +1,277 @@
+// LinkedIn through the person's own signed-in linkedin.com, in a window of
+// the app (social_web.rs): no developer app, no token to renew every 60 days.
+// Posts go to the signed-in member's own profile. Posting for a company Page
+// still needs LinkedIn's API (connectors/linkedin.ts).
+//
+// A post: the feed's share box opens ("Start a post"; the feed's
+// ?shareActive=true opens it straight away), the words are typed into its
+// editor, the pictures or video go into its own file box and through
+// LinkedIn's media editor (its Next), and Post is pressed. LinkedIn says
+// "Post successful" with a link to the post; failing that, the post is found
+// on the member's recent activity by its words. A post's id is its activity
+// URN, whose top bits are the time it was made, so Check again can tell how
+// far back it looked.
+//
+// Follow-ups are comments, written in the comment box under the post on its
+// own page.
+//
+// Built from LinkedIn's share box as it was in 2025; not yet checked on a
+// live account (reader/linkedin.ts).
+
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
+import type { PageArticle, PageProfile } from './protocol';
+import { activityOf, timeOfActivity, vanityIn } from './reader/linkedin';
+import {
+  addressOf,
+  boxOf,
+  checkSignIn,
+  connectInWindow,
+  goTo,
+  inWindow,
+  pageReady,
+  pageState,
+  plainWords,
+  press,
+  pressWhenThere,
+  profileOf as siteProfileOf,
+  putFiles,
+  sameWords,
+  showSiteWindow,
+  stageMedia,
+  typeWords,
+  waitForFiles,
+  type Account,
+} from './site';
+import { SITES } from './sites';
+import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+
+const SITE = SITES.linkedin;
+const SHARE = 'https://www.linkedin.com/feed/?shareActive=true';
+
+const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
+const postsOf = async (profile: string) => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+
+export function activityUrl(id: string): string {
+  return `https://www.linkedin.com/feed/update/urn:li:activity:${id}/`;
+}
+
+const activityPage = (account: Account) => `https://www.linkedin.com/in/${encodeURIComponent(account.handle)}/recent-activity/all/`;
+
+/** Opens the share box, from the feed's own address or its "Start a post". */
+async function openShareBox(profile: string, signal?: AbortSignal): Promise<void> {
+  const shown = await pageReady(SITE, profile, (state) => state.composer || !!state.signedIn, signal, "LinkedIn's feed didn't open in time. The app tries again in a few minutes");
+  if (!shown.composer || !shown.inDialog) {
+    if (!(await pressWhenThere(profile, 'start', 20_000, signal))) throw new SocialSendError("LinkedIn's \"Start a post\" isn't on the page. The app tries again in a few minutes", { retry: true });
+  }
+  await pageReady(SITE, profile, (state) => state.composer && state.inDialog, signal, "LinkedIn's post window didn't open in time. The app tries again in a few minutes");
+}
+
+/** Pictures or a video: into the share box's file box (after its Add media makes one), then through LinkedIn's media editor. */
+async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
+  const paths = await stageMedia(profile, media, context);
+  let box = await read<{ selector: string }>(profile, { q: 'file-box' });
+  if (!box?.selector) {
+    // LinkedIn makes its file box when Add media is pressed; the system's file picker never opens (social_web.rs).
+    if (!(await press(profile, 'media'))) throw new SocialSendError("LinkedIn's post window has no place for pictures right now. The app tries again in a few minutes", { retry: true });
+    box = await waitFor(profile, async () => {
+      const found = await read<{ selector: string }>(profile, { q: 'file-box' });
+      return found?.selector ? found : null;
+    }, { timeout: 10_000, signal: context.signal, late: "LinkedIn didn't open its file box. The app tries again in a few minutes", retry: true });
+  }
+  await putFiles(SITE, profile, paths, box.selector);
+  // LinkedIn shows the pictures in its media editor first: its Next takes them to the post.
+  await waitFor(profile, async () => {
+    const state = await pageState(profile);
+    if (!state) return null;
+    if (state.step === 'compose' && state.attached > 0) return state;
+    if (state.step === 'media' && state.nextButton === 'enabled' && !state.uploading) {
+      await press(profile, 'next');
+      await sleep(800, context.signal);
+    }
+    return null;
+  }, { timeout: 120_000, every: 1000, signal: context.signal, late: "LinkedIn's media editor didn't take the pictures in time. The app tries again in a few minutes", retry: true });
+  await waitForFiles(SITE, profile, media, context);
+}
+
+/** Looks for the post on the member's recent activity, by its words, made since `after`. 'unknown' when what's listed doesn't reach back that far. */
+async function lookOnActivity(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
+  await goTo(SITE, profile, activityPage(account), 'Checking LinkedIn', signal);
+  await pageReady(SITE, profile, () => true, signal, "LinkedIn's activity page didn't open in time. Try again in a few minutes");
+  const posts = await waitFor(profile, async () => {
+    const found = await postsOf(profile);
+    return found.length > 0 ? found : null;
+  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+  const match = posts.find((post) => post.postedAt >= after - 60_000 && sameWords(post.text, text));
+  if (match) return { remoteId: match.id, url: activityUrl(match.id) };
+  return posts.some((post) => post.postedAt && post.postedAt < after - 60_000) ? null : 'unknown';
+}
+
+async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
+  const before = await pageState(profile);
+  const earlier = before?.toast?.status ?? '';
+  const button = await boxOf(profile, 'post');
+  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("LinkedIn's Post button stayed off. The app tries again in a few minutes", { retry: true });
+  if (!button.inView || !button.clear) throw new SocialSendError("Something of LinkedIn's covers its Post button. Click Open LinkedIn in Accounts and close what LinkedIn shows", { retry: true });
+  const pressedAt = Date.now();
+  context.createSending?.();
+  try {
+    await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
+    let keptSince = 0;
+    const outcome = await waitFor(
+      profile,
+      async (): Promise<{ id: string } | { gone: true } | { refused: string } | null> => {
+        const state = await pageState(profile);
+        if (!state) return null;
+        // "Post successful. View post": the toast's link is the new post.
+        if (state.toast?.status && state.toast.status !== earlier && timeOfActivity(state.toast.status) >= pressedAt - 5 * 60_000) return { id: state.toast.status };
+        if (!state.inDialog && Date.now() - pressedAt > 2500) return { gone: true };
+        const kept = state.composer && state.inDialog && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
+        if (!kept) {
+          keptSince = 0;
+          return null;
+        }
+        keptSince ||= Date.now();
+        return Date.now() - keptSince > 20_000 ? { refused: state.alerts[0] || state.toast?.text || 'LinkedIn kept the post in its window' } : null;
+      },
+      { timeout: media.some((file) => file.kind === 'video') ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
+    ).catch((error) => {
+      if (error instanceof SocialSendError && error.message === 'timeout') return { gone: true } as const;
+      throw error;
+    });
+    if ('id' in outcome) return { remoteId: outcome.id, url: activityUrl(outcome.id) };
+    if ('refused' in outcome) throw new SocialSendError(`LinkedIn didn't post it: ${outcome.refused}`);
+    // The toast may still come with the link a moment after the window closes.
+    const late = await waitFor(profile, async () => {
+      const state = await pageState(profile);
+      return state?.toast?.status && state.toast.status !== earlier ? state.toast.status : null;
+    }, { timeout: 6000, late: 'none' }).catch(() => '');
+    if (late) return { remoteId: late, url: activityUrl(late) };
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt > 0) await sleep(5000, context.signal);
+      const found = await lookOnActivity(profile, account, text, pressedAt, context.signal);
+      if (found && found !== 'unknown') return found;
+    }
+    throw new SocialSendError("LinkedIn didn't show the post after Post was pressed, so it may be there", { unsure: true });
+  } catch (error) {
+    if (error instanceof SocialSendError && (error.unsure || /^LinkedIn didn't post it/.test(error.message))) throw error;
+    console.error('Social: the LinkedIn window stopped after Post', error);
+    throw new SocialSendError('The LinkedIn window stopped before LinkedIn confirmed the post, so it may be there', { unsure: true });
+  }
+}
+
+export interface WindowPost {
+  account: Account;
+  secrets: Record<string, string>;
+  text: string;
+  media: UploadFile[];
+}
+
+export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  if (!request.text.trim() && request.media.length === 0) throw new SocialSendError('A LinkedIn post needs words or a picture');
+  return inWindow(SITE, profile, 'Posting to LinkedIn', SHARE, async () => {
+    try {
+      await checkSignIn(SITE, profile, request.account);
+      await openShareBox(profile, context.signal);
+      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      if (request.media.length > 0) await addFiles(profile, request.media, context);
+      return await pressPost(profile, request.account, request.text, request.media, context);
+    } catch (error) {
+      if (error instanceof WindowClosedError) throw new SocialSendError('The LinkedIn window closed before the post was ready. The app tries again in a few minutes', { retry: true });
+      throw error;
+    } finally {
+      await unstage(profile).catch(() => {});
+    }
+  });
+}
+
+/** A comment under a post, written in the comment box on the post's own page. */
+export async function commentInWindow(request: WindowPost, parent: Published, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  const id = activityOf(parent.remoteId) || (/^\d{15,20}$/.test(parent.remoteId) ? parent.remoteId : '');
+  if (!id) throw new SocialSendError("The post to comment under isn't a LinkedIn post the app can open");
+  return inWindow(SITE, profile, 'Commenting on LinkedIn', activityUrl(id), async () => {
+    await checkSignIn(SITE, profile, request.account);
+    await pageReady(SITE, profile, () => true, context.signal, "LinkedIn's post didn't open in time. The app tries again in a few minutes");
+    if (!(await pressWhenThere(profile, 'comment-editor', 30_000, context.signal))) throw new SocialSendError("LinkedIn's comment box isn't under the post. The app tries again in a few minutes", { retry: true });
+    await typeWords(SITE, profile, request.text, context.signal, { target: 'comment-editor' });
+    const button = await boxOf(profile, 'comment-post');
+    if (!button?.found || !button.clear) throw new SocialSendError("LinkedIn's Comment button isn't there. The app tries again in a few minutes", { retry: true });
+    context.createSending?.();
+    await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
+    // The box empties once LinkedIn has the comment.
+    await waitFor(profile, async () => {
+      const state = await pageState(profile);
+      return state && !plainWords(state.text) ? true : null;
+    }, { timeout: 60_000, late: "LinkedIn didn't confirm the comment, so it may be there", unsure: true });
+    return { remoteId: `${id}-comment-${Date.now()}`, url: activityUrl(id) };
+  });
+}
+
+/** Check again, from the member's recent activity. */
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
+  if (!plainWords(text)) return 'unknown';
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Checking LinkedIn', activityPage(account), async () => {
+    await checkSignIn(SITE, profile, account);
+    return lookOnActivity(profile, account, text, after, context.signal);
+  });
+}
+
+function remoteOf(post: PageArticle): RemotePost {
+  return { remoteId: post.id, url: activityUrl(post.id), text: post.text, postedAt: post.postedAt || Date.now(), thumb: post.thumb, views: post.views, likes: post.likes, comments: post.replies, reposts: post.reposts };
+}
+
+/** The member's posts since `since`, with their numbers, from their recent activity. */
+export async function recentInWindow(account: Account, secrets: Record<string, string>, since: number, context: ConnectorContext): Promise<RemotePost[]> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading LinkedIn', activityPage(account), async () => {
+    await checkSignIn(SITE, profile, account);
+    const state = await pageReady(SITE, profile, () => true, context.signal, "LinkedIn's activity page didn't open in time. Try again in a few minutes");
+    const seen = new Map<string, PageArticle>();
+    for (let page = 0; page < 8; page += 1) {
+      for (const post of await postsOf(profile)) seen.set(post.id, post);
+      if ([...seen.values()].some((post) => post.postedAt && post.postedAt < since)) break;
+      await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.9) }]);
+      await sleep(1500, context.signal);
+    }
+    return [...seen.values()].filter((post) => (!post.handle || post.handle.toLowerCase() === account.handle.toLowerCase()) && post.postedAt >= since).map(remoteOf);
+  });
+}
+
+export async function statsInWindow(account: Account, secrets: Record<string, string>, posts: Published[], context: ConnectorContext): Promise<RemotePost[]> {
+  const ids = posts.map((post) => post.remoteId).filter((id) => timeOfActivity(id) > 0);
+  if (ids.length === 0) return [];
+  const oldest = Math.min(...ids.map(timeOfActivity));
+  const recent = await recentInWindow(account, secrets, oldest - 60_000, context);
+  return recent.filter((post) => ids.includes(post.remoteId));
+}
+
+/** Who the window is signed in as: linkedin.com/in/me goes on to the member's own address, read from the window itself. */
+async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
+  await openWindow(profile, 'linkedin', 'https://www.linkedin.com/in/me/', { show: false, title: 'Sign in to LinkedIn' });
+  const handle = await addressOf(profile, vanityIn, 30_000, signal, "LinkedIn didn't say which account this is");
+  const page = await waitFor(profile, async () => {
+    const found = await read<PageProfile>(profile, { q: 'profile', handle });
+    return found?.found ? found : null;
+  }, { timeout: 15_000, signal, late: 'no profile' }).catch(() => null);
+  return { handle, name: page?.name || handle, avatar: page?.avatar };
+}
+
+export async function connectLinkedInInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+  return connectInWindow(
+    SITE,
+    context,
+    {
+      identify: async (profile, _session, signal) => {
+        const user = await whoIs(profile, signal);
+        return { remoteId: user.handle, handle: user.handle, name: user.name, avatar: user.avatar, details: { target: 'profile' } };
+      },
+    },
+    given
+  );
+}
+
+export async function showLinkedInWindow(secrets: Record<string, string>): Promise<void> {
+  await showSiteWindow(SITE, secrets);
+}

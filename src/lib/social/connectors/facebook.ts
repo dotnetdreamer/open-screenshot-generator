@@ -1,4 +1,7 @@
-// Facebook Pages, through the Graph API with a Page access token.
+// Facebook Pages, through the Graph API with a Page access token, or a
+// person's own profile through their signed-in facebook.com in a window of
+// the app (details.auth 'browser', in ../web/facebook.ts), which needs no
+// Meta app.
 //
 // Connecting: the person makes an access token for their own Meta app in the
 // Graph API Explorer and pastes it here. A User token lists the Pages the
@@ -53,6 +56,7 @@
 //   that video, as a post with an id of its own.
 
 import { NETWORKS } from '../networks';
+import { notOnSite, signedInOnSite } from './site';
 import { SocialSendError, bearer, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type Published, type RemotePost, type UploadFile } from './types';
 import {
   FACEBOOK_GRAPH,
@@ -288,10 +292,17 @@ async function recentPosts(request: AccountRequest & { since: number }, context:
   return out;
 }
 
+/** The window's code for a profile signed in on facebook.com (../web/facebook.ts), loaded the first time one posts. */
+const web = () => import('../web/facebook');
+
 export const facebook: Connector = {
   network: 'facebook',
 
   async publish(request, context) {
+    if (signedInOnSite(request.account)) {
+      if (request.kind === 'story') throw notOnSite(NAME, 'A story');
+      return (await web()).publishInWindow(request, context);
+    }
     const page = pageOf(request);
     if (request.kind === 'story') return publishStory(context, page, request.media[0]);
     const video = request.media.find((file) => file.kind === 'video');
@@ -304,6 +315,7 @@ export const facebook: Connector = {
   },
 
   async stats(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).statsInWindow(request.account, request.secrets, request.posts, context);
     const page = pageOf(request);
     const views = untilRefused((id: string) => viewsOf(context, page.token, id));
     const out: RemotePost[] = [];
@@ -322,10 +334,13 @@ export const facebook: Connector = {
   },
 
   async recent(request, context) {
+    // Facebook's website spells its dates with hidden letters, so a profile's own posts can't be told by when.
+    if (signedInOnSite(request.account)) return [];
     return recentPosts(request, context, true);
   },
 
   async followers(request, context) {
+    if (signedInOnSite(request.account)) return null;
     const page = pageOf(request);
     const body = await call<{ followers_count?: number; fan_count?: number } | null>(context, page.token, `${page.pageId}?${new URLSearchParams({ fields: 'followers_count,fan_count' })}`);
     const count = body?.followers_count ?? body?.fan_count;
@@ -333,6 +348,7 @@ export const facebook: Connector = {
   },
 
   async find(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context);
     const wanted = request.text.trim();
     if (!wanted) return null;
     const posts = await recentPosts({ ...request, since: request.after - 60_000 }, context, false);

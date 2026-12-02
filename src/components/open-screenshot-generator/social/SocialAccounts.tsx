@@ -6,10 +6,11 @@
 // Bluesky needs only a handle and an app password, and works in the browser
 // too. Every other network needs an app of the person's own on its developer
 // site (or a token made there), and the desktop app, because those networks
-// refuse calls from web pages. X can also post through its own website: the
-// person signs in to X in a window of the app, and posts go out from there
-// (src/lib/social/web), with no developer account. The steps here say where to click, in plain
-// words, and the address to register for signing in through the browser.
+// refuse calls from web pages. Those networks can also post through their own
+// websites: the person signs in to the network in a window of the app, and
+// posts go out from there (src/lib/social/web), with no developer account.
+// The steps here say where to click, in plain words, and the address to
+// register for signing in through the browser.
 // Keys and tokens stay on this computer, in the Social database.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +26,7 @@ import { openExternal } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 import { CONNECT_METHODS, LINKEDIN_PAGE_STEPS, connectAccount } from '@/lib/social/connect';
 import { SOCIAL_REDIRECT_URI } from '@/lib/social/connectors/oauth';
-import { NETWORKS, NETWORK_ORDER, type ConnectMethod } from '@/lib/social/networks';
+import { NETWORKS, NETWORK_ORDER, possessive, type ConnectMethod } from '@/lib/social/networks';
 import { addAccount, deleteGroup, removeAccount, saveGroup, siteProfileOf, updateAccount } from '@/lib/social/store';
 import { siteSignInWorksHere } from '@/lib/social/web/window';
 import type { AccountGroup, NetworkId, SocialAccount } from '@/lib/social/types';
@@ -37,7 +38,7 @@ const POSTS: Record<NetworkId, string> = {
   youtube: 'Videos and Shorts',
   x: 'Posts, threads, pictures and videos',
   linkedin: 'Your profile or company Pages, with pictures, video and comments',
-  facebook: 'Page posts and stories',
+  facebook: 'Posts to your profile, or to a Page with stories',
   threads: 'Posts with pictures and video',
   bluesky: 'Posts, threads, pictures and videos',
   pinterest: 'Pins with pictures or video',
@@ -148,30 +149,6 @@ function ConnectDialog({ network, account, onClose, onSetUpWithAi }: { network: 
           }}
         >
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-4">
-            {network === 'linkedin' && (
-              <div className="flex shrink-0 rounded-lg border bg-muted/40 p-0.5" role="radiogroup" aria-label="What to connect">
-                {(
-                  [
-                    ['profile', 'Your profile'],
-                    ['page', 'A company Page'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={target === value}
-                    onClick={() => {
-                      setTarget(value);
-                      setError(null);
-                    }}
-                    className={cn('flex-1 rounded-md px-2 py-1.5 text-xs font-medium', target === value ? 'bg-background shadow-sm' : 'text-muted-foreground')}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
             {siteMethod && (
               <div className="flex shrink-0 flex-col gap-1.5">
                 <div className="flex rounded-lg border bg-muted/40 p-0.5" role="radiogroup" aria-label="How the app posts">
@@ -199,9 +176,34 @@ function ConnectDialog({ network, account, onClose, onSetUpWithAi }: { network: 
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {way === 'site'
-                    ? `Free. Posts go out through ${rules.name}'s own website in a window of the app, as if you pressed Post.`
-                    : `Needs an ${rules.name} developer account and an app of your own there. ${rules.name} charges for posting through its API.`}
+                    ? `Free. Posts go out through ${possessive(rules.name)} own website in a window of the app, as if you pressed Post.`
+                    : `Needs an app of your own on ${possessive(rules.name)} developer site.${network === 'x' ? ' X charges for posting through its API.' : ''}`}
                 </p>
+              </div>
+            )}
+            {/* Signing in on linkedin.com posts from the member's own profile; company Pages need the API. */}
+            {network === 'linkedin' && !site && (
+              <div className="flex shrink-0 rounded-lg border bg-muted/40 p-0.5" role="radiogroup" aria-label="What to connect">
+                {(
+                  [
+                    ['profile', 'Your profile'],
+                    ['page', 'A company Page'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={target === value}
+                    onClick={() => {
+                      setTarget(value);
+                      setError(null);
+                    }}
+                    className={cn('flex-1 rounded-md px-2 py-1.5 text-xs font-medium', target === value ? 'bg-background shadow-sm' : 'text-muted-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
             {!site && apiMethods.length > 1 && (
@@ -278,7 +280,7 @@ function ConnectDialog({ network, account, onClose, onSetUpWithAi }: { network: 
             {method.note && <p className="rounded-md bg-muted/60 p-2 text-xs text-muted-foreground">{method.note}</p>}
             <p className="text-[11px] text-muted-foreground">
               {site
-                ? `You type your password on ${rules.name}'s own page. The app doesn't keep it.`
+                ? `You type your password on ${possessive(rules.name)} own page. The app doesn't keep it.`
                 : `Keys and tokens stay on this computer, in the app's own storage. They aren't sent anywhere but ${rules.name}.`}
             </p>
             {site && busy && (
@@ -361,17 +363,20 @@ export function SocialAccounts() {
   const [opening, setOpening] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // The account's own X window, at X's home page, for the person to look or do what X asks.
+  // The account's own window on its network's site, at its home page, for the person to look or do what the site asks.
   const openSite = async (account: SocialAccount) => {
+    const name = NETWORKS[account.network].name;
     setOpening(account.id);
     try {
       const profile = await siteProfileOf(account.id);
       if (!profile) throw new Error(`Sign in to @${account.handle} on this computer first`);
-      const { showXWindow } = await import('@/lib/social/web/x');
-      await showXWindow({ profile });
+      const { isWebNetwork } = await import('@/lib/social/web/window');
+      if (!isWebNetwork(account.network)) throw new Error(`${name} doesn't post through its website`);
+      const { showAccountWindow } = await import('@/lib/social/web/sites');
+      await showAccountWindow(account.network, { profile });
     } catch (error) {
-      console.error('Social: the X window did not open', error);
-      toast({ title: "The X window didn't open", description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
+      console.error(`Social: the ${name} window did not open`, error);
+      toast({ title: `The ${name} window didn't open`, description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
     } finally {
       setOpening(null);
     }
@@ -458,7 +463,7 @@ export function SocialAccounts() {
                               {onSite ? 'Sign in again to keep posting' : 'Connect again to keep posting'}
                             </button>
                           )}
-                          {onSite && here && account.status !== 'needs-sign-in' && <p className="text-[11px] text-muted-foreground">Posts through {rules.name}&apos;s website</p>}
+                          {onSite && here && account.status !== 'needs-sign-in' && <p className="text-[11px] text-muted-foreground">Posts through {possessive(rules.name)} website</p>}
                           {account.status !== 'needs-sign-in' && !here && (
                             // Synced from another computer: sign-ins stay on the computer they were made on.
                             <button type="button" className="mt-0.5 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setConnecting({ network, account })} data-testid="social-account-elsewhere">
@@ -470,8 +475,8 @@ export function SocialAccounts() {
                           <button
                             type="button"
                             className="text-muted-foreground hover:text-foreground disabled:opacity-50"
-                            aria-label={`Open X as @${account.handle}`}
-                            title="Opens this account's X window, to look or to do what X asks"
+                            aria-label={`Open ${rules.name} as @${account.handle}`}
+                            title={`Opens this account's ${rules.name} window, to look or to do what ${rules.name} asks`}
                             disabled={opening === account.id}
                             onClick={() => void openSite(account)}
                           >

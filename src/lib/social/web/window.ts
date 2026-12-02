@@ -14,8 +14,14 @@ import type { ReadQuery, SignedIn, WebAction } from './protocol';
 /** Must match EVENT in src-tauri/src/social_web.rs. */
 export const SOCIAL_WEB_EVENT = 'abs-social-web';
 
-/** The networks whose accounts can be signed in to in a window of the app. */
-export type WebNetwork = 'x';
+/** The networks whose accounts can be signed in to in a window of the app: every one but Bluesky, whose app password is a sign-in already. */
+export type WebNetwork = 'x' | 'linkedin' | 'facebook' | 'instagram' | 'threads' | 'tiktok' | 'youtube' | 'pinterest';
+
+export const WEB_NETWORKS: readonly WebNetwork[] = ['x', 'linkedin', 'facebook', 'instagram', 'threads', 'tiktok', 'youtube', 'pinterest'];
+
+export function isWebNetwork(network: string): network is WebNetwork {
+  return (WEB_NETWORKS as readonly string[]).includes(network);
+}
 
 type RustEvent =
   | { type: 'closed'; profile: string }

@@ -17,6 +17,7 @@
 // its own window never runs one (the layout doesn't enable the port there).
 
 import { loadConnector } from './connectors';
+import { isPageAccount, signedInOnSite } from './connectors/site';
 import { SocialSendError, type Connector, type ConnectorContext, type Published, type UploadFile } from './connectors/types';
 import { deliveryId, newId, socialDb, type SocialDatabase } from './db';
 import { announceSocial } from './events';
@@ -146,7 +147,8 @@ async function withPublicAddresses(db: SocialDatabase, workspaceId: string, netw
 export async function pictureHost(db: SocialDatabase, workspaceId: string): Promise<{ account: SocialAccount; secrets: Record<string, string> } | null> {
   const setting = (await db.meta.get(`pictureHost:${workspaceId}`))?.value as string | null | undefined;
   if (setting === null) return null;
-  const pages = (await db.accounts.where('workspaceId').equals(workspaceId).toArray()).filter((account) => account.network === 'facebook' && account.status === 'ok');
+  // A Page through the Graph API: a profile signed in on facebook.com has no Page token to hold pictures with.
+  const pages = (await db.accounts.where('workspaceId').equals(workspaceId).toArray()).filter((account) => isPageAccount(account) && account.status === 'ok');
   const page = (setting && pages.find((account) => account.id === setting)) || pages[0];
   if (!page) return null;
   const secrets = (await db.secrets.get(page.id))?.values;
@@ -258,7 +260,9 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
     if (account.status === 'needs-sign-in') throw new SocialSendError(`Sign in to @${account.handle} on ${networkName(network)} again`, { signIn: true });
     if (NETWORKS[network].desktopOnly && !isTauri()) throw new SocialSendError(`Posting to ${networkName(network)} works in the desktop app. Open the app to send this post`);
     const connector = await loadConnector(network);
-    const files = await withPublicAddresses(db, post.workspaceId, network, await filesFor(db, post.workspaceId, network, post.kind === 'story' ? mediaFor(post, network).slice(0, 1) : mediaFor(post, network)));
+    const own = await filesFor(db, post.workspaceId, network, post.kind === 'story' ? mediaFor(post, network).slice(0, 1) : mediaFor(post, network));
+    // An account signed in on the network's site uploads the files itself: no web address needed.
+    const files = signedInOnSite(account) ? own : await withPublicAddresses(db, post.workspaceId, network, own);
     const claimed = await claimRun(db, target, existing, record);
     if (!claimed) return null;
     record = claimed;

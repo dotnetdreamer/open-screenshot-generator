@@ -54,7 +54,7 @@ test("words compare the way X's post box and its timeline show them", () => {
 const FILE_BOX_PATH = 'html > body:nth-child(2) > div:nth-child(1) > div:nth-child(3) > input:nth-child(2)';
 
 /** Where the stand-in page draws what the app presses. */
-const SPOTS: Record<BoxTarget, [number, number]> = { editor: [500, 300], post: [800, 600], reply: [100, 400], repost: [200, 400], 'repost-confirm': [300, 450] };
+const SPOTS: Partial<Record<BoxTarget, [number, number]>> = { editor: [500, 300], post: [800, 600], reply: [100, 400], repost: [200, 400], 'repost-confirm': [300, 450] };
 
 class StandInX {
   open = false;
@@ -173,7 +173,7 @@ class StandInX {
   box(target: BoxTarget, id?: string): Box {
     const there =
       (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : target === 'repost-confirm' ? this.articleShown(/\/i\/status\/(\d+)/.exec(this.url)?.[1]) : false;
-    const [x, y] = SPOTS[target];
+    const [x, y] = SPOTS[target] ?? [0, 0];
     return { found: !!there, x, y, width: 40, height: 20, inView: true, clear: this.covered !== target };
   }
 
@@ -513,12 +513,12 @@ test("a sign-in that worked is never thrown away: when naming the account fails,
   await assert.rejects(connectXInWindow(context()), (error: Error) => /still signed in, so it won't ask again/.test(error.message));
   assert.equal(commands.some((command) => command.name === 'abs_social_web_forget'), false);
   const kept = (commands.find((command) => command.name === 'abs_social_web_open')?.args as Record<string, unknown>).profile;
-  // The next try: the same window, at X's home page, signed in already.
+  // The next try: the same window, at X's home page, signed in already, so it never comes up in front of the person.
   commands.length = 0;
   page.resolves = true;
   const connected = await connectXInWindow(context());
   assert.equal(connected.secrets.profile, kept);
-  assert.deepEqual(opened()[0], ['https://x.com/home', true]);
+  assert.deepEqual(opened()[0], ['https://x.com/home', false]);
   assert.equal(opened().some(([url]) => url === 'https://x.com/i/flow/login'), false);
   assert.equal(connected.handle, 'pebble');
   // Connected: nothing is kept for a next try.

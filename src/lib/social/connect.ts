@@ -30,6 +30,22 @@ export interface ConnectMethodSpec {
   note?: string;
 }
 
+/**
+ * Signing in on the network's own website, in a window of the app
+ * (src/lib/social/web). `where` is the site's address as people know it;
+ * `needsApi` says what still needs the network's API.
+ */
+function onSite(name: string, where: string, needsApi: string, posts = 'Posts go out from that sign-in on this computer. Keep the app open at post times.'): ConnectMethodSpec {
+  return {
+    id: 'browser',
+    label: `Sign in to ${name}`,
+    action: `Sign in to ${name}`,
+    steps: [`Click Sign in to ${name}. A window opens on ${where}.`, "Sign in as you always do. The window closes once you're in.", posts],
+    fields: [],
+    note: `No developer account and nothing to pay for. Your ${name} sign-in stays on this computer, in the app's own window. ${name} may tell you about a new sign-in from Edge on Windows: that's this window, which runs on Microsoft Edge. ${needsApi}`,
+  };
+}
+
 export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
   bluesky: [
     {
@@ -94,6 +110,7 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   linkedin: [
+    onSite('LinkedIn', 'linkedin.com', 'Posting for a company Page needs the LinkedIn API.', 'Posts and comments go out from your own profile on this computer. Keep the app open at post times.'),
     {
       id: 'token',
       label: 'Access token',
@@ -120,6 +137,12 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   facebook: [
+    onSite(
+      'Facebook',
+      'facebook.com',
+      'Posting for a Page and stories need the Graph API.',
+      "Posts go to your profile, with the audience Facebook gives your new posts (you see it in Facebook's own post window). Keep the app open at post times."
+    ),
     {
       id: 'token',
       label: 'Access token',
@@ -134,6 +157,7 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   instagram: [
+    onSite('Instagram', 'instagram.com', 'Stories, collaborators and keeping a Reel off the grid need the Instagram API. Any Instagram account works, no professional account needed.'),
     {
       id: 'token',
       label: 'Access token',
@@ -147,6 +171,7 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   threads: [
+    onSite('Threads', 'threads.com', 'A topic and who can reply need the Threads API.'),
     {
       id: 'token',
       label: 'Access token',
@@ -160,6 +185,12 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   youtube: [
+    onSite(
+      'YouTube',
+      'YouTube Studio',
+      'If Google turns the sign-in away in the window, connect through the YouTube API instead.',
+      'Videos go up through YouTube Studio on this computer, with the title, visibility and "made for kids" you pick. Keep the app open at post times.'
+    ),
     {
       id: 'oauth',
       label: 'Sign in with Google',
@@ -177,6 +208,12 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   tiktok: [
+    onSite(
+      'TikTok',
+      'tiktok.com',
+      'Videos go out for everyone, with comments, Duet and Stitch on. Anything else needs the TikTok API.',
+      "Videos go up through TikTok Studio on this computer, and everyone can see them: no app review needed. Keep the app open at post times."
+    ),
     {
       id: 'oauth',
       label: 'Sign in with TikTok',
@@ -194,6 +231,7 @@ export const CONNECT_METHODS: Record<NetworkId, ConnectMethodSpec[]> = {
     },
   ],
   pinterest: [
+    onSite('Pinterest', 'pinterest.com', 'A Pin made this way has one picture or one video: a carousel needs the Pinterest API.'),
     {
       id: 'token',
       label: 'Access token',
@@ -234,16 +272,36 @@ export function signsInOnSite(network: NetworkId): boolean {
 export async function connectAccount(network: NetworkId, method: ConnectMethod, values: Record<string, string>, signal?: AbortSignal): Promise<ConnectedAccount[]> {
   const ctx = context(signal);
   const many = (result: ConnectedAccount | ConnectedAccount[]) => (Array.isArray(result) ? result : [result]);
+  // Signing in on the network's own website, in a window of the app. With `profile`, the account's own window signs in again.
+  if (method === 'browser') {
+    const given = values.profile || undefined;
+    switch (network) {
+      case 'x':
+        return many(await (await import('@/lib/social/web/x')).connectXInWindow(ctx, given));
+      case 'facebook':
+        return many(await (await import('@/lib/social/web/facebook')).connectFacebookInWindow(ctx, given));
+      case 'linkedin':
+        return many(await (await import('@/lib/social/web/linkedin')).connectLinkedInInWindow(ctx, given));
+      case 'instagram':
+        return many(await (await import('@/lib/social/web/instagram')).connectInstagramInWindow(ctx, given));
+      case 'threads':
+        return many(await (await import('@/lib/social/web/threads')).connectThreadsInWindow(ctx, given));
+      case 'tiktok':
+        return many(await (await import('@/lib/social/web/tiktok')).connectTikTokInWindow(ctx, given));
+      case 'youtube':
+        return many(await (await import('@/lib/social/web/youtube')).connectYouTubeInWindow(ctx, given));
+      case 'pinterest':
+        return many(await (await import('@/lib/social/web/pinterest')).connectPinterestInWindow(ctx, given));
+      case 'bluesky':
+        throw new Error("Bluesky connects with an app password: that's signing in already");
+    }
+  }
   switch (network) {
     case 'bluesky': {
       const { connectBluesky } = await import('@/lib/social/connectors/bluesky');
       return many(await connectBluesky({ handle: values.handle ?? '', password: values.password ?? '', service: values.service }, ctx));
     }
     case 'x': {
-      if (method === 'browser') {
-        const { connectXInWindow } = await import('@/lib/social/web/x');
-        return many(await connectXInWindow(ctx, values.profile || undefined));
-      }
       const module = await import('@/lib/social/connectors/x');
       if (method === 'keys') return many(await module.connectXWithKeys({ apiKey: values.apiKey, apiSecret: values.apiSecret, accessToken: values.accessToken, accessSecret: values.accessSecret }, ctx));
       return many(await module.connectXWithOAuth({ clientId: values.clientId, clientSecret: values.clientSecret || undefined }, ctx));

@@ -1,0 +1,240 @@
+// Instagram through the person's own signed-in instagram.com, in a window of
+// the app (social_web.rs): no professional account, no Facebook Page, no Meta
+// app. Feed posts with pictures (one or a carousel) and videos, which
+// Instagram shares as Reels. Stories and collaborators still need Instagram's
+// API (connectors/instagram.ts): instagram.com can't make a story.
+//
+// A post: Create in the side menu opens Instagram's "Create new post"
+// window; the files go into its own file box, its Next is pressed through the
+// crop and edit steps, the caption is typed, and Share is pressed. Instagram
+// says the post was shared without saying where, so the post is found on the
+// profile's grid: its shortcode, whose first part carries the time it was
+// made, and its caption on its own page.
+//
+// Built from instagram.com as it was in 2025; not yet checked on a live
+// account (reader/meta.ts).
+
+import { notOnSite, type SiteConnector } from '../connectors/site';
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
+import type { PageArticle, PageProfile, PageState } from './protocol';
+import { timeOfCode } from './reader/meta';
+import {
+  boxOf,
+  checkSignIn,
+  connectInWindow,
+  goTo,
+  inWindow,
+  pageReady,
+  pageState,
+  plainWords,
+  press,
+  pressWhenThere,
+  profileOf as siteProfileOf,
+  putFiles,
+  sameWords,
+  showSiteWindow,
+  stageMedia,
+  typeWords,
+  type Account,
+} from './site';
+import { SITES } from './sites';
+import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+
+const SITE = SITES.instagram;
+const HOME = 'https://www.instagram.com/';
+
+const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
+const postsOf = async (profile: string) => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+
+export function postUrl(code: string): string {
+  return `https://www.instagram.com/p/${code}/`;
+}
+
+/** Waits for the post window's step, pressing Next through the crop and edit steps on the way. */
+async function untilCaption(profile: string, signal?: AbortSignal): Promise<PageState> {
+  let pressedAt = 0;
+  return waitFor(profile, async () => {
+    const state = await pageState(profile);
+    if (!state) return null;
+    if (state.step === 'caption') return state;
+    // A video asks first whether it may be a Reel: its one button says yes.
+    if (state.asking) {
+      await press(profile, 'next');
+      return null;
+    }
+    if (state.step === 'media' && state.nextButton === 'enabled' && Date.now() - pressedAt > 1500) {
+      pressedAt = Date.now();
+      await press(profile, 'next');
+    }
+    return null;
+  }, { timeout: 120_000, every: 700, signal, late: "Instagram's post window didn't get to the caption in time. The app tries again in a few minutes", retry: true });
+}
+
+/** Opens "Create new post" from the side menu's Create, and its Post when Create offers a choice. */
+async function openCreate(profile: string, signal?: AbortSignal): Promise<void> {
+  await pageReady(SITE, profile, (state) => !!state.signedIn, signal, "Instagram's page didn't open in time. The app tries again in a few minutes");
+  if (!(await pressWhenThere(profile, 'start', 20_000, signal))) throw new SocialSendError("Instagram's Create isn't on the page. The app tries again in a few minutes", { retry: true });
+  const opened = await waitFor(profile, async () => ((await pageState(profile))?.step === 'pick' ? true : null), { timeout: 4000, signal, late: 'menu' }).catch(() => false);
+  if (!opened) {
+    // Create can open a short menu first (Post, Live video): its first item is Post.
+    await press(profile, 'option');
+    await waitFor(profile, async () => ((await pageState(profile))?.step === 'pick' ? true : null), { timeout: 10_000, signal, late: "Instagram's Create new post window didn't open. The app tries again in a few minutes", retry: true });
+  }
+}
+
+/** Finds the newest post on the profile's grid whose caption is these words, made since `after`. */
+async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
+  await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
+  await pageReady(SITE, profile, () => true, signal, "Instagram's profile didn't open in time. Try again in a few minutes");
+  const tiles = await waitFor(profile, async () => {
+    const found = await postsOf(profile);
+    return found.length > 0 ? found : null;
+  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+  const fresh = tiles.filter((tile) => tile.postedAt >= after - 60_000).slice(0, 4);
+  for (const tile of fresh) {
+    if (sameWords(tile.text, text)) return { remoteId: tile.id, url: postUrl(tile.id) };
+    // The grid's picture text isn't always the caption: the post's own page has it.
+    await goTo(SITE, profile, postUrl(tile.id), 'Checking Instagram', signal);
+    const page = await waitFor(profile, async () => (await postsOf(profile)).find((post) => post.id === tile.id && !!post.text) ?? null, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
+    if (page && sameWords(page.text, text)) return { remoteId: tile.id, url: postUrl(tile.id) };
+  }
+  if (fresh.length > 0) return null;
+  // Nothing new on the grid: "not there" only when it shows posts from before the send.
+  return tiles.some((tile) => tile.postedAt && tile.postedAt < after - 60_000) ? null : 'unknown';
+}
+
+async function pressShare(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
+  const button = await boxOf(profile, 'post');
+  const before = await pageState(profile);
+  if (!button?.found || before?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
+  if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
+  const pressedAt = Date.now();
+  context.createSending?.();
+  try {
+    await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
+    // Shared: the caption box goes and the window says so, or closes.
+    await waitFor(profile, async () => {
+      const state = await pageState(profile);
+      if (!state) return null;
+      return !state.composer && Date.now() - pressedAt > 3000 && !state.uploading ? true : null;
+    }, { timeout: media.some((file) => file.kind === 'video') ? 15 * 60_000 : 3 * 60_000, every: 1000, late: 'timeout' }).catch((error) => {
+      if (!(error instanceof SocialSendError && error.message === 'timeout')) throw error;
+    });
+    await act(profile, [{ do: 'key', key: 'escape' }]).catch(() => {});
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt > 0) await sleep(6000, context.signal);
+      const found = await lookOnGrid(profile, account, text, pressedAt, context.signal);
+      if (found && found !== 'unknown') return found;
+    }
+    throw new SocialSendError("Instagram didn't show the post on the profile after Share was pressed, so it may be there", { unsure: true });
+  } catch (error) {
+    if (error instanceof SocialSendError && error.unsure) throw error;
+    console.error('Social: the Instagram window stopped after Share', error);
+    throw new SocialSendError('The Instagram window stopped before Instagram confirmed the post, so it may be there', { unsure: true });
+  }
+}
+
+export interface WindowPost {
+  account: Account;
+  secrets: Record<string, string>;
+  text: string;
+  media: UploadFile[];
+}
+
+export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  if (request.media.length === 0) throw new SocialSendError('An Instagram post needs a picture or a video');
+  return inWindow(SITE, profile, 'Posting to Instagram', HOME, async () => {
+    try {
+      await checkSignIn(SITE, profile, request.account);
+      await openCreate(profile, context.signal);
+      const paths = await stageMedia(profile, request.media, context);
+      await putFiles(SITE, profile, paths);
+      await untilCaption(profile, context.signal);
+      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      return await pressShare(profile, request.account, request.text, request.media, context);
+    } catch (error) {
+      if (error instanceof WindowClosedError) throw new SocialSendError('The Instagram window closed before the post was ready. The app tries again in a few minutes', { retry: true });
+      throw error;
+    } finally {
+      await unstage(profile).catch(() => {});
+    }
+  });
+}
+
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
+  if (!plainWords(text)) return 'unknown';
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Checking Instagram', `https://www.instagram.com/${account.handle}/`, async () => {
+    await checkSignIn(SITE, profile, account);
+    return lookOnGrid(profile, account, text, after, context.signal);
+  });
+}
+
+/** The account's posts since `since`, from its grid (Instagram shows numbers only on each post's own page). */
+export async function recentInWindow(account: Account, secrets: Record<string, string>, since: number, context: ConnectorContext): Promise<RemotePost[]> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading Instagram', `https://www.instagram.com/${account.handle}/`, async () => {
+    await checkSignIn(SITE, profile, account);
+    await pageReady(SITE, profile, () => true, context.signal, "Instagram's profile didn't open in time. Try again in a few minutes");
+    const tiles = await waitFor(profile, async () => {
+      const found = await postsOf(profile);
+      return found.length > 0 ? found : null;
+    }, { timeout: 20_000, signal: context.signal, late: 'none' }).catch(() => [] as PageArticle[]);
+    return tiles.filter((tile) => tile.postedAt >= since).map((tile) => ({ remoteId: tile.id, url: postUrl(tile.id), text: tile.text, postedAt: tile.postedAt || timeOfCode(tile.id) || Date.now(), thumb: tile.thumb }));
+  });
+}
+
+export async function followersInWindow(account: Account, secrets: Record<string, string>, context: ConnectorContext): Promise<number | null> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading Instagram', `https://www.instagram.com/${account.handle}/`, async () => {
+    await checkSignIn(SITE, profile, account);
+    const page = await waitFor(profile, async () => {
+      const found = await read<PageProfile>(profile, { q: 'profile', handle: account.handle });
+      return found?.found && found.followers !== undefined ? found : null;
+    }, { timeout: 20_000, signal: context.signal, late: 'none' }).catch(() => null);
+    return page?.followers ?? null;
+  });
+}
+
+/** Who the window is signed in as: the id from the ds_user_id cookie, the handle from the side menu's profile link, the name from the profile page. */
+async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
+  await openWindow(profile, 'instagram', HOME, { show: false, title: 'Sign in to Instagram' });
+  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Instagram didn't say which account this is" });
+  await openWindow(profile, 'instagram', `https://www.instagram.com/${handle}/`, { show: false, title: 'Sign in to Instagram' });
+  const page = await waitFor(profile, async () => {
+    const found = await read<PageProfile>(profile, { q: 'profile', handle });
+    return found?.found ? found : null;
+  }, { timeout: 15_000, signal, late: 'no profile' }).catch(() => null);
+  return { handle, name: page?.name || handle, avatar: page?.avatar };
+}
+
+export async function connectInstagramInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+  return connectInWindow(
+    SITE,
+    context,
+    {
+      signedIn: (session) => session.signedIn && !!session.userId,
+      identify: async (profile, session, signal) => {
+        const user = await whoIs(profile, signal);
+        return { remoteId: session.userId, handle: user.handle, name: user.name, avatar: user.avatar };
+      },
+    },
+    given
+  );
+}
+
+export async function showInstagramWindow(secrets: Record<string, string>): Promise<void> {
+  await showSiteWindow(SITE, secrets);
+}
+
+/** What Instagram's connector hands to this window for an account signed in on instagram.com (connectors/site.ts). */
+export const siteConnector: SiteConnector = {
+  publish: (request, context) => {
+    if (request.kind === 'story') throw notOnSite('Instagram', 'A story');
+    return publishInWindow(request, context);
+  },
+  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context),
+  recent: (request, context) => recentInWindow(request.account, request.secrets, request.since, context),
+  followers: (request, context) => followersInWindow(request.account, request.secrets, context),
+};

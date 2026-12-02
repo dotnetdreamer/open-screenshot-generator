@@ -1,0 +1,170 @@
+/**
+ * Reads YouTube Studio (studio.youtube.com) and youtube.com for Social's
+ * YouTube window (../youtube.ts), changing nothing. Studio's upload window
+ * is built from named elements with ids of their own (ytcp-uploads-dialog,
+ * #title-textarea, #next-button, the PUBLIC, UNLISTED and PRIVATE radio
+ * buttons), which stay put across languages, so those are what this looks
+ * for.
+ */
+
+import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
+import { all, alerts, boxOf, editorText, first, one, pathTo, plainState, shortCount, switchOf, words } from './common';
+
+/** The video id in an address: youtu.be/<id>, /watch?v=<id>, /shorts/<id>, /video/<id>/edit. */
+export function videoIdOf(href: string | null | undefined): string {
+  const match = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/video\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(href ?? '');
+  return match ? match[1] : '';
+}
+
+/** The channel id in Studio's address: /channel/UC.... */
+export function channelOf(href: string | null | undefined): string {
+  const match = /\/channel\/(UC[A-Za-z0-9_-]{22})/.exec(href ?? '');
+  return match ? match[1] : '';
+}
+
+const dialog = () => first(document, ['ytcp-uploads-dialog tp-yt-paper-dialog', 'ytcp-uploads-dialog']);
+
+function titleBox(): HTMLElement | null {
+  return first(dialog(), ['#title-textarea #textbox', 'ytcp-social-suggestions-textbox#title-textarea [contenteditable="true"]', '#title-textarea [contenteditable="true"]']);
+}
+
+function descriptionBox(): HTMLElement | null {
+  return first(dialog(), ['#description-textarea #textbox', '#description-textarea [contenteditable="true"]']);
+}
+
+/** Which of the upload window's steps shows: details, elements, checks, visibility. */
+function stepOf(scope: HTMLElement | null): string {
+  if (!scope) return one(document, 'ytcp-uploads-file-picker, #select-files-button') ? 'pick' : 'none';
+  if (first(scope, ['ytcp-uploads-review', '#privacy-radios'])) return 'visibility';
+  if (first(scope, ['ytcp-uploads-checks'])) return 'checks';
+  if (first(scope, ['ytcp-uploads-video-elements'])) return 'elements';
+  if (first(scope, ['ytcp-uploads-details', '#title-textarea'])) return 'details';
+  return first(scope, ['ytcp-uploads-file-picker', '#select-files-button']) ? 'pick' : 'other';
+}
+
+/** The video's own link, which Studio shows as soon as the upload starts. */
+function videoLink(): string {
+  const link = all<HTMLAnchorElement>(document, 'ytcp-video-info a[href], .video-url-fadeable a[href], a.ytcp-video-info[href], ytcp-video-share-dialog a[href], #share-url[href]').map((anchor) => anchor.getAttribute('href') ?? anchor.textContent ?? '').find((href) => !!videoIdOf(href));
+  return link ?? '';
+}
+
+/** Studio's upload line: "Uploading 45%", "Upload complete", "Checks complete". */
+function progressOf(): { uploading: boolean; progress?: number; text: string } {
+  const line = first(document, ['ytcp-video-upload-progress .progress-label', 'ytcp-video-upload-progress', '.progress-label']);
+  const text = words(line);
+  const percent = /(\d{1,3})\s*%/.exec(text);
+  const bar = one(document, 'ytcp-video-upload-progress tp-yt-paper-progress, ytcp-video-upload-progress [role="progressbar"]');
+  const value = Number(bar?.getAttribute('aria-valuenow') ?? (percent ? percent[1] : NaN));
+  // Studio says it's still sending while a percentage shows and isn't 100.
+  const uploading = !!percent && Number(percent[1]) < 100;
+  return { uploading, progress: Number.isFinite(value) ? value / 100 : undefined, text };
+}
+
+const radio = (name: string) => first(dialog(), [`tp-yt-paper-radio-button[name="${name}"]`, `[name="${name}"][role="radio"]`]);
+const checked = (element: Element | null) => !!element && (element.getAttribute('aria-checked') === 'true' || element.hasAttribute('checked') || element.classList.contains('iron-selected'));
+
+export function state(): PageState {
+  const scope = dialog();
+  const title = titleBox();
+  const description = descriptionBox();
+  const next = first(scope, ['#next-button', 'ytcp-button#next-button']);
+  const done = first(scope, ['#done-button', 'ytcp-button#done-button']);
+  const step = stepOf(scope);
+  const link = videoLink();
+  const upload = progressOf();
+  const privacy = ['PUBLIC', 'UNLISTED', 'PRIVATE'].find((name) => checked(radio(name))) ?? '';
+  const kids = checked(radio('VIDEO_MADE_FOR_KIDS_MFK')) ? 'yes' : checked(radio('VIDEO_MADE_FOR_KIDS_NOT_MFK')) ? 'no' : '';
+  const signedIn = /accounts\.google\.com$/.test(location.hostname) ? false : location.hostname === 'studio.youtube.com' ? true : null;
+  return {
+    ...plainState(),
+    signedIn,
+    handle: channelOf(location.href),
+    composer: !!title,
+    inDialog: !!scope,
+    text: description ? editorText(description) : '',
+    postButton: switchOf(done ?? null),
+    attached: link || upload.text ? 1 : 0,
+    uploading: upload.uploading,
+    progress: upload.progress,
+    alerts: alerts(),
+    toast: link ? { text: upload.text, status: videoIdOf(link), href: link } : null,
+    step,
+    nextButton: switchOf(next ?? null),
+    settings: { title: title ? editorText(title) : '', privacy, kids },
+  };
+}
+
+export function fileBox(): { selector: string } {
+  const input = one<HTMLInputElement>(document, 'input[type="file"][name="Filedata"]') ?? one<HTMLInputElement>(document, 'ytcp-uploads-file-picker input[type="file"], input[type="file"]');
+  return { selector: input ? pathTo(input) : '' };
+}
+
+export function box(target: BoxTarget, _id?: string, name?: string): Box {
+  const scope = dialog();
+  switch (target) {
+    case 'title':
+      return boxOf(titleBox());
+    case 'editor':
+    case 'description':
+      return boxOf(descriptionBox());
+    case 'next':
+      return boxOf(first(scope, ['#next-button']));
+    case 'post':
+      return boxOf(first(scope, ['#done-button']));
+    case 'close':
+      return boxOf(first(document, ['ytcp-video-share-dialog #close-button', 'ytcp-uploads-still-processing-dialog #close-button', 'ytcp-prechecks-warning-dialog #primary-action-button', '#close-button']));
+    case 'setting':
+      // A radio button by its name: PUBLIC, UNLISTED, PRIVATE, VIDEO_MADE_FOR_KIDS_MFK, VIDEO_MADE_FOR_KIDS_NOT_MFK.
+      return boxOf(name ? radio(name) : null);
+    case 'option':
+      // Show more, where the tags are.
+      return boxOf(first(scope, ['#toggle-button', 'ytcp-button#toggle-button']));
+    case 'link':
+      // The tags box, under Show more.
+      return boxOf(first(scope, ['#tags-container input#text-input', 'ytcp-form-input-container#tags-container input', '#tags-container input']));
+    default:
+      return boxOf(null);
+  }
+}
+
+/** The videos Studio lists on its Content page (or a channel page shows), by their own links. */
+export function articles(): PageArticle[] {
+  const seen = new Map<string, PageArticle>();
+  all<HTMLElement>(document, 'ytcp-video-row, ytd-rich-item-renderer, ytd-grid-video-renderer, ytd-video-renderer').forEach((row) => {
+    const link = all<HTMLAnchorElement>(row, 'a[href]').map((anchor) => anchor.getAttribute('href') ?? '').find((href) => !!videoIdOf(href));
+    const id = videoIdOf(link);
+    if (!id || seen.has(id)) return;
+    const title = first(row, ['#video-title', 'a#video-title', '.video-title-wrapper', 'h3']);
+    const cells = all<HTMLElement>(row, '.tablecell-views, .tablecell-comments, .tablecell-likes, [class*="tablecell-"]').map((cell) => words(cell));
+    seen.set(id, {
+      id,
+      handle: '',
+      text: words(title),
+      links: [],
+      postedAt: Date.parse(one(row, '.tablecell-date')?.textContent ?? '') || 0,
+      replies: shortCount(cells.find((cell, index) => index === 1) ?? '') ?? 0,
+      reposts: 0,
+      likes: 0,
+      views: shortCount(cells[0] ?? '') ?? undefined,
+      reposted: false,
+      pinned: false,
+      thumb: one<HTMLImageElement>(row, 'img')?.src || undefined,
+      url: `https://youtu.be/${id}`,
+    });
+  });
+  return [...seen.values()];
+}
+
+export function profile(): PageProfile {
+  const name = words(first(document, ['ytcp-navigation-drawer #entity-name', '#entity-name', 'yt-dynamic-text-view-model h1', '#channel-name #text']));
+  const avatar = first<HTMLImageElement>(document, ['ytcp-navigation-drawer #img-avatar', 'ytcp-navigation-drawer img#img-avatar', '#avatar-btn img', 'yt-decorated-avatar-view-model img']);
+  const handle = all(document, 'yt-content-metadata-view-model span, #channel-handle, ytcp-navigation-drawer .handle').map(words).find((text) => /^@[\w.-]{3,30}$/.test(text));
+  const subscribers = all(document, 'yt-content-metadata-view-model span, #subscriber-count').map(words).find((text) => /subscriber/i.test(text));
+  return { found: !!name, name, avatar: avatar?.src || undefined, followers: subscribers ? shortCount(subscribers) : undefined, handle: handle?.slice(1) };
+}
+
+export function me(): PageMe {
+  const page = profile();
+  return { handle: page.handle ?? channelOf(location.href), name: page.name, avatar: page.avatar };
+}
+

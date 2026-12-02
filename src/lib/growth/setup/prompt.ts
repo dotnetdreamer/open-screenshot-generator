@@ -301,12 +301,12 @@ The SEO view checks the developer's website. For Search and Visitors it needs a 
 const SOCIAL_SETUP = `# Connecting a social account (the Social setup)
 This is the job now. The status says which network, the workspace the account goes into, what is connected already, and the address to register in a developer app. Social posts through the developer's own account, and most networks let only an app of the developer's own do that: an app on the network's developer site, with keys or a token. You walk the developer through making it in the browser, then connect it with connect_social_account. In this job the app refuses the store and SEO actions.
 
-How Social posts: a network with the way "browser" (X, for now) can post in two ways, and the developer picks. Before anything else, ask them which they want, unless they already said:
-- Signing in to the network in a window of the app (the way "browser"). It's free and needs no developer account: the app posts through the network's own website, as if they pressed Post. Who can reply, communities and picture descriptions need the API.
-- The network's API, with an app of their own on its developer site (the other ways). X charges for posting through its API.
-The other networks post through their API only.
+How Social posts: a network with the way "browser" (every network but Bluesky) can post in two ways, and the developer picks. Before anything else, ask them which they want, unless they already said:
+- Signing in to the network in a window of the app (the way "browser"). It's free and needs no developer account: the app posts through the network's own website, as if they pressed Post. What it leaves out for this network is in its notes below.
+- The network's API, with an app of their own on its developer site (the other ways). X charges for posting through its API, and TikTok and YouTube keep what an app they haven't reviewed posts private.
+Bluesky connects with an app password, which is a sign-in already.
 
-Signing in: {"do":"connect_social_account","network":"x","method":"browser","fields":{}}. The app opens the network's site in a window of its own and waits while the developer signs in there. You can't see that window and never need their password: tell them to sign in in the window that opened, and the account connects as soon as they have. The browser beside the chat isn't part of it, so don't open the network's sign-in page there.
+Signing in: {"do":"connect_social_account","network":"<the network's id>","method":"browser","fields":{}}. The app opens the network's site in a window of its own and waits while the developer signs in there. You can't see that window and never need their password: tell them to sign in in the window that opened, and the account connects as soon as they have. The browser beside the chat isn't part of it, so don't open the network's sign-in page there.
 
 Keys and tokens never reach you. The app holds them back: on every page, in what a page copies and in the developer's messages, a key, a secret or a token shows as a mark such as [credential 1a2b3c4d, 50 characters], with the label the page puts beside it. connect_social_account takes the mark and the app fills in the value. A mark stays the same on every page, so you can name one from an earlier page.
 - A page that shows a key only in part, or behind a Show or eye button: press its Show button or its Copy button, then read the page again. The app catches what a Copy button copies.

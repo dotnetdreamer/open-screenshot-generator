@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { formatBytes } from '@/lib/social/networks';
-import { createWorkspace, deleteWorkspace, setPictureHost, updateSettings, updateWorkspace } from '@/lib/social/store';
+import { createWorkspace, deleteWorkspace, isPageAccount, setPictureHost, updateSettings, updateWorkspace } from '@/lib/social/store';
 import { allTimeZones, deviceTimeZone, zoneLabel } from '@/lib/social/tz';
 import { ACCENT_BUTTON, ConfirmDialog, SectionHeader, useSocialView, type ConfirmRequest } from './SocialShared';
 import { SocialSync } from './SocialSync';
@@ -103,7 +103,8 @@ export function SocialSettings() {
   const [estimate, setEstimate] = useState<{ usage: number; quota: number } | null>(null);
   const zones = useMemo(() => allTimeZones(), []);
   const device = deviceTimeZone();
-  const pages = state.accounts.filter((account) => account.network === 'facebook');
+  // Pages through the Graph API only: a profile signed in on facebook.com can't hold pictures for Instagram and Threads.
+  const pages = state.accounts.filter(isPageAccount);
   const used = state.media.reduce((sum, row) => sum + row.size, 0);
   const workspace = state.workspace;
 

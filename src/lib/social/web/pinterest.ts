@@ -1,0 +1,193 @@
+// Pinterest through the person's own signed-in pinterest.com, in a window of
+// the app (social_web.rs): no developer app and no wait for API access. One
+// picture or one video per Pin, as Pinterest's own Pin creation tool makes
+// them.
+//
+// A Pin: the Pin creation tool (pinterest.com/pin-creation-tool/) takes the
+// file in its own file box; the title, description and link are typed into
+// their boxes, the board is picked by its name in the board picker, and
+// Publish is pressed. Pinterest's "Your Pin has been published" toast links
+// to the new Pin. A board is known by its name here: the picker shows no ids.
+//
+// Built from Pinterest's Pin creation tool as it was in 2025; not yet checked
+// on a live account (reader/pinterest.ts).
+
+import { type SiteConnector } from '../connectors/site';
+import { SocialSendError, type Board, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
+import type { PinterestSettings } from '../types';
+import type { PageArticle, PageProfile } from './protocol';
+import {
+  boxOf,
+  checkSignIn,
+  connectInWindow,
+  goTo,
+  inWindow,
+  pageReady,
+  pageState,
+  plainWords,
+  pressWhenThere,
+  profileOf as siteProfileOf,
+  putFiles,
+  sameWords,
+  showSiteWindow,
+  stageMedia,
+  typeWords,
+  type Account,
+} from './site';
+import { SITES } from './sites';
+import { act, openWindow, read, unstage, waitFor, WindowClosedError } from './window';
+
+const SITE = SITES.pinterest;
+const CREATE = 'https://www.pinterest.com/pin-creation-tool/';
+
+const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
+
+export function pinUrl(id: string): string {
+  return `https://www.pinterest.com/pin/${id}/`;
+}
+
+/** Opens the board picker and picks the board by its name. */
+async function pickBoard(profile: string, name: string, signal?: AbortSignal): Promise<void> {
+  const wanted = name.trim().toLowerCase();
+  if ((await pageState(profile))?.settings?.board?.trim().toLowerCase() === wanted) return;
+  if (!(await pressWhenThere(profile, 'board', 15_000, signal))) throw new SocialSendError("Pinterest's board picker isn't on the page. The app tries again in a few minutes", { retry: true });
+  const picked = await waitFor(profile, async () => {
+    const box = await read<{ found: boolean; x: number; y: number; inView: boolean; clear: boolean }>(profile, { q: 'box', target: 'option', name });
+    if (!box?.found) return null;
+    if (!box.inView || !box.clear) {
+      await act(profile, [{ do: 'wheel', x: box.x, y: Math.max(200, Math.min(box.y, 600)), dy: Math.round(box.y - 400) }]);
+      return null;
+    }
+    await act(profile, [{ do: 'click', x: box.x, y: box.y }]);
+    return true;
+  }, { timeout: 20_000, signal, late: 'no board' }).catch(() => false);
+  if (!picked) throw new SocialSendError(`Pinterest has no board called "${name}" for this account. Pick another board in the post`);
+  await waitFor(profile, async () => ((await pageState(profile))?.settings?.board?.trim().toLowerCase() === wanted ? true : null), { timeout: 8000, signal, late: "Pinterest didn't take the board. The app tries again in a few minutes", retry: true });
+}
+
+export interface WindowPost {
+  account: Account;
+  secrets: Record<string, string>;
+  text: string;
+  media: UploadFile[];
+  settings?: Partial<PinterestSettings>;
+}
+
+export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  const file = request.media[0];
+  if (!file) throw new SocialSendError('A Pin needs a picture or a video');
+  const settings = request.settings ?? {};
+  const board = (settings.boardName || settings.boardId || '').trim();
+  if (!board) throw new SocialSendError('Pick a board for the Pin');
+  return inWindow(SITE, profile, 'Posting to Pinterest', CREATE, async () => {
+    try {
+      await checkSignIn(SITE, profile, request.account);
+      await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. The app tries again in a few minutes");
+      await putFiles(SITE, profile, await stageMedia(profile, [file], context));
+      await pageReady(SITE, profile, (state) => state.attached > 0 && !state.uploading, context.signal, "Pinterest didn't take the picture in time. The app tries again in a few minutes");
+      if (settings.title?.trim()) await typeWords(SITE, profile, settings.title.trim(), context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "Pinterest's title box" });
+      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal, { target: 'description', called: "Pinterest's description box" });
+      if (settings.link?.trim()) await typeWords(SITE, profile, settings.link.trim(), context.signal, { target: 'link', shows: (state) => state.settings?.link ?? '', called: "Pinterest's link box" });
+      await pickBoard(profile, board, context.signal);
+      const before = await pageState(profile);
+      const earlier = before?.toast?.status ?? '';
+      const button = await boxOf(profile, 'post');
+      if (before?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("Pinterest's Publish stayed off. The app tries again in a few minutes", { retry: true });
+      if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
+      context.createSending?.();
+      try {
+        await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
+        const id = await waitFor(profile, async () => {
+          const state = await pageState(profile);
+          return state?.toast?.status && state.toast.status !== earlier ? state.toast.status : null;
+        }, { timeout: file.kind === 'video' ? 10 * 60_000 : 2 * 60_000, every: 800, late: 'timeout' }).catch(() => '');
+        if (id) return { remoteId: id, url: pinUrl(id) };
+        throw new SocialSendError("Pinterest didn't show the new Pin after Publish was pressed, so it may be there", { unsure: true });
+      } catch (error) {
+        if (error instanceof SocialSendError && error.unsure) throw error;
+        throw new SocialSendError('The Pinterest window stopped before Pinterest confirmed the Pin, so it may be there', { unsure: true });
+      }
+    } catch (error) {
+      if (error instanceof WindowClosedError) throw new SocialSendError('The Pinterest window closed before the Pin was ready. The app tries again in a few minutes', { retry: true });
+      throw error;
+    } finally {
+      await unstage(profile).catch(() => {});
+    }
+  });
+}
+
+/** The account's boards, from the board picker in the Pin creation tool. */
+export async function boardsInWindow(account: Account, secrets: Record<string, string>, context: ConnectorContext): Promise<Board[]> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading Pinterest', CREATE, async () => {
+    await checkSignIn(SITE, profile, account);
+    await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. Try again in a few minutes");
+    if (!(await pressWhenThere(profile, 'board', 15_000, context.signal))) return [];
+    const boards = await waitFor(profile, async () => {
+      const found = (await read<Board[]>(profile, { q: 'boards' })) ?? [];
+      return found.length > 0 ? found : null;
+    }, { timeout: 15_000, signal: context.signal, late: 'none' }).catch(() => [] as Board[]);
+    await act(profile, [{ do: 'key', key: 'escape' }]).catch(() => {});
+    return boards;
+  });
+}
+
+/** Check again: the account's own Pins, newest first, by their words. Pinterest shows no dates there, so a Pin that isn't found is 'unknown'. */
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, settings?: Partial<PinterestSettings>): Promise<Published | 'unknown'> {
+  const profile = profileOf(secrets);
+  const page = `https://www.pinterest.com/${encodeURIComponent(account.handle)}/_created/`;
+  return inWindow(SITE, profile, 'Checking Pinterest', page, async () => {
+    await checkSignIn(SITE, profile, account);
+    await pageReady(SITE, profile, () => true, context.signal, "Pinterest's profile didn't open in time. Try again in a few minutes");
+    const pins = await waitFor(profile, async () => {
+      const found = (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+      return found.length > 0 ? found : null;
+    }, { timeout: 20_000, signal: context.signal, late: 'none' }).catch(() => [] as PageArticle[]);
+    const title = settings?.title?.trim() ?? '';
+    const match = pins.slice(0, 10).find((pin) => (title && sameWords(pin.text, title)) || (plainWords(text) && sameWords(pin.text, text)));
+    return match ? { remoteId: match.id, url: pinUrl(match.id) } : 'unknown';
+  });
+}
+
+export async function recentInWindow(): Promise<RemotePost[]> {
+  // Pinterest's profile shows no dates, so its Pins can't be told by when.
+  return [];
+}
+
+async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
+  await openWindow(profile, 'pinterest', 'https://www.pinterest.com/', { show: false, title: 'Sign in to Pinterest' });
+  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Pinterest didn't say which account this is" });
+  await goTo(SITE, profile, `https://www.pinterest.com/${encodeURIComponent(handle)}/`, 'Sign in to Pinterest', signal).catch(() => {});
+  const page = await waitFor(profile, async () => {
+    const found = await read<PageProfile>(profile, { q: 'profile', handle });
+    return found?.found ? found : null;
+  }, { timeout: 15_000, signal, late: 'no profile' }).catch(() => null);
+  return { handle, name: page?.name || handle, avatar: page?.avatar };
+}
+
+export async function connectPinterestInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+  return connectInWindow(
+    SITE,
+    context,
+    {
+      identify: async (profile, _session, signal) => {
+        const user = await whoIs(profile, signal);
+        return { remoteId: user.handle, handle: user.handle, name: user.name, avatar: user.avatar };
+      },
+    },
+    given
+  );
+}
+
+export async function showPinterestWindow(secrets: Record<string, string>): Promise<void> {
+  await showSiteWindow(SITE, secrets);
+}
+
+/** What Pinterest's connector hands to this window for an account signed in on pinterest.com (connectors/site.ts). */
+export const siteConnector: SiteConnector = {
+  publish: (request, context) => publishInWindow({ ...request, settings: request.settings as Partial<PinterestSettings> }, context),
+  boards: (request, context) => boardsInWindow(request.account, request.secrets, context),
+  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context),
+  recent: () => recentInWindow(),
+};

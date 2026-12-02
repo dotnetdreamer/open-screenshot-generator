@@ -1,0 +1,437 @@
+// What every network's flow through its own website shares (x.ts,
+// linkedin.ts, facebook.ts and the rest): the account's window, waits that
+// end when the work is stopped or the window closes, presses that never land
+// on something covering their target, words typed and checked, files put
+// into the site's own file box, and signing in, where nothing runs in the
+// site's page until its cookies say the person is in.
+//
+// Each network's flow names its site (SiteFlow) and its own pages; the reader
+// (reader.ts) knows which site it is on from the page's address.
+
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type UploadFile } from '../connectors/types';
+import { possessive } from '../networks';
+import type { SocialAccount } from '../types';
+import type { Box, BoxTarget, PageState, SignedIn } from './protocol';
+import {
+  act,
+  closeWindow,
+  forgetProfile,
+  isProfile,
+  newProfile,
+  openWindow,
+  read,
+  showWindow,
+  signedIn,
+  sleep,
+  stageFile,
+  waitFor,
+  windowInfo,
+  withProfile,
+  WindowClosedError,
+  type WebNetwork,
+} from './window';
+
+const NO_BREAK = String.fromCharCode(0xa0);
+const ZERO_WIDTH = String.fromCharCode(0x200b);
+const ELLIPSIS = String.fromCharCode(0x2026);
+
+export type Account = Pick<SocialAccount, 'handle' | 'remoteId' | 'details'>;
+
+/** A network's website, as its flow knows it. */
+export interface SiteFlow {
+  network: WebNetwork;
+  /** The network's name as people say it: "LinkedIn". */
+  name: string;
+  /** The page the account's window shows when the person opens it. */
+  home: string;
+  /** Where signing in starts. */
+  signIn: string;
+  /** Whether the window at `current` is the page `wanted` asked for, when the site sends some pages on. */
+  samePage?(current: string, wanted: string): boolean;
+}
+
+export function profileOf(site: SiteFlow, secrets: Record<string, string>): string {
+  const profile = secrets.profile;
+  if (!isProfile(profile)) throw new SocialSendError(`Sign in to ${site.name} again from Accounts: the sign-in on this computer is missing`, { signIn: true });
+  return profile;
+}
+
+export const pageState = (profile: string) => read<PageState>(profile, { q: 'state' });
+export const boxOf = (profile: string, target: BoxTarget, id?: string) => read<Box>(profile, { q: 'box', target, id });
+
+/** Words made comparable the way a site's post box shows them: plain spaces, no spaces at line ends. */
+export function plainWords(text: string): string {
+  return text
+    .split(NO_BREAK).join(' ')
+    .split(ZERO_WIDTH).join('')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .trim();
+}
+
+/**
+ * A post's words as compared with one on a site's page: links out (pages show
+ * them shortened), spaces squeezed. Empty when nothing else is left, and then
+ * the words can't tell one post from another.
+ */
+export function comparableWords(text: string): string {
+  return text
+    .replace(/(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?/gi, ' ')
+    .split(ELLIPSIS).join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Whether the words a page shows are the post's: the same, or the start of
+ * them when the page cuts a long post short behind "more".
+ */
+export function sameWords(shown: string, wanted: string): boolean {
+  const a = comparableWords(shown);
+  const b = comparableWords(wanted);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // A page that folds a long post shows its first part, often with "more" after it.
+  const cut = a.replace(/\s*(\.\.\.|…)?\s*(see more|more|…)?$/i, '').trim();
+  return cut.length >= 40 && b.startsWith(cut);
+}
+
+/** Signed in, from the window's cookies, as this account when the site names it there. */
+export async function checkSignIn(site: SiteFlow, profile: string, account: Account): Promise<SignedIn> {
+  const session = await signedIn(profile, site.network);
+  if (!session.signedIn) throw new SocialSendError(`${site.name} signed ${account.handle.startsWith('@') ? account.handle : `@${account.handle}`} out on this computer. Sign in again from Accounts`, { signIn: true });
+  const id = account.details.userId;
+  if (session.userId && id && session.userId !== id) throw new SocialSendError(`The ${site.name} window is signed in to another account. Sign in to @${account.handle} again from Accounts`, { signIn: true });
+  return session;
+}
+
+/** Waits for the page to be ready for the work, or to show it can't be. */
+export async function pageReady(site: SiteFlow, profile: string, ready: (state: PageState) => boolean, signal: AbortSignal | undefined, late: string): Promise<PageState> {
+  const found = await waitFor(
+    profile,
+    async () => {
+      const state = await pageState(profile);
+      if (!state) return null;
+      if (state.locked || state.signedIn === false) return state;
+      return ready(state) ? state : null;
+    },
+    { timeout: 60_000, signal, late, retry: true }
+  );
+  if (found.locked) throw new SocialSendError(`${site.name} wants you to check the account before it posts again. Click Open ${site.name} in Accounts and do what ${site.name} asks`, { signIn: true });
+  if (found.signedIn === false) throw new SocialSendError(`${site.name} signed this account out on this computer. Sign in again from Accounts`, { signIn: true });
+  return found;
+}
+
+/**
+ * Presses what `target` names. One out of sight, or under something of the
+ * site's (a cookie banner along the bottom, a prompt), is scrolled toward the
+ * top first. Never presses what a click would land on instead: false when the
+ * target isn't there or stays covered.
+ */
+export async function press(profile: string, target: BoxTarget, id?: string): Promise<boolean> {
+  let found = await boxOf(profile, target, id);
+  if (!found?.found) return false;
+  for (let attempt = 0; attempt < 2 && !(found?.inView && found.clear); attempt += 1) {
+    const state = await pageState(profile);
+    // Up near the top, where banners and prompts don't sit.
+    await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: Math.round(found!.y - 220) }, { do: 'pause', ms: 500 }]);
+    found = await boxOf(profile, target, id);
+    if (!found?.found) return false;
+  }
+  if (!found.inView || !found.clear) return false;
+  await act(profile, [{ do: 'click', x: found.x, y: found.y }]);
+  return true;
+}
+
+/** Waits for `target` to show, then presses it. False when it never shows clear of anything. */
+export async function pressWhenThere(profile: string, target: BoxTarget, timeout: number, signal?: AbortSignal, id?: string): Promise<boolean> {
+  return waitFor(profile, async () => ((await press(profile, target, id)) ? true : null), { timeout, signal, late: 'not there' }).catch((error) => {
+    if (error instanceof SocialSendError && error.message === 'not there') return false;
+    throw error;
+  });
+}
+
+const pathOf = (url: string) => {
+  try {
+    return new URL(url).pathname.replace(/\/+$/, '').toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+/** The same page: the same path, whatever the query. */
+export function samePath(current: string, wanted: string): boolean {
+  return pathOf(current) === pathOf(wanted);
+}
+
+/**
+ * Sends the window to `url` and waits until it's there. Until the new page
+ * takes over, reads still see the old one, so nothing is read before.
+ */
+export async function goTo(site: SiteFlow, profile: string, url: string, title: string, signal?: AbortSignal): Promise<void> {
+  await openWindow(profile, site.network, url, { show: false, title });
+  const same = site.samePage ?? samePath;
+  await waitFor(
+    profile,
+    async () => {
+      const state = await pageState(profile);
+      // A sign-in page or a locked account is for pageReady to say.
+      return state && ((same(state.url, url) && state.ready !== 'loading') || state.signedIn === false || state.locked) ? true : null;
+    },
+    { timeout: 30_000, every: 300, signal, late: `${possessive(site.name)} page didn't open in time. The app tries again in a few minutes`, retry: true }
+  );
+}
+
+/**
+ * Work in the profile's window, opened hidden at `url`. A window the person
+ * has on screen is used as it is and stays open; one opened for the work
+ * closes after it.
+ */
+export async function inWindow<T>(site: SiteFlow, profile: string, title: string, url: string, work: () => Promise<T>): Promise<T> {
+  return withProfile(profile, async () => {
+    const before = await windowInfo(profile).catch(() => ({ open: false, visible: false, url: null }));
+    try {
+      await goTo(site, profile, url, title);
+      return await work();
+    } finally {
+      if (!before.visible) await closeWindow(profile).catch(() => {});
+    }
+  });
+}
+
+/**
+ * Types the post's words into the box `target` names (the post box unless
+ * said), clearing whatever was in it first, and checks the box shows them.
+ * `same` compares what the box shows with the words, for a site whose box
+ * shows them its own way (a link turned into a card, say).
+ */
+export async function typeWords(
+  site: SiteFlow,
+  profile: string,
+  text: string,
+  signal?: AbortSignal,
+  options: {
+    target?: BoxTarget;
+    same?: (shown: string, wanted: string) => boolean;
+    /** What the box holds, from the page's state: the post box's words unless said (a title box's are in its settings). */
+    shows?: (state: PageState) => string;
+    /** What the box is, for the error ("YouTube's title box"). */
+    called?: string;
+  } = {}
+): Promise<void> {
+  const target = options.target ?? 'editor';
+  const wanted = plainWords(text);
+  const same = options.same ?? ((shown: string, words: string) => plainWords(shown) === words);
+  const shows = options.shows ?? ((state: PageState) => state.text);
+  const called = options.called ?? `${possessive(site.name)} post box`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const before = await pageState(profile);
+    if (!(await press(profile, target))) throw new SocialSendError(`${called} isn't on the page. The app tries again in a few minutes`, { retry: true });
+    await sleep(200, signal);
+    // Whatever is in the box goes first, so the words aren't added to something else.
+    if (attempt > 0 || (before && shows(before).trim())) await act(profile, [{ do: 'key', key: 'select-all' }, { do: 'key', key: 'backspace' }, { do: 'pause', ms: 200 }]);
+    await act(profile, [{ do: 'text', text }]);
+    const end = Date.now() + 5000;
+    while (Date.now() < end) {
+      await sleep(250, signal);
+      const state = await pageState(profile).catch(() => null);
+      if (state && same(shows(state), wanted)) return;
+    }
+  }
+  throw new SocialSendError(`${called} didn't take the words. The app tries again in a few minutes`, { retry: true });
+}
+
+/** Empties the box `target` names (the post box unless said): what an earlier draft left in it. */
+export async function clearBox(site: SiteFlow, profile: string, signal?: AbortSignal, target: BoxTarget = 'editor'): Promise<void> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (!(await press(profile, target))) throw new SocialSendError(`${possessive(site.name)} post box isn't on the page. The app tries again in a few minutes`, { retry: true });
+    await act(profile, [{ do: 'pause', ms: 150 }, { do: 'key', key: 'select-all' }, { do: 'key', key: 'backspace' }, { do: 'pause', ms: 300 }]);
+    const state = await pageState(profile).catch(() => null);
+    if (state && !plainWords(state.text)) return;
+    await sleep(300, signal);
+  }
+  throw new SocialSendError(`${possessive(site.name)} post box kept the words of an earlier draft. Click Open ${site.name} in Accounts and empty it`, { retry: true });
+}
+
+/** How long a site may take to take the files: a slow line sends about 50 kB a second. */
+export function uploadWait(bytes: number): number {
+  return Math.min(30 * 60_000, 90_000 + Math.ceil(bytes / 50_000) * 1000);
+}
+
+const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+
+/** Keeps a post's files where the site's file box can take them from. Answers with their paths, in order. */
+export async function stageMedia(profile: string, media: UploadFile[], context: ConnectorContext, share = 0.3): Promise<string[]> {
+  const paths: string[] = [];
+  for (const [index, file] of media.entries()) {
+    const extension = EXTENSIONS[file.type] ?? (file.kind === 'video' ? 'mp4' : 'jpg');
+    paths.push(await stageFile(profile, file.blob, `${index + 1}-${file.kind}.${extension}`));
+    context.progress?.(((index + 1) / media.length) * share);
+  }
+  return paths;
+}
+
+/**
+ * Puts staged files into the site's file box: the one the reader points at
+ * (`file-box`, by its exact place on the page), or `selector`.
+ */
+export async function putFiles(site: SiteFlow, profile: string, paths: string[], selector?: string): Promise<void> {
+  const box = selector ? { selector } : await read<{ selector: string }>(profile, { q: 'file-box' });
+  if (!box?.selector) throw new SocialSendError(`${possessive(site.name)} post box has no place for pictures right now. The app tries again in a few minutes`, { retry: true });
+  await act(profile, [{ do: 'files', selector: box.selector, paths }]);
+}
+
+/** Waits until the files are in and the site lets the post go, or says why not. */
+export async function waitForFiles(site: SiteFlow, profile: string, media: UploadFile[], context: ConnectorContext, ready: (state: PageState) => boolean = (state) => state.attached > 0 && !state.uploading && state.postButton === 'enabled'): Promise<PageState> {
+  const bytes = media.reduce((total, file) => total + file.blob.size, 0);
+  const started = Date.now();
+  return waitFor(
+    profile,
+    async () => {
+      const state = await pageState(profile);
+      if (!state) return null;
+      context.progress?.(0.3 + Math.min(0.6, ((Date.now() - started) / uploadWait(bytes)) * 0.6));
+      if (ready(state)) return state;
+      // The site said why it didn't take them, and nothing is on its way.
+      const said = state.toast?.text || state.alerts[0];
+      if (state.attached === 0 && !state.uploading && said && Date.now() - started > 6000) throw new SocialSendError(`${site.name} didn't take the files: ${said}`);
+      return null;
+    },
+    { timeout: uploadWait(bytes), every: 1000, signal: context.signal, late: `${site.name} didn't finish taking the pictures or video in time. The app tries again in a few minutes`, retry: true }
+  );
+}
+
+// Signing in ----------------------------------------------------------------------
+
+/**
+ * A window the person signed in to, kept when connecting stopped after the
+ * sign-in, so the next try uses it and they don't sign in twice. One per
+ * network.
+ */
+const pendingKey = (network: WebNetwork) => `osg-social-web-signed-in:${network}`;
+
+function pendingProfile(network: WebNetwork): string | null {
+  try {
+    const value = localStorage.getItem(pendingKey(network));
+    return isProfile(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function setPending(network: WebNetwork, profile: string | null): void {
+  try {
+    if (profile) localStorage.setItem(pendingKey(network), profile);
+    else localStorage.removeItem(pendingKey(network));
+  } catch {
+    // No storage: the next try signs in again.
+  }
+}
+
+/** The profiles stopped connects kept, which no account uses yet. Never delete them as unused. */
+export function keptSignIns(networks: readonly WebNetwork[]): string[] {
+  return networks.map(pendingProfile).filter((profile): profile is string => !!profile);
+}
+
+/** Who the window is signed in as, once the cookies say someone is. */
+export interface Identity {
+  remoteId: string;
+  handle: string;
+  name: string;
+  avatar?: string;
+  /** Kept with the account: what the flow needs to know it again (its id in the site's cookie). */
+  details?: Record<string, string>;
+}
+
+export interface ConnectOptions {
+  /** Says who signed in. The window is hidden and at a page of the flow's choosing by then. */
+  identify(profile: string, session: SignedIn, signal?: AbortSignal): Promise<Identity>;
+  /**
+   * Whether the cookies alone say the person is in. Most sites set the
+   * session cookie only once they are; a site that sets it earlier also
+   * needs its id cookie.
+   */
+  signedIn?(session: SignedIn): boolean;
+}
+
+/**
+ * Opens the site in a window of the app for the person to sign in, and
+ * connects the account once they have. While they sign in nothing runs in
+ * the site's page: the window's cookies say when they're in. With `given`,
+ * the account's own window signs in again. Otherwise the window a stopped try
+ * kept is used, or a new profile is made. A profile that never got signed in
+ * to is deleted; one that did is never thrown away.
+ */
+export async function connectInWindow(site: SiteFlow, context: ConnectorContext, options: ConnectOptions, given?: string): Promise<ConnectedAccount> {
+  const kept = isProfile(given) ? null : pendingProfile(site.network);
+  const profile = isProfile(given) ? given : (kept ?? newProfile());
+  const title = `Sign in to ${site.name}`;
+  const isIn = options.signedIn ?? ((session: SignedIn) => session.signedIn);
+  let signedInSeen = false;
+  try {
+    return await withProfile(profile, async () => {
+      const reused = isProfile(given) || !!kept;
+      // A kept or older window still signed in needn't be shown at all; one the site signed out of goes to its sign-in page.
+      await openWindow(profile, site.network, reused ? site.home : site.signIn, { show: !reused, title });
+      if (reused && !isIn(await signedIn(profile, site.network))) await openWindow(profile, site.network, site.signIn, { show: true, title });
+      const session = await waitFor(
+        profile,
+        async () => {
+          const found = await signedIn(profile, site.network);
+          return isIn(found) ? found : null;
+        },
+        { timeout: 30 * 60_000, every: 1500, signal: context.signal, late: `The ${site.name} sign-in took too long. Try again` }
+      );
+      signedInSeen = true;
+      // The person is done with the window: it hides while the app reads who they are.
+      await showWindow(profile, false).catch(() => {});
+      const user = await options.identify(profile, session, context.signal);
+      await closeWindow(profile).catch(() => {});
+      if (kept === profile) setPending(site.network, null);
+      return {
+        remoteId: user.remoteId,
+        handle: user.handle,
+        name: user.name,
+        avatar: user.avatar,
+        details: { auth: 'browser', ...(session.userId ? { userId: session.userId } : {}), ...(user.details ?? {}) },
+        secrets: { profile },
+      };
+    });
+  } catch (error) {
+    await closeWindow(profile).catch(() => {});
+    if (signedInSeen) {
+      // Signed in: the window keeps the sign-in for the next try.
+      if (!isProfile(given)) setPending(site.network, profile);
+      if (error instanceof SocialSendError && error.message === 'Stopped') throw error;
+      const said = error instanceof Error && error.message ? error.message.replace(/[.\s]+$/, '') : `${site.name} didn't say which account this is`;
+      throw new SocialSendError(`${said}. Click Sign in to ${site.name} again: you're still signed in, so it won't ask again`);
+    }
+    if (!isProfile(given)) {
+      await forgetProfile(profile).catch(() => {});
+      if (kept === profile) setPending(site.network, null);
+    }
+    if (error instanceof WindowClosedError) throw new SocialSendError(`The ${site.name} window was closed before you signed in`);
+    throw error;
+  }
+}
+
+/** Waits for the window to reach an address `wanted` accepts, read from the window itself (not the page), and answers what it gave. */
+export async function addressOf<T>(profile: string, wanted: (url: string) => T | null | undefined | '', timeout: number, signal: AbortSignal | undefined, late: string): Promise<T> {
+  return waitFor(
+    profile,
+    async () => {
+      const url = (await windowInfo(profile)).url ?? '';
+      return wanted(url) || null;
+    },
+    { timeout, every: 500, signal, late }
+  );
+}
+
+/** Shows the account's window at the site's home page, for the person to look or do what the site asks. */
+export async function showSiteWindow(site: SiteFlow, secrets: Record<string, string>): Promise<void> {
+  const profile = profileOf(site, secrets);
+  await openWindow(profile, site.network, site.home, { show: true, title: site.name });
+}

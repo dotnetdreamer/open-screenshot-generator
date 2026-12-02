@@ -37,7 +37,7 @@ import {
   type ClickVerdict,
 } from './policy';
 import { CONNECT_METHODS } from '@/lib/social/connect';
-import { NETWORKS } from '@/lib/social/networks';
+import { NETWORKS, possessive } from '@/lib/social/networks';
 import type { SocialSetupPort } from '@/lib/social/setupPort';
 import type { NetworkId } from '@/lib/social/types';
 import { credentialId, holdCredentials } from './credentials';
@@ -1075,7 +1075,7 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       const twoWays = CONNECT_METHODS[action.network].some((method) => method.id === 'browser');
       events.push(
         `start_social_setup: this conversation now connects ${name} to Social${already ? '' : ", and the Social setup's instructions apply from your next answer"}. The status says what is connected already.${
-          twoWays ? ` Unless the developer already said, ask whether to sign in to ${name} in a window of the app (free, no developer account) or to use ${name}'s API with their own developer app.` : ''
+          twoWays ? ` Unless the developer already said, ask whether to sign in to ${name} in a window of the app (free, no developer account) or to use ${possessive(name)} API with their own developer app.` : ''
         }`
       );
       return 'continue';

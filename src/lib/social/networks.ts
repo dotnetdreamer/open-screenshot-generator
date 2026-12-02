@@ -113,8 +113,8 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: null,
     plugs: false,
     desktopOnly: true,
-    // TikTok's user tokens last hours, so only the browser sign-in (with its refresh token) is offered.
-    connect: ['oauth'],
+    // Through the API, TikTok's user tokens last hours, so only the browser sign-in (with its refresh token) is offered.
+    connect: ['browser', 'oauth'],
     developerUrl: 'https://developers.tiktok.com/apps',
   },
   instagram: {
@@ -138,7 +138,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     plugs: false,
     desktopOnly: true,
     mediaFromUrl: { images: true, video: false },
-    connect: ['token'],
+    connect: ['browser', 'token'],
     developerUrl: 'https://developers.facebook.com/apps',
   },
   youtube: {
@@ -157,7 +157,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: null,
     plugs: false,
     desktopOnly: true,
-    connect: ['oauth'],
+    connect: ['browser', 'oauth'],
     developerUrl: 'https://console.cloud.google.com/apis/credentials',
   },
   x: {
@@ -195,7 +195,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: null,
     plugs: false,
     desktopOnly: true,
-    connect: ['token'],
+    connect: ['browser', 'token'],
     developerUrl: 'https://developers.facebook.com/tools/explorer/',
   },
   linkedin: {
@@ -214,7 +214,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: { as: 'comment', limit: 1250, media: false },
     plugs: false,
     desktopOnly: true,
-    connect: ['token', 'oauth'],
+    connect: ['browser', 'token', 'oauth'],
     developerUrl: 'https://www.linkedin.com/developers/apps',
   },
   threads: {
@@ -234,7 +234,7 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     plugs: false,
     desktopOnly: true,
     mediaFromUrl: { images: true, video: true },
-    connect: ['token'],
+    connect: ['browser', 'token'],
     developerUrl: 'https://developers.facebook.com/apps',
   },
   bluesky: {
@@ -271,10 +271,15 @@ export const NETWORKS: Record<NetworkId, NetworkRules> = {
     followUps: null,
     plugs: false,
     desktopOnly: true,
-    connect: ['token', 'oauth'],
+    connect: ['browser', 'token', 'oauth'],
     developerUrl: 'https://developers.pinterest.com/apps/',
   },
 };
+
+/** A network's name as an owner: "X's", "Threads'". */
+export function possessive(name: string): string {
+  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
 
 /** The order networks are listed in, the way people tend to think of them. */
 export const NETWORK_ORDER: NetworkId[] = ['instagram', 'tiktok', 'youtube', 'x', 'linkedin', 'facebook', 'threads', 'bluesky', 'pinterest'];

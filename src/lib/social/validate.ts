@@ -9,7 +9,7 @@
 
 import { countText, findHashtags, findLinks, findMentions, utf8Length, youtubeTagsLength } from './counting';
 import { editedSize } from './mediaPrep';
-import { LIMITS, NETWORKS, formatBytes, formatDuration, settingsFor, type VideoLimits } from './networks';
+import { LIMITS, NETWORKS, formatBytes, formatDuration, possessive, settingsFor, type VideoLimits } from './networks';
 import type { MediaKind, NetworkId, PostMedia, SocialAccount, SocialPost } from './types';
 
 export type IssueLevel = 'error' | 'warning' | 'info' | 'left-out';
@@ -259,7 +259,8 @@ function checkMedia(post: SocialPost, network: NetworkId, infos: MediaInfo[], co
       }
     }
   }
-  const needsUrl = rules.mediaFromUrl;
+  // Only the API fetches files from a web address: an account signed in on the site uploads them itself.
+  const needsUrl = apiAccounts(context, network).length > 0 ? rules.mediaFromUrl : undefined;
   if (needsUrl?.images && images.length > 0 && !context.publicMedia) {
     add({ level: 'error', field: 'media', network, code: 'public-media', message: `${name} only takes pictures from a web address. Connect a Facebook Page and turn on Picture links in Settings` });
   }
@@ -282,7 +283,75 @@ function checkMedia(post: SocialPost, network: NetworkId, infos: MediaInfo[], co
   }
 }
 
+/** The post's accounts on `network` that post through its API, not through its website in a window of the app. */
+function apiAccounts(context: ValidateContext, network: NetworkId): SocialAccount[] {
+  return context.accounts.filter((account) => account.network === network && account.details.auth !== 'browser');
+}
+
+/** The post's accounts on `network` signed in on its website (src/lib/social/web). */
+function siteAccounts(context: ValidateContext, network: NetworkId): SocialAccount[] {
+  return context.accounts.filter((account) => account.network === network && account.details.auth === 'browser');
+}
+
+function inWords(items: string[]): string {
+  return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/**
+ * What an account signed in on a network's website can't do that the post
+ * asks for. `refuses` can't go that way at all (the window code stops before
+ * posting), so it's an error; `leaves` goes out without them, a warning.
+ */
+function checkOnSite(post: SocialPost, network: NetworkId, context: ValidateContext, add: (issue: PostIssue) => void): void {
+  if (network === 'x' || network === 'bluesky') return;
+  const accounts = siteAccounts(context, network);
+  if (accounts.length === 0) return;
+  const name = NETWORKS[network].name;
+  const media = mediaFor(post, network);
+  const refuses: string[] = [];
+  const leaves: string[] = [];
+  if (post.kind === 'story' && (network === 'facebook' || network === 'instagram')) refuses.push('stories');
+  if (media.some((item) => item.alt?.trim())) leaves.push('picture descriptions');
+  switch (network) {
+    case 'instagram': {
+      const settings = settingsFor('instagram', post.networks.instagram?.settings);
+      if (settings.collaborators.length > 0) leaves.push('collaborators');
+      if (!settings.shareToFeed) leaves.push('keeping a Reel off the grid');
+      break;
+    }
+    case 'threads': {
+      const settings = settingsFor('threads', post.networks.threads?.settings);
+      if (settings.topic.trim()) leaves.push('the topic');
+      if (settings.replyControl !== 'everyone') leaves.push('who can reply');
+      break;
+    }
+    case 'linkedin': {
+      if (settingsFor('linkedin', post.networks.linkedin?.settings).visibility === 'CONNECTIONS') leaves.push('connections only (LinkedIn uses your own default audience)');
+      break;
+    }
+    case 'tiktok': {
+      const settings = settingsFor('tiktok', post.networks.tiktok?.settings);
+      if (settings.privacy && settings.privacy !== 'PUBLIC_TO_EVERYONE') refuses.push('who can watch other than Everyone');
+      if (!settings.allowComments || !settings.allowDuet || !settings.allowStitch) refuses.push('turning off comments, Duet or Stitch');
+      if (settings.yourBrand || settings.brandedContent) refuses.push('saying the video promotes a brand');
+      if (settings.destination === 'inbox') refuses.push("sending it to TikTok's inbox");
+      break;
+    }
+    case 'pinterest': {
+      if (media.length > 1) leaves.push('every picture but the first (a Pin made there has one)');
+      break;
+    }
+    default:
+      break;
+  }
+  for (const account of accounts) {
+    if (refuses.length > 0) add({ level: 'error', field: 'settings', network, accountId: account.id, code: 'site-refuses', message: `@${account.handle} posts through ${possessive(name)} website, which can't do ${inWords(refuses)}. Change it here, or connect ${possessive(name)} API` });
+    if (leaves.length > 0) add({ level: 'warning', field: 'settings', network, accountId: account.id, code: 'site-leaves-out', message: `@${account.handle} posts through ${possessive(name)} website, which leaves out ${inWords(leaves)}. Those need the ${name} API` });
+  }
+}
+
 function checkSettings(post: SocialPost, network: NetworkId, infos: MediaInfo[], context: ValidateContext, add: (issue: PostIssue) => void): void {
+  checkOnSite(post, network, context, add);
   if (network === 'youtube') {
     const settings = settingsFor('youtube', post.networks.youtube?.settings);
     const title = settings.title.trim();
@@ -299,7 +368,8 @@ function checkSettings(post: SocialPost, network: NetworkId, infos: MediaInfo[],
   }
   if (network === 'tiktok') {
     const settings = settingsFor('tiktok', post.networks.tiktok?.settings);
-    if (context.scheduling && settings.destination === 'profile' && !settings.privacy) add({ level: 'error', field: 'settings', network, code: 'tt-privacy', message: 'Pick who can watch on TikTok' });
+    // TikTok asks apps to make people pick; on its own website Everyone is already picked.
+    if (context.scheduling && settings.destination === 'profile' && !settings.privacy && apiAccounts(context, network).length > 0) add({ level: 'error', field: 'settings', network, code: 'tt-privacy', message: 'Pick who can watch on TikTok' });
     if (settings.brandedContent && settings.privacy === 'SELF_ONLY') add({ level: 'error', field: 'settings', network, code: 'tt-branded-private', message: "Branded content can't be private on TikTok" });
     const titleLength = settings.title.length;
     if (titleLength > LIMITS.tiktokPhotoTitle) add({ level: 'error', field: 'settings', network, code: 'tt-title', message: `The TikTok photo title is ${titleLength - LIMITS.tiktokPhotoTitle} characters too long` });

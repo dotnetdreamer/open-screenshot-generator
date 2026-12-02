@@ -54,6 +54,7 @@
 
 import type { LinkedInSettings } from '../types';
 import { SOCIAL_REDIRECT_URI, formBody, randomState, signInInBrowser } from './oauth';
+import { signedInOnSite } from './site';
 import {
   SocialSendError,
   pause,
@@ -439,10 +440,14 @@ async function numbersOf(context: ConnectorContext, token: string, urn: string):
   }
 }
 
+/** The window's code for a member signed in on linkedin.com (../web/linkedin.ts), loaded the first time one posts. */
+const web = () => import('../web/linkedin');
+
 export const linkedin: Connector = {
   network: 'linkedin',
 
   async publish(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).publishInWindow(request, context);
     const { token, author } = sessionOf(request.account, request.secrets);
     const settings = request.settings as Partial<LinkedInSettings> | undefined;
     const content = await contentFor(context, token, author, request.media);
@@ -464,6 +469,7 @@ export const linkedin: Connector = {
 
   /** Every follow-up is a comment on the post itself, words only. */
   async reply(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).commentInWindow(request, request.root, context);
     const { token, author } = sessionOf(request.account, request.secrets);
     const post = request.root.remoteRef || request.root.remoteId;
     const text = request.text.trim();
@@ -489,6 +495,7 @@ export const linkedin: Connector = {
    * sent from here instead (stats).
    */
   async recent(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).recentInWindow(request.account, request.secrets, request.since, context);
     const organization = request.account.details.organization;
     if (!organization) return [];
     const { token } = sessionOf(request.account, request.secrets);
@@ -516,6 +523,7 @@ export const linkedin: Connector = {
 
   /** Reactions of every kind count as likes. LinkedIn gives member posts no views. */
   async stats(request, context) {
+    if (signedInOnSite(request.account)) return (await web()).statsInWindow(request.account, request.secrets, request.posts, context);
     const { token } = sessionOf(request.account, request.secrets);
     const out: RemotePost[] = [];
     for (const post of request.posts) {
@@ -531,6 +539,8 @@ export const linkedin: Connector = {
 
   async refresh(request, context) {
     const { account, secrets } = request;
+    // A sign-in on linkedin.com lasts as long as LinkedIn keeps it; there's nothing to refresh.
+    if (signedInOnSite(account)) return null;
     const clientId = account.details.clientId;
     if (!secrets.refreshToken || !clientId || !secrets.clientSecret) return null;
     if (account.expiresAt && account.expiresAt - Date.now() > REFRESH_WITHIN) return null;

@@ -1,6 +1,7 @@
 //! Social's windows on the networks' own websites.
 //!
-//! An account connected by signing in on the network's site (X for now) gets
+//! An account connected by signing in on the network's site (every network
+//! but Bluesky, whose app password is a sign-in already) gets
 //! a browser profile of its own: a data folder under the app's local data on
 //! Windows and Linux, and on macOS 14 and later a WebKit data store named by
 //! the profile. Older macOS has no stores of its own to give, so there every
@@ -66,6 +67,18 @@ const MAX_STAGED: usize = 600 * 1024 * 1024;
 const SAFARI_USER_AGENT: &str =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
+/// How a site's cookie holds the signed-in account's id.
+#[derive(Clone, Copy)]
+enum IdForm {
+    /// X's twid: "u=123", quoted and escaped as the site keeps it.
+    Twid,
+    /// The id and nothing else (Facebook's c_user, Instagram's ds_user_id).
+    Digits,
+    /// The id, then a colon and a session of its own (TikTok's multi_sids):
+    /// only the id is read, and the session never leaves Rust.
+    BeforeColon,
+}
+
 /// A network's site: where its windows may go, the sign-in pages that may
 /// open in a window of their own (Google's and Apple's buttons do), and the
 /// cookies that say who is signed in.
@@ -80,38 +93,132 @@ struct Site {
     cookie_url: &'static str,
     /// Set only while someone is signed in.
     session_cookie: &'static str,
-    /// Holds the signed-in account's id.
-    user_cookie: &'static str,
+    /// The value the session cookie has while someone is signed in, when the
+    /// site keeps it signed out too (Pinterest's _auth is "0" then).
+    session_value: Option<&'static str>,
+    /// The cookie that holds the signed-in account's id, when the site keeps one.
+    user_cookie: Option<(&'static str, IdForm)>,
 }
 
-const SITES: &[Site] = &[Site {
-    network: "x",
-    home: &["x.com", "twitter.com"],
-    domains: &[
-        "x.com",
-        "twitter.com",
-        "twimg.com",
-        "t.co",
-        "pscp.tv",
-        "periscope.tv",
-        // The puzzles X shows at sign-in, and the sign-in buttons it offers.
-        "arkoselabs.com",
-        "funcaptcha.com",
-        "google.com",
-        "gstatic.com",
-        "googleapis.com",
-        "googleusercontent.com",
-        "recaptcha.net",
-        "apple.com",
-        "cdn-apple.com",
-        "hcaptcha.com",
-        "challenges.cloudflare.com",
-    ],
-    popups: &["accounts.google.com", "appleid.apple.com"],
-    cookie_url: "https://x.com/",
-    session_cookie: "auth_token",
-    user_cookie: "twid",
-}];
+/// The sign-in buttons sites offer, which open the provider's page in a window
+/// of its own, and the puzzles they show before letting someone in.
+const GOOGLE: &[&str] = &["google.com", "gstatic.com", "googleapis.com", "googleusercontent.com", "recaptcha.net"];
+const APPLE: &[&str] = &["apple.com", "cdn-apple.com"];
+const PUZZLES: &[&str] = &["arkoselabs.com", "funcaptcha.com", "hcaptcha.com", "challenges.cloudflare.com"];
+const SIGN_IN_POPUPS: &[&str] = &["accounts.google.com", "appleid.apple.com"];
+
+/// Pinterest moves people to the site for their country.
+const PINTEREST_HOMES: &[&str] = &[
+    "pinterest.com", "pinterest.co.uk", "pinterest.de", "pinterest.fr", "pinterest.es", "pinterest.it", "pinterest.nl",
+    "pinterest.ca", "pinterest.com.au", "pinterest.nz", "pinterest.ie", "pinterest.at", "pinterest.ch", "pinterest.se",
+    "pinterest.dk", "pinterest.pt", "pinterest.com.mx", "pinterest.cl", "pinterest.jp", "pinterest.co.kr", "pinterest.ph",
+    "pinterest.in", "pinterest.co.in",
+];
+
+const SITES: &[Site] = &[
+    Site {
+        network: "x",
+        home: &["x.com", "twitter.com"],
+        domains: &["x.com", "twitter.com", "twimg.com", "t.co", "pscp.tv", "periscope.tv"],
+        popups: SIGN_IN_POPUPS,
+        cookie_url: "https://x.com/",
+        session_cookie: "auth_token",
+        session_value: None,
+        user_cookie: Some(("twid", IdForm::Twid)),
+    },
+    Site {
+        network: "linkedin",
+        home: &["linkedin.com"],
+        domains: &["linkedin.com", "licdn.com", "lnkd.in"],
+        popups: SIGN_IN_POPUPS,
+        cookie_url: "https://www.linkedin.com/",
+        session_cookie: "li_at",
+        session_value: None,
+        // No cookie names the member: linkedin.com/in/me says who it is.
+        user_cookie: None,
+    },
+    Site {
+        network: "facebook",
+        home: &["facebook.com"],
+        domains: &["facebook.com", "fbcdn.net", "facebook.net", "fb.com", "fb.me", "fbsbx.com"],
+        popups: &[],
+        cookie_url: "https://www.facebook.com/",
+        session_cookie: "xs",
+        session_value: None,
+        user_cookie: Some(("c_user", IdForm::Digits)),
+    },
+    Site {
+        network: "instagram",
+        home: &["instagram.com"],
+        // "Log in with Facebook" goes through facebook.com.
+        domains: &["instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "facebook.net", "fb.com", "fbsbx.com"],
+        popups: &[],
+        cookie_url: "https://www.instagram.com/",
+        session_cookie: "sessionid",
+        session_value: None,
+        user_cookie: Some(("ds_user_id", IdForm::Digits)),
+    },
+    Site {
+        network: "threads",
+        home: &["threads.com", "threads.net"],
+        // Threads signs in with an Instagram account.
+        domains: &["threads.com", "threads.net", "instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "facebook.net", "fb.com", "fbsbx.com"],
+        popups: &[],
+        cookie_url: "https://www.threads.com/",
+        session_cookie: "sessionid",
+        session_value: None,
+        user_cookie: Some(("ds_user_id", IdForm::Digits)),
+    },
+    Site {
+        network: "tiktok",
+        home: &["tiktok.com"],
+        domains: &[
+            "tiktok.com", "tiktokv.com", "tiktokv.us", "tiktokv.eu", "tiktokw.us", "tiktokw.eu", "tiktokcdn.com", "tiktokcdn-us.com",
+            "tiktokcdn-eu.com", "ttwstatic.com", "byteoversea.com", "ibytedtos.com", "ibyteimg.com", "muscdn.com", "bytegecko.com",
+            // Its "Continue with" buttons.
+            "facebook.com", "x.com", "twitter.com",
+        ],
+        popups: &["accounts.google.com", "appleid.apple.com", "www.facebook.com", "x.com", "twitter.com", "api.twitter.com"],
+        cookie_url: "https://www.tiktok.com/",
+        session_cookie: "sessionid",
+        session_value: None,
+        user_cookie: Some(("multi_sids", IdForm::BeforeColon)),
+    },
+    Site {
+        network: "youtube",
+        home: &["youtube.com"],
+        // Signing in is Google's: accounts.google.com and back through accounts.youtube.com.
+        domains: &["youtube.com", "youtu.be", "ytimg.com", "ggpht.com", "googlevideo.com", "youtube-nocookie.com"],
+        popups: &[],
+        cookie_url: "https://www.youtube.com/",
+        session_cookie: "SID",
+        session_value: None,
+        // No cookie names the channel: YouTube Studio's address does.
+        user_cookie: None,
+    },
+    Site {
+        network: "pinterest",
+        home: PINTEREST_HOMES,
+        domains: &[
+            "pinterest.com", "pinterest.co.uk", "pinterest.de", "pinterest.fr", "pinterest.es", "pinterest.it", "pinterest.nl",
+            "pinterest.ca", "pinterest.com.au", "pinterest.nz", "pinterest.ie", "pinterest.at", "pinterest.ch", "pinterest.se",
+            "pinterest.dk", "pinterest.pt", "pinterest.com.mx", "pinterest.cl", "pinterest.jp", "pinterest.co.kr", "pinterest.ph",
+            "pinterest.in", "pinterest.co.in", "pinimg.com", "pin.it", "facebook.com",
+        ],
+        popups: &["accounts.google.com", "appleid.apple.com", "www.facebook.com"],
+        cookie_url: "https://www.pinterest.com/",
+        // _auth is "1" while someone is signed in and "0" otherwise.
+        session_cookie: "_auth",
+        session_value: Some("1"),
+        user_cookie: None,
+    },
+];
+
+/// Domains every site's window may load besides its own: the sign-in buttons
+/// and the puzzles sites show at sign-in.
+fn shared_domain(host: &str) -> bool {
+    host_in(host, GOOGLE) || host_in(host, APPLE) || host_in(host, PUZZLES)
+}
 
 #[derive(Default)]
 pub struct SocialWebState {
@@ -167,7 +274,10 @@ fn host_in(host: &str, domains: &[&str]) -> bool {
 fn may_load(site: &Site, url: &Url) -> bool {
     match url.scheme() {
         "about" | "blob" => true,
-        "https" => url.host_str().map(|host| host_in(host, site.domains)).unwrap_or(false),
+        "https" => url
+            .host_str()
+            .map(|host| host_in(host, site.domains) || shared_domain(host))
+            .unwrap_or(false),
         _ => false,
     }
 }
@@ -198,15 +308,38 @@ fn staging_dir<R: Runtime>(app: &AppHandle<R>, profile: &str) -> Result<PathBuf,
     Ok(base.join("social-web-files").join(profile))
 }
 
-/// The account id in X's twid cookie: "u=123", quoted and escaped as the site keeps it.
-fn user_id_in(value: &str) -> String {
-    let decoded = value.replace("%3D", "=").replace("%3d", "=").replace('"', "");
-    decoded
-        .split("u=")
-        .nth(1)
-        .map(|rest| rest.chars().take_while(|c| c.is_ascii_digit()).collect::<String>())
-        .filter(|id| !id.is_empty() && id.len() <= 19)
-        .unwrap_or_default()
+/// The account id in a site's cookie, read the way the site keeps it. Only
+/// digits come back, so nothing else the cookie holds ever leaves Rust.
+fn user_id_in(value: &str, form: IdForm) -> String {
+    let decoded = value
+        .replace("%3D", "=")
+        .replace("%3d", "=")
+        .replace("%3A", ":")
+        .replace("%3a", ":")
+        .replace('"', "");
+    let digits = |text: &str| text.chars().take_while(|c| c.is_ascii_digit()).collect::<String>();
+    let id = match form {
+        IdForm::Twid => decoded.split("u=").nth(1).map(digits).unwrap_or_default(),
+        IdForm::Digits => {
+            let trimmed = decoded.trim();
+            if trimmed.chars().all(|c| c.is_ascii_digit()) {
+                trimmed.to_string()
+            } else {
+                String::new()
+            }
+        }
+        IdForm::BeforeColon => decoded
+            .split(':')
+            .next()
+            .filter(|first| first.chars().all(|c| c.is_ascii_digit()))
+            .map(str::to_string)
+            .unwrap_or_default(),
+    };
+    if id.is_empty() || id.len() > 24 {
+        String::new()
+    } else {
+        id
+    }
 }
 
 /// A staged file's name: plain letters, digits, dots, dashes and underscores, with its type's extension.
@@ -379,13 +512,19 @@ pub async fn abs_social_web_signed_in<R: Runtime>(
     let target = window_of(&app, &profile)?;
     let url: Url = site.cookie_url.parse().map_err(|_| "bad cookie address".to_string())?;
     let cookies = target.cookies_for_url(url).map_err(|e| e.to_string())?;
-    let session = cookies
-        .iter()
-        .any(|cookie| cookie.name() == site.session_cookie && !cookie.value().is_empty());
-    let user_id = cookies
-        .iter()
-        .find(|cookie| cookie.name() == site.user_cookie)
-        .map(|cookie| user_id_in(cookie.value()))
+    let session = cookies.iter().any(|cookie| {
+        cookie.name() == site.session_cookie
+            && !cookie.value().is_empty()
+            && site.session_value.map(|wanted| cookie.value() == wanted).unwrap_or(true)
+    });
+    let user_id = site
+        .user_cookie
+        .and_then(|(name, form)| {
+            cookies
+                .iter()
+                .find(|cookie| cookie.name() == name)
+                .map(|cookie| user_id_in(cookie.value(), form))
+        })
         .unwrap_or_default();
     Ok(SignedIn { signed_in: session, user_id })
 }
@@ -799,6 +938,7 @@ fn key_press<R: Runtime>(target: &tauri::WebviewWindow<R>, key: &str) -> Result<
         "enter" => ("Enter", "Enter", 13, "\r", 0, vec![]),
         "backspace" => ("Backspace", "Backspace", 8, "", 0, vec!["deleteBackward"]),
         "escape" => ("Escape", "Escape", 27, "", 0, vec![]),
+        "tab" => ("Tab", "Tab", 9, "", 0, vec![]),
         // Ctrl+A, with the editing command it stands for.
         "select-all" => ("a", "KeyA", 65, "", 2, vec!["selectAll"]),
         _ => return Err(format!("unknown key {key}")),
@@ -820,7 +960,28 @@ async fn act<R: Runtime>(target: tauri::WebviewWindow<R>, actions: Vec<Value>, s
     tauri::async_runtime::spawn_blocking(move || {
         let call = |method: &str, params: Value| devtools::call(&target, method, params, CALL_TIMEOUT);
         let pause = |ms: u64| std::thread::sleep(Duration::from_millis(ms.min(5_000)));
-        for action in &actions {
+        // A press on a site's "Add media" never opens the system's file picker in a hidden window: while
+        // the app acts, the browser hands the request to DevTools instead, and the files go in through the
+        // site's file box. Afterwards the person's own clicks open the picker as usual.
+        let _ = call("Page.setInterceptFileChooserDialog", json!({ "enabled": true }));
+        let done = run_actions(&target, &actions, &staged, &call, &pause);
+        let _ = call("Page.setInterceptFileChooserDialog", json!({ "enabled": false }));
+        done
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[cfg(windows)]
+fn run_actions<R: Runtime>(
+    target: &tauri::WebviewWindow<R>,
+    actions: &[Value],
+    staged: &Path,
+    call: &dyn Fn(&str, Value) -> Result<Value, String>,
+    pause: &dyn Fn(u64),
+) -> Result<(), String> {
+    {
+        for action in actions {
             match action["do"].as_str().unwrap_or_default() {
                 "click" => {
                     let (x, y) = (number(action, "x")?, number(action, "y")?);
@@ -830,25 +991,30 @@ async fn act<R: Runtime>(target: tauri::WebviewWindow<R>, actions: Vec<Value>, s
                     pause(70);
                     call("Input.dispatchMouseEvent", json!({ "type": "mouseReleased", "x": x, "y": y, "button": "left", "buttons": 0, "clickCount": 1, "pointerType": "mouse" }))?;
                 }
+                "hover" => {
+                    // The pointer passing over: some sites fill a link in only then.
+                    let (x, y) = (number(action, "x")?, number(action, "y")?);
+                    call("Input.dispatchMouseEvent", json!({ "type": "mouseMoved", "x": x, "y": y, "button": "none", "buttons": 0, "pointerType": "mouse" }))?;
+                }
                 "text" => {
                     let text = action["text"].as_str().ok_or("text is missing")?;
                     for (index, line) in text.split('\n').enumerate() {
                         if index > 0 {
-                            key_press(&target, "enter")?;
+                            key_press(target, "enter")?;
                         }
                         if !line.is_empty() {
                             call("Input.insertText", json!({ "text": line }))?;
                         }
                     }
                 }
-                "key" => key_press(&target, action["key"].as_str().unwrap_or_default())?,
+                "key" => key_press(target, action["key"].as_str().unwrap_or_default())?,
                 "files" => {
                     let selector = action["selector"].as_str().ok_or("selector is missing")?;
                     let paths = action["paths"]
                         .as_array()
                         .ok_or("paths are missing")?
                         .iter()
-                        .map(|path| staged_path(&staged, path.as_str().unwrap_or_default()))
+                        .map(|path| staged_path(staged, path.as_str().unwrap_or_default()))
                         .collect::<Result<Vec<_>, _>>()?;
                     let document = call("DOM.getDocument", json!({ "depth": 0 }))?;
                     let root = document["root"]["nodeId"].as_i64().ok_or("The page has no document yet")?;
@@ -868,14 +1034,12 @@ async fn act<R: Runtime>(target: tauri::WebviewWindow<R>, actions: Vec<Value>, s
             }
         }
         Ok(())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    }
 }
 
 #[cfg(not(windows))]
 async fn act<R: Runtime>(_target: tauri::WebviewWindow<R>, _actions: Vec<Value>, _staged: PathBuf) -> Result<(), String> {
-    Err("Posting through X's website works in the Windows app for now".into())
+    Err("Posting through the network's website works in the Windows app for now".into())
 }
 
 /// Whether a webview is one of these windows, whose page loads are their own.
@@ -969,15 +1133,44 @@ mod tests {
         assert!(!open("https://accounts.google.com/"));
         assert!(!open("https://pbs.twimg.com/a.jpg"));
         assert!(!open("http://x.com/"));
-        assert!(site_of("tiktok").is_err());
+        assert!(site_of("bluesky").is_err());
     }
 
     #[test]
-    fn the_signed_in_account_is_read_from_x_twid_cookie() {
-        assert_eq!(user_id_in("u%3D1234567890"), "1234567890");
-        assert_eq!(user_id_in("\"u=99\""), "99");
-        assert_eq!(user_id_in("v1%3A1"), "");
-        assert_eq!(user_id_in(""), "");
+    fn each_network_window_stays_on_its_own_site() {
+        let open = |network: &str, url: &str| may_open(site_of(network).unwrap(), &url.parse().unwrap());
+        let load = |network: &str, url: &str| may_load(site_of(network).unwrap(), &url.parse().unwrap());
+        assert!(open("linkedin", "https://www.linkedin.com/feed/"));
+        assert!(!open("linkedin", "https://www.facebook.com/"));
+        assert!(open("facebook", "https://www.facebook.com/me"));
+        assert!(open("instagram", "https://www.instagram.com/accounts/login/"));
+        assert!(open("threads", "https://www.threads.com/login"));
+        assert!(open("threads", "https://www.threads.net/"));
+        assert!(open("tiktok", "https://www.tiktok.com/tiktokstudio/upload"));
+        assert!(open("youtube", "https://studio.youtube.com/"));
+        assert!(!open("youtube", "https://accounts.google.com/"));
+        assert!(open("pinterest", "https://www.pinterest.com/pin-creation-tool/"));
+        assert!(open("pinterest", "https://nl.pinterest.com/"));
+        assert!(open("pinterest", "https://www.pinterest.co.uk/"));
+        // Signing in passes through Google's and the puzzles' pages.
+        assert!(load("youtube", "https://accounts.google.com/v3/signin/identifier"));
+        assert!(load("threads", "https://www.instagram.com/accounts/login/"));
+        assert!(load("linkedin", "https://client-api.arkoselabs.com/fc/gc/"));
+        assert!(!load("linkedin", "https://www.facebook.com/"));
+        assert!(!load("pinterest", "https://pinterest.com.evil.example/"));
+    }
+
+    #[test]
+    fn the_signed_in_account_is_read_from_the_sites_cookie() {
+        assert_eq!(user_id_in("u%3D1234567890", IdForm::Twid), "1234567890");
+        assert_eq!(user_id_in("\"u=99\"", IdForm::Twid), "99");
+        assert_eq!(user_id_in("v1%3A1", IdForm::Twid), "");
+        assert_eq!(user_id_in("", IdForm::Twid), "");
+        assert_eq!(user_id_in("100004567890123", IdForm::Digits), "100004567890123");
+        assert_eq!(user_id_in("12a", IdForm::Digits), "");
+        // Only the id before the colon: the session after it stays in Rust.
+        assert_eq!(user_id_in("7012345678901234567%3Aabcdef0123456789", IdForm::BeforeColon), "7012345678901234567");
+        assert_eq!(user_id_in("abc:def", IdForm::BeforeColon), "");
     }
 
     #[test]

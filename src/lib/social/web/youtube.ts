@@ -1,0 +1,227 @@
+// YouTube through the person's own signed-in YouTube Studio, in a window of
+// the app (social_web.rs): no Google Cloud project, no OAuth consent screen,
+// and none of the API's rule that keeps videos from unchecked projects
+// private. Videos only, as on the API.
+//
+// A video: Studio's upload window (…/videos/upload?d=ud) takes the file in its
+// own file box; the title, the description and "made for kids" are filled in
+// on its Details step, the tags under Show more; Next goes through Video
+// elements and Checks to Visibility, where Public, Unlisted or Private is
+// picked; Done publishes. Studio shows the video's own link as soon as the
+// upload starts, so its id is known before anything is published.
+//
+// Signing in is Google's own page. Google may turn away a sign-in in a window
+// it doesn't take for a browser; the person then connects YouTube through
+// its API.
+//
+// Built from YouTube Studio as it was in 2025; not yet checked on a live
+// account (reader/youtube.ts).
+
+import { type SiteConnector } from '../connectors/site';
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
+import type { YouTubeSettings } from '../types';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
+import { channelOf, videoIdOf } from './reader/youtube';
+import {
+  addressOf,
+  checkSignIn,
+  connectInWindow,
+  goTo,
+  inWindow,
+  pageReady,
+  pageState,
+  plainWords,
+  press,
+  pressWhenThere,
+  profileOf as siteProfileOf,
+  putFiles,
+  sameWords,
+  showSiteWindow,
+  stageMedia,
+  typeWords,
+  type Account,
+} from './site';
+import { SITES } from './sites';
+import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+
+const SITE = SITES.youtube;
+const TITLE_LIMIT = 100;
+
+const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
+const channelId = (account: Account) => account.details.channelId || account.remoteId;
+const uploadPage = (account: Account) => `https://studio.youtube.com/channel/${channelId(account)}/videos/upload?d=ud`;
+const contentPage = (account: Account) => `https://studio.youtube.com/channel/${channelId(account)}/videos/upload`;
+
+export function videoUrl(id: string): string {
+  return `https://youtu.be/${id}`;
+}
+
+/** The title Studio gets: the one the post has, else the caption's first line, cut to YouTube's 100 characters. */
+export function titleFor(settings: Partial<YouTubeSettings> | undefined, text: string): string {
+  const own = (settings?.title ?? '').trim();
+  const first = plainWords(text).split('\n').find((line) => line.trim()) ?? '';
+  const title = (own || first || 'Video').replace(/[<>]/g, '');
+  return [...title].slice(0, TITLE_LIMIT).join('').trim();
+}
+
+/** Picks one of Studio's radio buttons by its name and waits until the page says it's picked. */
+async function pick(profile: string, name: string, picked: (state: PageState) => boolean, signal?: AbortSignal): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const state = await pageState(profile);
+    if (state && picked(state)) return;
+    const box = await read<Box>(profile, { q: 'box', target: 'setting', name });
+    if (box?.found && box.inView && box.clear) await act(profile, [{ do: 'click', x: box.x, y: box.y }]);
+    else if (box?.found) {
+      const now = await pageState(profile);
+      await act(profile, [{ do: 'wheel', x: (now?.width ?? 1000) / 2, y: (now?.height ?? 760) / 2, dy: Math.round(box.y - 300) }, { do: 'pause', ms: 400 }]);
+    }
+    await sleep(500, signal);
+  }
+  const state = await pageState(profile);
+  if (!state || !picked(state)) throw new SocialSendError(`YouTube Studio didn't take ${name.toLowerCase().replace(/_/g, ' ')}. The app tries again in a few minutes`, { retry: true });
+}
+
+/** Next, until the upload window reaches `step`. */
+async function nextUntil(profile: string, step: string, signal?: AbortSignal): Promise<void> {
+  let pressedAt = 0;
+  await waitFor(profile, async () => {
+    const state = await pageState(profile);
+    if (!state) return null;
+    if (state.step === step) return true;
+    if (state.nextButton === 'enabled' && Date.now() - pressedAt > 1200) {
+      pressedAt = Date.now();
+      await press(profile, 'next');
+    }
+    return null;
+  }, { timeout: 90_000, every: 600, signal, late: "YouTube Studio's upload window didn't get to Visibility in time. The app tries again in a few minutes", retry: true });
+}
+
+export interface WindowPost {
+  account: Account;
+  secrets: Record<string, string>;
+  text: string;
+  media: UploadFile[];
+  settings?: Partial<YouTubeSettings>;
+}
+
+export async function publishInWindow(request: WindowPost, context: ConnectorContext): Promise<Published> {
+  const profile = profileOf(request.secrets);
+  const video = request.media.find((file) => file.kind === 'video');
+  if (!video) throw new SocialSendError('A YouTube post needs a video');
+  const settings = request.settings ?? {};
+  const privacy = (settings.privacy ?? 'public').toUpperCase();
+  return inWindow(SITE, profile, 'Posting to YouTube', uploadPage(request.account), async () => {
+    try {
+      await checkSignIn(SITE, profile, request.account);
+      await pageReady(SITE, profile, (state) => state.step === 'pick' || state.step === 'details', context.signal, "YouTube Studio's upload window didn't open in time. The app tries again in a few minutes");
+      await putFiles(SITE, profile, await stageMedia(profile, [video], context));
+      // The Details step, with the video's own link: its id from here on.
+      const details = await pageReady(SITE, profile, (state) => state.step === 'details' && !!state.toast?.status, context.signal, "YouTube Studio didn't take the video in time. The app tries again in a few minutes");
+      const id = details.toast?.status ?? '';
+      await typeWords(SITE, profile, titleFor(settings, request.text), context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "YouTube Studio's title box" });
+      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal, { target: 'description', called: "YouTube Studio's description box" });
+      await pick(profile, settings.madeForKids ? 'VIDEO_MADE_FOR_KIDS_MFK' : 'VIDEO_MADE_FOR_KIDS_NOT_MFK', (state) => state.settings?.kids === (settings.madeForKids ? 'yes' : 'no'), context.signal);
+      if (settings.tags?.length) {
+        // Under Show more: the tags box takes them separated by commas.
+        await press(profile, 'option');
+        await sleep(800, context.signal);
+        if (await pressWhenThere(profile, 'link', 5000, context.signal)) await act(profile, [{ do: 'text', text: `${settings.tags.join(', ')},` }]);
+      }
+      await nextUntil(profile, 'visibility', context.signal);
+      await pick(profile, privacy, (state) => state.settings?.privacy === privacy, context.signal);
+      const done = await pageState(profile);
+      if (done?.postButton !== 'enabled') throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
+      context.createSending?.();
+      try {
+        if (!(await press(profile, 'post'))) throw new SocialSendError("YouTube Studio's Publish couldn't be pressed", { unsure: true });
+        // Published: the upload window goes, and Studio shows its "Video published" window (or says it's still processing).
+        await waitFor(profile, async () => {
+          const state = await pageState(profile);
+          return state && !state.composer ? true : null;
+        }, { timeout: 120_000, every: 1000, late: 'timeout' }).catch(() => {});
+        await press(profile, 'close').catch(() => false);
+      } catch (error) {
+        if (error instanceof SocialSendError && error.unsure) throw error;
+        throw new SocialSendError('The YouTube window stopped before Studio confirmed the video, so it may be there', { unsure: true });
+      }
+      if (!id) throw new SocialSendError("YouTube Studio didn't show the video's link, so it may be there", { unsure: true });
+      return { remoteId: id, url: videoUrl(id) };
+    } catch (error) {
+      if (error instanceof WindowClosedError) throw new SocialSendError('The YouTube window closed before the video was ready. The app tries again in a few minutes', { retry: true });
+      throw error;
+    } finally {
+      await unstage(profile).catch(() => {});
+    }
+  });
+}
+
+/** The channel's videos from Studio's Content page. */
+async function readContent(profile: string, account: Account, signal?: AbortSignal): Promise<PageArticle[]> {
+  await goTo(SITE, profile, contentPage(account), 'Reading YouTube', signal);
+  await pageReady(SITE, profile, () => true, signal, "YouTube Studio's Content page didn't open in time. Try again in a few minutes");
+  return waitFor(profile, async () => {
+    const found = (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+    return found.length > 0 ? found : null;
+  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+}
+
+/** Check again: the newest videos on Studio's Content page, by their title or description. Studio's dates are words, so a video that isn't there is 'unknown'. */
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, settings?: Partial<YouTubeSettings>): Promise<Published | 'unknown'> {
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Checking YouTube', contentPage(account), async () => {
+    await checkSignIn(SITE, profile, account);
+    const videos = await readContent(profile, account, context.signal);
+    const title = titleFor(settings, text);
+    const match = videos.slice(0, 8).find((video) => sameWords(video.text, title) || sameWords(video.text, text));
+    return match ? { remoteId: match.id, url: videoUrl(match.id) } : 'unknown';
+  });
+}
+
+export async function statsInWindow(account: Account, secrets: Record<string, string>, posts: Published[], context: ConnectorContext): Promise<RemotePost[]> {
+  const ids = new Set(posts.map((post) => post.remoteId));
+  if (ids.size === 0) return [];
+  const profile = profileOf(secrets);
+  return inWindow(SITE, profile, 'Reading YouTube', contentPage(account), async () => {
+    await checkSignIn(SITE, profile, account);
+    const videos = await readContent(profile, account, context.signal);
+    return videos.filter((video) => ids.has(video.id)).map((video) => ({ remoteId: video.id, url: videoUrl(video.id), text: video.text, postedAt: video.postedAt || 0, thumb: video.thumb, views: video.views, comments: video.replies, likes: video.likes }));
+  });
+}
+
+/** Who signed in: Studio's address names the channel, and its menu the channel's name, picture and @handle. */
+async function whoIs(profile: string, signal?: AbortSignal): Promise<{ channel: string; handle: string; name: string; avatar?: string }> {
+  await openWindow(profile, 'youtube', 'https://studio.youtube.com/', { show: false, title: 'Sign in to YouTube' });
+  const channel = await addressOf(profile, channelOf, 45_000, signal, "YouTube didn't say which channel this is. If it asked to make a channel, make one on youtube.com and try again");
+  const page = await waitFor(profile, async () => {
+    const found = await read<PageProfile>(profile, { q: 'profile', handle: '' });
+    return found?.found ? found : null;
+  }, { timeout: 20_000, signal, late: 'no profile' }).catch(() => null);
+  return { channel, handle: page?.handle || channel, name: page?.name || page?.handle || channel, avatar: page?.avatar };
+}
+
+export async function connectYouTubeInWindow(context: ConnectorContext, given?: string): Promise<ConnectedAccount> {
+  return connectInWindow(
+    SITE,
+    context,
+    {
+      identify: async (profile, _session, signal) => {
+        const user = await whoIs(profile, signal);
+        return { remoteId: user.channel, handle: user.handle, name: user.name, avatar: user.avatar, details: { channelId: user.channel } };
+      },
+    },
+    given
+  );
+}
+
+export async function showYouTubeWindow(secrets: Record<string, string>): Promise<void> {
+  await showSiteWindow(SITE, secrets);
+}
+
+export { videoIdOf };
+
+/** What YouTube's connector hands to this window for a channel signed in on YouTube Studio (connectors/site.ts). */
+export const siteConnector: SiteConnector = {
+  publish: (request, context) => publishInWindow({ ...request, settings: request.settings as Partial<YouTubeSettings> }, context),
+  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context),
+  stats: (request, context) => statsInWindow(request.account, request.secrets, request.posts, context),
+};
