@@ -241,7 +241,7 @@ askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
 stood, the setting is filled in from its own colours either side.
 
-## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `products/`, `cards/`, `drawings/`, `sketches/`, `line-art/`, `emoji/`)
+## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
 The Mascots, 3D objects, Stickers, Products, Cards, Drawings and Line art
 groups are original artwork drawn for this project (SVG and HTML written for
@@ -301,3 +301,19 @@ Canada.
 The Sun, Winking sun, Alarm clock and Warm glow entries point at the files the
 Sunup templates already ship in `public/data/projects/` rather than at copies,
 so projects made from those templates keep their pictures.
+
+The Cartoon people, Comic stickers, Flat people and Album covers groups
+(`cartoon/`, `comic/`, `flat/`, `covers/`) are original artwork drawn in code
+for the Pacepop, Voxlark and Moodtape templates: SVG written for this project
+(an outlined figure built from joints and shapes, flat shapes, gradients),
+rendered to PNG in Chromium and trimmed. The walkers, their round avatars and
+the flat people are invented cartoon people, not likenesses of anyone. The
+sneaker, crown, trophy and the other comic stickers are invented designs with
+no brand marks. The album covers are abstract and landscape designs with no
+photo in them. The demo screens of those templates
+(`public/data/projects/pacepop-screen-*.png`, `voxlark-screen-*.png` and
+`moodtape-screen-*.png`) are HTML written for this project, set in Google
+Fonts under the SIL Open Font License (Lilita One, Baloo 2, Inter Tight, Plus
+Jakarta Sans), and use these pictures. The Moodtape home screen also shows
+portrait-as555020605 from section 1, and the Moodtape template places
+portrait-as163642346 from section 1 on its first board.

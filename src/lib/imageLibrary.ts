@@ -5,10 +5,11 @@
  * project owner's Adobe account and background-removed; filenames embed the
  * Stock asset ID (<group>-as<ID>.png). Badges: official vendor marketing
  * badges from each store's badge program. Mascots, 3D objects, stickers,
- * products, cards, drawings and line art: illustrations drawn for this
- * project's templates, which also use them, so a template and the palette
- * share one file. Three cards build on library photos, and every sketch is a
- * pencil or painted version of one (see the license record). Emoji are Noto
+ * comic stickers, products, cards, album covers, drawings, line art, cartoon
+ * people and flat people: illustrations drawn for this project's templates,
+ * which also use them, so a template and the palette share one file. Three
+ * cards build on library photos, and every sketch is a pencil or painted
+ * version of one (see the license record). Emoji are Noto
  * Color Emoji saved as pictures. Full license record:
  * docs/image-asset-licenses.md.
  *
@@ -334,6 +335,23 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
     ],
   },
   {
+    id: 'comic',
+    label: 'Comic stickers',
+    items: [
+      { id: 'comic-sneaker', label: 'Sneaker', src: '/elements/images/comic/comic-sneaker.png', defaultSize: { width: 360, height: 225 } },
+      { id: 'comic-crown', label: 'Crown', src: '/elements/images/comic/comic-crown.png', defaultSize: { width: 360, height: 317 } },
+      { id: 'comic-trophy', label: 'Trophy', src: '/elements/images/comic/comic-trophy.png', defaultSize: { width: 359, height: 360 } },
+      { id: 'comic-medal', label: 'Medal', src: '/elements/images/comic/comic-medal.png', defaultSize: { width: 226, height: 360 } },
+      { id: 'comic-stopwatch', label: 'Stopwatch', src: '/elements/images/comic/comic-stopwatch.png', defaultSize: { width: 306, height: 360 } },
+      { id: 'comic-flame', label: 'Flame', src: '/elements/images/comic/comic-flame.png', defaultSize: { width: 246, height: 360 } },
+      { id: 'comic-cap', label: 'Cap', src: '/elements/images/comic/comic-cap.png', defaultSize: { width: 360, height: 214 } },
+      { id: 'comic-bucket-hat', label: 'Bucket hat', src: '/elements/images/comic/comic-bucket-hat.png', defaultSize: { width: 360, height: 242 } },
+      { id: 'comic-tee', label: 'T-shirt', src: '/elements/images/comic/comic-tee.png', defaultSize: { width: 360, height: 326 } },
+      { id: 'comic-shades', label: 'Sunglasses', src: '/elements/images/comic/comic-shades.png', defaultSize: { width: 360, height: 118 } },
+      { id: 'comic-bottle', label: 'Water bottle', src: '/elements/images/comic/comic-bottle.png', defaultSize: { width: 176, height: 360 } },
+    ],
+  },
+  {
     id: 'emoji',
     label: 'Emoji',
     items: [
@@ -409,6 +427,22 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
     ],
   },
   {
+    id: 'covers',
+    label: 'Album covers',
+    items: [
+      { id: 'cover-golden-hour', label: 'Golden hour', src: '/elements/images/covers/cover-golden-hour.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-leaf-focus', label: 'Leaves', src: '/elements/images/covers/cover-leaf-focus.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-moon-sleep', label: 'Moon and stars', src: '/elements/images/covers/cover-moon-sleep.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-ocean', label: 'Ocean waves', src: '/elements/images/covers/cover-ocean.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-night-drive', label: 'Night drive', src: '/elements/images/covers/cover-night-drive.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-pastel-peaks', label: 'Pastel peaks', src: '/elements/images/covers/cover-pastel-peaks.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-dream-blobs', label: 'Dreamy blur', src: '/elements/images/covers/cover-dream-blobs.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-bauhaus', label: 'Shapes', src: '/elements/images/covers/cover-bauhaus.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-vinyl', label: 'Vinyl record', src: '/elements/images/covers/cover-vinyl.png', defaultSize: { width: 400, height: 400 } },
+      { id: 'cover-pulse', label: 'Lightning', src: '/elements/images/covers/cover-pulse.png', defaultSize: { width: 400, height: 400 } },
+    ],
+  },
+  {
     id: 'drawings',
     label: 'Drawings',
     items: [
@@ -451,6 +485,37 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'line-art-scarf', label: 'Wrapped in a scarf', src: '/elements/images/line-art/line-art-scarf.png', defaultSize: { width: 430, height: 362 } },
       { id: 'line-art-grater', label: 'Grating cash', src: '/elements/images/line-art/line-art-grater.png', defaultSize: { width: 430, height: 329 } },
       { id: 'line-art-meditate', label: 'Meditating', src: '/elements/images/line-art/line-art-meditate.png', defaultSize: { width: 430, height: 351 } },
+    ],
+  },
+  {
+    id: 'cartoon',
+    label: 'Cartoon people',
+    items: [
+      { id: 'cartoon-power-walk', label: 'Power walking, curls', src: '/elements/images/cartoon/cartoon-power-walk.png', defaultSize: { width: 388, height: 520 } },
+      { id: 'cartoon-runner-cap', label: 'Running, red cap', src: '/elements/images/cartoon/cartoon-runner-cap.png', defaultSize: { width: 429, height: 520 } },
+      { id: 'cartoon-strut-shades', label: 'Strutting, sunglasses', src: '/elements/images/cartoon/cartoon-strut-shades.png', defaultSize: { width: 327, height: 520 } },
+      { id: 'cartoon-sprint-hoodie', label: 'Sprinting, hoodie', src: '/elements/images/cartoon/cartoon-sprint-hoodie.png', defaultSize: { width: 458, height: 520 } },
+      { id: 'cartoon-walk-headphones', label: 'Walking, headphones', src: '/elements/images/cartoon/cartoon-walk-headphones.png', defaultSize: { width: 330, height: 520 } },
+      { id: 'cartoon-ponytail-walk', label: 'Walking, ponytail', src: '/elements/images/cartoon/cartoon-ponytail-walk.png', defaultSize: { width: 399, height: 520 } },
+      { id: 'cartoon-fist-pump', label: 'Skip and fist pump', src: '/elements/images/cartoon/cartoon-fist-pump.png', defaultSize: { width: 336, height: 520 } },
+      { id: 'cartoon-wave', label: 'Waving hello', src: '/elements/images/cartoon/cartoon-wave.png', defaultSize: { width: 213, height: 520 } },
+      { id: 'cartoon-avatar-ponytail', label: 'Avatar, ponytail', src: '/elements/images/cartoon/cartoon-avatar-ponytail.png', defaultSize: { width: 254, height: 260 } },
+      { id: 'cartoon-avatar-curls', label: 'Avatar, orange curls', src: '/elements/images/cartoon/cartoon-avatar-curls.png', defaultSize: { width: 254, height: 260 } },
+      { id: 'cartoon-avatar-cap', label: 'Avatar, red cap', src: '/elements/images/cartoon/cartoon-avatar-cap.png', defaultSize: { width: 254, height: 260 } },
+      { id: 'cartoon-avatar-shades', label: 'Avatar, sunglasses', src: '/elements/images/cartoon/cartoon-avatar-shades.png', defaultSize: { width: 253, height: 260 } },
+      { id: 'cartoon-avatar-afro', label: 'Avatar, sweatband', src: '/elements/images/cartoon/cartoon-avatar-afro.png', defaultSize: { width: 253, height: 260 } },
+      { id: 'cartoon-avatar-headphones', label: 'Avatar, headphones', src: '/elements/images/cartoon/cartoon-avatar-headphones.png', defaultSize: { width: 254, height: 260 } },
+      { id: 'cartoon-avatar-long-hair', label: 'Avatar, long hair', src: '/elements/images/cartoon/cartoon-avatar-long-hair.png', defaultSize: { width: 254, height: 260 } },
+      { id: 'cartoon-avatar-spiky', label: 'Avatar, spiky hair', src: '/elements/images/cartoon/cartoon-avatar-spiky.png', defaultSize: { width: 253, height: 260 } },
+    ],
+  },
+  {
+    id: 'flat',
+    label: 'Flat people',
+    items: [
+      { id: 'flat-listener-headphones', label: 'Listening, eyes closed', src: '/elements/images/flat/flat-listener-headphones.png', defaultSize: { width: 441, height: 520 } },
+      { id: 'flat-listener-laptop', label: 'Listening at a laptop', src: '/elements/images/flat/flat-listener-laptop.png', defaultSize: { width: 508, height: 520 } },
+      { id: 'flat-narrator-mic', label: 'Talking into a mic', src: '/elements/images/flat/flat-narrator-mic.png', defaultSize: { width: 433, height: 520 } },
     ],
   },
 ];

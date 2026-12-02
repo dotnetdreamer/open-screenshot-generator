@@ -1003,6 +1003,149 @@ const soundBarsSub = (heights: number[]): string => {
 const cloudSub = (): string =>
   'M16 74 A13 13 0 0 1 12 49 A17 17 0 0 1 41 33 A18 18 0 0 1 74 36 A14 14 0 0 1 89 58 A9 9 0 0 1 85 74 Z';
 
+/** Where two bumps of a cartoon cloud meet on top: the upper crossing of two circles. */
+const cloudCusp = (a: [number, number, number], b: [number, number, number]): Pt => {
+  const [x1, y1, r1] = a;
+  const [x2, y2, r2] = b;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const d = Math.hypot(dx, dy);
+  const l = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, r1 * r1 - l * l));
+  const mx = x1 + (dx * l) / d;
+  const my = y1 + (dy * l) / d;
+  const p: Pt = [mx + (h * dy) / d, my - (h * dx) / d];
+  const q: Pt = [mx - (h * dy) / d, my + (h * dx) / d];
+  return p[1] < q[1] ? p : q;
+};
+
+/**
+ * A cartoon cloud or bush: round bumps [cx, cy, r], left to right, over a flat
+ * base at baseY. It is one outline, so a stroke draws the silhouette only and
+ * the shape takes a fill and an outline colour like a sticker.
+ */
+const puffyCloudSub = (bumps: Array<[number, number, number]>, baseY: number): string => {
+  const first = bumps[0];
+  const last = bumps[bumps.length - 1];
+  const start: Pt = [first[0] - Math.sqrt(Math.max(0, first[2] ** 2 - (baseY - first[1]) ** 2)), baseY];
+  const end: Pt = [last[0] + Math.sqrt(Math.max(0, last[2] ** 2 - (baseY - last[1]) ** 2)), baseY];
+  let d = `M${fmt(start[0])} ${fmt(start[1])}`;
+  let prev = start;
+  bumps.forEach((b, i) => {
+    const next = i < bumps.length - 1 ? cloudCusp(b, bumps[i + 1]) : end;
+    const a0 = Math.atan2(prev[1] - b[1], prev[0] - b[0]);
+    const a1 = Math.atan2(next[1] - b[1], next[0] - b[0]);
+    let span = a1 - a0;
+    while (span < 0) span += 2 * Math.PI;
+    d += ` A${fmt(b[2])} ${fmt(b[2])} 0 ${span > Math.PI ? 1 : 0} 1 ${fmt(next[0])} ${fmt(next[1])}`;
+    prev = next;
+  });
+  return d + ' Z';
+};
+
+/** A teardrop standing on its round end, radius r, point up. */
+const dropSub = (cx: number, cy: number, r: number): string =>
+  `M${fmt(cx)} ${fmt(cy - 1.5 * r)} C${fmt(cx + 0.35 * r)} ${fmt(cy - 0.8 * r)} ${fmt(cx + r)} ${fmt(cy - 0.45 * r)} ${fmt(cx + r)} ${fmt(cy + 0.15 * r)} ` +
+  `C${fmt(cx + r)} ${fmt(cy + 0.75 * r)} ${fmt(cx + 0.5 * r)} ${fmt(cy + r)} ${fmt(cx)} ${fmt(cy + r)} ` +
+  `C${fmt(cx - 0.5 * r)} ${fmt(cy + r)} ${fmt(cx - r)} ${fmt(cy + 0.75 * r)} ${fmt(cx - r)} ${fmt(cy + 0.15 * r)} ` +
+  `C${fmt(cx - r)} ${fmt(cy - 0.45 * r)} ${fmt(cx - 0.35 * r)} ${fmt(cy - 0.8 * r)} ${fmt(cx)} ${fmt(cy - 1.5 * r)} Z`;
+
+/** A shoe print, sole and heel as two pads, scaled by s and turned by deg about (cx, cy). */
+const shoePrintSub = (cx: number, cy: number, s: number, deg: number): string => {
+  const a = (deg * Math.PI) / 180;
+  const turn = (pts: Pt[]): Pt[] =>
+    pts.map(([x, y]) => [cx + (x * Math.cos(a) - y * Math.sin(a)) * s, cy + (x * Math.sin(a) + y * Math.cos(a)) * s] as Pt);
+  const sole: Pt[] = [[0, -20], [6, -18], [8, -10], [7, -2], [5, 3], [-4, 4], [-7, -2], [-8, -10], [-6, -18]];
+  const heel: Pt[] = [[0, 8], [5, 10], [6, 15], [3, 20], [-3, 20], [-6, 15], [-5, 10]];
+  return smoothClosedSub(turn(sole)) + ' ' + smoothClosedSub(turn(heel));
+};
+
+/** How loud bar i of a speech-like waveform is, 0.12 to 1, loudest in the middle. */
+const waveformLevel = (i: number, bars: number): number => {
+  const t = i / (bars - 1);
+  const envelope = 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * t), 0.6);
+  const wobble = Math.abs(0.55 * Math.sin(i * 1.93 + 0.4) + 0.3 * Math.sin(i * 0.71 + 1.9) + 0.15 * Math.sin(i * 3.7));
+  return Math.max(0.12, envelope * (0.3 + 0.7 * wobble));
+};
+
+/**
+ * A waveform of rounded bars across a 200 x 50 box. from and to pick a run of
+ * the bars, so two layers can split one waveform into a played part and the rest.
+ */
+const waveformBarsSub = (bars: number, from = 0, to = bars): string => {
+  const step = 200 / bars;
+  const w = step * 0.56;
+  let d = '';
+  for (let i = from; i < to; i++) {
+    const h = Math.max(w, 46 * waveformLevel(i, bars));
+    d += roundedRectSub(i * step + (step - w) / 2, 25 - h / 2, w, h, w / 2);
+  }
+  return d;
+};
+
+/** Dashes laid along a smooth route through the points, for a trail or a race path. */
+const dashedRouteSub = (pts: Pt[], dash: number, gap: number): string => {
+  const n = pts.length;
+  const at = (i: number) => pts[Math.max(0, Math.min(n - 1, i))];
+  const route: Pt[] = [pts[0]];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = at(i - 1);
+    const p1 = at(i);
+    const p2 = at(i + 1);
+    const p3 = at(i + 2);
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    for (let s = 1; s <= 24; s++) {
+      const t = s / 24;
+      const u = 1 - t;
+      route.push([
+        u * u * u * p1[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p2[0],
+        u * u * u * p1[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p2[1],
+      ]);
+    }
+  }
+  let d = `M${fmt(route[0][0])} ${fmt(route[0][1])}`;
+  let drawing = true;
+  let used = 0;
+  let [x0, y0] = route[0];
+  for (let i = 1; i < route.length; i++) {
+    const [x1, y1] = route[i];
+    let rest = Math.hypot(x1 - x0, y1 - y0);
+    while (rest > 1e-9) {
+      const left = (drawing ? dash : gap) - used;
+      if (rest < left) {
+        used += rest;
+        if (drawing) d += ` L${fmt(x1)} ${fmt(y1)}`;
+        x0 = x1;
+        y0 = y1;
+        rest = 0;
+      } else {
+        const k = left / rest;
+        x0 += (x1 - x0) * k;
+        y0 += (y1 - y0) * k;
+        d += drawing ? ` L${fmt(x0)} ${fmt(y0)}` : ` M${fmt(x0)} ${fmt(y0)}`;
+        drawing = !drawing;
+        used = 0;
+        rest -= left;
+      }
+    }
+  }
+  return d;
+};
+
+/** An open ring from the top round to the upper left, with a head at the top pointing left. */
+const replayRingSub = (): string => {
+  const pts: Pt[] = [];
+  for (let a = 270; a <= 585; a += 15) pts.push(polar(50, 54, 34, a));
+  return smoothOpenSub(pts) + ' M58 12 L49 20 L58 28';
+};
+
+/** The numerals 15, drawn as strokes to sit inside replayRingSub. */
+const FIFTEEN_SUB = 'M38 45 L43 41 L43 67 M66 42 L54 42 L53 53 C56 51 59 50.5 61 51 C66 52 68 55 68 59 C68 65 63 68 58 68 C55 68 52 67 51 64';
+
+const SKIP_TRIANGLE_SUB = 'M14 20 Q14 14 20 17 L66 45 Q72 50 66 55 L20 83 Q14 86 14 80 Z';
+
+
 /** Diagonal stem with splayed leaves and berries at the tip. */
 const berrySprigSub = (): string => {
   let d = sprinkleSub(49, 50, -42, 84, 2.6);
@@ -1301,6 +1444,20 @@ const icons: LibraryElementDef[] = [
   el('icon-transcript', 'Transcript', 'M16 24 Q16 14 26 14 H74 Q84 14 84 24 V58 Q84 68 74 68 H46 L28 84 V68 H26 Q16 68 16 58 Z M32 34 H68 M32 48 H54', { stroke: 6 }),
   el('icon-checklist', 'Checklist', 'M12 22 Q12 12 22 12 H60 Q70 12 70 22 V56 Q70 66 60 66 H22 Q12 66 12 56 Z M24 30 H58 M24 46 H44 M54 72 A18 18 0 1 1 90 72 A18 18 0 1 1 54 72 M63 72 L70 79 L82 66', { stroke: 6 }),
   el('icon-compare', 'Compare Arrows', 'M40 24 L16 50 L40 76 M60 24 L84 50 L60 76', { stroke: 8 }),
+  el('icon-headphones', 'Headphones', arcBandSub(50, 54, 36, 180, 360, 8) + ' ' + roundedRectSub(8, 50, 20, 36, 9) + ' ' + roundedRectSub(72, 50, 20, 36, 9)),
+  el('icon-pause', 'Pause', roundedRectSub(22, 14, 19, 72, 6) + ' ' + roundedRectSub(59, 14, 19, 72, 6)),
+  el('icon-skip-next', 'Skip Forward', SKIP_TRIANGLE_SUB + ' ' + roundedRectSub(74, 16, 12, 68, 5)),
+  el('icon-skip-previous', 'Skip Back', mirrorPathX(SKIP_TRIANGLE_SUB, 100) + ' ' + roundedRectSub(14, 16, 12, 68, 5)),
+  el('icon-replay-15', 'Back 15 Seconds', replayRingSub() + ' ' + FIFTEEN_SUB, { stroke: 6 }),
+  el('icon-forward-15', 'Forward 15 Seconds', mirrorPathX(replayRingSub(), 100) + ' ' + FIFTEEN_SUB, { stroke: 6 }),
+  el('icon-shuffle', 'Shuffle', 'M10 30 L26 30 C46 30 54 70 74 70 L88 70 M10 70 L26 70 C35 70 41 62 45 55 M55 45 C59 38 65 30 74 30 L88 30 M79 21 L88 30 L79 39 M79 61 L88 70 L79 79', { stroke: 7 }),
+  el('icon-repeat', 'Repeat', 'M18 54 L18 44 C18 35 24 30 33 30 L82 30 M73 21 L82 30 L73 39 M82 46 L82 56 C82 65 76 70 67 70 L18 70 M27 61 L18 70 L27 79', { stroke: 7 }),
+  el('icon-playlist', 'Playlist', roundedRectSub(8, 18, 56, 9, 4.5) + ' ' + roundedRectSub(8, 38, 56, 9, 4.5) + ' ' + roundedRectSub(8, 58, 36, 9, 4.5) + ' M70 34 L92 28 L92 40 L80 43 L80 76 C80 84 74 88 67 88 C60 88 56 84 56 78 C56 72 61 68 67 68 C69 68 70 68.5 70 69 Z'),
+  el('icon-crown', 'Crown', 'M12 72 L8 28 L32 46 L50 16 L68 46 L92 28 L88 72 Z ' + roundedRectSub(12, 78, 76, 10, 3)),
+  el('icon-sneaker', 'Sneaker', 'M6 72 L6 54 C6 40 14 33 26 32 L32 32 C37 32 40 35 42 39 L46 46 C58 49 72 50 82 52 C91 54 94 60 94 68 L94 72 C94 78 90 80 86 80 L14 80 C9 80 6 78 6 72 Z M10 65 L90 65 L90 70 L10 70 Z', { evenodd: true }),
+  el('icon-footsteps', 'Footsteps', shoePrintSub(34, 60, 1.6, -14) + ' ' + shoePrintSub(66, 38, 1.6, 10)),
+  el('icon-arrow-forward', 'Arrow Forward', 'M16 50 L82 50 M56 24 L82 50 L56 76', { stroke: 9 }),
+  el('icon-chevron-right', 'Chevron Right', 'M36 16 L70 50 L36 84', { stroke: 10 }),
 ];
 
 const decor: LibraryElementDef[] = [
@@ -1362,6 +1519,17 @@ const decor: LibraryElementDef[] = [
     const end = polar(50, 50, 44, -90 + 0.3 * 360);
     return `M50 6 A44 44 0 0 1 ${fmt(end[0])} ${fmt(end[1])}`;
   })(), { stroke: 8 }),
+  el('decor-puffy-cloud', 'Puffy Cloud', puffyCloudSub([[22, 40, 14], [40, 27, 18], [62, 23, 20], [81, 36, 14]], 52), { viewBox: '7 2 90 51', size: { width: 420, height: 238 } }),
+  el('decor-puffy-cloud-long', 'Long Cloud', puffyCloudSub([[14, 34, 10], [28, 24, 13], [46, 20, 15], [64, 22, 14], [80, 27, 12], [91, 34, 8]], 41), { viewBox: '3 4 97 38', size: { width: 460, height: 180 } }),
+  el('decor-puffy-cloud-small', 'Small Cloud', puffyCloudSub([[30, 38, 15], [52, 28, 19], [72, 38, 14]], 50), { viewBox: '14 8 73 43', size: { width: 300, height: 177 } }),
+  el('decor-dust-puff', 'Dust Puff', puffyCloudSub([[24, 34, 12], [42, 26, 15], [60, 32, 12]], 42) + ' ' + circleSub(80, 36, 6) + ' ' + circleSub(92, 40, 3.5), { viewBox: '11 10 86 33', size: { width: 300, height: 115 } }),
+  el('decor-bush', 'Bush', puffyCloudSub([[20, 46, 16], [38, 30, 20], [60, 28, 21], [80, 44, 16]], 62), { viewBox: '3 6 94 57', size: { width: 360, height: 218 } }),
+  el('decor-rock', 'Rock', roundedPolySub([[6, 60], [12, 38], [30, 22], [54, 14], [74, 20], [90, 36], [95, 60]], 5), { viewBox: '5 13 91 48', size: { width: 300, height: 158 } }),
+  el('decor-cactus', 'Cactus', 'M40 96 L40 60 L30 60 Q18 60 18 48 L18 30 Q18 24 25 24 Q32 24 32 30 L32 46 L40 46 L40 18 Q40 8 50 8 Q60 8 60 18 L60 40 L68 40 L68 24 Q68 18 75 18 Q82 18 82 24 L82 42 Q82 54 70 54 L60 54 L60 96 Z', { viewBox: '17 7 66 90', size: { width: 220, height: 300 } }),
+  el('decor-speed-lines', 'Speed Lines', 'M6 22 L66 22 M22 50 L94 50 M6 78 L52 78', { stroke: 7, size: { width: 300, height: 150 } }),
+  el('decor-sweat-drops', 'Sweat Drops', dropSub(30, 60, 12) + ' ' + dropSub(60, 40, 9) + ' ' + dropSub(78, 70, 7), { viewBox: '16 24 72 56', size: { width: 200, height: 156 } }),
+  el('decor-dashed-route', 'Dashed Route', dashedRouteSub([[4, 92], [26, 70], [50, 74], [72, 50], [70, 24], [96, 8]], 7, 6), { stroke: 5, size: { width: 360, height: 360 } }),
+  el('decor-sunburst', 'Sunburst', Array.from({ length: 20 }, (_, i) => { const a = -90 + i * 18; const p = polar(50, 50, 50, a - 4.5); const q = polar(50, 50, 50, a + 4.5); return `M50 50 L${fmt(p[0])} ${fmt(p[1])} L${fmt(q[0])} ${fmt(q[1])} Z`; }).join(' '), { size: { width: 600, height: 600 } }),
 ];
 
 const blobs: LibraryElementDef[] = [
@@ -1538,6 +1706,8 @@ const waves: LibraryElementDef[] = [
   /* line sets */
   el('wave-lines', 'Wave Lines', sineStrokeSub(2.5, 6, 14) + ' ' + sineStrokeSub(2.5, 6, 38) + ' ' + sineStrokeSub(2.5, 6, 62) + ' ' + sineStrokeSub(2.5, 6, 86), { stroke: 6, size: { width: 380, height: 300 } }),
   el('wave-zigzag-vertical', 'Vertical Zigzags', vZigSub(26) + ' ' + vZigSub(50) + ' ' + vZigSub(74), { stroke: 3.5, size: { width: 300, height: 340 } }),
+  el('wave-waveform-bars', 'Waveform Bars', waveformBarsSub(44), { viewBox: '0 0 200 50', size: { width: 480, height: 120 } }),
+  el('wave-waveform-fine', 'Fine Waveform', waveformBarsSub(72), { viewBox: '0 0 200 50', size: { width: 480, height: 120 } }),
 ];
 
 const laurels: LibraryElementDef[] = [

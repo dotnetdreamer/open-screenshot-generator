@@ -8,6 +8,9 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'pacepop-steps', card: 'Pacepop Step Races', boards: 6 },
+  { slug: 'voxlark-voices', card: 'Voxlark AI Voiceover', boards: 6 },
+  { slug: 'moodtape-music', card: 'Moodtape Music', boards: 6 },
   { slug: 'ringnote-calls', card: 'Ringnote Call Recorder', boards: 5 },
   { slug: 'plumfolio-invest', card: 'Plumfolio Invest', boards: 5 },
   { slug: 'echoline-recorder', card: 'Echoline Call Recorder', boards: 5 },
