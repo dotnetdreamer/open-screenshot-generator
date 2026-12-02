@@ -13,8 +13,17 @@ pub fn abs_computer_name() -> Option<String> {
     if let Some(name) = mac_computer_name() {
         return tidy(&name);
     }
-    let host = host_name()?;
-    // "macbookpro.home", "Sams-MacBook-Pro.local": the name before the network's part, hyphens as spaces.
+    readable(&host_name()?)
+}
+
+/// A host name as people read it. On Windows it is COMPUTERNAME, the name
+/// Windows shows in its own settings, hyphens and all, so it stays as it is.
+/// Elsewhere it is a network name, "macbookpro.home" or
+/// "Sams-MacBook-Pro.local": the part before the network's, hyphens as spaces.
+fn readable(host: &str) -> Option<String> {
+    if cfg!(windows) {
+        return tidy(host);
+    }
     tidy(&host.split('.').next().unwrap_or("").replace('-', " "))
 }
 
@@ -57,4 +66,20 @@ fn host_name() -> Option<String> {
 #[cfg(windows)]
 fn host_name() -> Option<String> {
     std::env::var("COMPUTERNAME").ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_host_name_reads_as_the_system_shows_it() {
+        if cfg!(windows) {
+            assert_eq!(readable("DESKTOP-8ARCMDF").as_deref(), Some("DESKTOP-8ARCMDF"));
+        } else {
+            assert_eq!(readable("Sams-MacBook-Pro.local").as_deref(), Some("Sams MacBook Pro"));
+        }
+        assert_eq!(readable("  "), None);
+        assert_eq!(readable("localhost"), None);
+    }
 }

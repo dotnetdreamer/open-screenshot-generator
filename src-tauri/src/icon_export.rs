@@ -1914,8 +1914,16 @@ mod tests {
         waiting.join().unwrap().unwrap();
         assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "one");
         // Held for longer than the write waits: it gives up, and nothing changes.
+        // The write runs on a thread of its own, as in the app: on Windows a
+        // lock belongs to the thread that took it, and that thread may take it again.
         let _held = folder_lock::hold_all(std::slice::from_ref(&root), Instant::now() + Duration::from_secs(5)).unwrap();
-        let error = write_request(granted_in(&root), None, &directory, vec![file("a.txt", "two")], &[], &[], Duration::from_millis(300)).unwrap_err();
+        let error = {
+            let (directory, granted) = (directory.clone(), granted_in(&root));
+            std::thread::spawn(move || write_request(granted, None, &directory, vec![file("a.txt", "two")], &[], &[], Duration::from_millis(300)))
+        }
+        .join()
+        .unwrap()
+        .unwrap_err();
         assert_eq!(error, STILL_SAVING);
         assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "one");
         fs::remove_dir_all(&root).unwrap();
@@ -1932,11 +1940,13 @@ mod tests {
         // A write over the whole project that goes into ios waits for it.
         let into_ios = folder_lock::folders_on_the_way(&root, &[root.join("ios/App/AppIcon.png")]);
         assert!(into_ios.contains(&root) && into_ios.contains(&root.join("ios")) && into_ios.contains(&root.join("ios/App")), "{into_ios:?}");
-        assert!(folder_lock::hold_all(&into_ios, soon()).is_err());
+        // Each try runs on a thread of its own: on Windows a lock belongs to the
+        // thread that took it, and that thread may take it again.
+        assert!(std::thread::spawn(move || folder_lock::hold_all(&into_ios, soon()).is_err()).join().unwrap());
         // One that only goes into android doesn't.
         let into_android = folder_lock::folders_on_the_way(&root, &[root.join("android/res/mipmap-hdpi/ic_launcher.png")]);
         assert!(!into_android.contains(&root.join("android/res/mipmap-hdpi")), "folders still to be made aren't locked");
-        assert!(folder_lock::hold_all(&into_android, soon()).is_ok());
+        assert!(std::thread::spawn(move || folder_lock::hold_all(&into_android, soon()).is_ok()).join().unwrap());
         fs::remove_dir_all(&root).unwrap();
     }
 
