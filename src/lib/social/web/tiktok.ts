@@ -40,6 +40,7 @@ import {
   reachesBack,
   showSiteWindow,
   stageMedia,
+  stateAfter,
   typeWords,
   uploadWait,
   type Account,
@@ -95,8 +96,7 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
 
 /** For an account whose cookie gave no id: whether the window is signed in as it, from the profile link TikTok's menu shows. */
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
-  await openWindow(profile, 'tiktok', 'https://www.tiktok.com/', { show: false, title: 'Checking TikTok' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "TikTok didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
+  const handle = await stateAfter(SITE, profile, 'https://www.tiktok.com/', 'Checking TikTok', (state) => state.handle, { timeout: 30_000, signal, late: "TikTok didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
   return handle.toLowerCase() === account.handle.toLowerCase();
 }
 
@@ -129,7 +129,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const button = await boxOf(profile, 'post');
       if (!button?.found || !button.inView || !button.clear) throw new SocialSendError("Something of TikTok's covers its Post button. Click Open TikTok in Accounts and close what TikTok shows", { retry: true });
       const pressedAt = Date.now();
-      context.createSending?.();
+      await context.createSending?.();
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
         // TikTok may ask first ("Continue to post?"): its Post now goes ahead. Done when the upload page moves on.
@@ -204,8 +204,7 @@ export async function followersInWindow(account: Account, secrets: Record<string
 
 /** Who signed in: the id from the multi_sids cookie, the handle from the site's own profile link, the rest from the profile page. */
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'tiktok', 'https://www.tiktok.com/', { show: false, title: 'Sign in to TikTok' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "TikTok didn't say which account this is" });
+  const handle = await stateAfter(SITE, profile, 'https://www.tiktok.com/', 'Sign in to TikTok', (state) => state.handle, { timeout: 30_000, signal, late: "TikTok didn't say which account this is" });
   await openWindow(profile, 'tiktok', `https://www.tiktok.com/@${handle}`, { show: false, title: 'Sign in to TikTok' });
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });

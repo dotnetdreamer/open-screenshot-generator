@@ -24,6 +24,7 @@ import {
   goTo,
   inWindow,
   lookIn,
+  stateAfter,
   pageReady,
   pageState,
   plainWords,
@@ -45,10 +46,13 @@ import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } fro
 const SITE: SiteFlow = { ...SITES.threads, isAccount: (profile, account, signal) => isAccount(profile, account, signal) };
 const COMPOSE = 'https://www.threads.com/intent/post';
 
-/** Whether the window is signed in as this account, from the profile link Threads' own menu shows. */
+/**
+ * Whether the window is signed in as this account, from the profile link in
+ * Threads' own menu (reader/meta.ts, never a feed's), on the page loaded for
+ * this, not the one before it.
+ */
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
-  await openWindow(profile, 'threads', 'https://www.threads.com/', { show: false, title: 'Checking Threads' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Threads didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
+  const handle = await stateAfter(SITE, profile, 'https://www.threads.com/', 'Checking Threads', (state) => state.handle, { timeout: 30_000, signal, late: "Threads didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
   return handle.toLowerCase() === account.handle.toLowerCase();
 }
 
@@ -84,7 +88,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
   const pressedAt = Date.now();
-  context.createSending?.();
+  await context.createSending?.();
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
@@ -181,8 +185,7 @@ export async function recentInWindow(account: Account, secrets: Record<string, s
 }
 
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'threads', 'https://www.threads.com/', { show: false, title: 'Sign in to Threads' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Threads didn't say which account this is" });
+  const handle = await stateAfter(SITE, profile, 'https://www.threads.com/', 'Sign in to Threads', (state) => state.handle, { timeout: 30_000, signal, late: "Threads didn't say which account this is" });
   await openWindow(profile, 'threads', `https://www.threads.com/@${handle}`, { show: false, title: 'Sign in to Threads' });
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });

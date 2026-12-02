@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/test';
+import { test, expect, type Page } from '../fixtures/test';
 import { GROWTH_BUTTON, TEST_ACCOUNT_RULES, TEST_KEY, backToEditor, gateOf, openGrowth, section, viewButton } from '../helpers/growth';
 import { ASC_KEYS_URL, ISSUER_ID, NEW_KEY_ID, appStoreKeysPage, driverSource } from '../helpers/growthBrowser';
 
@@ -281,6 +281,78 @@ test.describe('the Ask AI assistant', () => {
       await section(view, 'Overview').click();
       await section(view, 'Ask AI').click();
       await expect(view.getByRole('textbox', { name: 'Your message' })).toHaveValue('Which key should I use?');
+    });
+  });
+
+  // A picture pasted into Ask AI goes to the AI panel's provider: a free one on this computer or in the cloud,
+  // or a website AI in the app's own window. Each says plainly when it can't take the picture.
+  test.describe('pictures in Ask AI', () => {
+    test.skip(({ isDesktop }) => !isDesktop, 'The free providers and website AIs are part of the desktop app');
+    const POLLINATIONS_CHAT = '^POST https://text\\.pollinations\\.ai/openai$';
+    test.use({
+      tauriConfig: {
+        http: [
+          // Pollinations' list of models: its keyless model reads words only.
+          { match: '^GET https://text\\.pollinations\\.ai/models$', body: JSON.stringify([{ name: 'openai-fast', description: 'GPT-OSS 20B', vision: false, tier: 'anonymous' }]) },
+          { match: POLLINATIONS_CHAT, bodyMatch: '"model":"llava-refuses"', status: 400, body: JSON.stringify({ error: { message: 'This model does not support image input' } }) },
+          { match: POLLINATIONS_CHAT, status: 400, body: JSON.stringify({ error: { message: 'Invalid request' } }) },
+        ],
+      },
+    });
+    const PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+    /** Growth's AI set to the AI panel's provider (a free one, or a website AI), and a question sent with a pasted picture. */
+    async function askWithPicture(page: Page, app: { goto(): Promise<void>; startBlankProject(): Promise<void> }, setup: { free?: string; website?: string }) {
+      await page.evaluate((setup) => {
+        localStorage.setItem('open-screenshot-generator.growth', JSON.stringify({ aiWriter: 'panel' }));
+        localStorage.setItem('open-screenshot-generator.free-ai-settings', JSON.stringify({ provider: 'pollinations', models: setup.free ? { pollinations: setup.free } : {} }));
+        if (setup.website) localStorage.setItem('open-screenshot-generator.translate-assistant', setup.website);
+      }, setup);
+      await app.goto();
+      await app.startBlankProject();
+      const view = await openGrowth(page);
+      const box = view.getByRole('textbox', { name: 'Your message' });
+      await box.fill('What does this screen show?');
+      await box.evaluate((element, picture) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([Uint8Array.from(atob(picture), (char) => char.charCodeAt(0))], 'screen.png', { type: 'image/png' }));
+        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      }, PICTURE);
+      await expect(view.getByTestId('growth-assistant-pictures').getByRole('img', { name: /^Picture \d+$/ })).toHaveCount(1);
+      await box.press('Enter');
+      return view;
+    }
+
+    const chatRequests = (page: Page) =>
+      page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.filter((request) => request.method === 'POST' && request.url === 'https://text.pollinations.ai/openai').length);
+
+    test('a free model its provider lists as reading words only is never sent the picture, and the user is told so', async ({ app, page }) => {
+      const view = await askWithPicture(page, app, { free: 'openai-fast' });
+      await expect(view.getByText("The AI model you picked can't look at pictures. Remove them, or pick a model that can")).toBeVisible();
+      expect(await chatRequests(page)).toBe(0);
+    });
+
+    test('a free model that turns the picture away, in its own words or with a bare error, is answered in plain words', async ({ app, page }) => {
+      let view = await askWithPicture(page, app, { free: 'llava-refuses' });
+      await expect(view.getByText("The AI model you picked can't look at pictures. Remove them, or pick a model that can")).toBeVisible();
+      expect(await chatRequests(page)).toBe(1);
+      view = await askWithPicture(page, app, { free: 'llava-busy' });
+      await expect(
+        view.getByText('Pollinations (free cloud) turned down the message with its pictures (error 400): Invalid request. Try again without the pictures, or pick a model that can look at pictures.')
+      ).toBeVisible();
+    });
+
+    test('a website AI is asked to send the picture or nothing, and a site with nowhere to put it is said plainly', async ({ app, page, tauri }) => {
+      const view = await askWithPicture(page, app, { website: 'claude' });
+      await expect.poll(async () => (await tauri.callsTo('abs_web_start')).length).toBe(1);
+      const [start] = await tauri.callsTo('abs_web_start');
+      const args = start.args as { requestId: string; images: unknown[]; imagesRequired: boolean };
+      expect(args.images).toHaveLength(1);
+      expect(args.imagesRequired).toBe(true);
+      // The page's agent answers as the driver does on a page with no file box.
+      const message = 'Claude had nowhere to add the pictures, so nothing was sent. Remove the pictures, or pick another AI';
+      await tauri.emitFromBackend('abs-web-event', { type: 'error', requestId: args.requestId, provider: 'claude', code: 'no-pictures', message });
+      await expect(view.getByText(message)).toBeVisible();
     });
   });
 });

@@ -91,6 +91,10 @@ struct DispatchJob {
     request_id: String,
     prompt: String,
     images: Vec<ImageArg>,
+    /// The words are about the pictures: a page with nowhere to put them fails
+    /// the run before anything is sent (webDriverCore.ts).
+    #[serde(rename = "imagesRequired")]
+    images_required: bool,
 }
 
 /// Shape of the events the injected agent emits. Only the fields we act on.
@@ -170,8 +174,9 @@ pub async fn abs_web_start<R: Runtime>(
     request_id: String,
     prompt: String,
     images: Vec<ImageArg>,
+    images_required: Option<bool>,
 ) -> Result<(), String> {
-    let job = DispatchJob { request_id: request_id.clone(), prompt, images };
+    let job = DispatchJob { request_id: request_id.clone(), prompt, images, images_required: images_required.unwrap_or(false) };
     let dispatch_js = format!(
         "window.__absAgent && window.__absAgent.dispatch({});",
         serde_json::to_string(&job).map_err(|e| e.to_string())?
@@ -611,4 +616,22 @@ pub fn register<R: Runtime>(app: &AppHandle<R>) {
             on_agent_event(&handle, parsed);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_job_tells_the_page_whether_its_pictures_must_go_with_it() {
+        let image = ImageArg { file_name: "picture-1.jpg".into(), data_url: "data:image/jpeg;base64,AA".into() };
+        let job = DispatchJob { request_id: "abs_web_1".into(), prompt: "What is in this?".into(), images: vec![image], images_required: true };
+        let sent = serde_json::to_value(&job).unwrap();
+        // The names webAssistantAgent.ts reads.
+        assert_eq!(sent["requestId"], json!("abs_web_1"));
+        assert_eq!(sent["imagesRequired"], json!(true));
+        assert_eq!(sent["images"][0]["fileName"], json!("picture-1.jpg"));
+        let loose = DispatchJob { request_id: "abs_web_2".into(), prompt: "Plan a set".into(), images: vec![], images_required: false };
+        assert_eq!(serde_json::to_value(&loose).unwrap()["imagesRequired"], json!(false));
+    }
 }

@@ -34,10 +34,13 @@ export interface ConnectorContext {
   progress?(share: number): void;
   /**
    * Called just before a request that may make the post goes out (sendRequest
-   * with unsureOnTimeout). From then on the post may exist, so the sender
-   * treats an error it can't explain as "unsure", never as a try again.
+   * with unsureOnTimeout), or a site's Post is pressed. From then on the post
+   * may exist, so the sender treats an error it can't explain as "unsure",
+   * never as a try again. Waited for before the request or the press: the
+   * sender writes down when it was, so a send the app closes in the middle of
+   * still knows.
    */
-  createSending?(): void;
+  createSending?(): void | Promise<void>;
 }
 
 export interface Published {
@@ -222,6 +225,13 @@ export async function sendRequest(
   { unsureOnTimeout = false, unsureOnServerError = unsureOnTimeout }: { unsureOnTimeout?: boolean; unsureOnServerError?: boolean } = {}
 ): Promise<Response> {
   if (context.signal?.aborted) throw new SocialSendError('Stopped');
+  // From here the post may be made, whatever happens next: written down before the call goes, and the time
+  // limit starts once it is. A sender that writes nothing down goes on at once.
+  if (unsureOnTimeout) {
+    const writing = context.createSending?.();
+    if (writing) await writing;
+  }
+  if (context.signal?.aborted) throw new SocialSendError('Stopped');
   const controller = new AbortController();
   // Stop still reaches the call, and the body read after it.
   context.signal?.addEventListener('abort', () => controller.abort(), { once: true });
@@ -236,8 +246,6 @@ export async function sendRequest(
       reject(new Error(`No answer in ${Math.round(wait / 1000)} seconds`));
     }, wait);
   });
-  // From here the post may be made, whatever happens next.
-  if (unsureOnTimeout) context.createSending?.();
   let stage: 'answer' | 'body' = 'answer';
   let response: Response;
   try {

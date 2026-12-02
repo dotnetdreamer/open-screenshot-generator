@@ -4,17 +4,63 @@
 // questions and takes the browser input the way social_web.rs does, and
 // records every call, so the tests can say what ran in X's page and when.
 
-import { after, beforeEach, test } from 'node:test';
+import { after, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { x as xConnector } from '@/lib/social/connectors/x';
+import { x as rawConnector } from '@/lib/social/connectors/x';
 import { SocialSendError, type ConnectorContext, type UploadFile } from '@/lib/social/connectors/types';
 import type { Box, BoxTarget, PageArticle, PageState, ReadQuery, WebAction } from '@/lib/social/web/protocol';
-import { comparableWords, connectXInWindow, findInWindow, handleIn, plainWords, publishInWindow, statsInWindow } from '@/lib/social/web/x';
+import * as flows from '@/lib/social/web/x';
+import { comparableWords, handleIn, plainWords } from '@/lib/social/web/x';
 import { countIn, nameInTitle, shortCount, statusOf, timeOfId, viewsIn } from '@/lib/social/web/reader';
 import { isProfile } from '@/lib/social/web/window';
 import type { SocialAccount } from '@/lib/social/types';
 
 const PROFILE = '0123456789abcdef0123456789abcdef';
+
+// --- the clock ------------------------------------------------------------------------------
+// The flows wait on X the way they wait on a real page (a quiet timeline is
+// read for seconds), so each runs on a clock the test moves, a quarter of a
+// second at a time, and a minute of X's takes no time.
+
+/** Lets what is already due run: the promise jobs queued so far, a few rounds deep. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 12; i += 1) await new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+/** Runs `work` to its end, moving the clock a quarter of a second at a time. */
+async function finish<T>(work: Promise<T>, limit = 15 * 60_000): Promise<T> {
+  let done = false;
+  let value: T | undefined;
+  let failure: unknown;
+  work.then(
+    (result) => {
+      done = true;
+      value = result;
+    },
+    (error) => {
+      done = true;
+      failure = error ?? new Error('failed');
+    }
+  );
+  for (let spent = 0; spent < limit; spent += 250) {
+    await settle();
+    if (done) break;
+    mock.timers.tick(250);
+  }
+  await settle();
+  if (!done) throw new Error('The flow never ended');
+  if (failure) throw failure;
+  return value as T;
+}
+
+let clock = Date.UTC(2026, 11, 2, 12);
+
+// The flows, each run on the moving clock.
+const publishInWindow = (...args: Parameters<typeof flows.publishInWindow>) => finish(flows.publishInWindow(...args));
+const findInWindow = (...args: Parameters<typeof flows.findInWindow>) => finish(flows.findInWindow(...args));
+const statsInWindow = (...args: Parameters<typeof flows.statsInWindow>) => finish(flows.statsInWindow(...args));
+const connectXInWindow = (...args: Parameters<typeof flows.connectXInWindow>) => finish(flows.connectXInWindow(...args));
+const xConnector = { publish: (...args: Parameters<typeof rawConnector.publish>) => finish(rawConnector.publish(...args)) };
 
 /** An id as X makes one now: the time in its top bits. */
 const freshId = () => ((BigInt(Date.now()) - BigInt('1288834974657')) << BigInt(22)).toString();
@@ -77,7 +123,9 @@ class StandInX {
   lastPost = '';
   /** How many reads after a page change still see the page before, as a real window does while the new one loads. */
   lag = 0;
-  private behind: { url: string; timeline: PageArticle[]; reads: number } | null = null;
+  private behind: { url: string; since: number; timeline: PageArticle[]; reads: number } | null = null;
+  /** The document the window shows, as its performance.timeOrigin: a new one with every address it's sent to. */
+  since = 0;
   /** Whether x.com/i/user/<id> goes on to the profile. */
   resolves = true;
   /** What typing does: it goes in, or the box ignores it. */
@@ -98,12 +146,21 @@ class StandInX {
   /** The Replies tab a page at a time, each scroll showing one more. */
   repliesPages: PageArticle[][] | null = null;
   scrolls = 0;
+  /** How long the page a scroll brings takes to show, and whether X's spinner shows below the list meanwhile. */
+  pageDelay = 0;
+  spinner = false;
+  private scrolledAt: number[] = [];
+  /** The pages the scrolls so far have brought in. */
+  private pagesIn(): number {
+    return this.scrolledAt.filter((at) => Date.now() - at >= this.pageDelay).length;
+  }
   staged = new Map<string, { name: string; bytes: Uint8Array }>();
   calls: string[] = [];
 
   navigate(url: string) {
     // Until the new page takes over, the window still shows the old one.
-    if (this.lag > 0 && this.url) this.behind = { url: this.url, timeline: this.timeline, reads: this.lag };
+    if (this.lag > 0 && this.url) this.behind = this.behind ? { ...this.behind, reads: this.lag } : { url: this.url, since: this.since, timeline: this.timeline, reads: this.lag };
+    this.since += 1;
     this.url = url;
     this.composer = false;
     this.inDialog = false;
@@ -111,6 +168,7 @@ class StandInX {
     this.attached = 0;
     this.toast = null;
     this.scrolls = 0;
+    this.scrolledAt = [];
     const path = new URL(url).pathname;
     // X sends a user id's address on to the profile, as the page's own address.
     if (/^\/i\/user\/\d+$/.test(path) && this.session) {
@@ -146,7 +204,7 @@ class StandInX {
       const old = this.behind;
       old.reads -= 1;
       if (old.reads <= 0) this.behind = null;
-      return { ...this.fresh(), url: old.url };
+      return { ...this.fresh(), url: old.url, since: old.since };
     }
     return this.fresh();
   }
@@ -155,6 +213,7 @@ class StandInX {
     const signInPage = new URL(this.url).pathname === '/i/flow/login';
     return {
       url: this.url,
+      since: this.since,
       ready: 'complete',
       visibility: 'visible',
       automated: false,
@@ -171,6 +230,7 @@ class StandInX {
       toast: this.toast,
       width: 1000,
       height: 760,
+      loadingMore: this.spinner && this.scrolledAt.length > this.pagesIn(),
     };
   }
 
@@ -191,7 +251,7 @@ class StandInX {
       case 'articles':
         // A window still on the page before shows that page's posts: someone else's, on the home feed.
         if (this.behind) return this.behind.timeline;
-        if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.scrolls + 1).flat();
+        if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.pagesIn() + 1).flat();
         if (this.replies && new URL(this.url).pathname.endsWith('/with_replies')) return this.replies;
         return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
       case 'file-box':
@@ -227,6 +287,7 @@ class StandInX {
         break;
       case 'wheel':
         this.scrolls += 1;
+        this.scrolledAt.push(Date.now());
         break;
       case 'files':
         // The post box's own file box, by its exact place, never just the first one on the page.
@@ -308,6 +369,7 @@ const tauri = {
 const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
 Object.defineProperty(globalThis, 'window', { value: { __TAURI_INTERNALS__: tauri }, configurable: true });
 after(() => {
+  mock.timers.reset();
   if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor);
   else Reflect.deleteProperty(globalThis, 'window');
 });
@@ -320,6 +382,9 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 beforeEach(() => {
+  clock += 3_600_000;
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: clock });
   page = new StandInX();
   commands.length = 0;
   stored.clear();
@@ -381,6 +446,21 @@ test('a post goes out from a hidden window: a click in the box, the words typed,
   assert.ok(page.calls.indexOf('cookies') >= 0 && page.calls.indexOf('cookies') < page.calls.findIndex((call) => call.startsWith('act:')), 'the sign-in is checked before anything is clicked or typed');
   assert.ok(page.calls.includes('unstage'));
   assert.equal(page.open, false);
+});
+
+test('Post is pressed only once the time it was pressed is written down, however long that takes', async () => {
+  let pressedWhenWritten = -1;
+  const ctx = context({
+    createSending: async () => {
+      // A slow disk: the time takes five seconds to write.
+      await new Promise<void>((resolve) => setTimeout(resolve, 5000));
+      pressedWhenWritten = page.pressed;
+    },
+  });
+  const published = await post({}, ctx);
+  assert.equal(published.remoteId, page.lastPost);
+  assert.equal(pressedWhenWritten, 0, 'Post was pressed before the time was written');
+  assert.equal(page.pressed, 1);
 });
 
 test("words X's box doesn't take never post", async () => {
@@ -629,6 +709,40 @@ test("a reply below an older post of the account's own that it answers is still 
     [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
   ];
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test("a page of the timeline that takes seconds to show is waited for: two seconds after the extra scroll, longer while X's spinner shows", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const pages = () => [
+    [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
+    [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
+  ];
+  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
+  page.repliesPages = pages();
+  page.pageDelay = 2000;
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  // Eight seconds, with X's spinner below the list all along.
+  page = new StandInX();
+  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
+  page.repliesPages = pages();
+  page.pageDelay = 8000;
+  page.spinner = true;
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test('Check again never takes a post whose whole words are only the start of the ones sent, nor a match beside a new post of its own it couldn\'t read', async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const old = made('1890000000000000000', 'Old post', sentAt - 3 * 3_600_000);
+  const sent = 'Pebble Notes turns voice memos into tidy notes, and now it reads them back to you';
+  // A shorter post made since, shown whole: another post.
+  page.timeline = [made('1900000000000000006', 'Pebble Notes turns voice memos into tidy notes', sentAt + 5_000), old];
+  page.replies = [old];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, sent, sentAt, context()), null);
+  // The post, and beside it a post of the account's own since whose words X didn't show: that one could be it.
+  page.timeline = [made('1900000000000000008', '', sentAt + 9_000), made('1900000000000000007', sent, sentAt + 5_000), old];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, sent, sentAt, context()), 'unknown');
 });
 
 test("numbers of posts made here come from the account's own timeline", async () => {

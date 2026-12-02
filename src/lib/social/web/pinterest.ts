@@ -23,7 +23,9 @@ import {
   earlierOf,
   earlierRef,
   goTo,
+  idKey,
   inWindow,
+  madeSinceIn,
   pageReady,
   pageState,
   plainWords,
@@ -34,19 +36,19 @@ import {
   sameWords,
   showSiteWindow,
   stageMedia,
+  stateAfter,
   typeWords,
   type Account,
-  type Earlier,
   type Expected,
   type SiteFlow,
 } from './site';
 import { SITES } from './sites';
-import { act, openWindow, read, unstage, waitFor, WindowClosedError } from './window';
+import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 
 // No cookie names the account, so a Pin first checks who the window is signed in as (isAccount).
 const SITE: SiteFlow = { ...SITES.pinterest, isAccount: (profile, account, signal) => isAccount(profile, account, signal) };
 const CREATE = 'https://www.pinterest.com/pin-creation-tool/';
-/** How many of the account's newest Pins Check again reads. */
+/** How many of the account's newest Pins, and one more, are noted before a Pin goes out (Earlier). */
 const NEWEST = 10;
 
 const profileOf = (secrets: Record<string, string>) => siteProfileOf(SITE, secrets);
@@ -54,22 +56,38 @@ const createdPage = (account: Account) => `https://www.pinterest.com/${encodeURI
 
 /** Whether the window is signed in as this account, from the profile link Pinterest's header shows. */
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
-  await openWindow(profile, 'pinterest', 'https://www.pinterest.com/', { show: false, title: 'Checking Pinterest' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Pinterest didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
+  const handle = await stateAfter(SITE, profile, 'https://www.pinterest.com/', 'Checking Pinterest', (state) => state.handle, { timeout: 30_000, signal, late: "Pinterest didn't say which account this window is signed in to. The app tries again in a few minutes", retry: true });
   return handle.toLowerCase() === account.handle.toLowerCase();
 }
 
 /** A Pin a new one could be taken for: its title, or its words and links. */
 const alike = (pin: PageArticle, text: string, title: string) => (!!title && sameWords(pin.text, title)) || (!!plainWords(text) && samePost(pin.text, text));
 
-/** The account's newest Pins, from its Created page, newest first. */
-async function newestPins(profile: string, account: Account, signal?: AbortSignal): Promise<PageArticle[]> {
+/**
+ * The account's newest Pins, from its Created page, newest first: scrolling
+ * until `want` show, or two scrolls bring no more. A short list is what was
+ * read, never more.
+ */
+async function newestPins(profile: string, account: Account, signal?: AbortSignal, want = NEWEST + 1): Promise<PageArticle[]> {
   await goTo(SITE, profile, createdPage(account), 'Checking Pinterest', signal);
-  await pageReady(SITE, profile, () => true, signal, "Pinterest's profile didn't open in time. Try again in a few minutes");
-  return waitFor(profile, async () => {
-    const found = (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+  const state = await pageReady(SITE, profile, () => true, signal, "Pinterest's profile didn't open in time. Try again in a few minutes");
+  const listed = async () => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
+  let pins = await waitFor(profile, async () => {
+    const found = await listed();
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+  for (let still = 0; pins.length > 0 && pins.length < want && still < 2; ) {
+    await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.8) }]);
+    await sleep(1200, signal);
+    const more = await listed();
+    if (more.length > pins.length) {
+      pins = more;
+      still = 0;
+    } else {
+      still += 1;
+    }
+  }
+  return pins;
 }
 
 export function pinUrl(id: string): string {
@@ -114,11 +132,10 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
   return inWindow(SITE, profile, 'Posting to Pinterest', createdPage(request.account), async () => {
     try {
       await checkSignIn(SITE, profile, request.account);
-      // Pins show no dates: the ones a new Pin could be taken for are noted first, for Check again. A page that
-      // listed none may not have loaded, so it proves nothing.
-      const pins = await newestPins(profile, request.account, context.signal);
-      const had: Earlier = { ids: pins.slice(0, NEWEST + 1).filter((pin) => alike(pin, request.text, title)).map((pin) => pin.id), complete: pins.length > 0 };
-      const ref = earlierRef(had);
+      // Pins show no dates: the newest ones are noted first, for Check again (Earlier). A new Pin shows above them,
+      // an older one that loads late below them. A page that listed none may not have loaded, so it proves nothing.
+      const pins = (await newestPins(profile, request.account, context.signal)).slice(0, NEWEST + 1);
+      const ref = earlierRef({ listed: pins.map((pin) => idKey(pin.id)) });
       await goTo(SITE, profile, CREATE, 'Posting to Pinterest', context.signal);
       await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. The app tries again in a few minutes");
       await putFiles(SITE, profile, await stageMedia(profile, [file], context));
@@ -132,7 +149,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const button = await boxOf(profile, 'post');
       if (before?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("Pinterest's Publish stayed off. The app tries again in a few minutes", { retry: true });
       if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
-      context.createSending?.();
+      await context.createSending?.();
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
         const id = await waitFor(profile, async () => {
@@ -172,19 +189,22 @@ export async function boardsInWindow(account: Account, secrets: Record<string, s
 
 /**
  * Check again: the account's own Pins, newest first, by their title or
- * words, leaving out the ones it had before the send (`ref`, kept by the
- * send). Pinterest shows no dates there, so without that list a Pin found
- * could be an older one, and a Pin that isn't found is 'unknown'.
+ * words, among the ones made since the send noted the newest it had (`ref`,
+ * madeSinceIn). Pinterest shows no dates there, so without that list a Pin
+ * found could be an older one, and a Pin that isn't found is 'unknown'.
  */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, settings?: Partial<PinterestSettings>, ref?: string): Promise<Published | 'unknown'> {
   const earlier = earlierOf(ref);
-  if (!earlier?.complete) return 'unknown';
+  if (!earlier) return 'unknown';
   const profile = profileOf(secrets);
   const title = settings?.title?.trim() ?? '';
   return inWindow(SITE, profile, 'Checking Pinterest', createdPage(account), async () => {
     await checkSignIn(SITE, profile, account);
-    const pins = (await newestPins(profile, account, context.signal)).slice(0, NEWEST).filter((pin) => alike(pin, text, title) && !earlier.ids.includes(pin.id));
-    return pins.length === 1 ? { remoteId: pins[0].id, url: pinUrl(pins[0].id) } : 'unknown';
+    // The Pins from before the send, and a few made since: only one made since can be the new Pin.
+    const listed = await newestPins(profile, account, context.signal, earlier.listed.length + 3);
+    const since = madeSinceIn(listed.map((pin) => idKey(pin.id)), earlier);
+    const pins = (since ?? []).map((index) => listed[index]).filter((pin) => alike(pin, text, title));
+    return since && pins.length === 1 ? { remoteId: pins[0].id, url: pinUrl(pins[0].id) } : 'unknown';
   });
 }
 
@@ -194,8 +214,7 @@ export async function recentInWindow(): Promise<RemotePost[]> {
 }
 
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'pinterest', 'https://www.pinterest.com/', { show: false, title: 'Sign in to Pinterest' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Pinterest didn't say which account this is" });
+  const handle = await stateAfter(SITE, profile, 'https://www.pinterest.com/', 'Sign in to Pinterest', (state) => state.handle, { timeout: 30_000, signal, late: "Pinterest didn't say which account this is" });
   await goTo(SITE, profile, `https://www.pinterest.com/${encodeURIComponent(handle)}/`, 'Sign in to Pinterest', signal).catch(() => {});
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });

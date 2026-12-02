@@ -20,7 +20,7 @@
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
 import type { PageArticle, PageProfile } from './protocol';
 import {
-  addressOf,
+  addressAfter,
   boxOf,
   checkSignIn,
   clearBox,
@@ -29,7 +29,11 @@ import {
   earlierOf,
   earlierRef,
   goTo,
+  idKey,
   inWindow,
+  madeSinceIn,
+  NO_ID_BEFORE,
+  NO_ID_NOW,
   pageReady,
   pageState,
   plainWords,
@@ -42,6 +46,7 @@ import {
   stageMedia,
   typeWords,
   waitForFiles,
+  wordsKey,
   type Account,
   type Earlier,
   type Expected,
@@ -49,7 +54,7 @@ import {
 } from './site';
 import { samePath } from './site';
 import { SITES } from './sites';
-import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 
 const HOME = 'https://www.facebook.com/';
 const ME = 'https://www.facebook.com/me';
@@ -112,15 +117,22 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
   await waitForFiles(FACEBOOK_SITE, profile, media, context, (state) => state.attached >= media.length && !state.uploading && state.postButton === 'enabled');
 }
 
-/** How many of the profile's first posts are read for a new one: it shows first, or near it under a pinned post or a life event. */
-const NEWEST = 5;
-/** And how many are read before Post is pressed, one more, as a new post moves the others down one. */
-const BEFORE = NEWEST + 1;
+/** How many of the profile's first posts are read before Post is pressed (Earlier): past a pinned post or a life event kept on top. */
+const BEFORE = 6;
 
-/** The profile's first posts, scrolling until some show. */
-async function profilePosts(profile: string, account: Account, signal?: AbortSignal): Promise<PageArticle[]> {
+/**
+ * The profile's first posts, in the order it lists them: scrolling until
+ * `want` show, or two scrolls bring no more (the profile has no more, or
+ * Facebook stopped loading). A short list is what was read, never more.
+ */
+async function profilePosts(profile: string, account: Account, signal?: AbortSignal, want = BEFORE): Promise<PageArticle[]> {
   await goTo(FACEBOOK_SITE, profile, profilePage(account), 'Checking Facebook', signal);
   await pageReady(FACEBOOK_SITE, profile, () => true, signal, "Facebook's profile didn't open in time. Try again in a few minutes");
+  const scroll = async () => {
+    const state = await pageState(profile);
+    await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: 600 }]);
+    await sleep(900, signal);
+  };
   // The profile lists its posts below its header: scroll until some show.
   let posts: PageArticle[] = [];
   for (let step = 0; step < 6 && posts.length === 0; step += 1) {
@@ -128,10 +140,17 @@ async function profilePosts(profile: string, account: Account, signal?: AbortSig
       const found = await postsOf(profile);
       return found.length > 0 ? found : null;
     }, { timeout: 4000, signal, late: 'none' }).catch(() => []);
-    if (posts.length === 0) {
-      const state = await pageState(profile);
-      await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: 600 }]);
-      await sleep(900, signal);
+    if (posts.length === 0) await scroll();
+  }
+  // Then on, until enough show: Facebook adds posts below as the page scrolls.
+  for (let still = 0; posts.length > 0 && posts.length < want && still < 2; ) {
+    await scroll();
+    const more = await postsOf(profile);
+    if (more.length > posts.length) {
+      posts = more;
+      still = 0;
+    } else {
+      still += 1;
     }
   }
   return posts;
@@ -165,41 +184,60 @@ async function permalinkOf(profile: string, post: PageArticle): Promise<Publishe
 }
 
 /**
- * The posts on the profile a new one with these words could be taken for,
- * read before Post is pressed. Facebook's dates can't be read, so a post the
- * profile already had is told from the new one by its address.
+ * How many posts a profile can keep above its newest one (a pinned post, a
+ * life event). A post made since shows under those, so a list from before
+ * that reaches no further down can't say a new post isn't there.
  */
-async function earlierOnProfile(profile: string, account: Account, text: string, signal?: AbortSignal): Promise<Earlier> {
-  const posts = (await profilePosts(profile, account, signal)).slice(0, BEFORE).filter((post) => alike(post, text));
-  const ids: string[] = [];
-  let complete = true;
+const KEPT_ON_TOP = 2;
+
+/**
+ * The profile's posts in order, each by what tells it apart (Earlier): a
+ * post the new one could be taken for by its address, found with the pointer
+ * (NO_ID_BEFORE or NO_ID_NOW when Facebook gives none), any other by its
+ * words, as Facebook's dates can't be read.
+ */
+async function keysOf(profile: string, posts: PageArticle[], text: string, missing: string): Promise<Array<{ key: string; found: Published | null }>> {
+  const keys: Array<{ key: string; found: Published | null }> = [];
   for (const post of posts) {
+    if (!alike(post, text)) {
+      keys.push({ key: wordsKey(post.text), found: null });
+      continue;
+    }
     const found = await permalinkOf(profile, post);
-    if (found) ids.push(found.remoteId);
-    else complete = false;
+    keys.push({ key: found ? idKey(found.remoteId) : missing, found });
   }
-  return { ids, complete };
+  return keys;
+}
+
+/** The profile's newest posts, read before Post is pressed (Earlier): a new post shows above them, an older one that loads late below them. */
+async function earlierOnProfile(profile: string, account: Account, text: string, signal?: AbortSignal): Promise<Earlier> {
+  const read = (await profilePosts(profile, account, signal)).slice(0, BEFORE);
+  return { listed: (await keysOf(profile, read, text, NO_ID_BEFORE)).map((entry) => entry.key) };
 }
 
 /**
- * Finds the new post among the first ones on the profile: alike in words,
- * with an address, and none of the posts the profile had before (`earlier`).
- * 'unknown' when it can't be told apart: an earlier one gave no address, a
- * post that may be it gave none, or two new ones would do. null when no post
- * is alike.
+ * Finds the new post on the profile: alike in words, with an address, among
+ * the posts made since the list `earlier` was taken (madeSinceIn). 'unknown'
+ * when that can't be told: the posts from before don't show as they were, a
+ * post that may be it gave no address, or two new ones would do. null when
+ * none made since is alike, and the list from before reaches below the posts
+ * a profile keeps on top (KEPT_ON_TOP), under which a new one would show.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, earlier: Earlier, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
-  const candidates = (await profilePosts(profile, account, signal)).slice(0, NEWEST).filter((post) => alike(post, text));
-  if (candidates.length === 0) return null;
+  // The posts from before, and a few made since.
+  const listed = await profilePosts(profile, account, signal, earlier.listed.length + 3);
+  const keys = await keysOf(profile, listed, text, NO_ID_NOW);
+  const since = madeSinceIn(keys.map((entry) => entry.key), earlier);
+  if (!since) return 'unknown';
   const fresh: Published[] = [];
-  for (const post of candidates) {
-    const found = await permalinkOf(profile, post);
+  for (const index of since.filter((place) => alike(listed[place], text))) {
+    const found = keys[index].found;
     if (!found) return 'unknown';
-    if (!earlier.ids.includes(found.remoteId)) fresh.push(found);
+    fresh.push(found);
   }
-  if (fresh.length === 0) return null;
+  if (fresh.length === 0) return earlier.listed.length > KEPT_ON_TOP ? null : 'unknown';
   // Two new posts with these words: which one the send made can't be told.
-  return fresh.length === 1 && earlier.complete ? fresh[0] : 'unknown';
+  return fresh.length === 1 ? fresh[0] : 'unknown';
 }
 
 const comparable = (text: string) => comparableWords(text);
@@ -216,7 +254,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Facebook's covers its Post button. Click Open Facebook in Accounts and close what Facebook shows", { retry: true });
   const pressedAt = Date.now();
-  context.createSending?.();
+  await context.createSending?.();
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
@@ -252,7 +290,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
     }
     throw new SocialSendError(
       seen === 'unknown'
-        ? "Facebook closed its post window, but the post on the profile couldn't be told from an earlier one with the same words, so it may be there"
+        ? "Facebook closed its post window, but the app couldn't tell the new post apart from the profile's earlier ones, so it may be there"
         : "Facebook closed its post window but the post didn't show on the profile, so it may be there",
       { unsure: true, ref }
     );
@@ -345,8 +383,7 @@ export async function statsInWindow(account: Account, secrets: Record<string, st
  * and the name and picture are the profile page's.
  */
 async function whoIs(profile: string, userId: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string; address: string }> {
-  await openWindow(profile, 'facebook', ME, { show: false, title: 'Sign in to Facebook' });
-  const address = await addressOf(profile, profileAddress, 30_000, signal, "Facebook didn't say which account this is");
+  const address = await addressAfter(FACEBOOK_SITE, profile, ME, 'Sign in to Facebook', profileAddress, 30_000, signal, "Facebook didn't say which account this is");
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle: '' });
     return found?.found ? found : null;

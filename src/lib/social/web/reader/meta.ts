@@ -13,7 +13,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, rightmost, shortCount, shown, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, rightmost, shortCount, shown, visible, words } from './common';
 
 type Host = 'instagram' | 'threads';
 
@@ -87,17 +87,18 @@ export function timeOfCode(code: string): number {
   return made > Date.UTC(2011, 7, 1) && made < Date.UTC(2100, 0, 1) ? made : 0;
 }
 
+/**
+ * The signed-in account's handle, from its profile link in the site's own
+ * menu (chromeHandle), never from a feed, where every post links to whoever
+ * wrote it. '' when the menu can't say.
+ */
 function signedInHandle(host: Host): string {
   if (host === 'threads') {
-    const link = all<HTMLAnchorElement>(document, 'a[href^="/@"]').find((anchor) => visible(anchor) && anchor.getBoundingClientRect().left < 120 && !/\/post\//.test(anchor.getAttribute('href') ?? ''));
-    return link ? (link.getAttribute('href') ?? '').replace(/^\/@/, '').split(/[/?#]/)[0] : '';
+    return chromeHandle(all<HTMLAnchorElement>(document, 'a[href^="/@"]'), (href) => (/^\/@([A-Za-z0-9._]{1,30})\/?$/.exec(href) ?? [])[1] ?? '');
   }
-  // Instagram's side menu links to the profile with its picture in it.
-  const link = all<HTMLAnchorElement>(document, 'a[href^="/"]').find((anchor) => {
-    const href = anchor.getAttribute('href') ?? '';
-    return /^\/[A-Za-z0-9._]{1,30}\/$/.test(href) && anchor.getBoundingClientRect().left < 260 && !!anchor.querySelector('img') && visible(anchor);
-  });
-  return link ? (link.getAttribute('href') ?? '').replace(/\//g, '') : '';
+  // Instagram's menu links to the profile with its picture in it.
+  const links = all<HTMLAnchorElement>(document, 'a[href^="/"]').filter((anchor) => !!anchor.querySelector('img'));
+  return chromeHandle(links, (href) => (/^\/([A-Za-z0-9._]{1,30})\/$/.exec(href) ?? [])[1] ?? '');
 }
 
 /** Instagram's Create in its side menu: its English label, else the menu item just above the profile link. */
@@ -200,12 +201,13 @@ export function posts(host: Host): PageArticle[] {
       const picture = one<HTMLImageElement>(anchor, 'img');
       seen.set(code, { id: code, handle: /^\/([A-Za-z0-9._]{1,30})\/(?:p|reel)\//.exec(href)?.[1] ?? '', text: picture?.alt ?? '', links: [], postedAt: timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined });
     });
-    // A post's own page: its caption is the page's heading.
+    // A post's own page: its caption is the page's heading. Once the page shows the post's date it has drawn the
+    // post, so no heading then means no caption, not one still on its way.
     const code = codeOf(location.pathname);
     if (code) {
       const caption = first(document, ['main h1', 'article h1', 'h1']);
       const time = one(document, 'main time[datetime], article time[datetime]')?.getAttribute('datetime');
-      seen.set(code, { id: code, handle: '', text: caption ? caption.innerText || words(caption) : '', links: [], postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+      seen.set(code, { id: code, handle: '', text: caption ? caption.innerText || words(caption) : '', links: [], postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, drawn: !!time });
     }
     return [...seen.values()];
   }

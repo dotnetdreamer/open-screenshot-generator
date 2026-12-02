@@ -22,7 +22,7 @@ import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Pub
 import type { PageArticle, PageProfile } from './protocol';
 import { activityOf, timeOfActivity, vanityIn } from './reader/linkedin';
 import {
-  addressOf,
+  addressAfter,
   boxOf,
   checkSignIn,
   connectInWindow,
@@ -45,7 +45,7 @@ import {
   type SiteFlow,
 } from './site';
 import { SITES } from './sites';
-import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 
 // No cookie names the member, so a post first checks who the window is signed in as (isAccount).
 const SITE: SiteFlow = { ...SITES.linkedin, isAccount: (profile, account, signal) => isAccount(profile, account, signal) };
@@ -114,10 +114,13 @@ async function lookOnActivity(profile: string, account: Account, text: string, a
   return found && found !== 'unknown' ? { remoteId: found.id, url: activityUrl(found.id) } : found;
 }
 
-/** Whether the window is signed in as this member: linkedin.com/in/me goes on to their own address. */
+/**
+ * Whether the window is signed in as this member: linkedin.com/in/me goes on
+ * to their own address, read once that page has loaded, never from the page
+ * before it (which may be someone's profile, read a moment earlier).
+ */
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
-  await openWindow(profile, 'linkedin', 'https://www.linkedin.com/in/me/', { show: false, title: 'Checking LinkedIn' });
-  const handle = await addressOf(profile, vanityIn, 30_000, signal, "LinkedIn didn't say which account this window is signed in to. The app tries again in a few minutes").catch((error) => {
+  const handle = await addressAfter(SITE, profile, 'https://www.linkedin.com/in/me/', 'Checking LinkedIn', vanityIn, 30_000, signal, "LinkedIn didn't say which account this window is signed in to. The app tries again in a few minutes").catch((error) => {
     throw error instanceof SocialSendError && error.message !== 'Stopped' ? new SocialSendError(error.message, { retry: true }) : error;
   });
   return handle.toLowerCase() === account.handle.toLowerCase();
@@ -130,7 +133,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("LinkedIn's Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of LinkedIn's covers its Post button. Click Open LinkedIn in Accounts and close what LinkedIn shows", { retry: true });
   const pressedAt = Date.now();
-  context.createSending?.();
+  await context.createSending?.();
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
@@ -226,7 +229,7 @@ export async function commentInWindow(request: WindowPost, parent: Published, co
       await typeWords(SITE, profile, request.text, context.signal, { target: 'comment-editor' });
       const button = await boxOf(profile, 'comment-post');
       if (!button?.found || !button.clear) throw new SocialSendError("LinkedIn's Comment button isn't there. The app tries again in a few minutes", { retry: true });
-      context.createSending?.();
+      await context.createSending?.();
       await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
       // The box empties once LinkedIn has the comment.
       await waitFor(profile, async () => {
@@ -280,8 +283,7 @@ export async function statsInWindow(account: Account, secrets: Record<string, st
 
 /** Who the window is signed in as: linkedin.com/in/me goes on to the member's own address, read from the window itself. */
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'linkedin', 'https://www.linkedin.com/in/me/', { show: false, title: 'Sign in to LinkedIn' });
-  const handle = await addressOf(profile, vanityIn, 30_000, signal, "LinkedIn didn't say which account this is");
+  const handle = await addressAfter(SITE, profile, 'https://www.linkedin.com/in/me/', 'Sign in to LinkedIn', vanityIn, 30_000, signal, "LinkedIn didn't say which account this is");
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });
     return found?.found ? found : null;

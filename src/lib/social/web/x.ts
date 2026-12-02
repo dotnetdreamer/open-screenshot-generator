@@ -23,10 +23,10 @@
 
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
 import type { PageArticle, PageProfile } from './protocol';
-import { act, openWindow, read, sleep, unstage, waitFor, WindowClosedError } from './window';
+import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 import { timeOfId } from './reader';
 import {
-  addressOf,
+  addressAfter,
   boxOf,
   checkSignIn,
   comparableWords,
@@ -135,7 +135,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   // The compose window closes once X has made the post; a post's own reply box empties instead.
   const inDialog = before.inDialog;
   const pressedAt = Date.now();
-  context.createSending?.();
+  await context.createSending?.();
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
@@ -235,7 +235,7 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
     if (post.reposted) return;
     if (!(await press(profile, 'repost', target.remoteId))) throw new SocialSendError("X's Repost button isn't on the page. The app tries again in a few minutes", { retry: true });
     await waitFor(profile, async () => (await press(profile, 'repost-confirm')) || null, { timeout: 10_000, late: "X's Repost menu didn't open. The app tries again in a few minutes", retry: true });
-    context.createSending?.();
+    await context.createSending?.();
     await waitFor(profile, async () => ((await articlesOf(profile)).find((article) => article.id === target.remoteId)?.reposted ? true : null), {
       timeout: 30_000,
       late: "X didn't show the repost in time, so it may be there",
@@ -248,11 +248,17 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
 
 // Reading the account's posts back
 
+/** How long a timeline must show nothing new before what it shows counts as loaded, and the most it's waited for. */
+const QUIET = 3000;
+const QUIET_AT_MOST = 12_000;
+
 /**
  * The posts the timeline on screen shows, in the order it lists them,
- * scrolling down until `enough` or `pages` run out. Once `enough` holds, one
- * more page is read: a page can end on a post the account answered, with its
- * reply still below.
+ * scrolling down until `enough` or `pages` run out. After the first posts and
+ * after each scroll, the list is read until it has shown nothing new for
+ * QUIET with X's spinner gone (loadingMore), as X fills a page in over a few
+ * seconds. Once `enough` holds, one more page is read: a page can end on a
+ * post the account answered, with its reply still below.
  */
 async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<Map<string, PageArticle>> {
   await checkSignIn(X_SITE, profile, account);
@@ -263,10 +269,24 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
     for (const post of await articlesOf(profile)) seen.set(post.id, post);
     return seen.size - before;
   };
+  /** Reads the list until it has shown nothing new, and no spinner, for QUIET (at most QUIET_AT_MOST), and says how many posts came. */
+  const settle = async () => {
+    let added = 0;
+    const end = Date.now() + QUIET_AT_MOST;
+    for (let lastNew = Date.now(); Date.now() - lastNew < QUIET && Date.now() < end; ) {
+      await sleep(500, signal);
+      const now = await collect();
+      added += now;
+      if (now > 0 || (await pageState(profile))?.loadingMore) lastNew = Date.now();
+    }
+    return added;
+  };
   // A profile with no posts never shows one: after a while, none is the answer.
-  await waitFor(profile, async () => ((await collect()) > 0 ? true : null), { timeout: 20_000, signal, late: 'none' }).catch((error) => {
+  const any = await waitFor(profile, async () => ((await collect()) > 0 ? true : null), { timeout: 20_000, signal, late: 'none' }).catch((error) => {
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
+    return false;
   });
+  if (any) await settle();
   let still = 0;
   let more = 1;
   for (let page = 1; seen.size > 0; page += 1) {
@@ -277,8 +297,7 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       break;
     }
     await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.9) }]);
-    await sleep(1500, signal);
-    if ((await collect()) === 0) {
+    if ((await settle()) === 0) {
       still += 1;
       if (still >= 2) break;
     } else {
@@ -385,8 +404,7 @@ export function handleIn(url: string | null | undefined): string {
  * the name and picture are the profile page's, when it shows them.
  */
 async function whoIs(profile: string, userId: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'x', `https://x.com/i/user/${userId}`, { show: false, title: 'Sign in to X' });
-  const handle = await addressOf(profile, handleIn, 30_000, signal, "X didn't say which account this is");
+  const handle = await addressAfter(X_SITE, profile, `https://x.com/i/user/${userId}`, 'Sign in to X', handleIn, 30_000, signal, "X didn't say which account this is");
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });
     return found && (found.found || found.avatar) ? found : null;

@@ -19,6 +19,8 @@ export type ErrorCode =
   | 'timeout'
   | 'site-changed'
   | 'cancelled'
+  // The driver's code for pictures with nowhere to go (webDriverCore.ts). Only a run that needs its pictures gets it, and the extension sends none of those.
+  | 'no-pictures'
   | 'unknown';
 
 export interface BridgeImage {

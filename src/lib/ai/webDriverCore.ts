@@ -20,6 +20,8 @@ export type DriverErrorCode =
   | 'timeout'
   | 'site-changed'
   | 'cancelled'
+  /** The pictures were needed and the site's page had nowhere to put them. Nothing was sent. */
+  | 'no-pictures'
   | 'unknown';
 
 export class DriverError extends Error {
@@ -39,6 +41,12 @@ export interface DriverImage {
 export interface DriverCommand {
   prompt: string;
   images: DriverImage[];
+  /**
+   * The question is about the pictures (Ask AI), so it must not go without
+   * them: a page with nowhere to put them fails the run before anything is
+   * typed. Without it, pictures are best-effort and the words go regardless.
+   */
+  imagesRequired?: boolean;
 }
 
 export interface DriverHooks {
@@ -126,21 +134,26 @@ function dataUrlToFile(image: DriverImage): File {
  * React and friends listen for a real `change` from the input, and they read
  * `input.files`, which is read-only except through a DataTransfer.
  */
-async function attachFiles(config: WebAdapter, images: DriverImage[]): Promise<void> {
-  if (images.length === 0 || config.fileInput.length === 0) return;
+async function attachFiles(config: WebAdapter, images: DriverImage[], required: boolean): Promise<void> {
+  if (images.length === 0) return;
+  // Without `required`, attaching is best-effort: a site with no reachable file
+  // input on its free tier still gets the words rather than failing the run.
+  // With it, the words would be a question about pictures the AI never saw.
+  const nowhere = () => {
+    if (required) throw new DriverError('no-pictures', `${config.label} had nowhere to add the pictures, so nothing was sent. Remove the pictures, or pick another AI`);
+  };
+  if (config.fileInput.length === 0) return nowhere();
 
   if (config.attachMenu) {
     pick<HTMLElement>(config.attachMenu)?.click();
     await sleep(400);
   }
 
-  // Attachment is best-effort: a site that has no reachable file input on the
-  // free tier should still get the text prompt rather than failing the run.
   let input: HTMLInputElement | null = null;
   try {
     input = await waitFor<HTMLInputElement>(config.fileInput, 5000, 'no file input');
   } catch {
-    return;
+    return nowhere();
   }
 
   const transfer = new DataTransfer();
@@ -359,7 +372,7 @@ export async function runSession(
   }
   bail();
 
-  await attachFiles(config, command.images);
+  await attachFiles(config, command.images, command.imagesRequired === true);
   bail();
 
   hooks.progress('sending');

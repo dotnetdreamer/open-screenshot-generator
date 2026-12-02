@@ -23,11 +23,13 @@ import type { YouTubeSettings } from '../types';
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { channelOf, videoIdOf } from './reader/youtube';
 import {
-  addressOf,
+  addressAfter,
   checkSignIn,
   connectInWindow,
   goTo,
   inWindow,
+  loadedSince,
+  pageNow,
   pageReady,
   pageState,
   plainWords,
@@ -60,13 +62,23 @@ const channelId = (account: Account) => account.details.channelId || account.rem
  */
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
   const wanted = channelId(account);
+  // The page loaded for this, not the Studio page before it, which may be at this very channel.
+  const before = await pageNow(profile);
   await openWindow(profile, 'youtube', `https://studio.youtube.com/channel/${wanted}`, { show: false, title: 'Checking YouTube' });
-  await waitFor(profile, async () => {
+  const loaded = await waitFor(profile, async () => {
     const state = await pageState(profile);
-    return state && state.ready === 'complete' && state.signedIn !== null ? true : null;
+    return loadedSince(state, before) && state.ready === 'complete' && state.signedIn !== null ? state : null;
   }, { timeout: 45_000, signal, late: "YouTube Studio didn't open in time. The app tries again in a few minutes", retry: true });
-  await sleep(2000, signal);
-  return channelOf((await windowInfo(profile)).url) === wanted;
+  // Studio sends a channel the account doesn't have on to one it has, after the page has loaded: the channel that
+  // counts is the one shown once the same page has stood for two seconds.
+  let seen = loaded.since;
+  for (let looks = 0; looks < 5; looks += 1) {
+    await sleep(2000, signal);
+    const now = await pageState(profile);
+    if (now && now.since === seen) return channelOf((await windowInfo(profile)).url) === wanted;
+    seen = now?.since;
+  }
+  throw new SocialSendError("YouTube Studio kept loading. The app tries again in a few minutes", { retry: true });
 }
 const uploadPage = (account: Account) => `https://studio.youtube.com/channel/${channelId(account)}/videos/upload?d=ud`;
 const contentPage = (account: Account) => `https://studio.youtube.com/channel/${channelId(account)}/videos/upload`;
@@ -147,7 +159,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       if (done?.postButton !== 'enabled') throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
       // From Publish on, Check again asks about this video by its id.
       const ref = id || undefined;
-      context.createSending?.();
+      await context.createSending?.();
       try {
         // Not pressed at all (gone, or under something of Studio's): nothing was published.
         if (!(await press(profile, 'post'))) throw new SocialSendError("YouTube Studio's Publish couldn't be pressed. The app tries again in a few minutes", { retry: true });
@@ -244,8 +256,7 @@ export async function statsInWindow(account: Account, secrets: Record<string, st
 
 /** Who signed in: Studio's address names the channel, and its menu the channel's name, picture and @handle. */
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ channel: string; handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'youtube', 'https://studio.youtube.com/', { show: false, title: 'Sign in to YouTube' });
-  const channel = await addressOf(profile, channelOf, 45_000, signal, "YouTube didn't say which channel this is. If it asked to make a channel, make one on youtube.com and try again");
+  const channel = await addressAfter(SITE, profile, 'https://studio.youtube.com/', 'Sign in to YouTube', channelOf, 45_000, signal, "YouTube didn't say which channel this is. If it asked to make a channel, make one on youtube.com and try again");
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle: '' });
     return found?.found ? found : null;

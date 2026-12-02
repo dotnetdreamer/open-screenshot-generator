@@ -26,6 +26,12 @@ export interface GenerateRequest {
   provider: WebProviderId;
   prompt: string;
   images: BridgeImage[];
+  /**
+   * The words are about the pictures, so a site with nowhere to put them
+   * fails the run ('no-pictures') before anything is sent. Left out, the
+   * pictures are best-effort and the words go regardless.
+   */
+  imagesRequired?: boolean;
 }
 
 /** Progress checkpoints the injected agent reports while driving the site. */
@@ -45,6 +51,7 @@ export type BridgeErrorCode =
   | 'timeout'
   | 'site-changed'
   | 'cancelled'
+  | 'no-pictures'
   | 'unknown';
 
 export class BridgeError extends Error {
@@ -62,6 +69,7 @@ export const BRIDGE_ERROR_TEXT: Record<BridgeErrorCode, string> = {
   'site-changed':
     "That site's layout changed and the assistant could not drive it. Try another provider.",
   cancelled: 'Cancelled.',
+  'no-pictures': 'That site had nowhere to add the pictures, so nothing was sent. Remove the pictures, or pick another AI',
   unknown: 'The assistant could not complete the request.',
 };
 
@@ -294,6 +302,7 @@ export async function runViaEmbeddedWebview(
           requestId: id,
           prompt: request.prompt,
           images,
+          imagesRequired: request.imagesRequired === true,
         });
         return startInvoked;
       })

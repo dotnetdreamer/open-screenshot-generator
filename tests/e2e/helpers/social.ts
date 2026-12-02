@@ -20,7 +20,8 @@ function base64Url(value: string): string {
 /** A token that runs out in the year 2100, so the connector never refreshes it. */
 export const ACCESS_JWT = `${base64Url('{"alg":"none"}')}.${base64Url('{"exp":4102444800,"sub":"did:plc:pebblee2e"}')}.sig`;
 
-const SESSION = {
+/** The session Bluesky gives the account: its tokens and the server its posts live on. */
+export const SESSION = {
   accessJwt: ACCESS_JWT,
   refreshJwt: `${base64Url('{"alg":"none"}')}.${base64Url('{"exp":4102444800}')}.refresh`,
   handle: HANDLE,
@@ -64,7 +65,7 @@ export interface BlueskyStandIn {
   releasePosts(): Promise<void>;
 }
 
-const CORS = {
+export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',

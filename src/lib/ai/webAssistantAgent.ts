@@ -25,6 +25,8 @@ interface DispatchJob {
   requestId: string;
   prompt: string;
   images: DriverImage[];
+  /** The pictures must go with the words or nothing goes (DriverCommand.imagesRequired). */
+  imagesRequired?: boolean;
 }
 
 interface AgentApi {
@@ -62,7 +64,7 @@ function install(config: WebAdapter): void {
 
       void runSession(
         config,
-        { prompt: job.prompt, images: job.images ?? [] },
+        { prompt: job.prompt, images: job.images ?? [], imagesRequired: job.imagesRequired === true },
         {
           progress: (stage) => send({ type: 'progress', requestId: rid, provider: config.id, stage }),
           isCancelled: () => cancelledId === rid,

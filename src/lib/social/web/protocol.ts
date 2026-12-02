@@ -69,6 +69,12 @@ export type BoxTarget =
 
 export interface PageState {
   url: string;
+  /**
+   * When the document the reader read began (performance.timeOrigin). A
+   * navigation makes a new document with a later one, so a page that has one
+   * later than the page before is the new page, not the old one still showing.
+   */
+  since?: number;
   ready: string;
   /** visible or hidden: a page the engine thinks no one sees may hold its work back. */
   visibility: string;
@@ -104,6 +110,8 @@ export interface PageState {
   progress?: number;
   /** What the site's own controls for a post's settings say now, by name (YouTube's visibility, TikTok's who can watch). */
   settings?: Record<string, string>;
+  /** The page's list shows the site's own sign that more posts are loading (X's spinner below them). */
+  loadingMore?: boolean;
 }
 
 export interface Box {
@@ -138,6 +146,8 @@ export interface PageArticle {
   url?: string;
   /** Its place in the page's list where the page numbers its posts (Facebook's aria-posinset): the same before and after its address fills in. */
   place?: string;
+  /** On a post's own page: the page has drawn the post, so words it shows none of are none, not words still loading. */
+  drawn?: boolean;
 }
 
 export interface PageProfile {

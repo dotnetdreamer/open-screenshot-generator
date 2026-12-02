@@ -7,7 +7,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, alerts, boxOf, dialogs, editorText, first, one, pathTo, plainState, pressables, shortCount, shown, switchOf, words } from './common';
+import { all, alerts, boxOf, chromeHandle, dialogs, editorText, first, one, pathTo, plainState, pressables, shortCount, shown, switchOf, words } from './common';
 
 /** When a TikTok video was posted, from its id: the top 32 bits are seconds since 1970. */
 export function timeOfVideo(id: string): number {
@@ -71,9 +71,14 @@ function uploadProgress(): { uploading: boolean; done: boolean; progress?: numbe
   return { uploading: !done, done, progress: Number.isFinite(value) ? value / 100 : undefined };
 }
 
+/**
+ * The signed-in account's handle, from the profile link TikTok marks in its
+ * own menu (nav-profile, profile-icon), never a link in the feed, where every
+ * video links to whoever made it. '' when the menu can't say.
+ */
 function signedInHandle(): string {
-  const link = first<HTMLAnchorElement>(document, ['a[data-e2e="nav-profile"]', 'a[data-e2e="profile-icon"]', 'a[href^="/@"][data-e2e]']);
-  return link ? (link.getAttribute('href') ?? '').replace(/^\/@/, '').split(/[/?#]/)[0] : '';
+  const links = all<HTMLAnchorElement>(document, 'a[data-e2e="nav-profile"], a[data-e2e="profile-icon"], [data-e2e="nav-profile"] a, [data-e2e="profile-icon"] a');
+  return chromeHandle(links, (href) => (/^(?:https:\/\/www\.tiktok\.com)?\/@([A-Za-z0-9._]{1,30})\/?(?:[?#]|$)/.exec(href) ?? [])[1] ?? '', false);
 }
 
 export function state(): PageState {

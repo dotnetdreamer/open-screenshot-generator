@@ -75,6 +75,40 @@ function answering(body: ReadableStream<Uint8Array>, seen: { created: number }):
   };
 }
 
+test('the call that makes the post goes only once the time it went is written down, and Stop while that is written sends nothing', async () => {
+  const order: string[] = [];
+  let release = () => {};
+  const ctx = (signal?: AbortSignal): ConnectorContext => ({
+    fetch: (async () => {
+      order.push('call');
+      return new Response('{}', { status: 200 });
+    }) as unknown as typeof fetch,
+    saveSecrets: async () => {},
+    signal,
+    createSending: async () => {
+      order.push('writing');
+      await new Promise<void>((resolve) => (release = resolve));
+      order.push('written');
+    },
+  });
+  const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+  const sending = sendRequest(ctx(), 'Bluesky', 'https://pds.example/xrpc/com.atproto.repo.createRecord', { method: 'POST' }, { unsureOnTimeout: true });
+  for (let i = 0; i < 5; i += 1) await tick();
+  assert.deepEqual(order, ['writing'], 'nothing goes while the time is being written');
+  release();
+  assert.equal((await sending).status, 200);
+  assert.deepEqual(order, ['writing', 'written', 'call']);
+  // Stop pressed while the time is written: the call never goes.
+  order.length = 0;
+  const stop = new AbortController();
+  const stopped = sendRequest(ctx(stop.signal), 'Bluesky', 'https://pds.example/xrpc/com.atproto.repo.createRecord', { method: 'POST' }, { unsureOnTimeout: true });
+  for (let i = 0; i < 5; i += 1) await tick();
+  stop.abort();
+  release();
+  assert.equal((await sendError(stopped)).message, 'Stopped');
+  assert.deepEqual(order, ['writing', 'written']);
+});
+
 test('an answer cut off after its headers is unsure for the call that makes the post, and tried again for any other', async () => {
   const quiet = console.error;
   console.error = () => {};

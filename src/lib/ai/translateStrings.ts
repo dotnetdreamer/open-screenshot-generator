@@ -34,6 +34,7 @@ import {
 } from './providers';
 import {
   FREE_PROVIDERS,
+  freeModelVision,
   loadFreeAiSettings,
   runFreeProvider,
   type FreeProviderId,
@@ -266,12 +267,25 @@ export async function sayingPictureRefusals<T>(work: Promise<T>, images: readonl
   try {
     return await work;
   } catch (error) {
-    if (images.length && refusesPictures(error)) throw new Error("The AI model you picked can't look at pictures. Remove them, or pick a model that can");
+    if (images.length && refusesPictures(error)) throw new Error(NO_PICTURES);
     throw error;
   }
 }
 
-async function runPanel(transport: PanelTransport, system: string, user: string, signal?: AbortSignal, images: string[] = []): Promise<string> {
+const NO_PICTURES = "The AI model you picked can't look at pictures. Remove them, or pick a model that can";
+
+interface PanelRun {
+  signal?: AbortSignal;
+  /** Pictures for the model to look at, as data URLs. The words are about them, so they never go without them. */
+  images?: string[];
+  /** Passed to a free provider whose model can be asked to think less; the others ignore it. */
+  effort?: 'low';
+}
+
+/** One prompt through the AI panel's provider. Every caller comes through here, so pictures are handled one way on every transport. */
+async function runPanel(transport: PanelTransport, system: string, user: string, run: PanelRun = {}): Promise<string> {
+  const { signal, effort } = run;
+  const images = run.images ?? [];
   if (transport.kind === 'api') {
     const result = await sayingPictureRefusals(
       generateText({
@@ -300,6 +314,8 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
   const prompt = `${system}\n\n${user}`;
 
   if (transport.kind === 'free') {
+    // A model its provider lists as reading words only is not sent the pictures at all.
+    if (images.length && (await freeModelVision(transport.provider, transport.model, signal)) === false) throw new Error(NO_PICTURES);
     return sayingPictureRefusals(
       runFreeProvider({
         provider: transport.provider,
@@ -307,6 +323,7 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
         prompt,
         images,
         signal,
+        effort,
       }),
       images
     );
@@ -314,7 +331,13 @@ async function runPanel(transport: PanelTransport, system: string, user: string,
 
   return sayingPictureRefusals(
     runViaEmbeddedWebview(
-      { provider: transport.provider, prompt, images: images.map((dataUrl, index) => ({ fileName: `picture-${index + 1}.jpg`, dataUrl })) },
+      {
+        provider: transport.provider,
+        prompt,
+        images: images.map((dataUrl, index) => ({ fileName: `picture-${index + 1}.jpg`, dataUrl })),
+        // A site with nowhere to put them fails the run instead of sending the words alone.
+        imagesRequired: images.length > 0,
+      },
       { signal }
     ),
     images
@@ -353,7 +376,7 @@ export async function aiTranslateChunk(
     if (!transport) {
       throw new Error('No AI provider is set up. Add an API key in the AI panel');
     }
-    reply = await runPanel(transport, system, user, request.signal);
+    reply = await runPanel(transport, system, user, { signal: request.signal });
   }
   return readTranslations(reply, new Set(items.map((item) => item.id)));
 }
@@ -377,10 +400,5 @@ export async function runAiPrompt(request: {
   if (!transport) {
     throw new Error('No AI provider is set up. Add an API key in the AI panel, or a local model in Settings');
   }
-  const images = request.images ?? [];
-  if (transport.kind === 'free') {
-    const prompt = `${request.system}\n\n${request.user}`;
-    return runFreeProvider({ provider: transport.provider, model: transport.model, prompt, images, signal: request.signal, effort: request.effort });
-  }
-  return runPanel(transport, request.system, request.user, request.signal, images);
+  return runPanel(transport, request.system, request.user, { signal: request.signal, images: request.images, effort: request.effort });
 }

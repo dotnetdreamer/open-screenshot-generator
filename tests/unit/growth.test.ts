@@ -73,7 +73,7 @@ import { analyticsCoverage, instanceDays, readSince, snapshotDue } from '@/lib/g
 import { formatPerDay } from '@/lib/growth/format';
 import { noteAppleClock } from '@/lib/publish/appStoreConnect';
 import { plainProse } from '@/lib/growth/ai';
-import { FreeProviderError, runFreeProvider } from '@/lib/ai/freeProviders';
+import { FreeProviderError, freeModelVision, runFreeProvider } from '@/lib/ai/freeProviders';
 import { today } from '@/lib/growth/dates';
 
 const SALES_HEADER = [
@@ -963,6 +963,51 @@ test('a long job asks the free cloud model for low reasoning effort, and its err
     assert.equal(sent[1].reasoning_effort, undefined, 'a job that works with figures keeps the default effort');
     await assert.rejects(runFreeProvider({ provider: 'ollama', model: 'llama3.2', prompt: 'Proofread this', images: [], effort: 'low' }));
     assert.equal(sent[2].reasoning_effort, undefined, 'only a provider that takes it gets it');
+  } finally {
+    delete root.window;
+  }
+});
+
+test('a free service that turns down a message with pictures says so in words, and what to do', async () => {
+  const root = globalThis as unknown as { window?: unknown };
+  root.window = { fetch: async () => new Response(JSON.stringify({ error: { message: 'Invalid request.' } }), { status: 400 }) };
+  try {
+    await assert.rejects(runFreeProvider({ provider: 'ollama', model: 'llama3.2', prompt: 'What is on this screen?', images: ['data:image/png;base64,AA'] }), (error: unknown) => {
+      assert.ok(error instanceof FreeProviderError);
+      assert.equal(error.message, 'Ollama (local) turned down the message with its pictures (error 400): Invalid request. Try again without the pictures, or pick a model that can look at pictures.');
+      return true;
+    });
+    // Without pictures the same answer reads as it always has.
+    await assert.rejects(runFreeProvider({ provider: 'ollama', model: 'llama3.2', prompt: 'Proofread this', images: [] }), (error: unknown) => {
+      assert.equal((error as Error).message, 'Ollama (local) returned an error (400). Invalid request.');
+      return true;
+    });
+  } finally {
+    delete root.window;
+  }
+});
+
+test("whether a free model can look at pictures comes from its provider's own list, asked once, and again after a failed look", async () => {
+  const root = globalThis as unknown as { window?: unknown };
+  let asked = 0;
+  let down = true;
+  root.window = {
+    fetch: async () => {
+      asked += 1;
+      if (down) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify([{ name: 'words-only', vision: false, tier: 'anonymous' }, { name: 'sees-pictures', vision: true, tier: 'anonymous' }]), { status: 200 });
+    },
+  };
+  try {
+    // Nothing answered: can't tell, and nothing is kept.
+    assert.equal(await freeModelVision('pollinations', 'words-only'), undefined);
+    down = false;
+    assert.equal(await freeModelVision('pollinations', 'words-only'), false);
+    assert.equal(await freeModelVision('pollinations', 'sees-pictures'), true);
+    assert.equal(await freeModelVision('pollinations', 'not-listed'), undefined);
+    const before = asked;
+    assert.equal(await freeModelVision('pollinations', 'words-only'), false);
+    assert.equal(asked, before, 'a model the list already answered for is not asked about again');
   } finally {
     delete root.window;
   }

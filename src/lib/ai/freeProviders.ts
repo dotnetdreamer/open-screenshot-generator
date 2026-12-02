@@ -221,6 +221,28 @@ export async function detectFreeProvider(
   return { running: models.length > 0, models };
 }
 
+const visionOf = new Map<string, boolean | undefined>();
+
+/**
+ * Whether a free provider's model can look at pictures, from the provider's
+ * own list of models: true or false where the list says, undefined where it
+ * can't tell (a local runtime's list only names its models) or can't be read.
+ * Asked once per model while the app is open; a list that couldn't be read is
+ * asked again next time.
+ */
+export async function freeModelVision(provider: FreeProviderId, model: string, signal?: AbortSignal): Promise<boolean | undefined> {
+  const key = `${provider}\n${model}`;
+  if (visionOf.has(key)) return visionOf.get(key);
+  const status = await detectFreeProvider(provider, signal).catch(() => null);
+  if (!status?.running) return undefined;
+  const vision = status.models.find((entry) => entry.id === model)?.vision;
+  visionOf.set(key, vision);
+  return vision;
+}
+
+/** HTTP statuses a service gives a message it won't take as sent, such as one with pictures its model can't read. */
+const TURNED_DOWN = new Set([400, 413, 415, 422]);
+
 // --- chat -------------------------------------------------------------------
 
 export interface FreeGenerateArgs {
@@ -289,7 +311,15 @@ export async function runFreeProvider(args: FreeGenerateArgs): Promise<string> {
           known ? seconds * 1000 : undefined
         );
       }
-      throw new FreeProviderError('http', `${info.label} returned an error (${response.status}). ${readableError(detail)}`.trim());
+      const said = readableError(detail);
+      // Pictures are the likely cause, and the one the user can act on.
+      if (args.images.length > 0 && TURNED_DOWN.has(response.status)) {
+        throw new FreeProviderError(
+          'http',
+          `${info.label} turned down the message with its pictures (error ${response.status})${said ? `: ${said.replace(/[.\s]+$/, '')}` : ''}. Try again without the pictures, or pick a model that can look at pictures.`
+        );
+      }
+      throw new FreeProviderError('http', `${info.label} returned an error (${response.status}). ${said}`.trim());
     }
 
     const reply = extractReplyText(await response.json().catch(() => null));

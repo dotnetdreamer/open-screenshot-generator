@@ -86,7 +86,9 @@ export function read(query: ReadQuery): unknown {
   const reader = site ? READERS[site] : null;
   switch (query.q) {
     case 'state':
-      return reader ? reader.state() : plainState();
+      // When this page began, whichever site's reader answers: what tells the page loaded for a step from the one
+      // before it (PageState.since).
+      return { ...(reader ? reader.state() : plainState()), since: performance.timeOrigin };
     case 'box':
       return reader ? reader.box(query.target, query.id, query.name) : boxOf(null);
     case 'articles':

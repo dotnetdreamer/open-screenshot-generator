@@ -28,6 +28,39 @@ export const shown = (element: Element) => {
 export const visible = (element: Element) =>
   shown(element) && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[aria-hidden="true"], [inert], [hidden]');
 
+/**
+ * Whether `element` is part of the page's own menus (a bar kept on screen,
+ * fixed or sticky, outside the page's main content), not something the page
+ * lists: a post, an author's picture in a feed, a dialog.
+ */
+export function inChrome(element: Element, kept = true): boolean {
+  if (element.closest('main, [role="main"], article, [role="article"], [role="dialog"], [role="feed"]')) return false;
+  if (!kept) return true;
+  for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+    const position = getComputedStyle(node).position;
+    if (position === 'fixed' || position === 'sticky') return true;
+  }
+  return false;
+}
+
+/**
+ * The signed-in account's handle, from the profile links in the page's own
+ * menus (inChrome): the one handle they agree on, preferring the menu down the
+ * left side when another bar names others (a list of suggested accounts). ''
+ * when no menu links to a profile, or the links can't be told apart: a handle
+ * read from a feed would name whoever wrote a post, not who is signed in.
+ * `kept: false` for links the site itself marks as its menu's, which then
+ * needn't sit in a bar kept on screen.
+ */
+export function chromeHandle(anchors: HTMLAnchorElement[], handleOf: (href: string) => string, kept = true): string {
+  const candidates = anchors.filter((anchor) => visible(anchor) && inChrome(anchor, kept)).map((anchor) => ({ handle: handleOf(anchor.getAttribute('href') ?? '').toLowerCase(), left: anchor.getBoundingClientRect().left }));
+  const one = (list: typeof candidates) => {
+    const handles = new Set(list.map((entry) => entry.handle).filter(Boolean));
+    return handles.size === 1 ? [...handles][0] : '';
+  };
+  return one(candidates) || one(candidates.filter((entry) => entry.left < 260));
+}
+
 /** Words as a person reads them, with emoji drawn as pictures read back from their alt text, and a line break as a new line. */
 export function richText(element: Node): string {
   let out = '';
@@ -171,6 +204,8 @@ export function shortCount(text: string): number | undefined {
 export function plainState(): PageState {
   return {
     url: location.href,
+    // When this document began: a page loaded after a navigation was asked for has a later one than the page before.
+    since: performance.timeOrigin,
     ready: document.readyState,
     visibility: document.visibilityState,
     automated: navigator.webdriver === true,

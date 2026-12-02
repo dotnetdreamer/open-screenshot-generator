@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/test';
-import { HANDLE, NO_BLOBS, POST_URI, ageDeliveries, canStoreBlobsInIndexedDb, connectBluesky, deleteSocialRows, mp4Clip, openSocial, png, putSocialRows, section, serveBluesky, socialRows, videoFacts, wakeSender } from '../helpers/social';
+import { CORS, HANDLE, NO_BLOBS, PDS, POST_URI, SESSION, ageDeliveries, canStoreBlobsInIndexedDb, connectBluesky, deleteSocialRows, mp4Clip, openSocial, png, putSocialRows, section, serveBluesky, socialRows, videoFacts, wakeSender } from '../helpers/social';
 
 interface MediaRowLite {
   id: string;
@@ -201,7 +201,11 @@ test.describe('Social', () => {
     await ageDeliveries(page, 11 * 60_000);
     await page.reload();
     await expect.poll(() => followUpStates(page), { timeout: 30_000 }).toEqual(['failed', 'skipped']);
-    await expect(page.getByText('A follow-up on Bluesky may not have gone out').first()).toBeVisible();
+    // Whichever page marks it says so: in WebKit the page going away, which still hears that the reload cut its reply
+    // off, so its toast goes with it; elsewhere the new page. The notice waits in Social's inbox either way.
+    const reopened = await openSocial(page, app);
+    await section(reopened, 'Inbox').click();
+    await expect(reopened.getByRole('button', { name: /A follow-up on Bluesky may not have gone out/ }).first()).toBeVisible();
     const [delivery] = await socialRows<DeliveryRow>(page, 'deliveries');
     expect(delivery.followUps?.[0].error).toContain('may be there');
     // Nothing went to Bluesky a second time. The desktop stand-in starts its list afresh on a reload.
@@ -463,6 +467,83 @@ test.describe('Social', () => {
     const [unsure] = await socialRows<Row>(page, 'deliveries');
     // Check again counts from when Post was pressed, not from when the send began.
     expect(unsure.pressedAt).toBe(sending.pressedAt);
+  });
+
+  test('the moment Post was pressed is in the record before the post goes: while the record is busy, nothing goes', async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, "The browser's own fetch lets the test hold Bluesky's answers; the sender is the same in both");
+    const bluesky = await serveBluesky(page, isDesktop);
+    const view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const [account] = await socialRows<{ id: string; workspaceId: string }>(page, 'accounts');
+    // A token that ran out an hour ago: the send asks Bluesky for a new one first, after it has claimed its record.
+    const base64Url = (value: string) => Buffer.from(value).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const expired = `${base64Url('{"alg":"none"}')}.${base64Url(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 3600 }))}.sig`;
+    const [secret] = await socialRows<{ accountId: string; values: Record<string, string> }>(page, 'secrets');
+    await putSocialRows(page, 'secrets', [{ ...secret, values: { ...secret.values, accessJwt: expired } }]);
+    let asked = () => {};
+    const refreshAsked = new Promise<void>((resolve) => (asked = resolve));
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`${PDS}/xrpc/com.atproto.server.refreshSession`, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      asked();
+      await answered;
+      await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(SESSION) });
+    });
+    let postWentAt = 0;
+    let pressedWhenItWent: number | undefined;
+    await page.route(`${PDS}/xrpc/com.atproto.repo.createRecord`, async (route) => {
+      if (route.request().method() === 'POST' && !postWentAt) {
+        postWentAt = Date.now();
+        // What the record says as the post arrives at Bluesky.
+        pressedWhenItWent = (await socialRows<{ pressedAt?: number }>(page, 'deliveries'))[0]?.pressedAt;
+      }
+      await route.fallback();
+    });
+    const at = Date.now() - 60_000;
+    await putSocialRows(page, 'posts', [{ id: 'post_busy', caption: 'Written down first', workspaceId: account.workspaceId, state: 'scheduled', at, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: [account.id], media: [], networks: {}, followUps: [], repeat: null, createdAt: at, updatedAt: at }]);
+    await wakeSender(page);
+    await refreshAsked;
+    // The record's table is kept busy for four seconds, as a slow disk would: writing the time waits behind it.
+    const held = await page.evaluate(
+      () =>
+        new Promise<{ status: string; pressedAt?: number }>((resolve, reject) => {
+          const open = indexedDB.open('OpenScreenshotGeneratorSocial');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('deliveries', 'readwrite');
+            const store = tx.objectStore('deliveries');
+            const until = Date.now() + 4000;
+            const busy = () => {
+              const read = store.getAll();
+              read.onsuccess = () => {
+                if (Date.now() < until) busy();
+              };
+            };
+            const first = store.getAll();
+            first.onsuccess = () => {
+              resolve((first.result as Array<{ status: string; pressedAt?: number }>)[0]);
+              busy();
+            };
+            tx.oncomplete = () => {
+              (window as unknown as { __busyUntil: number }).__busyUntil = Date.now();
+              db.close();
+            };
+          };
+        })
+    );
+    expect(held.status).toBe('sending');
+    expect(held.pressedAt).toBeUndefined();
+    answer();
+    await expect.poll(async () => (await bluesky.records()).map((entry) => entry.record.text), { timeout: 20_000 }).toContain('Written down first');
+    const busyUntil = await page.evaluate(() => (window as unknown as { __busyUntil?: number }).__busyUntil ?? 0);
+    expect(busyUntil).toBeGreaterThan(0);
+    // The post went only once the table was free and the time was written.
+    expect(postWentAt).toBeGreaterThanOrEqual(busyUntil);
+    expect(pressedWhenItWent ?? 0).toBeGreaterThan(0);
+    // Posted: the record no longer needs it.
+    await expect.poll(async () => (await socialRows<{ status: string }>(page, 'deliveries'))[0]?.status).toBe('posted');
   });
 
   test('a one-off post found eight days late gets its record, a notice and Post now', async ({ page, app, isDesktop }) => {

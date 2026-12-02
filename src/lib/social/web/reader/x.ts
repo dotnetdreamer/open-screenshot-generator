@@ -163,7 +163,19 @@ export function state(): PageState {
     toast: toast(),
     width: window.innerWidth,
     height: window.innerHeight,
+    loadingMore: loadingMore(),
   };
+}
+
+/**
+ * X's spinner in the page's list, outside any post or window: more posts are
+ * on their way. The 2026 site draws it as a status box of its own under the
+ * last post (role="status", aria-label "Loading" in English), older pages as a
+ * progressbar. Only one that takes room counts: the site also keeps an empty
+ * status bar along the top, and a screen reader's status line has no height.
+ */
+function loadingMore(): boolean {
+  return all(document, 'main [role="progressbar"], main [role="status"]').some((bar) => !bar.closest('article, [role="dialog"]') && visible(bar) && bar.getBoundingClientRect().height >= 16);
 }
 
 // Posts on the page --------------------------------------------------------------

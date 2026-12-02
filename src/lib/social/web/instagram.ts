@@ -36,6 +36,7 @@ import {
   samePost,
   showSiteWindow,
   stageMedia,
+  stateAfter,
   typeWords,
   type Account,
   type Expected,
@@ -87,16 +88,38 @@ async function openCreate(profile: string, signal?: AbortSignal): Promise<void> 
 
 /** How many of the grid's posts made since the send are opened to read their captions; more than that can't be told apart. */
 const CAPTIONS_READ = 8;
-/** A post without a caption is the one the send made only when Instagram made it this soon after Share (a video takes a while). */
+/**
+ * A post without a caption is the one the send made only when Instagram made
+ * it this soon after Share (a video takes a while); and until this long after
+ * Share, a post that isn't on the grid yet may still be on its way.
+ */
 const CAPTIONLESS_WITHIN = 20 * 60_000;
 
 /**
+ * A post's caption, from its own page: its words; '' once the page has drawn
+ * the post and shows none (it has no caption); null when the page didn't say
+ * either way in time.
+ */
+async function captionOf(profile: string, code: string, signal?: AbortSignal): Promise<string | null> {
+  await goTo(SITE, profile, postUrl(code), 'Checking Instagram', signal);
+  const page = await waitFor(profile, async () => (await postsOf(profile)).find((post) => post.id === code && (!!post.text || post.drawn)) ?? null, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
+  if (!page) return null;
+  if (page.text) return page.text;
+  // Drawn without a caption: a moment more, for a caption that comes in after the rest.
+  await sleep(1500, signal);
+  const again = (await postsOf(profile)).find((post) => post.id === code);
+  return again ? again.text : null;
+}
+
+/**
  * Finds the post a send made on the profile's grid: made since `after` (its
- * shortcode says when), with these words and links. A post without words is
- * the one tile made within CAPTIONLESS_WITHIN of `after`, when there's exactly
- * one. 'unknown' when two would do, when a new post's caption couldn't be
- * read, or when there are more new posts than are read; "not there" only
- * when every new post was read and none is it, and the grid reaches back.
+ * shortcode says when), with these words and links; a post without words is
+ * the one post made within CAPTIONLESS_WITHIN of `after` whose own page shows
+ * no caption. 'unknown' when two would do, when a new post's caption couldn't
+ * be read (it could be the one, even beside one that matches), or when there
+ * are more new posts than are read. "Not there" only when every new post was
+ * read and none is it, the grid reaches back past `after` (reachesBack), and
+ * Share was long enough ago for a post on its way to be on the grid.
  */
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
@@ -105,34 +128,27 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
     const found = await postsOf(profile);
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
-  const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE);
   const mine = () => true;
-  if (!plainWords(text)) {
-    // No caption to tell it by: the grid's one post made soon after the send is it, and two can't be told apart.
-    const soon = fresh.filter((tile) => tile.postedAt <= after + CAPTIONLESS_WITHIN);
-    if (soon.length === 1) return { remoteId: soon[0].id, url: postUrl(soon[0].id) };
-    if (soon.length > 1) return 'unknown';
-    return reachesBack(tiles, after, mine) ? null : 'unknown';
-  }
+  const wordless = !plainWords(text);
+  // Without words, only a post made soon after Share can be the one; with them, any made since.
+  const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE && (!wordless || tile.postedAt <= after + CAPTIONLESS_WITHIN));
   const matches: PageArticle[] = [];
   let unread = fresh.length > CAPTIONS_READ;
   for (const tile of fresh.slice(0, CAPTIONS_READ)) {
-    if (samePost(tile.text, text)) {
+    if (!wordless && samePost(tile.text, text)) {
       matches.push(tile);
       continue;
     }
-    // The grid's picture text isn't always the caption: the post's own page has it.
-    await goTo(SITE, profile, postUrl(tile.id), 'Checking Instagram', signal);
-    const page = await waitFor(profile, async () => (await postsOf(profile)).find((post) => post.id === tile.id && !!post.text) ?? null, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
-    if (!page) unread = true;
-    else if (samePost(page.text, text)) matches.push(tile);
+    // The grid's picture text isn't always the caption, and says nothing of a post without one: its own page has it.
+    const caption = await captionOf(profile, tile.id, signal);
+    if (caption === null) unread = true;
+    else if (wordless ? !plainWords(caption) : samePost(caption, text)) matches.push(tile);
   }
   if (matches.length > 1) return 'unknown';
-  if (matches.length === 1) return { remoteId: matches[0].id, url: postUrl(matches[0].id) };
-  // A new post whose caption couldn't be read may be the one: "not there" would invite a second copy.
+  // A new post whose caption couldn't be read may be the one, even beside one that matches.
   if (unread) return 'unknown';
-  if (fresh.length > 0) return null;
-  // Nothing new on the grid: "not there" only when it shows posts from before the send.
+  if (matches.length === 1) return { remoteId: matches[0].id, url: postUrl(matches[0].id) };
+  if (Date.now() - after < CAPTIONLESS_WITHIN) return 'unknown';
   return reachesBack(tiles, after, mine) ? null : 'unknown';
 }
 
@@ -142,7 +158,7 @@ async function pressShare(profile: string, account: Account, text: string, media
   if (!button?.found || before?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
   const pressedAt = Date.now();
-  context.createSending?.();
+  await context.createSending?.();
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     // Shared: the caption box goes and the window says so, or closes.
@@ -232,8 +248,7 @@ export async function followersInWindow(account: Account, secrets: Record<string
 
 /** Who the window is signed in as: the id from the ds_user_id cookie, the handle from the side menu's profile link, the name from the profile page. */
 async function whoIs(profile: string, signal?: AbortSignal): Promise<{ handle: string; name: string; avatar?: string }> {
-  await openWindow(profile, 'instagram', HOME, { show: false, title: 'Sign in to Instagram' });
-  const handle = await waitFor(profile, async () => (await pageState(profile))?.handle || null, { timeout: 30_000, signal, late: "Instagram didn't say which account this is" });
+  const handle = await stateAfter(SITE, profile, HOME, 'Sign in to Instagram', (state) => state.handle, { timeout: 30_000, signal, late: "Instagram didn't say which account this is" });
   await openWindow(profile, 'instagram', `https://www.instagram.com/${handle}/`, { show: false, title: 'Sign in to Instagram' });
   const page = await waitFor(profile, async () => {
     const found = await read<PageProfile>(profile, { q: 'profile', handle });

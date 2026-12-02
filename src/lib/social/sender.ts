@@ -280,14 +280,13 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
       },
       {
         ...contextFor(db, account, record),
-        createSending: () => {
+        createSending: async () => {
           createSent = true;
           if (pressedAt !== undefined) return;
           pressedAt = Date.now();
-          // Written now, not only at the end: if the app closes before the send does, Check again still knows when Post was pressed.
-          const id = record.id;
-          const at = pressedAt;
-          void db.deliveries.update(id, { pressedAt: at }).catch((error) => console.error('Social: the time Post was pressed could not be kept', error));
+          // Written before the request or the press it comes just before (the connector waits for it): if the app
+          // closes before the send ends, Check again still knows when Post was pressed.
+          await db.deliveries.update(record.id, { pressedAt }).catch((error) => console.error('Social: the time Post was pressed could not be kept', error));
         },
       }
     );
@@ -651,7 +650,9 @@ async function sendFollowUps(db: SocialDatabase, post: SocialPost, account: Soci
         await save();
         break;
       }
-      Object.assign(item, { status: 'failed', tries, error: error.message });
+      // An unsure answer says the follow-up may be up, as the record is all a later look has (a plug says the same).
+      const said = error.unsure && !/may be there/i.test(error.message) ? `${error.message.replace(/[.\s]+$/, '')}, so it may be there` : error.message;
+      Object.assign(item, { status: 'failed', tries, error: said });
       stopAfter(index);
       await save();
       await addNotice(db, {
