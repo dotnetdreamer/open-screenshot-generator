@@ -45,9 +45,9 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
-      'pacepop-steps.json',
+      'strutly-steps.json',
       'voxlark-voices.json',
-      'moodtape-music.json',
+      'mellowtape-music.json',
       'loopmate-gigs.json',
       'ringnote-calls.json',
       'plumfolio-invest.json',

@@ -304,16 +304,16 @@ so projects made from those templates keep their pictures.
 
 The Cartoon people, Comic stickers, Flat people and Album covers groups
 (`cartoon/`, `comic/`, `flat/`, `covers/`) are original artwork drawn in code
-for the Pacepop, Voxlark and Moodtape templates: SVG written for this project
+for the Strutly, Voxlark and Mellowtape templates: SVG written for this project
 (an outlined figure built from joints and shapes, flat shapes, gradients),
 rendered to PNG in Chromium and trimmed. The walkers, their round avatars and
 the flat people are invented cartoon people, not likenesses of anyone. The
 sneaker, crown, trophy and the other comic stickers are invented designs with
 no brand marks. The album covers are abstract and landscape designs with no
 photo in them. The demo screens of those templates
-(`public/data/projects/pacepop-screen-*.png`, `voxlark-screen-*.png` and
-`moodtape-screen-*.png`) are HTML written for this project, set in Google
+(`public/data/projects/strutly-screen-*.png`, `voxlark-screen-*.png` and
+`mellowtape-screen-*.png`) are HTML written for this project, set in Google
 Fonts under the SIL Open Font License (Lilita One, Baloo 2, Inter Tight, Plus
-Jakarta Sans), and use these pictures. The Moodtape home screen also shows
-portrait-as555020605 from section 1, and the Moodtape template places
+Jakarta Sans), and use these pictures. The Mellowtape home screen also shows
+portrait-as555020605 from section 1, and the Mellowtape template places
 portrait-as163642346 from section 1 on its first board.

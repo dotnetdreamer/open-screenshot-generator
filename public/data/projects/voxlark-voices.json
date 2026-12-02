@@ -1,7 +1,7 @@
 {
   "id": "template_voxlark_voices",
   "name": "Voxlark AI Voiceover",
-  "description": "App Store & Play Store screenshots for a text to speech, AI voice, voiceover or podcast app. Big Inter Tight headlines on coral, black and blush, with pop-out voice cards, two-tone waveforms, a player card and flat illustrated people. Six boards: a hero, a voice picker, a listening illustration with a player, languages, fine-tuning and export. Every card, waveform and button is an editable shape. The people are in the Images palette (Flat people). Voice counts and language counts are samples, marked in the layer names.",
+  "description": "App Store & Play Store screenshots for a text to speech, AI voice, voiceover or podcast app. Big Inter Tight headlines on coral, black and blush, with pop-out voice cards, two-tone waveforms, a player card and flat illustrated people. Six boards: a hero, a voice picker, a listening illustration with a player, languages, fine-tuning and export. Every card, waveform and button is an editable shape. The people are in the Images palette (Flat people). The script, voice name and tags, times, volume, speed, greetings and file types are samples, as are the voice and language counts, all marked in the layer names. The people and the screens in the phones are pictures: swap them for your own.",
   "previewImage": "/data/projects/previews/voxlark-voices.png",
   "timestamp": "2026-12-02T00:00:00.000Z",
   "projectData": [
@@ -200,7 +200,7 @@
         {
           "id": "vx1_script_text",
           "type": "text",
-          "name": "Script",
+          "name": "Script (sample)",
           "position": {
             "x": 96,
             "y": 1140
@@ -425,7 +425,7 @@
         {
           "id": "vx1_voice_time",
           "type": "text",
-          "name": "Time",
+          "name": "Time (sample)",
           "position": {
             "x": 664,
             "y": 1712
@@ -672,7 +672,7 @@
         {
           "id": "vx2_card_name",
           "type": "text",
-          "name": "Voice name",
+          "name": "Voice name (sample)",
           "position": {
             "x": 384,
             "y": 1190
@@ -718,7 +718,7 @@
         {
           "id": "vx2_tag_1_text",
           "type": "text",
-          "name": "Tag text",
+          "name": "Tag text (sample)",
           "position": {
             "x": 388,
             "y": 1304
@@ -764,7 +764,7 @@
         {
           "id": "vx2_tag_2_text",
           "type": "text",
-          "name": "Tag text",
+          "name": "Tag text (sample)",
           "position": {
             "x": 528,
             "y": 1296.7
@@ -810,7 +810,7 @@
         {
           "id": "vx2_tag_3_text",
           "type": "text",
-          "name": "Tag text",
+          "name": "Tag text (sample)",
           "position": {
             "x": 710,
             "y": 1287.1
@@ -1077,7 +1077,7 @@
         {
           "id": "vx3_card_title",
           "type": "text",
-          "name": "Title",
+          "name": "Title (sample)",
           "position": {
             "x": 116,
             "y": 1912
@@ -1101,7 +1101,7 @@
         {
           "id": "vx3_card_time",
           "type": "text",
-          "name": "Time",
+          "name": "Time (sample)",
           "position": {
             "x": 690,
             "y": 1918
@@ -1393,7 +1393,7 @@
         {
           "id": "vx3_card_vol_text",
           "type": "text",
-          "name": "Volume",
+          "name": "Volume (sample)",
           "position": {
             "x": 980,
             "y": 2408
@@ -1587,7 +1587,7 @@
         {
           "id": "vx4_hi_1_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 62,
             "y": 1018
@@ -1611,7 +1611,7 @@
         {
           "id": "vx4_hi_1_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 164,
             "y": 1004
@@ -1684,7 +1684,7 @@
         {
           "id": "vx4_hi_2_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 712,
             "y": 1178
@@ -1708,7 +1708,7 @@
         {
           "id": "vx4_hi_2_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 814,
             "y": 1164
@@ -1781,7 +1781,7 @@
         {
           "id": "vx4_hi_3_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 42,
             "y": 1558
@@ -1805,7 +1805,7 @@
         {
           "id": "vx4_hi_3_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 144,
             "y": 1544
@@ -1878,7 +1878,7 @@
         {
           "id": "vx4_hi_4_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 742,
             "y": 1758
@@ -1902,7 +1902,7 @@
         {
           "id": "vx4_hi_4_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 844,
             "y": 1744
@@ -1975,7 +1975,7 @@
         {
           "id": "vx4_hi_5_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 82,
             "y": 2138
@@ -1999,7 +1999,7 @@
         {
           "id": "vx4_hi_5_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 184,
             "y": 2124
@@ -2072,7 +2072,7 @@
         {
           "id": "vx4_hi_6_code",
           "type": "text",
-          "name": "Language code",
+          "name": "Language code (sample)",
           "position": {
             "x": 662,
             "y": 2368
@@ -2096,7 +2096,7 @@
         {
           "id": "vx4_hi_6_word",
           "type": "text",
-          "name": "Greeting",
+          "name": "Greeting (sample)",
           "position": {
             "x": 764,
             "y": 2354
@@ -2349,7 +2349,7 @@
         {
           "id": "vx5_card_value",
           "type": "text",
-          "name": "Value",
+          "name": "Value (sample)",
           "position": {
             "x": 870,
             "y": 2026
@@ -2594,7 +2594,7 @@
         {
           "id": "vx6_file_1_ext",
           "type": "text",
-          "name": "Extension",
+          "name": "Extension (sample)",
           "position": {
             "x": 62,
             "y": 1046
@@ -2618,7 +2618,7 @@
         {
           "id": "vx6_file_1_label",
           "type": "text",
-          "name": "Label",
+          "name": "Label (sample)",
           "position": {
             "x": 188,
             "y": 1038
@@ -2692,7 +2692,7 @@
         {
           "id": "vx6_file_2_ext",
           "type": "text",
-          "name": "Extension",
+          "name": "Extension (sample)",
           "position": {
             "x": 92,
             "y": 1266
@@ -2716,7 +2716,7 @@
         {
           "id": "vx6_file_2_label",
           "type": "text",
-          "name": "Label",
+          "name": "Label (sample)",
           "position": {
             "x": 218,
             "y": 1258
@@ -2790,7 +2790,7 @@
         {
           "id": "vx6_file_3_ext",
           "type": "text",
-          "name": "Extension",
+          "name": "Extension (sample)",
           "position": {
             "x": 52,
             "y": 1486
@@ -2814,7 +2814,7 @@
         {
           "id": "vx6_file_3_label",
           "type": "text",
-          "name": "Label",
+          "name": "Label (sample)",
           "position": {
             "x": 178,
             "y": 1478

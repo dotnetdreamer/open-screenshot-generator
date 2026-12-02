@@ -1,12 +1,12 @@
 {
-  "id": "template_pacepop_steps",
-  "name": "Pacepop Step Races",
-  "description": "App Store & Play Store screenshots for a step counter, walking challenge or fitness game app. Bold sticker headlines on sky blue, cartoon walkers racing across a desert, comic stickers and pop-out race cards. Six boards: a hero, a race card over the home screen, daily results, a closet, a weekly league podium and an invite screen. The walkers, avatars and stickers are in the Images palette (Cartoon people, Comic stickers), and the clouds, mesas and sand are editable shapes. Step counts and names are samples, marked in the layer names.",
-  "previewImage": "/data/projects/previews/pacepop-steps.png",
+  "id": "template_strutly_steps",
+  "name": "Strutly Step Races",
+  "description": "App Store & Play Store screenshots for a step counter, walking challenge or fitness game app. Bold sticker headlines on sky blue, cartoon walkers racing across a desert, comic stickers and pop-out race cards. Six boards: a hero, a race card over the home screen, daily results, a closet, a weekly league podium and an invite screen. The walkers, avatars and stickers are in the Images palette (Cartoon people, Comic stickers), and the clouds, mesas and sand are editable shapes. Step counts, places, names, handles, the league and the messages are samples, marked in the layer names. The walkers, stickers and the screens in the phones are pictures: swap them for your own.",
+  "previewImage": "/data/projects/previews/strutly-steps.png",
   "timestamp": "2026-12-02T00:00:00.000Z",
   "projectData": [
     {
-      "id": "pacepop_1",
+      "id": "strutly_1",
       "name": "Outwalk your friends",
       "position": {
         "x": 0,
@@ -20,7 +20,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp1_cloud_a",
+          "id": "st1_cloud_a",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -33,7 +33,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_sky",
+          "groupId": "st1_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -45,7 +45,7 @@
           }
         },
         {
-          "id": "pp1_cloud_b",
+          "id": "st1_cloud_b",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -58,7 +58,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_sky",
+          "groupId": "st1_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -70,7 +70,7 @@
           }
         },
         {
-          "id": "pp1_cloud_c",
+          "id": "st1_cloud_c",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -83,7 +83,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_sky",
+          "groupId": "st1_sky",
           "groupName": "Sky",
           "spanArtboards": true,
           "shapeType": "custom-svg",
@@ -96,7 +96,7 @@
           }
         },
         {
-          "id": "pp1_sun",
+          "id": "st1_sun",
           "type": "shape",
           "name": "Sun",
           "position": {
@@ -109,7 +109,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_sky",
+          "groupId": "st1_sky",
           "groupName": "Sky",
           "shapeType": "circle",
           "fillColor": "#FFD84A",
@@ -117,7 +117,7 @@
           "strokeWidth": 7
         },
         {
-          "id": "pp1_title_1",
+          "id": "st1_title_1",
           "type": "text",
           "name": "Title, line 1",
           "position": {
@@ -136,7 +136,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp1_head",
+          "groupId": "st1_head",
           "groupName": "Headline",
           "content": "Outwalk",
           "fontSize": 81,
@@ -149,7 +149,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp1_pill",
+          "id": "st1_pill",
           "type": "shape",
           "name": "Pill",
           "position": {
@@ -168,7 +168,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp1_head",
+          "groupId": "st1_head",
           "groupName": "Headline",
           "shapeType": "rectangle",
           "fillColor": "#FF8A3D",
@@ -177,7 +177,7 @@
           "borderRadius": 75
         },
         {
-          "id": "pp1_title_2",
+          "id": "st1_title_2",
           "type": "text",
           "name": "Title, line 2",
           "position": {
@@ -190,7 +190,7 @@
           },
           "rotation": -6,
           "scale": 1,
-          "groupId": "pp1_head",
+          "groupId": "st1_head",
           "groupName": "Headline",
           "content": "your",
           "fontSize": 33.6,
@@ -203,7 +203,7 @@
           "outlineWidth": 1.8
         },
         {
-          "id": "pp1_title_3",
+          "id": "st1_title_3",
           "type": "text",
           "name": "Title, line 3",
           "position": {
@@ -222,7 +222,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp1_head",
+          "groupId": "st1_head",
           "groupName": "Headline",
           "content": "friends",
           "fontSize": 81,
@@ -235,7 +235,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp1_sub",
+          "id": "st1_sub",
           "type": "text",
           "name": "Subtitle",
           "position": {
@@ -248,7 +248,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_head",
+          "groupId": "st1_head",
           "groupName": "Headline",
           "content": "Daily step races with your crew",
           "fontSize": 16.2,
@@ -259,7 +259,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp1_mesas",
+          "id": "st1_mesas",
           "type": "shape",
           "name": "Mesas",
           "position": {
@@ -272,7 +272,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F3A15C",
@@ -284,7 +284,7 @@
           }
         },
         {
-          "id": "pp1_sand",
+          "id": "st1_sand",
           "type": "shape",
           "name": "Sand",
           "position": {
@@ -297,7 +297,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F8C26E",
@@ -309,7 +309,7 @@
           }
         },
         {
-          "id": "pp1_road_edge",
+          "id": "st1_road_edge",
           "type": "shape",
           "name": "Road edge",
           "position": {
@@ -322,7 +322,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#17171C",
@@ -336,7 +336,7 @@
           }
         },
         {
-          "id": "pp1_road",
+          "id": "st1_road",
           "type": "shape",
           "name": "Road",
           "position": {
@@ -349,7 +349,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#FFE3A6",
@@ -363,7 +363,7 @@
           }
         },
         {
-          "id": "pp1_cactus",
+          "id": "st1_cactus",
           "type": "shape",
           "name": "Cactus",
           "position": {
@@ -376,7 +376,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#3FB56B",
@@ -388,7 +388,7 @@
           }
         },
         {
-          "id": "pp1_rock",
+          "id": "st1_rock",
           "type": "shape",
           "name": "Rock",
           "position": {
@@ -401,7 +401,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#D98B4E",
@@ -413,7 +413,7 @@
           }
         },
         {
-          "id": "pp1_bush",
+          "id": "st1_bush",
           "type": "shape",
           "name": "Bush",
           "position": {
@@ -426,7 +426,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_desert",
+          "groupId": "st1_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#3FB56B",
@@ -438,7 +438,7 @@
           }
         },
         {
-          "id": "pp1_speed_1",
+          "id": "st1_speed_1",
           "type": "shape",
           "name": "Speed lines",
           "position": {
@@ -451,7 +451,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#17171C",
@@ -465,7 +465,7 @@
           }
         },
         {
-          "id": "pp1_walker_1",
+          "id": "st1_walker_1",
           "type": "image",
           "name": "Walker, sunglasses",
           "position": {
@@ -478,13 +478,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-strut-shades.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp1_dust_1",
+          "id": "st1_dust_1",
           "type": "shape",
           "name": "Dust puff",
           "position": {
@@ -497,7 +497,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#FFF1D6",
@@ -509,7 +509,7 @@
           }
         },
         {
-          "id": "pp1_speed_2",
+          "id": "st1_speed_2",
           "type": "shape",
           "name": "Speed lines",
           "position": {
@@ -522,7 +522,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#17171C",
@@ -536,7 +536,7 @@
           }
         },
         {
-          "id": "pp1_walker_2",
+          "id": "st1_walker_2",
           "type": "image",
           "name": "Walker, curls",
           "position": {
@@ -549,13 +549,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-power-walk.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp1_dust_2",
+          "id": "st1_dust_2",
           "type": "shape",
           "name": "Dust puff",
           "position": {
@@ -568,7 +568,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#FFF1D6",
@@ -580,7 +580,7 @@
           }
         },
         {
-          "id": "pp1_walker_3",
+          "id": "st1_walker_3",
           "type": "image",
           "name": "Walker, hoodie",
           "position": {
@@ -593,13 +593,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-sprint-hoodie.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp1_dust_3",
+          "id": "st1_dust_3",
           "type": "shape",
           "name": "Dust puff",
           "position": {
@@ -612,7 +612,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#FFF1D6",
@@ -624,7 +624,7 @@
           }
         },
         {
-          "id": "pp1_speed_3",
+          "id": "st1_speed_3",
           "type": "shape",
           "name": "Speed lines",
           "position": {
@@ -637,7 +637,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "shapeType": "custom-svg",
           "fillColor": "#17171C",
@@ -651,7 +651,7 @@
           }
         },
         {
-          "id": "pp1_walker_4",
+          "id": "st1_walker_4",
           "type": "image",
           "name": "Walker, red cap",
           "position": {
@@ -664,7 +664,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp1_walkers",
+          "groupId": "st1_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-runner-cap.png",
           "objectFit": "contain"
@@ -672,7 +672,7 @@
       ]
     },
     {
-      "id": "pacepop_2",
+      "id": "strutly_2",
       "name": "Pass them step by step",
       "position": {
         "x": 0,
@@ -686,7 +686,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp2_cloud_a",
+          "id": "st2_cloud_a",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -699,7 +699,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_sky",
+          "groupId": "st2_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -711,7 +711,7 @@
           }
         },
         {
-          "id": "pp2_cloud_b",
+          "id": "st2_cloud_b",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -724,7 +724,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_sky",
+          "groupId": "st2_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -736,7 +736,7 @@
           }
         },
         {
-          "id": "pp2_mesas",
+          "id": "st2_mesas",
           "type": "shape",
           "name": "Mesas",
           "position": {
@@ -749,7 +749,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_desert",
+          "groupId": "st2_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F3A15C",
@@ -761,7 +761,7 @@
           }
         },
         {
-          "id": "pp2_sand",
+          "id": "st2_sand",
           "type": "shape",
           "name": "Sand",
           "position": {
@@ -774,7 +774,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_desert",
+          "groupId": "st2_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F8C26E",
@@ -786,7 +786,7 @@
           }
         },
         {
-          "id": "pp2_title",
+          "id": "st2_title",
           "type": "text",
           "name": "Title",
           "position": {
@@ -805,7 +805,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp2_head",
+          "groupId": "st2_head",
           "groupName": "Headline",
           "content": "Pass them\nstep by step",
           "fontSize": 50.4,
@@ -818,7 +818,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp2_phone",
+          "id": "st2_phone",
           "type": "device",
           "name": "Phone",
           "position": {
@@ -837,10 +837,10 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp2_phone",
+          "groupId": "st2_phone",
           "groupName": "Phone",
           "deviceType": "iphone-17-pro-max",
-          "screenshotSrc": "/data/projects/pacepop-screen-race.png",
+          "screenshotSrc": "/data/projects/strutly-screen-race.png",
           "naturalScreenshotWidth": 1206,
           "naturalScreenshotHeight": 2622,
           "screenshotObjectFit": "cover",
@@ -853,7 +853,7 @@
           "frameColor": "#17171C"
         },
         {
-          "id": "pp2_peek",
+          "id": "st2_peek",
           "type": "image",
           "name": "Walker, skipping",
           "position": {
@@ -866,13 +866,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_phone",
+          "groupId": "st2_phone",
           "groupName": "Phone",
           "imageSrc": "/elements/images/cartoon/cartoon-fist-pump.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp2_card",
+          "id": "st2_card",
           "type": "shape",
           "name": "Card",
           "position": {
@@ -891,7 +891,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "rectangle",
           "fillColor": "#FFFFFF",
@@ -900,7 +900,7 @@
           "borderRadius": 60
         },
         {
-          "id": "pp2_card_title",
+          "id": "st2_card_title",
           "type": "text",
           "name": "Card title",
           "position": {
@@ -913,7 +913,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "content": "Today's race",
           "fontSize": 19.2,
@@ -924,7 +924,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp2_chip",
+          "id": "st2_chip",
           "type": "shape",
           "name": "Chip",
           "position": {
@@ -937,7 +937,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "rectangle",
           "fillColor": "#FFD84A",
@@ -946,9 +946,9 @@
           "borderRadius": 38
         },
         {
-          "id": "pp2_chip_text",
+          "id": "st2_chip_text",
           "type": "text",
-          "name": "Chip text",
+          "name": "Chip text (sample)",
           "position": {
             "x": 760,
             "y": 604
@@ -959,7 +959,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "content": "Ends in 6h",
           "fontSize": 13.2,
@@ -970,7 +970,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp2_track",
+          "id": "st2_track",
           "type": "shape",
           "name": "Track",
           "position": {
@@ -983,7 +983,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "rectangle",
           "fillColor": "#17171C",
@@ -992,7 +992,7 @@
           "borderRadius": 56
         },
         {
-          "id": "pp2_track_line",
+          "id": "st2_track_line",
           "type": "shape",
           "name": "Track line",
           "position": {
@@ -1005,7 +1005,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "custom-svg",
           "fillColor": "rgba(255,255,255,0.45)",
@@ -1019,7 +1019,7 @@
           }
         },
         {
-          "id": "pp2_av_1",
+          "id": "st2_av_1",
           "type": "image",
           "name": "Avatar 1",
           "position": {
@@ -1032,13 +1032,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-cap.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp2_av_2",
+          "id": "st2_av_2",
           "type": "image",
           "name": "Avatar 2",
           "position": {
@@ -1051,13 +1051,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-shades.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp2_you_ring",
+          "id": "st2_you_ring",
           "type": "shape",
           "name": "You ring",
           "position": {
@@ -1070,7 +1070,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "circle",
           "fillColor": "rgba(0,0,0,0)",
@@ -1078,7 +1078,7 @@
           "strokeWidth": 14
         },
         {
-          "id": "pp2_av_you",
+          "id": "st2_av_you",
           "type": "image",
           "name": "Avatar, you",
           "position": {
@@ -1091,13 +1091,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-ponytail.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp2_av_3",
+          "id": "st2_av_3",
           "type": "image",
           "name": "Avatar 3",
           "position": {
@@ -1110,13 +1110,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-curls.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp2_flag",
+          "id": "st2_flag",
           "type": "shape",
           "name": "Finish flag",
           "position": {
@@ -1129,7 +1129,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp2_track",
+          "groupId": "st2_track",
           "groupName": "Race card",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -1143,7 +1143,7 @@
       ]
     },
     {
-      "id": "pacepop_3",
+      "id": "strutly_3",
       "name": "A new race every morning",
       "position": {
         "x": 0,
@@ -1157,7 +1157,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp3_rays",
+          "id": "st3_rays",
           "type": "shape",
           "name": "Sunburst",
           "position": {
@@ -1170,7 +1170,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp3_bg",
+          "groupId": "st3_bg",
           "groupName": "Background",
           "shapeType": "custom-svg",
           "fillColor": "#FF9A52",
@@ -1182,7 +1182,7 @@
           }
         },
         {
-          "id": "pp3_phone",
+          "id": "st3_phone",
           "type": "device",
           "name": "Phone",
           "position": {
@@ -1201,10 +1201,10 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_phone",
+          "groupId": "st3_phone",
           "groupName": "Phone",
           "deviceType": "iphone-17-pro-max",
-          "screenshotSrc": "/data/projects/pacepop-screen-results.png",
+          "screenshotSrc": "/data/projects/strutly-screen-results.png",
           "naturalScreenshotWidth": 1206,
           "naturalScreenshotHeight": 2622,
           "screenshotObjectFit": "cover",
@@ -1217,7 +1217,7 @@
           "frameColor": "#17171C"
         },
         {
-          "id": "pp3_row_card",
+          "id": "st3_row_card",
           "type": "shape",
           "name": "Card",
           "position": {
@@ -1236,7 +1236,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "shapeType": "rectangle",
           "fillColor": "#FFD84A",
@@ -1245,9 +1245,9 @@
           "borderRadius": 60
         },
         {
-          "id": "pp3_row_rank",
+          "id": "st3_row_rank",
           "type": "text",
-          "name": "Rank",
+          "name": "Rank (sample)",
           "position": {
             "x": 80,
             "y": 1384
@@ -1258,7 +1258,7 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "content": "1",
           "fontSize": 36,
@@ -1269,7 +1269,7 @@
           "lineHeight": 1
         },
         {
-          "id": "pp3_row_avatar",
+          "id": "st3_row_avatar",
           "type": "image",
           "name": "Avatar",
           "position": {
@@ -1282,15 +1282,15 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-ponytail.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp3_row_name",
+          "id": "st3_row_name",
           "type": "text",
-          "name": "Name",
+          "name": "Name (sample)",
           "position": {
             "x": 396,
             "y": 1374
@@ -1301,7 +1301,7 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "content": "You",
           "fontSize": 22.8,
@@ -1312,9 +1312,9 @@
           "lineHeight": 1
         },
         {
-          "id": "pp3_row_handle",
+          "id": "st3_row_handle",
           "type": "text",
-          "name": "Handle",
+          "name": "Handle (sample)",
           "position": {
             "x": 398,
             "y": 1458
@@ -1325,7 +1325,7 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "content": "@maya",
           "fontSize": 13.8,
@@ -1336,7 +1336,7 @@
           "lineHeight": 1
         },
         {
-          "id": "pp3_row_steps",
+          "id": "st3_row_steps",
           "type": "text",
           "name": "Steps (sample)",
           "position": {
@@ -1349,7 +1349,7 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "content": "18,204",
           "fontSize": 33.6,
@@ -1360,7 +1360,7 @@
           "lineHeight": 1
         },
         {
-          "id": "pp3_row_unit",
+          "id": "st3_row_unit",
           "type": "text",
           "name": "Steps label",
           "position": {
@@ -1373,7 +1373,7 @@
           },
           "rotation": -3,
           "scale": 1,
-          "groupId": "pp3_row",
+          "groupId": "st3_row",
           "groupName": "Winner row",
           "content": "steps",
           "fontSize": 13.2,
@@ -1384,7 +1384,7 @@
           "lineHeight": 1
         },
         {
-          "id": "pp3_crown",
+          "id": "st3_crown",
           "type": "image",
           "name": "Crown",
           "position": {
@@ -1403,15 +1403,15 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_badge",
+          "groupId": "st3_badge",
           "groupName": "First place badge",
           "imageSrc": "/elements/images/comic/comic-crown.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp3_first",
+          "id": "st3_first",
           "type": "text",
-          "name": "1st",
+          "name": "Place (sample)",
           "position": {
             "x": 790,
             "y": 300
@@ -1428,7 +1428,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_badge",
+          "groupId": "st3_badge",
           "groupName": "First place badge",
           "content": "1st",
           "fontSize": 69,
@@ -1441,7 +1441,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp3_cap",
+          "id": "st3_cap",
           "type": "image",
           "name": "Cap sticker",
           "position": {
@@ -1460,13 +1460,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_stickers",
+          "groupId": "st3_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-cap.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp3_shoe",
+          "id": "st3_shoe",
           "type": "image",
           "name": "Sneaker sticker",
           "position": {
@@ -1485,13 +1485,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_stickers",
+          "groupId": "st3_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-sneaker.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp3_title",
+          "id": "st3_title",
           "type": "text",
           "name": "Title",
           "position": {
@@ -1510,7 +1510,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp3_head",
+          "groupId": "st3_head",
           "groupName": "Headline",
           "content": "New race\nevery morning",
           "fontSize": 52.8,
@@ -1525,7 +1525,7 @@
       ]
     },
     {
-      "id": "pacepop_4",
+      "id": "strutly_4",
       "name": "Dress up your walker",
       "position": {
         "x": 0,
@@ -1539,7 +1539,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp4_cloud_a",
+          "id": "st4_cloud_a",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -1552,7 +1552,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp4_sky",
+          "groupId": "st4_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -1564,7 +1564,7 @@
           }
         },
         {
-          "id": "pp4_mesas",
+          "id": "st4_mesas",
           "type": "shape",
           "name": "Mesas",
           "position": {
@@ -1577,7 +1577,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp4_desert",
+          "groupId": "st4_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F3A15C",
@@ -1589,7 +1589,7 @@
           }
         },
         {
-          "id": "pp4_sand",
+          "id": "st4_sand",
           "type": "shape",
           "name": "Sand",
           "position": {
@@ -1602,7 +1602,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp4_desert",
+          "groupId": "st4_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F8C26E",
@@ -1614,7 +1614,7 @@
           }
         },
         {
-          "id": "pp4_title",
+          "id": "st4_title",
           "type": "text",
           "name": "Title",
           "position": {
@@ -1633,7 +1633,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_head",
+          "groupId": "st4_head",
           "groupName": "Headline",
           "content": "Dress up\nyour walker",
           "fontSize": 52.8,
@@ -1646,7 +1646,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp4_phone",
+          "id": "st4_phone",
           "type": "device",
           "name": "Phone",
           "position": {
@@ -1665,10 +1665,10 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_phone",
+          "groupId": "st4_phone",
           "groupName": "Phone",
           "deviceType": "iphone-17-pro-max",
-          "screenshotSrc": "/data/projects/pacepop-screen-closet.png",
+          "screenshotSrc": "/data/projects/strutly-screen-closet.png",
           "naturalScreenshotWidth": 1206,
           "naturalScreenshotHeight": 2622,
           "screenshotObjectFit": "cover",
@@ -1681,7 +1681,7 @@
           "frameColor": "#17171C"
         },
         {
-          "id": "pp4_shadow",
+          "id": "st4_shadow",
           "type": "shape",
           "name": "Walker shadow",
           "position": {
@@ -1694,7 +1694,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp4_phone",
+          "groupId": "st4_phone",
           "groupName": "Phone",
           "shapeType": "custom-svg",
           "fillColor": "rgba(23,23,28,0.22)",
@@ -1706,7 +1706,7 @@
           }
         },
         {
-          "id": "pp4_walker",
+          "id": "st4_walker",
           "type": "image",
           "name": "Walker, waving",
           "position": {
@@ -1719,13 +1719,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp4_phone",
+          "groupId": "st4_phone",
           "groupName": "Phone",
           "imageSrc": "/elements/images/cartoon/cartoon-wave.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp4_tee",
+          "id": "st4_tee",
           "type": "image",
           "name": "Tee sticker",
           "position": {
@@ -1744,13 +1744,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_stickers",
+          "groupId": "st4_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-tee.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp4_shades",
+          "id": "st4_shades",
           "type": "image",
           "name": "Sunglasses sticker",
           "position": {
@@ -1769,13 +1769,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_stickers",
+          "groupId": "st4_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-shades.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp4_hat",
+          "id": "st4_hat",
           "type": "image",
           "name": "Bucket hat sticker",
           "position": {
@@ -1794,13 +1794,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_stickers",
+          "groupId": "st4_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-bucket-hat.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp4_shoe",
+          "id": "st4_shoe",
           "type": "image",
           "name": "Sneaker sticker",
           "position": {
@@ -1819,7 +1819,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp4_stickers",
+          "groupId": "st4_stickers",
           "groupName": "Stickers",
           "imageSrc": "/elements/images/comic/comic-sneaker.png",
           "objectFit": "contain"
@@ -1827,7 +1827,7 @@
       ]
     },
     {
-      "id": "pacepop_5",
+      "id": "strutly_5",
       "name": "Win the weekly league",
       "position": {
         "x": 0,
@@ -1841,7 +1841,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp5_rays",
+          "id": "st5_rays",
           "type": "shape",
           "name": "Sunburst",
           "position": {
@@ -1854,7 +1854,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_bg",
+          "groupId": "st5_bg",
           "groupName": "Background",
           "shapeType": "custom-svg",
           "fillColor": "#FFE27A",
@@ -1866,7 +1866,7 @@
           }
         },
         {
-          "id": "pp5_title",
+          "id": "st5_title",
           "type": "text",
           "name": "Title",
           "position": {
@@ -1885,7 +1885,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_head",
+          "groupId": "st5_head",
           "groupName": "Headline",
           "content": "Win the\nweekly league",
           "fontSize": 52.8,
@@ -1898,7 +1898,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp5_chip",
+          "id": "st5_chip",
           "type": "shape",
           "name": "League chip",
           "position": {
@@ -1917,7 +1917,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_head",
+          "groupId": "st5_head",
           "groupName": "Headline",
           "shapeType": "rectangle",
           "fillColor": "#FFFFFF",
@@ -1926,9 +1926,9 @@
           "borderRadius": 50
         },
         {
-          "id": "pp5_chip_text",
+          "id": "st5_chip_text",
           "type": "text",
-          "name": "League chip text",
+          "name": "League chip text (sample)",
           "position": {
             "x": 343,
             "y": 527
@@ -1939,7 +1939,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_head",
+          "groupId": "st5_head",
           "groupName": "Headline",
           "content": "Gold league",
           "fontSize": 17.4,
@@ -1950,7 +1950,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp5_spark_1",
+          "id": "st5_spark_1",
           "type": "shape",
           "name": "Sparkle",
           "position": {
@@ -1963,7 +1963,7 @@
           },
           "rotation": -10,
           "scale": 1,
-          "groupId": "pp5_confetti",
+          "groupId": "st5_confetti",
           "groupName": "Confetti",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -1975,7 +1975,7 @@
           }
         },
         {
-          "id": "pp5_spark_2",
+          "id": "st5_spark_2",
           "type": "shape",
           "name": "Sparkle",
           "position": {
@@ -1988,7 +1988,7 @@
           },
           "rotation": 12,
           "scale": 1,
-          "groupId": "pp5_confetti",
+          "groupId": "st5_confetti",
           "groupName": "Confetti",
           "shapeType": "custom-svg",
           "fillColor": "#FF6FA8",
@@ -2000,7 +2000,7 @@
           }
         },
         {
-          "id": "pp5_spark_3",
+          "id": "st5_spark_3",
           "type": "shape",
           "name": "Sparkle",
           "position": {
@@ -2013,7 +2013,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_confetti",
+          "groupId": "st5_confetti",
           "groupName": "Confetti",
           "shapeType": "custom-svg",
           "fillColor": "#55D69C",
@@ -2025,7 +2025,7 @@
           }
         },
         {
-          "id": "pp5_spark_4",
+          "id": "st5_spark_4",
           "type": "shape",
           "name": "Sparkle",
           "position": {
@@ -2038,7 +2038,7 @@
           },
           "rotation": 8,
           "scale": 1,
-          "groupId": "pp5_confetti",
+          "groupId": "st5_confetti",
           "groupName": "Confetti",
           "shapeType": "custom-svg",
           "fillColor": "#4FA3FF",
@@ -2050,7 +2050,7 @@
           }
         },
         {
-          "id": "pp5_spark_5",
+          "id": "st5_spark_5",
           "type": "shape",
           "name": "Sparkle",
           "position": {
@@ -2063,7 +2063,7 @@
           },
           "rotation": 20,
           "scale": 1,
-          "groupId": "pp5_confetti",
+          "groupId": "st5_confetti",
           "groupName": "Confetti",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -2075,7 +2075,7 @@
           }
         },
         {
-          "id": "pp5_walker_2",
+          "id": "st5_walker_2",
           "type": "image",
           "name": "Second place",
           "position": {
@@ -2088,13 +2088,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_walkers",
+          "groupId": "st5_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-wave.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp5_walker_3",
+          "id": "st5_walker_3",
           "type": "image",
           "name": "Third place",
           "position": {
@@ -2107,13 +2107,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_walkers",
+          "groupId": "st5_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-walk-headphones.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp5_walker_1",
+          "id": "st5_walker_1",
           "type": "image",
           "name": "First place",
           "position": {
@@ -2126,13 +2126,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_walkers",
+          "groupId": "st5_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/cartoon/cartoon-fist-pump.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp5_trophy",
+          "id": "st5_trophy",
           "type": "image",
           "name": "Trophy sticker",
           "position": {
@@ -2151,13 +2151,13 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_walkers",
+          "groupId": "st5_walkers",
           "groupName": "Walkers",
           "imageSrc": "/elements/images/comic/comic-trophy.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp5_p2_block",
+          "id": "st5_p2_block",
           "type": "shape",
           "name": "Second block",
           "position": {
@@ -2170,7 +2170,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "shapeType": "rectangle",
           "fillColor": "#4FA3FF",
@@ -2179,7 +2179,7 @@
           "borderRadius": 30
         },
         {
-          "id": "pp5_p2_num",
+          "id": "st5_p2_num",
           "type": "text",
           "name": "Second number",
           "position": {
@@ -2198,7 +2198,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "content": "2",
           "fontSize": 57,
@@ -2211,7 +2211,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp5_p3_block",
+          "id": "st5_p3_block",
           "type": "shape",
           "name": "Third block",
           "position": {
@@ -2224,7 +2224,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "shapeType": "rectangle",
           "fillColor": "#55D69C",
@@ -2233,7 +2233,7 @@
           "borderRadius": 30
         },
         {
-          "id": "pp5_p3_num",
+          "id": "st5_p3_num",
           "type": "text",
           "name": "Third number",
           "position": {
@@ -2252,7 +2252,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "content": "3",
           "fontSize": 57,
@@ -2265,7 +2265,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp5_p1_block",
+          "id": "st5_p1_block",
           "type": "shape",
           "name": "First block",
           "position": {
@@ -2278,7 +2278,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "shapeType": "rectangle",
           "fillColor": "#8B5CF6",
@@ -2287,7 +2287,7 @@
           "borderRadius": 30
         },
         {
-          "id": "pp5_p1_num",
+          "id": "st5_p1_num",
           "type": "text",
           "name": "First number",
           "position": {
@@ -2306,7 +2306,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp5_podium",
+          "groupId": "st5_podium",
           "groupName": "Podium",
           "content": "1",
           "fontSize": 57,
@@ -2321,7 +2321,7 @@
       ]
     },
     {
-      "id": "pacepop_6",
+      "id": "strutly_6",
       "name": "Bring your whole crew",
       "position": {
         "x": 0,
@@ -2335,7 +2335,7 @@
       "zoom": 1,
       "elements": [
         {
-          "id": "pp6_cloud_a",
+          "id": "st6_cloud_a",
           "type": "shape",
           "name": "Cloud",
           "position": {
@@ -2348,7 +2348,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_sky",
+          "groupId": "st6_sky",
           "groupName": "Sky",
           "shapeType": "custom-svg",
           "fillColor": "#FFFFFF",
@@ -2360,7 +2360,7 @@
           }
         },
         {
-          "id": "pp6_mesas",
+          "id": "st6_mesas",
           "type": "shape",
           "name": "Mesas",
           "position": {
@@ -2373,7 +2373,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_desert",
+          "groupId": "st6_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F3A15C",
@@ -2385,7 +2385,7 @@
           }
         },
         {
-          "id": "pp6_sand",
+          "id": "st6_sand",
           "type": "shape",
           "name": "Sand",
           "position": {
@@ -2398,7 +2398,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_desert",
+          "groupId": "st6_desert",
           "groupName": "Desert",
           "shapeType": "custom-svg",
           "fillColor": "#F8C26E",
@@ -2410,7 +2410,7 @@
           }
         },
         {
-          "id": "pp6_title",
+          "id": "st6_title",
           "type": "text",
           "name": "Title",
           "position": {
@@ -2429,7 +2429,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp6_head",
+          "groupId": "st6_head",
           "groupName": "Headline",
           "content": "Bring your\nwhole crew",
           "fontSize": 52.8,
@@ -2442,7 +2442,7 @@
           "outlineWidth": 2.7
         },
         {
-          "id": "pp6_btn",
+          "id": "st6_btn",
           "type": "shape",
           "name": "Button",
           "position": {
@@ -2461,7 +2461,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp6_invite",
+          "groupId": "st6_invite",
           "groupName": "Invite button",
           "shapeType": "rectangle",
           "fillColor": "#FF8A3D",
@@ -2470,7 +2470,7 @@
           "borderRadius": 56
         },
         {
-          "id": "pp6_btn_text",
+          "id": "st6_btn_text",
           "type": "text",
           "name": "Button label",
           "position": {
@@ -2483,7 +2483,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_invite",
+          "groupId": "st6_invite",
           "groupName": "Invite button",
           "content": "Invite friends",
           "fontSize": 18,
@@ -2494,7 +2494,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp6_phone",
+          "id": "st6_phone",
           "type": "device",
           "name": "Phone",
           "position": {
@@ -2513,10 +2513,10 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp6_phone",
+          "groupId": "st6_phone",
           "groupName": "Phone",
           "deviceType": "iphone-17-pro-max",
-          "screenshotSrc": "/data/projects/pacepop-screen-crew.png",
+          "screenshotSrc": "/data/projects/strutly-screen-crew.png",
           "naturalScreenshotWidth": 1206,
           "naturalScreenshotHeight": 2622,
           "screenshotObjectFit": "cover",
@@ -2529,7 +2529,7 @@
           "frameColor": "#17171C"
         },
         {
-          "id": "pp6_msg_1_bubble",
+          "id": "st6_msg_1_bubble",
           "type": "shape",
           "name": "Bubble",
           "position": {
@@ -2548,7 +2548,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp6_msg_1",
+          "groupId": "st6_msg_1",
           "groupName": "Message",
           "shapeType": "rectangle",
           "fillColor": "#FFFFFF",
@@ -2557,9 +2557,9 @@
           "borderRadius": 54
         },
         {
-          "id": "pp6_msg_1_text",
+          "id": "st6_msg_1_text",
           "type": "text",
-          "name": "Message",
+          "name": "Message (sample)",
           "position": {
             "x": 260,
             "y": 1022
@@ -2570,7 +2570,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_msg_1",
+          "groupId": "st6_msg_1",
           "groupName": "Message",
           "content": "Catch me if\nyou can!",
           "fontSize": 16.2,
@@ -2581,7 +2581,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp6_msg_1_avatar",
+          "id": "st6_msg_1_avatar",
           "type": "image",
           "name": "Avatar",
           "position": {
@@ -2594,13 +2594,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_msg_1",
+          "groupId": "st6_msg_1",
           "groupName": "Message",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-cap.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp6_msg_2_bubble",
+          "id": "st6_msg_2_bubble",
           "type": "shape",
           "name": "Bubble",
           "position": {
@@ -2619,7 +2619,7 @@
             "blur": 0,
             "color": "#17171C"
           },
-          "groupId": "pp6_msg_2",
+          "groupId": "st6_msg_2",
           "groupName": "Message",
           "shapeType": "rectangle",
           "fillColor": "#FFD84A",
@@ -2628,9 +2628,9 @@
           "borderRadius": 54
         },
         {
-          "id": "pp6_msg_2_text",
+          "id": "st6_msg_2_text",
           "type": "text",
-          "name": "Message",
+          "name": "Message (sample)",
           "position": {
             "x": 370,
             "y": 1322
@@ -2641,7 +2641,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_msg_2",
+          "groupId": "st6_msg_2",
           "groupName": "Message",
           "content": "Rematch at\nsunrise?",
           "fontSize": 16.2,
@@ -2652,7 +2652,7 @@
           "lineHeight": 1.1
         },
         {
-          "id": "pp6_msg_2_avatar",
+          "id": "st6_msg_2_avatar",
           "type": "image",
           "name": "Avatar",
           "position": {
@@ -2665,13 +2665,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_msg_2",
+          "groupId": "st6_msg_2",
           "groupName": "Message",
           "imageSrc": "/elements/images/cartoon/cartoon-avatar-shades.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp6_walker_1",
+          "id": "st6_walker_1",
           "type": "image",
           "name": "Walker, ponytail",
           "position": {
@@ -2684,13 +2684,13 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_desert",
+          "groupId": "st6_desert",
           "groupName": "Desert",
           "imageSrc": "/elements/images/cartoon/cartoon-ponytail-walk.png",
           "objectFit": "contain"
         },
         {
-          "id": "pp6_walker_2",
+          "id": "st6_walker_2",
           "type": "image",
           "name": "Walker, headphones",
           "position": {
@@ -2703,7 +2703,7 @@
           },
           "rotation": 0,
           "scale": 1,
-          "groupId": "pp6_desert",
+          "groupId": "st6_desert",
           "groupName": "Desert",
           "imageSrc": "/elements/images/cartoon/cartoon-walk-headphones.png",
           "objectFit": "contain"

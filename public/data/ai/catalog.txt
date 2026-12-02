@@ -1,7 +1,7 @@
-VERIFICATION-TOKEN: abs-ea4c8e8f
+VERIFICATION-TOKEN: abs-98d77c57
 Open Screenshot Generator template catalog. Templates are t<n>; within each, device slots are d<k> and text slots are x<k>, numbered across the whole template. Refer to templates and slots ONLY by these refs.
 
-t0 | Pacepop Step Races | category:screenshots | 6 artboards, 4 device slots | App Store & Play Store screenshots for a step counter, walking challenge or fitness game app. Bold sticker he...
+t0 | Strutly Step Races | category:screenshots | 6 artboards, 4 device slots | App Store & Play Store screenshots for a step counter, walking challenge or fitness game app. Bold sticker he...
   artboard 0 "Outwalk your friends" devices[] texts[x0:"Outwalk", x1:"your", x2:"friends", x3:"Daily step races with your crew"]
   artboard 1 "Pass them step by step" devices[d0:iphone-17-pro-max] texts[x4:"Pass them step by step", x5:"Today's race", x6:"Ends in 6h"]
   artboard 2 "A new race every morning" devices[d1:iphone-17-pro-max] texts[x7:"1", x8:"You", x9:"@maya", x10:"18,204", x11:"steps", x12:"1st", x13:"New race every morning"]
@@ -15,7 +15,7 @@ t1 | Voxlark AI Voiceover | category:screenshots | 6 artboards, 5 device slots |
   artboard 3 "Speak their language" devices[d2:iphone-17-pro-max] texts[x16:"Speak their language", x17:"Translate and read it aloud in 32 languages.", x18:"ES", x19:"Hola", x20:"FR", x21:"Bonjour", x22:"IT", x23:"Ciao", x24:"DE", x25:"Hallo", x26:"PT", x27:"Olá", x28:"TR", x29:"Merhaba"]
   artboard 4 "Tune every word" devices[d3:iphone-17-pro-max] texts[x30:"Tune every word", x31:"Add emphasis, pauses and pace exactly where...", x32:"Emphasis", x33:"Speed", x34:"1.1x"]
   artboard 5 "Export in one tap" devices[d4:iphone-17-pro-max] texts[x35:"Export in one tap", x36:"Audio for your podcast, video with captions...", x37:"MP3", x38:"Podcast", x39:"WAV", x40:"Studio", x41:"MP4", x42:"Reels"]
-t2 | Moodtape Music | category:screenshots | 6 artboards, 5 device slots | App Store & Play Store screenshots for a music streaming, playlist, radio or podcast app. Airy warm white boa...
+t2 | Mellowtape Music | category:screenshots | 6 artboards, 5 device slots | App Store & Play Store screenshots for a music streaming, playlist, radio or podcast app. Airy warm white boa...
   artboard 0 "Every mood has a song" devices[] texts[x0:"Slow Sunday", x1:"Deep Focus", x2:"Leg Day", x3:"Lights Out", x4:"Every mood has a song", x5:"Songs, mixes and podcasts for every moment ...", x6:"Get started"]
   artboard 1 "Mixes made just for you" devices[d0:iphone-17-pro-max] texts[x7:"Personalized", x8:"Mixes made just for you", x9:"Fresh picks every morning, based on what yo...", x10:"Daily Mix 1", x11:"Warm indie, soft pop"]
   artboard 2 "No signal? No problem." devices[d1:iphone-17-pro-max] texts[x12:"Listen anywhere", x13:"No signal? No problem.", x14:"Save songs to your phone and play them on p...", x15:"Offline listening", x16:"Play songs with no signal", x17:"Smart playlists", x18:"Built from what you love", x19:"Daily mixes", x20:"New picks every morning", x21:"Lossless sound", x22:"Studio quality audio"]
@@ -716,9 +716,9 @@ t123 | Productivity Tasks | category:play-feature-graphic | 1 artboards, 1 devic
   artboard 0 "Productivity Tasks" devices[d0:iphone-15] texts[x0:"Get things done, faster", x1:"Tasks, notes and reminders, all in one plac...", x2:"Start free"]
 
 Template previews (PNG):
-t0 preview: https://editor.openscrgen.app/data/projects/previews/pacepop-steps.png
+t0 preview: https://editor.openscrgen.app/data/projects/previews/strutly-steps.png
 t1 preview: https://editor.openscrgen.app/data/projects/previews/voxlark-voices.png
-t2 preview: https://editor.openscrgen.app/data/projects/previews/moodtape-music.png
+t2 preview: https://editor.openscrgen.app/data/projects/previews/mellowtape-music.png
 t3 preview: https://editor.openscrgen.app/data/projects/previews/loopmate-gigs.png
 t4 preview: https://editor.openscrgen.app/data/projects/previews/ringnote-calls.png
 t5 preview: https://editor.openscrgen.app/data/projects/previews/plumfolio-invest.png
