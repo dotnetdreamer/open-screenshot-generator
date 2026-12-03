@@ -212,7 +212,10 @@ function messageOf(card: HTMLElement): string {
  * The date link at the top of a post, which is its own link. Facebook leaves
  * it pointing nowhere ("?__cft__...#?") until the pointer passes over it, and
  * spells its date with hidden letters, so it is found by its place: the
- * header's link that isn't the poster's own.
+ * header's first link that goes to a post or nowhere yet, else the first that
+ * isn't the poster's own. A post shared into this one comes after its header,
+ * with a date link of its own that may already go somewhere: the first one,
+ * in the page's order, is this post's.
  */
 function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
   const top = card.getBoundingClientRect().top;
@@ -226,7 +229,10 @@ function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
     }
   })();
   return (
-    header.find((anchor) => !!postOf(anchor.getAttribute('href'))) ??
+    header.find((anchor) => {
+      const href = anchor.getAttribute('href') ?? '';
+      return !!postOf(href) || /^[?#]/.test(href);
+    }) ??
     header.find((anchor) => {
       const href = anchor.getAttribute('href') ?? '';
       if (/^[?#]/.test(href)) return true;
@@ -242,15 +248,16 @@ function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
 
 /**
  * The posts the page shows. Each one's id and address come from its own
- * link once Facebook has filled it in (see dateLinkOf); until then the post
- * is listed by its place on the page ("#3"), and the flow passes the pointer
+ * link once Facebook has filled it in (see dateLinkOf), never from another
+ * link inside it (a post shared into it has its own); until then the post is
+ * listed by its place on the page ("#3"), and the flow passes the pointer
  * over its date to fill the link in.
  */
 export function articles(): PageArticle[] {
   return cards().map((card) => {
     const place = card.getAttribute('aria-posinset') ?? '';
     const own = dateLinkOf(card);
-    const post = postOf(own?.getAttribute('href')) ?? all<HTMLAnchorElement>(card, 'a[href]').map((anchor) => postOf(anchor.getAttribute('href'))).find((found) => !!found && /\/posts\//.test(found.url)) ?? null;
+    const post = postOf(own?.getAttribute('href'));
     const labels = all(card, '[aria-label]').map((element) => element.getAttribute('aria-label') ?? '');
     const picture = all<HTMLImageElement>(card, 'img').find((image) => image.getBoundingClientRect().width > 120);
     return {

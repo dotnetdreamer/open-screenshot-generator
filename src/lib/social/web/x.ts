@@ -29,9 +29,10 @@ import {
   addressAfter,
   boxOf,
   checkSignIn,
-  comparableWords,
   connectInWindow,
   goTo as goToPage,
+  hasWords,
+  holdsWords,
   inWindow as inSiteWindow,
   lookIn,
   pageReady as sitePageReady,
@@ -41,9 +42,9 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   reachesBack,
+  setWords,
   showSiteWindow,
   stageMedia,
-  typeWords as typeSiteWords,
   waitForFiles,
   type Account,
   type Expected,
@@ -93,33 +94,44 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
 /**
  * Looks on the account's own timeline for the post a send made: the
  * account's own, made since `after` by X's clock, with these words and the
- * same links (madeSince). Two that would do are 'unknown', as is a timeline
- * that doesn't reach back past `after` with the account's own posts. With
+ * same links (madeSince). X lists posts and replies on two tabs, and both are
+ * read. The post is the answer only when it is the one that would do among
+ * all the account made since `after`: each tab read until X stopped loading,
+ * back past `after` or to the end of its list. "Not there" needs each tab to
+ * reach back. Anything less, or two that would do, is 'unknown'. With
  * `tries`, looks again a few seconds apart, for a post X is still putting up.
  */
 async function lookOnTimeline(profile: string, account: Account, text: string, after: number, signal?: AbortSignal, tries = 1): Promise<Published | null | 'unknown'> {
-  if (!comparableWords(text)) return 'unknown';
+  if (!hasWords(text)) return 'unknown';
   const mine = (post: PageArticle) => own(post, account);
   let answer: Published | null | 'unknown' = 'unknown';
   for (let attempt = 0; attempt < tries; attempt += 1) {
     if (attempt > 0) await sleep(4000, signal);
-    // X lists an account's posts and its replies on two tabs, so both are read. "Not there" needs both
-    // to reach back past the send with the account's own posts; anything less proves nothing. A post by
+    // "Not there" needs both tabs to reach back past the send with the account's own posts. A post by
     // someone else (one it reposted, or the one a reply answers) says nothing about how far back the
     // account's own were read.
     let reachedBack = true;
+    // A post found is the only one that would do once both tabs hold all the account made since: each
+    // reaches back, or ends.
+    let whole = true;
     const seen = new Map<string, PageArticle>();
     for (const tab of ['', '/with_replies']) {
       // Loaded afresh each time, so a post just made shows.
       await goTo(profile, `https://x.com/${account.handle}${tab}`, 'Checking X', signal);
       const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
       for (const [id, post] of listed.posts) seen.set(id, post);
-      // A tab still loading when the wait ran out may show the post a moment later: it proves nothing.
-      if (!listed.settled || !reachesBack([...listed.posts.values()], after, mine)) reachedBack = false;
+      const back = reachesBack([...listed.posts.values()], after, mine);
+      // A tab still loading when the wait ran out may show another post a moment later: it proves nothing.
+      if (!listed.settled || !back) reachedBack = false;
+      if (!listed.settled || !(back || listed.ended)) whole = false;
     }
-    // Both tabs together for the post itself; "not there" only when each reached back on its own.
-    const found = lookIn([...seen.values()], text, after, mine);
-    if (found && found !== 'unknown') return { remoteId: found.id, url: postUrl(account.handle, found.id) };
+    // Both tabs together for the post itself.
+    const found = lookIn([...seen.values()], text, after, mine, true);
+    if (found && found !== 'unknown') {
+      if (whole) return { remoteId: found.id, url: postUrl(account.handle, found.id) };
+      answer = 'unknown';
+      continue;
+    }
     answer = found === 'unknown' || !reachedBack ? 'unknown' : null;
   }
   return answer;
@@ -133,6 +145,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("X's Post button stayed off. The app tries again in a few minutes", { retry: true });
   // Not under a banner or a prompt: a click there must land on Post, or nothing is pressed.
   if (!button.inView || !button.clear) throw new SocialSendError("Something of X's covers its Post button. Click Open X in Accounts and close what X shows", { retry: true });
+  holdsWords(X_SITE, before, text);
   // The compose window closes once X has made the post; a post's own reply box empties instead.
   const inDialog = before.inDialog;
   const pressedAt = Date.now();
@@ -208,7 +221,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       } else {
         await pageReady(profile, (state) => state.composer && state.inDialog, context.signal, "X's post box didn't open in time. The app tries again in a few minutes");
       }
-      if (request.text.trim()) await typeSiteWords(X_SITE, profile, request.text, context.signal);
+      await setWords(X_SITE, profile, request.text, context.signal);
       if (request.media.length > 0) await addFiles(profile, request.media, context);
       return await pressPost(profile, account, request.text, request.media, context);
     } catch (error) {
@@ -261,9 +274,13 @@ const QUIET_AT_MOST = 12_000;
  * seconds. Once `enough` holds, one more page is read: a page can end on a
  * post the account answered, with its reply still below. `settled` is false
  * when a read ran out of time (QUIET_AT_MOST) with X still loading or posts
- * still coming: then what the timeline shows may not be all it has.
+ * still coming: then what the timeline shows may not be all it has. `ended`
+ * when two scrolls in a row brought nothing with the page at its bottom and
+ * nothing over it (PageState.atBottom, covered: a dialog over a page never
+ * lets it move), or no post showed at all: the timeline is all the account
+ * has (or X stopped giving more).
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean }> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new Map<string, PageArticle>();
@@ -313,7 +330,8 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       still = 0;
     }
   }
-  return { posts: seen, settled };
+  const last = still >= 2 ? await pageState(profile) : null;
+  return { posts: seen, settled, ended: !any || (last?.atBottom === true && !last.covered) };
 }
 
 function own(post: PageArticle, account: Account): boolean {
@@ -393,7 +411,7 @@ export async function followersInWindow(account: Account, secrets: Record<string
  * back that far, so not finding it proves nothing.
  */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
-  if (!comparableWords(text)) return 'unknown';
+  if (!hasWords(text)) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(profile, 'Checking X', `https://x.com/${account.handle}`, () => lookOnTimeline(profile, account, text, after, context.signal));
 }

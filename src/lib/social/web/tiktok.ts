@@ -5,9 +5,10 @@
 //
 // A video: TikTok Studio's upload page (/tiktokstudio/upload) takes the file
 // in its own file box, the caption is typed over the file name TikTok puts
-// there, and Post is pressed once the upload is done (with "Post now" when
-// TikTok asks first). The video then shows on the profile; its id carries the
-// time it was posted, so the app can tell it from older ones.
+// there (a video without one goes with the box emptied), and Post is pressed
+// once the upload is done (with "Post now" when TikTok asks first). The video
+// then shows on the profile; its id carries the time it was posted, so the
+// app can tell it from older ones.
 //
 // The upload page's own settings are left as TikTok has them: who can watch
 // is TikTok's setting for the account (Everyone, unless the account is
@@ -30,17 +31,18 @@ import {
   CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
+  holdsWords,
   inWindow,
   pageReady,
   pageState,
   press,
   profileOf as siteProfileOf,
   putFiles,
-  reachesBack,
+  readBack,
+  setWords,
   showSiteWindow,
   stageMedia,
   stateAfter,
-  typeWords,
   uploadWait,
   type Account,
   type Expected,
@@ -97,23 +99,21 @@ async function captionOf(profile: string, video: PageArticle, account: Account, 
  * Looks for the video on the profile: the account's own, made since `after`
  * (its id says when), whose own page shows its words (a tile's picture text
  * is alt text, never taken for the caption), or for a video without words,
- * the one whose page shows none. 'unknown' when two would do, when a new
- * video's caption couldn't be read, or when the account's own videos listed
- * don't reach back that far.
+ * the one whose page shows none. The profile is read back past `after`, or to
+ * its end (readBack): a video is the answer only once every one made since is
+ * listed. 'unknown' when two would do, when a new video's caption couldn't be
+ * read, or when the account's own videos listed don't reach back that far.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.tiktok.com/@${account.handle}`, 'Checking TikTok', signal);
   await pageReady(SITE, profile, () => true, signal, "TikTok's profile didn't open in time. Try again in a few minutes");
-  const videos = await waitFor(profile, async () => {
-    const found = (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
-    return found.length > 0 ? found : null;
-  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   const mine = (video: PageArticle) => !video.handle || video.handle.toLowerCase() === account.handle.toLowerCase();
-  const fresh = videos.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
+  const listed = await readBack(profile, async () => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [], after, mine, { signal });
+  const fresh = listed.posts.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
   const match = await byOwnPage(fresh, text, (video) => captionOf(profile, video, account, signal), CAPTIONS_READ);
   if (match === 'two' || match === 'unread') return 'unknown';
-  if (match) return { remoteId: match.id, url: videoUrl(account.handle, match.id) };
-  return reachesBack(videos, after, mine) ? null : 'unknown';
+  if (match) return listed.reachedBack || listed.ended ? { remoteId: match.id, url: videoUrl(account.handle, match.id) } : 'unknown';
+  return listed.reachedBack ? null : 'unknown';
 }
 
 /** For an account whose cookie gave no id: whether the window is signed in as it, from the profile link TikTok's menu shows. */
@@ -145,11 +145,13 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
         const state = await pageState(profile);
         return state && state.step === 'details' && state.attached > 0 && !state.uploading ? state : null;
       }, { timeout: uploadWait(video.blob.size), every: 1000, signal: context.signal, late: "TikTok didn't finish taking the video in time. The app tries again in a few minutes", retry: true });
-      // TikTok puts the file's name in the caption box: the caption goes over it.
-      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      // TikTok puts the file's name in the caption box: the caption goes over it, and a video without one goes
+      // with the box emptied.
+      await setWords(SITE, profile, request.text, context.signal, { called: "TikTok's caption box" });
       const ready = await pageReady(SITE, profile, (state) => state.postButton === 'enabled', context.signal, "TikTok's Post button stayed off. The app tries again in a few minutes");
       const button = await boxOf(profile, 'post');
       if (!button?.found || !button.inView || !button.clear) throw new SocialSendError("Something of TikTok's covers its Post button. Click Open TikTok in Accounts and close what TikTok shows", { retry: true });
+      holdsWords(SITE, ready, request.text, { called: "TikTok's caption box" });
       const pressedAt = Date.now();
       await context.createSending?.();
       try {

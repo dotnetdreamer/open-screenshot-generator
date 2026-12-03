@@ -22,6 +22,8 @@ import {
   checkSignIn,
   connectInWindow,
   goTo,
+  hasWords,
+  holdsWords,
   inWindow,
   lookIn,
   stateAfter,
@@ -31,9 +33,10 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  readBack,
+  setWords,
   showSiteWindow,
   stageMedia,
-  typeWords,
   waitForFiles,
   type Account,
   type Expected,
@@ -65,19 +68,17 @@ export function postUrl(handle: string, code: string): string {
 
 /**
  * Looks for the post on the profile: the account's own, made since `after`,
- * with its words and links (madeSince). 'unknown' when two would do, or when
- * the account's own posts listed don't reach back that far.
+ * with its words and links (madeSince), read back past `after` or to the end
+ * of the list (readBack). 'unknown' when two would do, or when the account's
+ * own posts listed don't reach back that far (lookIn).
  */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.threads.com/@${account.handle}`, 'Checking Threads', signal);
   await pageReady(SITE, profile, () => true, signal, "Threads' profile didn't open in time. Try again in a few minutes");
-  const posts = await waitFor(profile, async () => {
-    const found = await postsOf(profile);
-    return found.length > 0 ? found : null;
-  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   // A profile shows the posts the account reposted too, under their own authors.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
-  const found = lookIn(posts, text, after, mine);
+  const listed = await readBack(profile, () => postsOf(profile), after, mine, { signal });
+  const found = lookIn(listed.posts, text, after, mine, listed.ended);
   return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(account.handle, found.id) } : found;
 }
 
@@ -87,6 +88,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   const button = await boxOf(profile, 'post');
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
+  holdsWords(SITE, before, text);
   const pressedAt = Date.now();
   await context.createSending?.();
   try {
@@ -144,7 +146,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const shown = await pageReady(SITE, profile, (state) => state.composer || !!state.signedIn, context.signal, "Threads' page didn't open in time. The app tries again in a few minutes");
       if (!shown.composer && !(await pressWhenThere(profile, 'start', 20_000, context.signal))) throw new SocialSendError("Threads' post window didn't open. The app tries again in a few minutes", { retry: true });
       await pageReady(SITE, profile, (state) => state.composer && state.inDialog, context.signal, "Threads' post window didn't open in time. The app tries again in a few minutes");
-      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      await setWords(SITE, profile, request.text, context.signal);
       if (request.media.length > 0) {
         await putFiles(SITE, profile, await stageMedia(profile, request.media, context));
         await waitForFiles(SITE, profile, request.media, context, (state) => state.attached >= request.media.length && !state.uploading && state.postButton === 'enabled');
@@ -160,7 +162,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
 }
 
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
-  if (!plainWords(text)) return 'unknown';
+  if (!hasWords(text)) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(SITE, profile, 'Checking Threads', `https://www.threads.com/@${account.handle}`, async () => {
     await checkSignIn(SITE, profile, account);

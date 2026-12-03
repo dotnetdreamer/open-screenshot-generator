@@ -1035,6 +1035,31 @@ test("a model list the provider answered with an error for keeps nothing: once i
   }
 });
 
+test("a model list that leaves the model out keeps nothing for it: once the list names it as words-only, no picture goes to it", async () => {
+  const root = globalThis as unknown as { window?: unknown };
+  let named = false;
+  let asked = 0;
+  root.window = {
+    fetch: async () => {
+      asked += 1;
+      const models = [{ name: 'openai-r5', vision: true, tier: 'anonymous' }, ...(named ? [{ name: 'gemma-r5', vision: false, tier: 'anonymous' }] : [])];
+      return new Response(JSON.stringify(models), { status: 200 });
+    },
+  };
+  try {
+    // The provider answered, but its list doesn't name the model: can't tell, and nothing is kept.
+    assert.equal(await freeModelVision('pollinations', 'gemma-r5'), undefined);
+    named = true;
+    // Asked again, and now the list says.
+    assert.equal(await freeModelVision('pollinations', 'gemma-r5'), false);
+    const before = asked;
+    assert.equal(await freeModelVision('pollinations', 'gemma-r5'), false);
+    assert.equal(asked, before, 'a yes or no from the list is kept');
+  } finally {
+    delete root.window;
+  }
+});
+
 test('a sales sync names the first day it read without a gap', () => {
   assert.equal(readSince({}), undefined);
   assert.equal(readSince({ '2026-11-10': 'report', '2026-11-11': 'empty', '2026-11-12': 'report' }), '2026-11-10');

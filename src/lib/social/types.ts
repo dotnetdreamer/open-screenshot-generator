@@ -346,12 +346,12 @@ export interface Delivery {
   updatedAt: number;
   /**
    * What this send carried, kept from the moment it started: the words for
-   * this network and the post's follow-ups as they were. Check again searches
-   * with these words, a post found later goes on with these follow-ups, and
-   * Analytics labels it with them, never with a later edit (which may still be
-   * waiting for approval).
+   * this network (and a Pin's title), and the post's follow-ups as they were.
+   * Check again searches with these, a post found later goes on with these
+   * follow-ups, and Analytics labels it with them, never with a later edit
+   * (which may still be waiting for approval).
    */
-  sent?: { text: string; followUps: FollowUp[] };
+  sent?: { text: string; title?: string; followUps: FollowUp[] };
   followUps?: FollowUpDelivery[];
   plug?: PlugRun;
 }

@@ -112,6 +112,19 @@ export interface PageState {
   settings?: Record<string, string>;
   /** The page's list shows the site's own sign that more posts are loading (X's spinner below them). */
   loadingMore?: boolean;
+  /**
+   * The page is scrolled as far down as it goes. A scroll that brings no
+   * more posts says a list ended only then, and only with nothing over the
+   * page (`covered`). A site that scrolls its list inside a box of its own,
+   * not the page, is always at the bottom.
+   */
+  atBottom?: boolean;
+  /**
+   * A dialog shows over the page (a cookie notice, a prompt), which keeps the
+   * scroll from moving the page under it: Threads shows one to a new visitor
+   * and reports its page at its bottom all the while.
+   */
+  covered?: boolean;
 }
 
 export interface Box {

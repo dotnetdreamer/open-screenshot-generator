@@ -25,6 +25,7 @@ import {
   CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
+  holdsWords,
   inWindow,
   pageReady,
   pageState,
@@ -33,11 +34,11 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
-  reachesBack,
+  readBack,
+  setWords,
   showSiteWindow,
   stageMedia,
   stateAfter,
-  typeWords,
   type Account,
   type Expected,
 } from './site';
@@ -116,29 +117,29 @@ async function captionOf(profile: string, code: string, signal?: AbortSignal): P
  * shortcode says when), whose own page shows these words and links as its
  * caption (a tile's picture text is alt text, never taken for the caption); a
  * post without words is the one post made within CAPTIONLESS_WITHIN of
- * `after` whose own page shows no caption. 'unknown' when two would do, when a new post's caption couldn't
- * be read (it could be the one, even beside one that matches), or when there
- * are more new posts than are read. "Not there" only when every new post was
- * read and none is it, the grid reaches back past `after` (reachesBack), and
- * Share was long enough ago for a post on its way to be on the grid.
+ * `after` whose own page shows no caption. The grid is read back past
+ * `after`, or to its end (readBack): a post is the answer only once every
+ * post made since is on it. 'unknown' when two would do, when a new post's
+ * caption couldn't be read (it could be the one, even beside one that
+ * matches), when there are more new posts than are read, or when the grid
+ * may not hold them all. "Not there" only when every new post was read and
+ * none is it, the grid reaches back past `after` (reachesBack), and Share
+ * was long enough ago for a post on its way to be on the grid.
  */
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
   await pageReady(SITE, profile, () => true, signal, "Instagram's profile didn't open in time. Try again in a few minutes");
-  const tiles = await waitFor(profile, async () => {
-    const found = await postsOf(profile);
-    return found.length > 0 ? found : null;
-  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
-  const mine = () => true;
+  const grid = await readBack(profile, () => postsOf(profile), after, () => true, { signal });
+  const tiles = grid.posts;
   const wordless = !plainWords(text);
   // Without words, only a post made soon after Share can be the one; with them, any made since.
   const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE && (!wordless || tile.postedAt <= after + CAPTIONLESS_WITHIN));
   // The grid's picture text is alt text: each new post's caption is read on its own page.
   const match = await byOwnPage(fresh, text, (tile) => captionOf(profile, tile.id, signal), CAPTIONS_READ);
   if (match === 'two' || match === 'unread') return 'unknown';
-  if (match) return { remoteId: match.id, url: postUrl(match.id) };
+  if (match) return grid.reachedBack || grid.ended ? { remoteId: match.id, url: postUrl(match.id) } : 'unknown';
   if (Date.now() - after < CAPTIONLESS_WITHIN) return 'unknown';
-  return reachesBack(tiles, after, mine) ? null : 'unknown';
+  return grid.reachedBack ? null : 'unknown';
 }
 
 async function pressShare(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
@@ -146,6 +147,7 @@ async function pressShare(profile: string, account: Account, text: string, media
   const before = await pageState(profile);
   if (!button?.found || before?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
+  holdsWords(SITE, before, text, { called: "Instagram's caption box" });
   const pressedAt = Date.now();
   await context.createSending?.();
   try {
@@ -189,7 +191,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const paths = await stageMedia(profile, request.media, context);
       await putFiles(SITE, profile, paths);
       await untilCaption(profile, context.signal);
-      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+      await setWords(SITE, profile, request.text, context.signal, { called: "Instagram's caption box" });
       return await pressShare(profile, request.account, request.text, request.media, context);
     } catch (error) {
       if (error instanceof WindowClosedError) throw new SocialSendError('The Instagram window closed before the post was ready. The app tries again in a few minutes', { retry: true });

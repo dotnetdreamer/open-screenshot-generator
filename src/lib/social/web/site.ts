@@ -157,16 +157,27 @@ function sameLink(shown: { key: string; cut: boolean }, wanted: { key: string } 
 }
 
 /**
+ * Whether a post's words can tell it from another: words besides its links,
+ * or its links (a post that is only a link is told apart by it). False for a
+ * post without words, and for a page that showed none of a post's.
+ */
+export function hasWords(text: string): boolean {
+  return !!comparableWords(text) || linksIn(text).length > 0;
+}
+
+/**
  * Whether a post a page shows is this one: the same words (sameWords), and
  * the same links where the page shows them, so two posts that differ only by
  * their link aren't taken for each other. A page that turns a link into a
- * card shows none of it, and then only the words can say.
+ * card shows none of it, and then only the words can say. A post that is
+ * only links is the one showing those links and nothing else.
  */
 export function samePost(shown: string, wanted: string): boolean {
-  if (!sameWords(shown, wanted)) return false;
   const seen = linksIn(shown);
-  if (seen.length === 0) return true;
   const asked = linksIn(wanted);
+  if (!comparableWords(wanted)) return asked.length > 0 && !comparableWords(shown) && seen.length === asked.length && seen.every((link, index) => sameLink(link, asked[index]));
+  if (!sameWords(shown, wanted)) return false;
+  if (seen.length === 0) return true;
   // A long post the page folded shows only its first links.
   const whole = comparableWords(shown) === comparableWords(wanted);
   if (whole ? seen.length !== asked.length : seen.length > asked.length) return false;
@@ -200,19 +211,103 @@ export function reachesBack<T extends { postedAt: number; pinned: boolean }>(pos
 }
 
 /**
- * What a page's list, newest first, says about the post a send made: the
- * post (madeSince), or 'unknown' when two would do, when another post of the
- * account's own made since shows no words (it could be the one, unread, and
- * the post that matches someone's own), or when the list doesn't reach back
- * past `after`; null, "not there", only when none of that holds.
+ * What a page's list, newest first, says about the post a send made. The
+ * post (madeSince) only when it is the one post that would do among all the
+ * account made since `after`: the list reaches back past then, or `ended`
+ * says it showed the account's whole list (ReadBack), so no other one sits
+ * further down. 'unknown' when two would do, when another post of the
+ * account's own made since shows no words (it could be the one, unread), or
+ * when the list may not hold all of them; null, "not there", only when it
+ * reaches back and none of that holds (an ended list never says "not there").
  */
-export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean): T | 'unknown' | null {
+export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean, ended = false): T | 'unknown' | null {
   const match = madeSince(posts, text, after, own);
   if (match === 'two') return 'unknown';
-  const unread = posts.some((post) => post !== match && own(post) && post.postedAt >= after - CLOCK_ALLOWANCE && !comparableWords(post.text));
+  const unread = posts.some((post) => post !== match && own(post) && post.postedAt >= after - CLOCK_ALLOWANCE && !hasWords(post.text));
   if (unread) return 'unknown';
-  if (match) return match;
-  return reachesBack(posts, after, own) ? null : 'unknown';
+  const back = reachesBack(posts, after, own);
+  if (match) return back || ended ? match : 'unknown';
+  return back ? null : 'unknown';
+}
+
+/** How long a list must show nothing new before it counts as read, and the most that's waited for that. */
+const LIST_QUIET = 2500;
+const LIST_QUIET_AT_MOST = 10_000;
+
+/** A list read back (readBack), newest first. */
+export interface ReadBack<T> {
+  posts: T[];
+  /** The account's own posts listed reach back past `after` (reachesBack). */
+  reachedBack: boolean;
+  /**
+   * Scrolling brought nothing more, with every read settled and the page at
+   * its bottom with nothing over it (PageState.atBottom, covered): the list
+   * is all the account has (or the site stopped giving more). Enough to take
+   * a post found as the only one that would do, never to say one isn't there.
+   */
+  ended: boolean;
+}
+
+/**
+ * The posts a page lists, newest first (`list`), as many as it takes to say
+ * which of them the account made since `after`: each read waits until the
+ * list has shown nothing new for LIST_QUIET (a site fills a list in over a
+ * moment), and a list that doesn't reach back is scrolled, up to `scrolls`
+ * times, until it does or two scrolls bring nothing new. A post seen once
+ * stays listed in its place, for a site that drops the ones scrolled past.
+ * Nothing at all after `first` is an empty list, never an ended one.
+ */
+export async function readBack<T extends { id: string; postedAt: number; pinned: boolean }>(
+  profile: string,
+  list: () => Promise<T[]>,
+  after: number,
+  own: (post: T) => boolean,
+  options: { scrolls?: number; first?: number; signal?: AbortSignal } = {}
+): Promise<ReadBack<T>> {
+  const { signal } = options;
+  const seen = new Map<string, T>();
+  let settled = true;
+  const take = async () => {
+    const before = seen.size;
+    for (const post of await list()) seen.set(post.id, post);
+    return seen.size - before;
+  };
+  /** Reads until the list has shown nothing new for LIST_QUIET, and says how many posts came. */
+  const settle = async () => {
+    let added = 0;
+    const end = Date.now() + LIST_QUIET_AT_MOST;
+    let lastNew = Date.now();
+    while (Date.now() - lastNew < LIST_QUIET) {
+      if (Date.now() >= end) {
+        settled = false;
+        break;
+      }
+      await sleep(500, signal);
+      const now = await take();
+      added += now;
+      if (now > 0) lastNew = Date.now();
+    }
+    return added;
+  };
+  const any = await waitFor(profile, async () => ((await take()) > 0 ? true : null), { timeout: options.first ?? 20_000, signal, late: 'none' }).catch((error) => {
+    if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
+    return false;
+  });
+  if (!any) return { posts: [], reachedBack: false, ended: false };
+  await settle();
+  let still = 0;
+  for (let scroll = 0; scroll < (options.scrolls ?? 3) && still < 2 && !reachesBack([...seen.values()], after, own); scroll += 1) {
+    const state = await pageState(profile);
+    await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: Math.round((state?.height ?? 760) * 0.9) }]);
+    still = (await settle()) === 0 ? still + 1 : 0;
+  }
+  const posts = [...seen.values()];
+  const reachedBack = reachesBack(posts, after, own);
+  // Scrolls that brought nothing say the list ended only with the page at its bottom and nothing over it: a page a
+  // dialog covers (a cookie notice) never moved.
+  const last = !reachedBack && still >= 2 ? await pageState(profile) : null;
+  const bottom = last?.atBottom === true && !last.covered;
+  return { posts, reachedBack, ended: bottom && settled };
 }
 
 /**
@@ -520,20 +615,7 @@ export async function inWindow<T>(site: SiteFlow, profile: string, title: string
  * `same` compares what the box shows with the words, for a site whose box
  * shows them its own way (a link turned into a card, say).
  */
-export async function typeWords(
-  site: SiteFlow,
-  profile: string,
-  text: string,
-  signal?: AbortSignal,
-  options: {
-    target?: BoxTarget;
-    same?: (shown: string, wanted: string) => boolean;
-    /** What the box holds, from the page's state: the post box's words unless said (a title box's are in its settings). */
-    shows?: (state: PageState) => string;
-    /** What the box is, for the error ("YouTube's title box"). */
-    called?: string;
-  } = {}
-): Promise<void> {
+export async function typeWords(site: SiteFlow, profile: string, text: string, signal?: AbortSignal, options: BoxWords & { same?: (shown: string, wanted: string) => boolean } = {}): Promise<void> {
   const target = options.target ?? 'editor';
   const wanted = plainWords(text);
   const same = options.same ?? ((shown: string, words: string) => plainWords(shown) === words);
@@ -556,16 +638,55 @@ export async function typeWords(
   throw new SocialSendError(`${called} didn't take the words. The app tries again in a few minutes`, { retry: true });
 }
 
-/** Empties the box `target` names (the post box unless said): what an earlier draft left in it. */
-export async function clearBox(site: SiteFlow, profile: string, signal?: AbortSignal, target: BoxTarget = 'editor'): Promise<void> {
+/** What typeWords, clearBox and setWords are told about the box: which, what it holds, and what it's called. */
+export interface BoxWords {
+  target?: BoxTarget;
+  /** What the box holds, from the page's state: the post box's words unless said (a title box's are in its settings). */
+  shows?: (state: PageState) => string;
+  /** What the box is, for the error ("YouTube's title box"). */
+  called?: string;
+}
+
+/** Empties the box `target` names (the post box unless said): what an earlier draft, or the site, put in it. */
+export async function clearBox(site: SiteFlow, profile: string, signal?: AbortSignal, options: BoxWords = {}): Promise<void> {
+  const target = options.target ?? 'editor';
+  const shows = options.shows ?? ((state: PageState) => state.text);
+  const called = options.called ?? `${possessive(site.name)} post box`;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (!(await press(profile, target))) throw new SocialSendError(`${possessive(site.name)} post box isn't on the page. The app tries again in a few minutes`, { retry: true });
+    if (!(await press(profile, target))) throw new SocialSendError(`${called} isn't on the page. The app tries again in a few minutes`, { retry: true });
     await act(profile, [{ do: 'pause', ms: 150 }, { do: 'key', key: 'select-all' }, { do: 'key', key: 'backspace' }, { do: 'pause', ms: 300 }]);
     const state = await pageState(profile).catch(() => null);
-    if (state && !plainWords(state.text)) return;
+    if (state && !plainWords(shows(state))) return;
     await sleep(300, signal);
   }
-  throw new SocialSendError(`${possessive(site.name)} post box kept the words of an earlier draft. Click Open ${site.name} in Accounts and empty it`, { retry: true });
+  throw new SocialSendError(`${called} kept words the post doesn't have. Click Open ${site.name} in Accounts and empty it`, { retry: true });
+}
+
+/**
+ * Makes the box `target` names (the post box unless said) hold the post's
+ * words and nothing else: typed over whatever is there (typeWords), or for a
+ * post without words, emptied of what the site or an earlier draft put there
+ * (TikTok fills its caption box with the file's name). A post never goes out
+ * with words it doesn't have.
+ */
+export async function setWords(site: SiteFlow, profile: string, text: string, signal?: AbortSignal, options: BoxWords = {}): Promise<void> {
+  if (plainWords(text)) return typeWords(site, profile, text, signal, options);
+  const shows = options.shows ?? ((state: PageState) => state.text);
+  const state = await pageState(profile);
+  if (state && !plainWords(shows(state))) return;
+  await clearBox(site, profile, signal, options);
+}
+
+/**
+ * Whether the box holds the post's words and nothing else, read just before
+ * the post goes: a site that put something back since setWords (its draft,
+ * a file's name) stops the post, to be tried again.
+ */
+export function holdsWords(site: SiteFlow, state: PageState | null | undefined, text: string, options: BoxWords = {}): void {
+  const shows = options.shows ?? ((found: PageState) => found.text);
+  if (state && plainWords(shows(state)) === plainWords(text)) return;
+  const called = options.called ?? `${possessive(site.name)} post box`;
+  throw new SocialSendError(`${called} doesn't hold the post's words as they should go out. The app tries again in a few minutes`, { retry: true });
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */

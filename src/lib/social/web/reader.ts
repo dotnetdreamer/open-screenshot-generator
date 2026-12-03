@@ -19,7 +19,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState, ReadQuery } from './protocol';
-import { boxOf, html, links, markers, outline, plainState, probe } from './reader/common';
+import { boxOf, dialogs, html, links, markers, outline, plainState, probe } from './reader/common';
 import * as facebook from './reader/facebook';
 import * as linkedin from './reader/linkedin';
 import * as meta from './reader/meta';
@@ -85,10 +85,12 @@ export function read(query: ReadQuery): unknown {
   const site = siteOf(location.hostname);
   const reader = site ? READERS[site] : null;
   switch (query.q) {
-    case 'state':
+    case 'state': {
       // When this page began, whichever site's reader answers: what tells the page loaded for a step from the one
-      // before it (PageState.since).
-      return { ...(reader ? reader.state() : plainState()), since: performance.timeOrigin };
+      // before it (PageState.since). And whether it is scrolled to its end with nothing over it (atBottom, covered).
+      const page = document.scrollingElement ?? document.documentElement;
+      return { ...(reader ? reader.state() : plainState()), since: performance.timeOrigin, atBottom: page.scrollTop + window.innerHeight >= page.scrollHeight - 4, covered: dialogs().length > 0 };
+    }
     case 'box':
       return reader ? reader.box(query.target, query.id, query.name) : boxOf(null);
     case 'articles':

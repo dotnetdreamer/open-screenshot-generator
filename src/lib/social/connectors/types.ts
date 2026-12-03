@@ -118,8 +118,9 @@ export interface Connector {
    * still working on it, so nobody can say yet; 'unknown' that the search
    * can't tell this post from another, so only the person can. null is a real
    * "not there", which offers another send: never answer it on a guess.
+   * `title` is the title the send gave the post, where it has one (a Pin's).
    */
-  find?(request: AccountRequest & { text: string; after: number; ref?: string }, context: ConnectorContext): Promise<Published | null | 'pending' | 'unknown'>;
+  find?(request: AccountRequest & { text: string; after: number; ref?: string; title?: string }, context: ConnectorContext): Promise<Published | null | 'pending' | 'unknown'>;
   /** Pinterest's boards. */
   boards?(request: AccountRequest, context: ConnectorContext): Promise<Board[]>;
   /** Fresh tokens before they run out, or null when nothing needed doing. */

@@ -229,9 +229,10 @@ const visionOf = new Map<string, boolean | undefined>();
  * Whether a free provider's model can look at pictures, from the provider's
  * own list of models: true or false where the list says, undefined where it
  * can't tell (a local runtime's list only names its models). Kept for as long
- * as the app is open only when the provider's own list answered; when it
- * couldn't be read, the answer comes from the app's own list for that case
- * (or is undefined) and the provider is asked again next time.
+ * as the app is open only when the provider's own list named the model and
+ * said yes or no. Otherwise (the list couldn't be read, left the model out,
+ * or didn't say) the answer comes from the app's own list for that case, or
+ * is undefined, and the provider is asked again next time.
  */
 export async function freeModelVision(provider: FreeProviderId, model: string, signal?: AbortSignal): Promise<boolean | undefined> {
   const key = `${provider}\n${model}`;
@@ -239,7 +240,7 @@ export async function freeModelVision(provider: FreeProviderId, model: string, s
   const status = await detectFreeProvider(provider, signal).catch(() => null);
   if (!status?.running) return undefined;
   const vision = status.models.find((entry) => entry.id === model)?.vision;
-  if (status.listed) visionOf.set(key, vision);
+  if (status.listed && vision !== undefined) visionOf.set(key, vision);
   return vision;
 }
 

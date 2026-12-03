@@ -469,6 +469,110 @@ test.describe('Social', () => {
     expect(unsure.pressedAt).toBe(sending.pressedAt);
   });
 
+  /**
+   * A Pinterest account connected through the API, in the workspace Bluesky's
+   * account is in, and a send to it the app couldn't be sure about: `sent` is
+   * what the send carried, `caption` what the post says now. Pinterest's list
+   * of the account's Pins is `pins()`, read when the app asks.
+   */
+  async function pinterestInDoubt(page: import('@playwright/test').Page, app: { dismissStartDialog(): Promise<void> }, isDesktop: boolean, caption: string, sent: { text: string; title?: string }, pins: () => Array<Record<string, unknown>>) {
+    await serveBluesky(page, isDesktop);
+    let view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const [bluesky] = await socialRows<{ workspaceId: string }>(page, 'accounts');
+    const workspaceId = bluesky.workspaceId;
+    const at = Date.now() - 60 * 60_000;
+    await putSocialRows(page, 'accounts', [{ id: 'acct_pin', workspaceId, network: 'pinterest', remoteId: 'pine', handle: 'pine', name: 'Pine', details: { accountType: 'BUSINESS' }, status: 'ok', connectedAt: at }]);
+    await putSocialRows(page, 'secrets', [{ accountId: 'acct_pin', values: { accessToken: 'pin-token' } }]);
+    const id = 'post_pin';
+    const delivery = { id: `${id}|${at}|acct_pin`, postId: id, workspaceId, runAt: at, accountId: 'acct_pin', network: 'pinterest', status: 'unsure', attempts: 1, pressedAt: at, updatedAt: at + 1000, error: "Pinterest didn't answer", sent: { ...sent, followUps: [] } };
+    // The post's title was changed since the send.
+    await putSocialRows(page, 'posts', [{ id, workspaceId, state: 'scheduled', at, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: ['acct_pin'], caption, media: [], networks: { pinterest: { settings: { boardId: 'b1', boardName: 'Ideas', title: 'Changed since' } } }, followUps: [], repeat: null, createdAt: at, updatedAt: at }]);
+    await putSocialRows(page, 'deliveries', [delivery]);
+    await putSocialRows(page, 'notices', [{ id: `notice_${id}`, workspaceId, kind: 'unsure', title: 'A post to Pinterest may not have gone out', body: 'Look on Pinterest, then press Check again.', postId: id, runAt: at, accountId: 'acct_pin', createdAt: at + 1000, read: false }]);
+    const asked = { count: 0 };
+    await page.route('https://api.pinterest.com/v5/pins**', async (route) => {
+      const headers = { ...CORS, 'access-control-allow-headers': 'authorization, content-type' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      asked.count += 1;
+      return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ items: pins(), bookmark: null }) });
+    });
+    await page.reload();
+    view = await openSocial(page, app);
+    await section(view, 'Inbox').click();
+    await view.getByRole('button', { name: /may not have gone out/ }).click();
+    const status = async () => (await socialRows<{ id: string; status: string; remoteId?: string }>(page, 'deliveries')).find((row) => row.id === delivery.id);
+    return { at, asked, status, details: page.getByTestId('social-post-details') };
+  }
+
+  test('Check again on a Pin looks for the title the send gave it as well as its words, not a title the post was given since', async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, "The browser's own fetch lets the test answer for Pinterest; Check again is the same in both");
+    // Pinterest lists one Pin made since the send with the words, under another title.
+    let title = 'Sunset';
+    const pins = (at: number) => [{ id: '200001', title, description: 'Launch day is here', created_at: new Date(at + 60_000).toISOString() }, { id: '100001', title: 'Coffee', description: 'Coffee is ready', created_at: new Date(at - 86_400_000).toISOString() }];
+    let from = 0;
+    const { at, asked, status, details } = await pinterestInDoubt(page, app, isDesktop, 'Launch day is here', { text: 'Launch day is here', title: 'Launch' }, () => pins(from));
+    from = at;
+    await details.getByRole('button', { name: 'Check again' }).click();
+    await expect(page.getByText("Pinterest can't be checked from here").first()).toBeVisible({ timeout: 20_000 });
+    expect(asked.count).toBe(1);
+    expect((await status())?.status).toBe('unsure');
+    // With the title it was given: found.
+    title = 'Launch';
+    await details.getByRole('button', { name: 'Check again' }).click();
+    await expect(page.getByText('Found on Pinterest').first()).toBeVisible({ timeout: 20_000 });
+    await expect.poll(async () => (await status())?.remoteId).toBe('200001');
+  });
+
+  test('a send to Pinterest keeps the title it gave the Pin, for Check again', async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, 'The browser turns a Pin away before anything goes to Pinterest, which is all this needs to see');
+    test.skip(!(await canStoreBlobsInIndexedDb(page)), NO_BLOBS);
+    await serveBluesky(page, isDesktop);
+    const view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const [bluesky] = await socialRows<{ workspaceId: string }>(page, 'accounts');
+    const at = Date.now() - 60_000;
+    await putSocialRows(page, 'accounts', [{ id: 'acct_pin', workspaceId: bluesky.workspaceId, network: 'pinterest', remoteId: 'pine', handle: 'pine', name: 'Pine', details: { accountType: 'BUSINESS' }, status: 'ok', connectedAt: at }]);
+    await putSocialRows(page, 'secrets', [{ accountId: 'acct_pin', values: { accessToken: 'pin-token' } }]);
+    // A Pin needs its picture: put in the library as an upload would, the picture made in the page.
+    await page.evaluate(
+      ({ workspaceId, bytes, at }) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('OpenScreenshotGeneratorSocial');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('media', 'readwrite');
+            const blob = new Blob([Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0))], { type: 'image/png' });
+            tx.objectStore('media').put({ id: 'media_pin', workspaceId, name: 'pin.png', kind: 'image', type: 'image/png', size: blob.size, width: 200, height: 300, blob, thumb: '', inLibrary: true, createdAt: at });
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => {
+              db.close();
+              reject(tx.error);
+            };
+          };
+        }),
+      { workspaceId: bluesky.workspaceId, bytes: png(200, 300).toString('base64'), at }
+    );
+    await putSocialRows(page, 'posts', [{ id: 'post_pin_due', workspaceId: bluesky.workspaceId, state: 'scheduled', at, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: ['acct_pin'], caption: 'Launch day is here', media: [{ mediaId: 'media_pin' }], networks: { pinterest: { settings: { boardId: 'b1', boardName: 'Ideas', title: '  Launch ' } } }, followUps: [], repeat: null, createdAt: at, updatedAt: at }]);
+    await wakeSender(page);
+    type Row = { postId: string; sent?: { text: string; title?: string } };
+    await expect.poll(async () => (await socialRows<Row>(page, 'deliveries')).find((row) => row.postId === 'post_pin_due')?.sent, { timeout: 20_000 }).toEqual({ text: 'Launch day is here', title: 'Launch', followUps: [] });
+  });
+
+  test("Check again never searches with words the send didn't carry: a Pin sent without them can't be looked up, whatever the post says now", async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, "The browser's own fetch lets the test answer for Pinterest; Check again is the same in both");
+    // Pinterest would list nothing made since, which a search for words would take as "not there".
+    const { asked, status, details } = await pinterestInDoubt(page, app, isDesktop, 'Edited since', { text: '', title: 'Launch' }, () => []);
+    await expect(details.getByTestId('social-check-blocked')).toContainText("A post with no words can't be looked up");
+    await expect(details.getByRole('button', { name: 'Check again' })).toHaveCount(0);
+    expect(asked.count).toBe(0);
+    expect((await status())?.status).toBe('unsure');
+  });
+
   test('the moment Post was pressed is in the record before the post goes: while the record is busy, nothing goes', async ({ page, app, isDesktop }) => {
     test.skip(isDesktop, "The browser's own fetch lets the test hold Bluesky's answers; the sender is the same in both");
     const bluesky = await serveBluesky(page, isDesktop);

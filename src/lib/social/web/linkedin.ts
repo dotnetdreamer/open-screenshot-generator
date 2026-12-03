@@ -27,6 +27,8 @@ import {
   checkSignIn,
   connectInWindow,
   goTo,
+  hasWords,
+  holdsWords,
   inWindow,
   lookIn,
   pageReady,
@@ -36,6 +38,8 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  readBack,
+  setWords,
   showSiteWindow,
   stageMedia,
   typeWords,
@@ -98,19 +102,17 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
 
 /**
  * Looks for the post on the member's recent activity: their own, made since
- * `after`, with its words and links (madeSince). 'unknown' when two would do,
- * or when the member's own posts listed don't reach back that far.
+ * `after`, with its words and links (madeSince), read back past `after` or to
+ * the end of the list (readBack). 'unknown' when two would do, or when the
+ * member's own posts listed don't reach back that far (lookIn).
  */
 async function lookOnActivity(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, activityPage(account), 'Checking LinkedIn', signal);
   await pageReady(SITE, profile, () => true, signal, "LinkedIn's activity page didn't open in time. Try again in a few minutes");
-  const posts = await waitFor(profile, async () => {
-    const found = await postsOf(profile);
-    return found.length > 0 ? found : null;
-  }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   // The activity page lists what the member reposted too, by whoever wrote it.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
-  const found = lookIn(posts, text, after, mine);
+  const listed = await readBack(profile, () => postsOf(profile), after, mine, { signal });
+  const found = lookIn(listed.posts, text, after, mine, listed.ended);
   return found && found !== 'unknown' ? { remoteId: found.id, url: activityUrl(found.id) } : found;
 }
 
@@ -132,6 +134,8 @@ async function pressPost(profile: string, account: Account, text: string, media:
   const button = await boxOf(profile, 'post');
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("LinkedIn's Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of LinkedIn's covers its Post button. Click Open LinkedIn in Accounts and close what LinkedIn shows", { retry: true });
+  // Nothing goes out with words the post doesn't have, such as a draft's.
+  holdsWords(SITE, before, text);
   const pressedAt = Date.now();
   await context.createSending?.();
   try {
@@ -198,7 +202,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       try {
         await checkSignIn(SITE, profile, request.account);
         await openShareBox(profile, context.signal);
-        if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal);
+        await setWords(SITE, profile, request.text, context.signal);
         if (request.media.length > 0) await addFiles(profile, request.media, context);
         return await pressPost(profile, request.account, request.text, request.media, context);
       } catch (error) {
@@ -244,7 +248,7 @@ export async function commentInWindow(request: WindowPost, parent: Published, co
 
 /** Check again, from the member's recent activity. */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
-  if (!plainWords(text)) return 'unknown';
+  if (!hasWords(text)) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(SITE, profile, 'Checking LinkedIn', activityPage(account), async () => {
     await checkSignIn(SITE, profile, account);

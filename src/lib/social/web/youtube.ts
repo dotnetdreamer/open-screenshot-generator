@@ -37,6 +37,7 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  setWords,
   showSiteWindow,
   stageMedia,
   typeWords,
@@ -150,7 +151,8 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const details = await pageReady(SITE, profile, (state) => state.step === 'details' && !!state.toast?.status, context.signal, "YouTube Studio didn't take the video in time. The app tries again in a few minutes");
       const id = details.toast?.status ?? '';
       await typeWords(SITE, profile, titleFor(settings, request.text), context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "YouTube Studio's title box" });
-      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal, { target: 'description', called: "YouTube Studio's description box" });
+      // A video without a description goes without one, whatever the channel's upload defaults put in the box.
+      await setWords(SITE, profile, request.text, context.signal, { target: 'description', called: "YouTube Studio's description box" });
       await pick(profile, settings.madeForKids ? 'VIDEO_MADE_FOR_KIDS_MFK' : 'VIDEO_MADE_FOR_KIDS_NOT_MFK', (state) => state.settings?.kids === (settings.madeForKids ? 'yes' : 'no'), context.signal);
       if (settings.tags?.length) await addTags(profile, settings.tags, context.signal);
       await nextUntil(profile, 'visibility', context.signal);

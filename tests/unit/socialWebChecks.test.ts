@@ -16,9 +16,9 @@ import { findInWindow as findOnFacebook, publishInWindow as postToFacebook } fro
 import { findInWindow as findOnYouTube, publishInWindow as postToYouTube } from '@/lib/social/web/youtube';
 import { findInWindow as findOnInstagram, publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
 import { publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
-import { findInWindow as findOnPinterest, publishInWindow as postToPinterest } from '@/lib/social/web/pinterest';
+import { findInWindow as findOnPinterest, publishInWindow as postToPinterest, siteConnector as pinterestSite } from '@/lib/social/web/pinterest';
 import { findInWindow as findOnThreads, publishInWindow as postToThreads } from '@/lib/social/web/threads';
-import { findInWindow as findOnTikTok } from '@/lib/social/web/tiktok';
+import { findInWindow as findOnTikTok, publishInWindow as postToTikTok } from '@/lib/social/web/tiktok';
 import { connectXInWindow, publishInWindow as postToX } from '@/lib/social/web/x';
 import { checkAgainBlocker, validatePost, type MediaInfo } from '@/lib/social/validate';
 import { refusesPictures, sayingPictureRefusals } from '@/lib/ai/translateStrings';
@@ -144,6 +144,8 @@ class StandIn {
       toast: null,
       width: 1000,
       height: 760,
+      // A page short enough to show its end, unless a test says otherwise.
+      atBottom: true,
       ...this.script.state?.(shown.url),
     };
   }
@@ -296,6 +298,12 @@ function context(extra: Partial<ConnectorContext> = {}): ConnectorContext & { se
 
 const article = (extra: Partial<PageArticle> & { id: string }): PageArticle => ({ handle: '', text: '', links: [], postedAt: 0, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, ...extra });
 
+/** How many times the window was scrolled since it last went to a page: a site's list shows one more page with each. */
+function scrolls(): number {
+  const last = page.calls.map((call) => call.startsWith('open:')).lastIndexOf(true);
+  return page.calls.slice(last + 1).filter((call) => call === 'act:wheel').length;
+}
+
 const video: UploadFile = { blob: new Blob([new Uint8Array(64)], { type: 'video/mp4' }), type: 'video/mp4', name: 'clip.mp4', kind: 'video', width: 1080, height: 1920 };
 const picture: UploadFile = { blob: new Blob([new Uint8Array(64)], { type: 'image/png' }), type: 'image/png', name: 'shot.png', kind: 'image', width: 1290, height: 2796 };
 
@@ -311,6 +319,24 @@ test("two posts that differ only by their link aren't taken for each other; a li
   // A page that turns the link into a card shows none of it: then only the words can say.
   assert.equal(samePost('Pebble 2.0 is out', 'Pebble 2.0 is out https://example.com/v2'), true);
   assert.deepEqual(linksIn('See https://Example.com/A. And www.x.com/b…'), [{ key: 'example.com/A', cut: false }, { key: 'x.com/b', cut: true }]);
+});
+
+test('a post that is only a link is the one showing that link and nothing else', () => {
+  assert.equal(samePost('https://pinestudio.app/launch', 'https://pinestudio.app/launch'), true);
+  assert.equal(samePost('pinestudio.app/launch', 'https://www.pinestudio.app/launch/'), true);
+  // Cut short by the page, as X and LinkedIn show a long link.
+  assert.equal(samePost('pinestudio.app/launch-no…', 'https://pinestudio.app/launch-notes/2.0'), true);
+  assert.equal(samePost('https://pinestudio.app/other', 'https://pinestudio.app/launch'), false);
+  // Words around the link make it another post, and a page that showed none of it can't say.
+  assert.equal(samePost('Out now https://pinestudio.app/launch', 'https://pinestudio.app/launch'), false);
+  assert.equal(samePost('', 'https://pinestudio.app/launch'), false);
+  assert.equal(samePost('', ''), false);
+  // A post of the account's own made since that shows only a link has something to tell it by: it isn't an unread one.
+  const pressed = Date.UTC(2026, 11, 2, 15);
+  const own = (post: PageArticle) => post.handle === 'pine';
+  const match = article({ id: 'match', handle: 'pine', text: 'Launch day', postedAt: pressed + 2000 });
+  const older = article({ id: 'older', handle: 'pine', text: 'Old', postedAt: pressed - 9e7 });
+  assert.equal(lookIn([article({ id: 'link', handle: 'pine', text: 'pinestudio.app/launch', postedAt: pressed + 1000 }), match, older], 'Launch day', pressed, own), match);
 });
 
 test('the post a send made is the account\'s own, made since Post was pressed (give or take the clock), and two that would do are "two"', () => {
@@ -571,6 +597,39 @@ test('Facebook: Post that made nothing, then an older post with the same words l
   assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), kept)), 'unknown');
 });
 
+test("Facebook: a match beside a new post whose words didn't show is \"can't tell\": that one could be it", async () => {
+  // Before the send the profile had one post; after it, two new ones above it: one with the words, one showing none.
+  const ref = earlierRef({ listed: [wordsKey('An older post')] });
+  const profile = (blank: boolean) =>
+    facebookPage([
+      ...(blank ? [{ place: '', text: '', permalink: 'pfbidBLANK' }] : []),
+      { place: '', text: 'Launch day is here', permalink: 'pfbidNEW' },
+      { place: '', text: 'An older post', permalink: 'pfbidOLD' },
+    ].map((post, index) => ({ ...post, place: String(index + 1) })));
+  profile(true);
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
+  profile(false);
+  assert.deepEqual(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), { remoteId: 'pfbidNEW', url: 'https://www.facebook.com/pine.studio/posts/pfbidNEW' });
+});
+
+test('Facebook: a post that is only a link is the one with that link, never a new post without words', async () => {
+  const link = 'https://pinestudio.app/launch';
+  const sent = (extra: FacebookPost[]) =>
+    facebookPage([{ place: '1', text: 'A quiet Tuesday at the studio', permalink: 'pfbidTUESDAY' }], (posts) => {
+      posts.unshift({ place: '', text: link, permalink: 'pfbidLINK' }, ...extra);
+      posts.forEach((post, index) => (post.place = String(index + 1)));
+    });
+  // A picture posted without words since, beside the link: which one is new from here can't be told, and the picture is never it.
+  sent([{ place: '', text: '', permalink: 'pfbidPHOTO' }]);
+  await assert.rejects(finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: link, media: [] }, context())), (error: SocialSendError) => error.unsure);
+  // The link alone: it.
+  sent([]);
+  assert.deepEqual(await finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: link, media: [] }, context())), {
+    remoteId: 'pfbidLINK',
+    url: 'https://www.facebook.com/pine.studio/posts/pfbidLINK',
+  });
+});
+
 // --- YouTube: posted only once Studio says so --------------------------------------------
 
 const CHANNEL = 'UCpinestudio0000000000aa';
@@ -624,6 +683,7 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
     },
     key: (key) => {
       if (key === 'backspace' && studioState.focus === 'title') studioState.title = '';
+      if (key === 'backspace' && studioState.focus === 'description') studioState.description = '';
     },
   };
   // Files go into the upload window's file box: the Details step, with the video's own link.
@@ -667,6 +727,15 @@ test("YouTube: tags Studio doesn't take stop the video before Publish; tags it t
     (error: SocialSendError) => !error.unsure && /didn't take the tags/.test(error.message)
   );
   assert.equal(otherwise.pressedPublish, 0);
+});
+
+test("YouTube: a video sent without a description goes without one, whatever the channel's upload defaults put in Studio's box", async () => {
+  const shown = studio({ publishes: true });
+  shown.description = 'Links to everything we make';
+  await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: '', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [] } }, context()));
+  assert.equal(shown.published, true);
+  assert.equal(shown.description, '');
+  assert.equal(shown.title, 'Launch day');
 });
 
 test("YouTube, Check again: the video the send uploaded, by its id, found once anyone with its link can watch it", async () => {
@@ -866,6 +935,254 @@ test("Pinterest, Check again: the new Pin is above the Pins noted before the sen
   // A new Pin above them whose own page has the words: it, whatever its picture's alt text says.
   page.script = { articles: pinterestPages(() => [pin('200001', 'This may contain: a phone on a desk'), ...before], { '200001': { title: 'Launch', text: 'Launch day is here' } }) };
   assert.deepEqual(await look(), { remoteId: '200001', url: 'https://www.pinterest.com/pin/200001/' });
+});
+
+test("Pinterest, Check again: the new Pin has the title the send gave it as well as its words; the connector Check again goes through hands that title on", async () => {
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  page.session = true;
+  const ref = earlierRef({ listed: [idKey('100001'), idKey('100002')] });
+  const pin = (id: string) => article({ id, text: 'This may contain: a phone on a desk', url: `https://www.pinterest.com/pin/${id}/` });
+  const created = () => [pin('200001'), pin('100001'), pin('100002')];
+  const look = (title: string) => finish(pinterestSite.find!({ account: pinterest, secrets: { profile: PROFILE }, text: 'Launch day is here', after: clock, ref, title }, context()));
+  // A new Pin with the words, under another title than the send gave: not the one sent.
+  page.script = { articles: pinterestPages(created, { '200001': { title: 'Sunset', text: 'Launch day is here' } }) };
+  assert.equal(await finish(findOnPinterest(pinterest, { profile: PROFILE }, 'Launch day is here', clock, context(), 'Launch', ref)), 'unknown');
+  assert.equal(await look('Launch'), 'unknown');
+  // With the title it was given: it.
+  page.script = { articles: pinterestPages(created, { '200001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.deepEqual(await look('Launch'), { remoteId: '200001', url: 'https://www.pinterest.com/pin/200001/' });
+  // Beside a new Pin whose page showed neither a title nor words: that one could be it.
+  page.script = { articles: pinterestPages(() => [pin('200002'), ...created()], { '200002': { title: '', text: '' }, '200001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.equal(await look('Launch'), 'unknown');
+});
+
+test("Instagram and TikTok, Check again: a caption that is only a link is found by that link, never \"not there\"", async () => {
+  const link = 'https://pinestudio.app/launch';
+  page.session = true;
+  page.userId = '9';
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  const shared = Date.now() - 30 * 60_000;
+  const old = article({ id: shortcode(shared - 7 * 86_400_000), handle: 'pine', text: 'Old', postedAt: shared - 7 * 86_400_000 });
+  const posted = article({ id: shortcode(shared + 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: shared + 60_000 });
+  page.script = { articles: instagramPages(() => [posted, old], { [posted.id]: link }) };
+  assert.deepEqual(await finish(findOnInstagram(instagram, { profile: PROFILE }, link, shared, context())), { remoteId: posted.id, url: `https://www.instagram.com/p/${posted.id}/` });
+  // TikTok, the same.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  const tiktok = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const tile = (at: number, alt: string) => article({ id: tiktokId(at), handle: 'pine', text: alt, postedAt: Math.floor(at / 1000) * 1000, url: `https://www.tiktok.com/@pine/video/${tiktokId(at)}` });
+  const video = tile(shared + 60_000, 'pinestudio.app');
+  page.script = { articles: tiktokPages(() => [video, tile(shared - 7 * 86_400_000, 'An older video')], { [video.id]: link }) };
+  assert.deepEqual(await finish(findOnTikTok(tiktok, { profile: PROFILE }, link, shared, context())), { remoteId: video.id, url: `https://www.tiktok.com/@pine/video/${video.id}` });
+});
+
+test("Instagram, Threads and TikTok, Check again: a post found on a list read only part of the way back is \"can't tell\"; a new account's only post is found", async () => {
+  // Instagram: the grid shows more posts made since the send with each scroll, the one sent among the first.
+  page.session = true;
+  page.userId = '9';
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  const sent = Date.now() - 3 * 86_400_000;
+  const tile = (minutes: number) => article({ id: shortcode(sent + minutes * 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: sent + minutes * 60_000 });
+  const grid = [[tile(600), tile(590)], [tile(580)], [tile(570)], [tile(560)], [tile(550)]];
+  const captions = Object.fromEntries(grid.flat().map((post, index) => [post.id, index === 1 ? 'Launch day is here' : `Post ${index}`]));
+  const growing = instagramPages(() => grid.slice(0, scrolls() + 1).flat(), captions)!;
+  page.script = { articles: growing };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // A new account: its one post, and nothing more however far down.
+  page.script = { articles: instagramPages(() => [grid[0][1]], captions) };
+  assert.deepEqual(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: grid[0][1].id, url: `https://www.instagram.com/p/${grid[0][1].id}/` });
+  // Threads: the same.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: 'pine-id' } } as unknown as SocialAccount;
+  const made = (n: number, text: string) => article({ id: `DPOST${n}`, handle: 'pine', text, postedAt: sent + (600 - n * 10) * 60_000 });
+  const pages = [0, 1, 2, 3, 4, 5].map((at) => [made(at * 2, at === 0 ? 'Something else' : `Post ${at}`), made(at * 2 + 1, at === 0 ? 'Launch day is here' : `More ${at}`)]);
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? pages.slice(0, scrolls() + 1).flat() : []) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [pages[0][1]] : []) };
+  assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
+  // The same profile under a dialog (Threads' cookie notice) that keeps the scrolls from moving it: it never got to
+  // its end, so nothing more can be said than what it showed.
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [pages[0][1]] : []), state: () => ({ atBottom: false }) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // As Threads shows it for real: the dialog over it, and the page saying it's at its bottom all the while.
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [pages[0][1]] : []), state: () => ({ atBottom: true, covered: true }) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // A profile that keeps filling in for longer than the app waits for it, then shows no more: it never settled, so
+  // it can't be said to have ended.
+  let began = 0;
+  page.script = {
+    articles: (url) => {
+      if (new URL(url).pathname !== '/@pine') return [];
+      began ||= Date.now();
+      const streamed = Math.min(30, Math.floor((Date.now() - began) / 400));
+      return [pages[0][1], ...Array.from({ length: streamed }, (_, index) => article({ id: `DSTREAM${index}`, handle: 'pine', text: `Streamed ${index}`, postedAt: sent + (500 - index) * 60_000 }))];
+    },
+  };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // TikTok: the same as Instagram, its profile showing more videos made since with each scroll.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  const tiktok = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const clip = (minutes: number) => {
+    const at = Math.floor((sent + minutes * 60_000) / 1000) * 1000;
+    return article({ id: tiktokId(at), handle: 'pine', text: 'Pine Studio', postedAt: at, url: `https://www.tiktok.com/@pine/video/${tiktokId(at)}` });
+  };
+  const videos = [[clip(600), clip(590)], [clip(580)], [clip(570)], [clip(560)], [clip(550)]];
+  const said = Object.fromEntries(videos.flat().map((entry, index) => [entry.id, index === 1 ? 'Launch day is here' : `Video ${index}`]));
+  page.script = { articles: tiktokPages(() => videos.slice(0, scrolls() + 1).flat(), said) };
+  assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+});
+
+test("TikTok: a video sent without a caption goes with TikTok's caption box emptied, never with the file's name TikTok puts there", async () => {
+  page.session = true;
+  page.userId = '5';
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  let step = 'pick';
+  let caption = '';
+  let postedWith: string | null = null;
+  let posted = '';
+  let postedAt = 0;
+  const older = article({ id: tiktokId(clock - 9 * 86_400_000), handle: 'pine', text: 'An older video', postedAt: clock - 9 * 86_400_000 });
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: step === 'details', step, text: caption, postButton: step === 'details' ? 'enabled' : null, attached: step === 'details' ? 1 : 0, uploading: false }
+        : { signedIn: true },
+    articles: (url, since) => {
+      const made = posted ? [article({ id: posted, handle: 'pine', text: 'pinestudio', postedAt, url: `https://www.tiktok.com/@pine/video/${posted}` })] : [];
+      return tiktokPages(() => [...made, older], posted ? { [posted]: '' } : {})!(url, since);
+    },
+    has: (target) => (target === 'editor' || target === 'post') && step === 'details',
+    press: (target) => {
+      if (target !== 'post') return;
+      postedWith = caption;
+      step = 'none';
+      postedAt = Math.floor((Date.now() + 1000) / 1000) * 1000;
+      posted = tiktokId(postedAt);
+    },
+    typed: (words) => {
+      caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    // TikTok takes the file, and puts its name in the caption box.
+    if (action.do === 'files') {
+      step = 'details';
+      caption = '1-video';
+    }
+  };
+  const published = await finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: '', media: [video] }, context()));
+  assert.equal(postedWith, '');
+  assert.equal(published.remoteId, posted);
+  // TikTok puts the file's name back as it turns Post on: nothing is pressed.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  step = 'pick';
+  caption = '';
+  postedWith = null;
+  let onAt = 0;
+  page.script = {
+    state: (url) => {
+      if (!new URL(url).pathname.startsWith('/tiktokstudio')) return { signedIn: true };
+      const on = step === 'details' && !caption && onAt === 0 ? (onAt = Date.now() + 2000, false) : step === 'details' && onAt > 0 && Date.now() >= onAt;
+      if (on && caption !== '1-video') caption = '1-video';
+      return { signedIn: true, composer: step === 'details', step, text: caption, postButton: on ? 'enabled' : null, attached: step === 'details' ? 1 : 0, uploading: false };
+    },
+    has: (target) => (target === 'editor' || target === 'post') && step === 'details',
+    press: (target) => {
+      if (target === 'post') postedWith = caption;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const again = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    again(action);
+    if (action.do === 'files') {
+      step = 'details';
+      caption = '1-video';
+    }
+  };
+  await assert.rejects(finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: '', media: [video] }, context())), (error: SocialSendError) => error.retry && /TikTok's caption box doesn't hold the post's words/.test(error.message));
+  assert.equal(postedWith, null);
+});
+
+test("Pinterest: each box holds what the Pin has and nothing else: a title or a link a draft left is emptied before Publish", async () => {
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  page.session = true;
+  const boxes: Record<string, string> = { title: 'An earlier draft', description: '', link: 'https://earlier.example.com', board: '' };
+  let focus = '';
+  let attached = 0;
+  let published: Record<string, string> | null = null;
+  let toast: PageState['toast'] = null;
+  page.script = {
+    state: (url) => {
+      const tool = new URL(url).pathname.startsWith('/pin-creation-tool');
+      return { handle: 'pine', signedIn: true, composer: tool, text: tool ? boxes.description : '', postButton: tool && attached ? 'enabled' : null, attached, uploading: false, toast, settings: { title: boxes.title, link: boxes.link, board: boxes.board } };
+    },
+    articles: (url) => (new URL(url).pathname === '/pine/_created/' ? [article({ id: '100001', text: 'Coffee is ready', url: 'https://www.pinterest.com/pin/100001/' })] : []),
+    has: (target, key) => ['title', 'description', 'editor', 'link', 'board', 'post'].includes(target) || (target === 'option' && key === 'Ideas'),
+    press: (target, key) => {
+      if (target === 'title' || target === 'link') focus = target;
+      if (target === 'description' || target === 'editor') focus = 'description';
+      if (target === 'option') boxes.board = key;
+      if (target === 'post') {
+        published = { ...boxes };
+        toast = { text: 'Your Pin has been published. See it', status: '300001', href: '/pin/300001/' };
+      }
+    },
+    typed: (words) => {
+      if (focus) boxes[focus] += words;
+    },
+    key: (key) => {
+      if (key === 'backspace' && focus) boxes[focus] = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') attached = 1;
+  };
+  const pinned = await finish(postToPinterest({ account: pinterest, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [picture], settings: { boardId: 'Ideas', boardName: 'Ideas' } }, context()));
+  assert.equal(pinned.remoteId, '300001');
+  assert.deepEqual(published, { title: '', description: 'Launch day is here', link: '', board: 'Ideas' });
+  // Picking the board brings the draft's title back: Publish isn't pressed.
+  const script = page.script;
+  page = new StandIn();
+  page.session = true;
+  Object.assign(boxes, { title: 'An earlier draft', description: '', link: '', board: '' });
+  focus = '';
+  attached = 0;
+  published = null;
+  toast = null;
+  page.script = {
+    ...script,
+    press: (target, key) => {
+      script.press?.(target, key);
+      if (target === 'option') boxes.title = 'An earlier draft';
+    },
+  };
+  const again = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    again(action);
+    if (action.do === 'files') attached = 1;
+  };
+  await assert.rejects(
+    finish(postToPinterest({ account: pinterest, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [picture], settings: { boardId: 'Ideas', boardName: 'Ideas' } }, context())),
+    (error: SocialSendError) => error.retry && /Pinterest's title box doesn't hold the post's words/.test(error.message)
+  );
+  assert.equal(published, null);
 });
 
 // --- whose window it is -------------------------------------------------------------------

@@ -145,6 +145,14 @@ class StandInX {
   replies: PageArticle[] | null = null;
   /** The Replies tab a page at a time, each scroll showing one more. */
   repliesPages: PageArticle[][] | null = null;
+  /** The Posts tab a page at a time, the same way. */
+  postsPages: PageArticle[][] | null = null;
+  /** Words an earlier draft left, which X shows in the post box when it opens. */
+  draft = '';
+  /** Whether the page is scrolled to its end: a short page is, one a dialog keeps from moving isn't. */
+  atBottom = true;
+  /** Whether a dialog shows over the page (PageState.covered). */
+  dialog = false;
   scrolls = 0;
   /** How long the page a scroll brings takes to show, and whether X's spinner shows below the list meanwhile. */
   pageDelay = 0;
@@ -182,6 +190,7 @@ class StandInX {
     if (path === '/compose/post' && this.session) {
       this.composer = true;
       this.inDialog = true;
+      this.text = this.draft;
     }
     // A post's own page: the post, and its reply box under it.
     const status = /^\/i\/status\/(\d+)$/.exec(path);
@@ -231,6 +240,8 @@ class StandInX {
       width: 1000,
       height: 760,
       loadingMore: this.spinner && this.scrolledAt.length > this.pagesIn(),
+      atBottom: this.atBottom,
+      covered: this.dialog,
     };
   }
 
@@ -253,6 +264,7 @@ class StandInX {
         if (this.behind) return this.behind.timeline;
         if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.pagesIn() + 1).flat();
         if (this.replies && new URL(this.url).pathname.endsWith('/with_replies')) return this.replies;
+        if (this.postsPages && /^\/[A-Za-z0-9_]+$/.test(new URL(this.url).pathname)) return this.postsPages.slice(0, this.pagesIn() + 1).flat();
         return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
       case 'file-box':
         return { selector: this.composer ? FILE_BOX_PATH : '' };
@@ -744,6 +756,73 @@ test("a timeline X is still loading when the wait runs out proves nothing: a rep
   page.pageDelay = 13_000;
   page.spinner = true;
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), 'unknown');
+});
+
+test("a post found while X is still loading a tab is never taken for the one sent: another with the same words may show once the wait is over", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const posts = () => [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
+  // Posts shows the post. Replies shows a newer reply, with X's loading box below it for as long as the app looks;
+  // what it would show next has the same words.
+  page.timeline = posts();
+  page.repliesPages = [[made('2128079454455144691', 'A newer reply', sentAt + 9_000)], [made('2128079454455144692', 'Launch day is here', sentAt + 7_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)]];
+  page.pageDelay = 10 * 60_000;
+  page.spinner = true;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // X done loading, and nothing else with these words: it's the one.
+  page = new StandInX();
+  page.timeline = posts();
+  page.repliesPages = [[made('2128079454455144691', 'A newer reply', sentAt + 9_000)], [made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)]];
+  page.pageDelay = 2000;
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test('a post found on a timeline read only part of the way back is never taken: another made since, with the same words, may sit further down', async () => {
+  const sentAt = Date.now() - 3 * 86_400_000;
+  const made = (n: number, text: string, at: number): PageArticle => ({ id: `21280794544551${10_000 + n}`, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  // Five pages of the account's own posts since the send, three a page, newest first; the post is on the first.
+  page.postsPages = [0, 1, 2, 3, 4].map((at) => [0, 1, 2].map((row) => made(at * 3 + row, at === 0 && row === 1 ? 'Launch day is here' : `Post ${at}-${row}`, sentAt + (100 - at * 3 - row) * 60_000)));
+  page.replies = [made(99, 'An older reply', sentAt - 86_400_000)];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+});
+
+test("a new account's only post is found: its timeline ends, so nothing else made since can sit further down, and an ended timeline never says \"not there\"", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  page.timeline = [{ id: '2128079454455144690', handle: 'pebble', text: 'Launch day is here', links: [], postedAt: sentAt + 5_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
+  page.replies = [];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  // The same post, but something of X's over the page kept the scrolls from moving it: the timeline can't be said
+  // to have ended, so the post can't be said to be the only one.
+  page.atBottom = false;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // A dialog over a page that says it's at its bottom all the while: the same.
+  page.atBottom = true;
+  page.dialog = true;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+});
+
+test("a post without words never goes out with words an earlier draft left in X's post box, nor with words X puts back before Post", async () => {
+  const draft = 'Words from an earlier draft';
+  page.draft = draft;
+  let sent: string | null = null;
+  const make = page.onPost;
+  page.onPost = (stand) => {
+    sent = stand.text;
+    make(stand);
+  };
+  await post({ text: '', media: [picture(1000)] });
+  assert.equal(sent, '');
+  // X puts the draft back as the picture goes in: nothing is pressed.
+  page = new StandInX();
+  page.draft = draft;
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') page.text = draft;
+  };
+  await assert.rejects(post({ text: '', media: [picture(1000)] }), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
+  assert.equal(page.pressed, 0);
 });
 
 test('Check again never takes a post whose whole words are only the start of the ones sent, nor a match beside a new post of its own it couldn\'t read', async () => {

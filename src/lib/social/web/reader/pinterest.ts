@@ -127,10 +127,29 @@ const PIN_TITLE = ['[data-test-id="pinTitle"] h1', '[data-test-id="closeup-title
 const PIN_WORDS = ['[data-test-id="truncated-description"]', '[data-test-id="pin-description"]', '[data-test-id="description-content-container"]', '[data-test-id="closeup-description"]'];
 
 /**
+ * A Pin's own part of its page: the largest block around its picture that
+ * holds no link to another Pin. Pinterest lists more Pins under it, each
+ * with its own title and words, which are never this Pin's.
+ */
+function ownBlock(own: string, closeup: Element | null): Element | null {
+  let block = closeup;
+  for (let up = closeup?.parentElement ?? null; up && up !== document.body; up = up.parentElement) {
+    const another = all<HTMLAnchorElement>(up, 'a[href*="/pin/"]').some((anchor) => {
+      const id = pinOf(anchor.getAttribute('href'));
+      return !!id && id !== own;
+    });
+    if (another) break;
+    block = up;
+  }
+  return block;
+}
+
+/**
  * The Pins a profile or a board shows, by their own links; each one's text
  * there is its picture's alt text. On a Pin's own page, that Pin too, with
- * its title and its words as the page shows them (`drawn` once the page shows
- * the Pin itself), in place of any tile that links to it.
+ * its title and its words as its own part of the page shows them (ownBlock;
+ * `drawn` once the page shows the Pin itself), in place of any tile that
+ * links to it.
  */
 export function articles(): PageArticle[] {
   const seen = new Map<string, PageArticle>();
@@ -143,8 +162,9 @@ export function articles(): PageArticle[] {
   const own = pinOf(location.pathname);
   if (own) {
     const closeup = first(document, CLOSEUP);
-    const title = first(document, PIN_TITLE);
-    const description = first(document, PIN_WORDS);
+    const block = ownBlock(own, closeup);
+    const title = block ? first(block, PIN_TITLE) : null;
+    const description = block ? first(block, PIN_WORDS) : null;
     seen.set(own, {
       id: own,
       handle: '',

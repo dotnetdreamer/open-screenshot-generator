@@ -23,7 +23,7 @@ import { approvedWithoutTime, describeApprovalEvent } from '@/lib/social/approva
 import { approve, askApproval, deletePost, duplicatePost, endSeries, pauseSeries, resumeSeries, sendBack, sendingAccountIds, skipRun, unskipRun, withdrawApproval } from '@/lib/social/store';
 import { fromZoned, zoned } from '@/lib/social/tz';
 import type { Delivery, SocialPost } from '@/lib/social/types';
-import { captionFor, checkAgainBlocker, mediaFor } from '@/lib/social/validate';
+import { asSent, captionFor, checkAgainBlocker, mediaFor } from '@/lib/social/validate';
 import { ACCENT_BUTTON, AccountAvatar, ConfirmDialog, SocialTextarea as Textarea, StatusChip, formatDateTime, formatLongDay, formatTime, relativeTime, useSocialView, type ConfirmRequest } from './SocialShared';
 
 function toInputs(at: number, zone: string): { date: string; time: string } {
@@ -87,7 +87,7 @@ export function SocialPostDetails({ occurrence, onClose }: { occurrence: Occurre
       const row = state.media.find((entry) => entry.id === item.mediaId);
       return row ? [row.kind] : [];
     });
-    const unsearchable = delivery?.status === 'unsure' ? checkAgainBlocker(post, account.network, kinds, !!delivery?.pendingRef, account.details.auth === 'browser') : null;
+    const unsearchable = delivery?.status === 'unsure' ? checkAgainBlocker(asSent(post, account.network, delivery.sent), account.network, kinds, !!delivery.pendingRef, account.details.auth === 'browser') : null;
     return (
       <div key={accountId} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="social-delivery">
         <div className="flex items-start gap-3">

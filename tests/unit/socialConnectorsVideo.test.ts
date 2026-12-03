@@ -609,6 +609,30 @@ test("TikTok's Check again asks the status by publish id: done is found, failed 
   assert.equal(await tiktok.find!({ account: account('tiktok'), secrets: freshToken(), text: '  ', after: 0 }, network().context), null);
 });
 
+test("Pinterest's Check again through its API: the one Pin since with the words and the title the send gave it; anything less is \"can't tell\", never \"not there\"", async () => {
+  const after = Date.now() - 3_600_000;
+  const pin = (id: string, title: string, description: string, minutes: number) => ({ id, title, description, created_at: new Date(after + minutes * 60_000).toISOString() });
+  const older = pin('100001', 'Coffee', 'Coffee is ready', -24 * 60);
+  const ask = async (text: string, title: string | undefined, ...pages: unknown[]) => {
+    const net = network(...pages.map((page) => json(200, page)));
+    const found = await pinterest.find!({ account: account('pinterest'), secrets: freshToken(), text, after, ...(title !== undefined ? { title } : {}) }, net.context);
+    return { found, asked: net.sent.length };
+  };
+  // The one with the words and the title: it.
+  assert.deepEqual((await ask('Launch day is here', 'Launch', { items: [pin('200001', 'Launch', 'Launch day is here', 5), older], bookmark: null })).found, { remoteId: '200001', url: 'https://www.pinterest.com/pin/200001/' });
+  // The words under another title: not that one, and not "not there" either.
+  assert.equal((await ask('Launch day is here', 'Launch', { items: [pin('200001', 'Sunset', 'Launch day is here', 5), older], bookmark: null })).found, 'unknown');
+  // Two with the words: which one the send made can't be told.
+  assert.equal((await ask('Launch day is here', 'Launch', { items: [pin('200002', 'Launch', 'Launch day is here', 9), pin('200001', 'Launch', 'Launch day is here', 5), older], bookmark: null })).found, 'unknown');
+  // None with the words, in a list that reaches back past the send: not there.
+  assert.equal((await ask('Launch day is here', 'Launch', { items: [pin('200001', 'Sunset', 'Sunset walk', 5), older], bookmark: null })).found, null);
+  // None in ten pages of Pins made since, with more to come: can't tell.
+  const full = { items: [pin('200009', 'Sunset', 'Sunset walk', 30)], bookmark: 'more' };
+  assert.deepEqual(await ask('Launch day is here', 'Launch', ...Array.from({ length: 10 }, () => full)), { found: 'unknown', asked: 10 });
+  // No words to look for: can't tell, and Pinterest isn't asked.
+  assert.deepEqual(await ask('  ', 'Launch'), { found: 'unknown', asked: 0 });
+});
+
 test("refresh() asks only when the token is about to run out, with each network's own grant, and keeps the new tokens", async () => {
   const soon = String(Date.now() + 60_000);
   const later = network();

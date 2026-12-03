@@ -23,6 +23,8 @@ import {
   earlierOf,
   earlierRef,
   goTo,
+  hasWords,
+  holdsWords,
   idKey,
   inWindow,
   madeSinceIn,
@@ -34,11 +36,12 @@ import {
   putFiles,
   samePost,
   sameWords,
+  setWords,
   showSiteWindow,
   stageMedia,
   stateAfter,
-  typeWords,
   type Account,
+  type BoxWords,
   type Expected,
   type SiteFlow,
 } from './site';
@@ -61,14 +64,26 @@ async function isAccount(profile: string, account: Account, signal?: AbortSignal
 }
 
 /**
- * A Pin a new one could be taken for, by what its own page shows: its title,
- * or its words and links. A profile's tile shows only the picture's alt text,
- * which may be anyone's words, so it's never taken for either.
+ * The Pin a send made, by what its own page shows: the title it was given
+ * (when it was given one: Pinterest may show its own in that place for a Pin
+ * without), and its words and links, or none for a Pin sent without. A
+ * profile's tile shows only the picture's alt text, which may be anyone's
+ * words, so it's never taken for either.
  */
-const alike = (pin: { title: string; text: string }, text: string, title: string) => (!!title && sameWords(pin.title, title)) || (!!plainWords(text) && samePost(pin.text, text));
+const samePin = (pin: { title: string; text: string }, text: string, title: string) =>
+  (!plainWords(title) || sameWords(pin.title, title)) && (hasWords(text) ? samePost(pin.text, text) : !plainWords(pin.text));
+
+/** A Pin the new one could be taken for: the same title, or the same words, or both. */
+const alike = (pin: { title: string; text: string }, text: string, title: string) =>
+  (!!plainWords(title) && sameWords(pin.title, title)) || (hasWords(text) && samePost(pin.text, text)) || samePin(pin, text, title);
 
 /** How many Pins that may be the new one are opened to read; more than that can't be told apart. */
 const PAGES_READ = 6;
+
+/** The Pin creation tool's boxes, with what each holds. */
+const TITLE_BOX: BoxWords = { target: 'title', shows: (state) => state.settings?.title ?? '', called: "Pinterest's title box" };
+const DESCRIPTION_BOX: BoxWords = { target: 'description', called: "Pinterest's description box" };
+const LINK_BOX: BoxWords = { target: 'link', shows: (state) => state.settings?.link ?? '', called: "Pinterest's link box" };
 
 /** A Pin's title and words, from its own page; null when the page didn't show the Pin in time. */
 async function pinPage(profile: string, id: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
@@ -85,22 +100,26 @@ async function pinPage(profile: string, id: string, signal?: AbortSignal): Promi
 
 /**
  * The new Pin among `candidates` (the Pins made since the send noted the ones
- * it had, and any that sit between those), by each one's own page. 'unknown'
- * when a Pin between the ones from before is alike (an older one that loaded
- * late can't be told from a new one under a Pin kept on top), when a page
- * couldn't be read, when there are more than PAGES_READ, or when two would do.
+ * it had, and any that sit between those), by each one's own page: the one
+ * Pin with the title and words the send gave it (samePin). 'unknown' when a
+ * Pin between the ones from before is alike (an older one that loaded late
+ * can't be told from a new one under a Pin kept on top), when a page couldn't
+ * be read or shows neither a title nor words (that Pin could be the one,
+ * unread), when there are more than PAGES_READ, or when two are alike, even
+ * if only one has both the title and the words.
  */
 async function onlyPinAlike(profile: string, candidates: PageArticle[], between: string[], text: string, title: string, signal?: AbortSignal): Promise<Published | 'unknown'> {
   if (candidates.length > PAGES_READ) return 'unknown';
-  const found: PageArticle[] = [];
+  const found: Array<{ pin: PageArticle; same: boolean }> = [];
   for (const pin of candidates) {
     const page = await pinPage(profile, pin.id, signal);
     if (!page) return 'unknown';
+    if ((!!plainWords(title) || hasWords(text)) && !plainWords(page.title) && !hasWords(page.text)) return 'unknown';
     if (!alike(page, text, title)) continue;
     if (between.includes(pin.id)) return 'unknown';
-    found.push(pin);
+    found.push({ pin, same: samePin(page, text, title) });
   }
-  return found.length === 1 ? { remoteId: found[0].id, url: pinUrl(found[0].id) } : 'unknown';
+  return found.length === 1 && found[0].same ? { remoteId: found[0].pin.id, url: pinUrl(found[0].pin.id) } : 'unknown';
 }
 
 /**
@@ -180,15 +199,20 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. The app tries again in a few minutes");
       await putFiles(SITE, profile, await stageMedia(profile, [file], context));
       await pageReady(SITE, profile, (state) => state.attached > 0 && !state.uploading, context.signal, "Pinterest didn't take the picture in time. The app tries again in a few minutes");
-      if (settings.title?.trim()) await typeWords(SITE, profile, settings.title.trim(), context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "Pinterest's title box" });
-      if (request.text.trim()) await typeWords(SITE, profile, request.text, context.signal, { target: 'description', called: "Pinterest's description box" });
-      if (settings.link?.trim()) await typeWords(SITE, profile, settings.link.trim(), context.signal, { target: 'link', shows: (state) => state.settings?.link ?? '', called: "Pinterest's link box" });
+      // Each box holds what the Pin has and nothing else, whatever a draft left in it.
+      const boxes: Array<[string, BoxWords]> = [
+        [title, TITLE_BOX],
+        [request.text, DESCRIPTION_BOX],
+        [settings.link?.trim() ?? '', LINK_BOX],
+      ];
+      for (const [words, box] of boxes) await setWords(SITE, profile, words, context.signal, box);
       await pickBoard(profile, board, context.signal);
       const before = await pageState(profile);
       const earlier = before?.toast?.status ?? '';
       const button = await boxOf(profile, 'post');
       if (before?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("Pinterest's Publish stayed off. The app tries again in a few minutes", { retry: true });
       if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
+      for (const [words, box] of boxes) holdsWords(SITE, before, words, box);
       await context.createSending?.();
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
@@ -228,16 +252,17 @@ export async function boardsInWindow(account: Account, secrets: Record<string, s
 }
 
 /**
- * Check again: the account's own Pins, newest first, by their title or
- * words, among the ones made since the send noted the newest it had (`ref`,
- * madeSinceIn). Pinterest shows no dates there, so without that list a Pin
- * found could be an older one, and a Pin that isn't found is 'unknown'.
+ * Check again: the account's own Pins, newest first, by the title (`title`,
+ * '' for none) and words the send gave the Pin, among the ones made since
+ * the send noted the newest it had (`ref`, madeSinceIn). Pinterest shows no
+ * dates there, so without that list a Pin found could be an older one, and a
+ * Pin that isn't found is 'unknown'.
  */
-export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, settings?: Partial<PinterestSettings>, ref?: string): Promise<Published | 'unknown'> {
+export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, given?: string, ref?: string): Promise<Published | 'unknown'> {
   const earlier = earlierOf(ref);
   if (!earlier) return 'unknown';
   const profile = profileOf(secrets);
-  const title = settings?.title?.trim() ?? '';
+  const title = given?.trim() ?? '';
   return inWindow(SITE, profile, 'Checking Pinterest', createdPage(account), async () => {
     await checkSignIn(SITE, profile, account);
     // The Pins from before the send, and a few made since: only one made since can be the new Pin.
@@ -287,6 +312,6 @@ export async function showPinterestWindow(secrets: Record<string, string>): Prom
 export const siteConnector: SiteConnector = {
   publish: (request, context) => publishInWindow({ ...request, settings: request.settings as Partial<PinterestSettings> }, context),
   boards: (request, context) => boardsInWindow(request.account, request.secrets, context),
-  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context, undefined, request.ref),
+  find: (request, context) => findInWindow(request.account, request.secrets, request.text, request.after, context, request.title, request.ref),
   recent: () => recentInWindow(),
 };

@@ -472,6 +472,16 @@ export function canSearchFor(post: Pick<SocialPost, 'kind' | 'caption' | 'networ
   return checkAgainBlocker(post, network, mediaKinds, hasRef, onSite) === null;
 }
 
+/**
+ * The post with the words a send carried to `network` (Delivery.sent), for
+ * asking what Check again can see: it searches with those, and the post may
+ * have been edited since.
+ */
+export function asSent<T extends Pick<SocialPost, 'caption' | 'networks'>>(post: T, network: NetworkId, sent: { text: string } | undefined): T {
+  if (!sent) return post;
+  return { ...post, networks: { ...post.networks, [network]: { ...post.networks[network], caption: sent.text } } };
+}
+
 /** The id in an X community link such as https://x.com/i/communities/1234567890. */
 export function communityIdFromUrl(url: string): string | null {
   const match = /(?:x|twitter)\.com\/i\/communities\/(\d{5,25})/i.exec(url.trim());

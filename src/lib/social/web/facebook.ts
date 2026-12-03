@@ -23,12 +23,12 @@ import {
   addressAfter,
   boxOf,
   checkSignIn,
-  clearBox,
-  comparableWords,
   connectInWindow,
   earlierOf,
   earlierRef,
   goTo,
+  hasWords,
+  holdsWords,
   idKey,
   inWindow,
   madeSinceIn,
@@ -42,9 +42,9 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   samePost,
+  setWords,
   showSiteWindow,
   stageMedia,
-  typeWords,
   waitForFiles,
   wordsKey,
   type Account,
@@ -157,7 +157,14 @@ async function profilePosts(profile: string, account: Account, signal?: AbortSig
 }
 
 /** A post the new one could be taken for: the same words and links, or for a post without words, one without. */
-const alike = (post: PageArticle, text: string) => (comparable(text) ? samePost(post.text, text) : !post.text.trim());
+const alike = (post: PageArticle, text: string) => (hasWords(text) ? samePost(post.text, text) : !post.text.trim());
+
+/**
+ * A post that could be the new one though the page didn't show it as alike:
+ * for a post with words, one that shows none (its words not drawn yet, or
+ * cut to nothing).
+ */
+const unread = (post: PageArticle, text: string) => hasWords(text) && !hasWords(post.text);
 
 /**
  * A post's own address: given, or filled in by Facebook when the pointer
@@ -220,10 +227,11 @@ async function earlierOnProfile(profile: string, account: Account, text: string,
  * the posts read before it was sent (madeSinceIn). 'unknown' when that can't
  * be told: the posts from before don't show as they were, a post alike sits
  * between them (an older one that loaded late, or a new one under a pinned
- * post), a post that may be it gave no address, or two new ones would do.
- * null when none of that holds, none above is alike, and the list from before
- * reaches below the posts a profile keeps on top (KEPT_ON_TOP), under which a
- * new one would show.
+ * post), a post that may be it gave no address, a post made since or between
+ * them shows no words (it could be the one, unread, even beside one that
+ * matches), or two new ones would do. null when none of that holds, none
+ * above is alike, and the list from before reaches below the posts a profile
+ * keeps on top (KEPT_ON_TOP), under which a new one would show.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, earlier: Earlier, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   // The posts from before, and a few made since.
@@ -232,6 +240,7 @@ async function lookOnProfile(profile: string, account: Account, text: string, ea
   const placed = madeSinceIn(keys.map((entry) => entry.key), earlier, (index) => listed[index].pinned);
   if (!placed) return 'unknown';
   if (placed.between.some((place) => alike(listed[place], text))) return 'unknown';
+  if ([...placed.since, ...placed.between].some((place) => unread(listed[place], text))) return 'unknown';
   const fresh: Published[] = [];
   for (const index of placed.since.filter((place) => alike(listed[place], text))) {
     const found = keys[index].found;
@@ -242,8 +251,6 @@ async function lookOnProfile(profile: string, account: Account, text: string, ea
   // Two new posts with these words: which one the send made can't be told.
   return fresh.length === 1 ? fresh[0] : 'unknown';
 }
-
-const comparable = (text: string) => comparableWords(text);
 
 /**
  * Presses Post and waits for Facebook to take the post. From the press on,
@@ -256,6 +263,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
   const button = await boxOf(profile, 'post');
   if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
   if (!button.inView || !button.clear) throw new SocialSendError("Something of Facebook's covers its Post button. Click Open Facebook in Accounts and close what Facebook shows", { retry: true });
+  holdsWords(FACEBOOK_SITE, before, text);
   const pressedAt = Date.now();
   await context.createSending?.();
   try {
@@ -326,9 +334,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await goTo(FACEBOOK_SITE, profile, HOME, 'Posting to Facebook', context.signal);
       await openPostWindow(profile, context.signal);
       // Whatever an earlier draft left in the box goes when the words are typed; with no words, it goes on its own.
-      const state = await pageState(profile);
-      if (request.text.trim()) await typeWords(FACEBOOK_SITE, profile, request.text, context.signal);
-      else if (state?.text.trim()) await clearBox(FACEBOOK_SITE, profile, context.signal);
+      await setWords(FACEBOOK_SITE, profile, request.text, context.signal);
       if (request.media.length > 0) await addFiles(profile, request.media, context);
       return await pressPost(profile, request.account, request.text, request.media, earlier, context);
     } catch (error) {
@@ -349,7 +355,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
  */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, _after: number, context: ConnectorContext, ref?: string): Promise<Published | 'unknown'> {
   const earlier = earlierOf(ref);
-  if (!comparable(text) || !earlier) return 'unknown';
+  if (!hasWords(text) || !earlier) return 'unknown';
   const profile = profileOf(secrets);
   return inWindow(FACEBOOK_SITE, profile, 'Checking Facebook', profilePage(account), async () => {
     await checkSignIn(FACEBOOK_SITE, profile, account);

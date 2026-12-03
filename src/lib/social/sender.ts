@@ -30,7 +30,7 @@ import { sendsHere, type Sender } from './syncRules';
 import { syncDevice } from '@/lib/sync/device';
 import { isTauri } from '@/lib/desktop';
 import type { Delivery, FollowUpDelivery, NetworkId, NoticeKind, PlugRun, PostMedia, SocialAccount, SocialNotice, SocialPost } from './types';
-import { canSearchFor, captionFor, mediaFor, sendBlocker, takesPost, validatePost, type MediaInfo } from './validate';
+import { asSent, canSearchFor, captionFor, mediaFor, sendBlocker, takesPost, validatePost, type MediaInfo } from './validate';
 
 /** How far back the sender looks for runs it hasn't dealt with. Older ones show as Missed. */
 const LOOK_BACK = 7 * DAY;
@@ -228,6 +228,11 @@ async function claimRun(db: SocialDatabase, target: SendTarget, existing: Delive
   });
 }
 
+/** The title a send gives the post where Check again looks for it by one: a Pin's ('' for none). */
+function titleFor(post: Pick<SocialPost, 'networks'>, network: NetworkId): string | undefined {
+  return network === 'pinterest' ? (settingsFor('pinterest', post.networks.pinterest?.settings).title ?? '').trim() : undefined;
+}
+
 /**
  * Sends one run to one account, writing the record before and after: as
  * sending once the files are ready, as the post is read for the last time
@@ -251,7 +256,7 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
     pendingAt: undefined,
     error: undefined,
     updatedAt: now,
-    sent: { text: post.kind === 'story' ? '' : captionFor(post, network), followUps: structuredClone(post.followUps) },
+    sent: { text: post.kind === 'story' ? '' : captionFor(post, network), title: titleFor(post, network), followUps: structuredClone(post.followUps) },
   };
   let createSent = false;
   // When the network's Post was pressed: Check again looks only at posts made since.
@@ -908,15 +913,17 @@ export async function checkDelivery(id: string): Promise<CheckAnswer> {
   const rows = await db.media.bulkGet(mediaFor(post, account.network).map((item) => item.mediaId));
   const kinds = rows.flatMap((row) => (row ? [row.kind] : []));
   const ref = delivery.pendingRef;
-  if (!canSearchFor(post, account.network, kinds, !!ref, signedInOnSite(account))) return 'unknown';
+  // Asked of the words the send carried, which the search looks for, not the post's words now.
+  if (!canSearchFor(asSent(post, account.network, delivery.sent), account.network, kinds, !!ref, signedInOnSite(account))) return 'unknown';
   const connector = await loadConnector(account.network);
   if (!connector.find) return 'unknown';
   const secrets = (await db.secrets.get(account.id))?.values ?? {};
   // The words the send carried, not the post's words now: a series can have been edited since.
   const text = delivery.sent?.text ?? captionFor(post, account.network);
+  const title = delivery.sent?.title ?? titleFor(post, account.network);
   // From when Post was pressed; a record kept before that was noted says only when it ended, so from an hour before.
   const after = delivery.pressedAt ?? delivery.updatedAt - HOUR;
-  const found = await connector.find({ account, secrets, text, after, ref }, contextFor(db, account));
+  const found = await connector.find({ account, secrets, text, after, ref, ...(title !== undefined ? { title } : {}) }, contextFor(db, account));
   if (found === 'pending' || found === 'unknown') return found;
   if (found) {
     // Found means it went out when it was sent, so its follow-ups and plug go on from there.

@@ -374,6 +374,48 @@ test.describe('the Ask AI assistant', () => {
       expect(await chatRequests(page)).toBe(1);
     });
 
+    test("a list of models that leaves the model out is asked for again: once it says the model reads words only, the picture isn't sent", async ({ app, page }) => {
+      await page.evaluate(() => {
+        localStorage.setItem('open-screenshot-generator.growth', JSON.stringify({ aiWriter: 'panel' }));
+        localStorage.setItem('open-screenshot-generator.free-ai-settings', JSON.stringify({ provider: 'pollinations', models: { pollinations: 'gemma-r5' } }));
+      });
+      await app.goto();
+      await app.startBlankProject();
+      type Stand = { __E2E_TAURI__: { config: { http: Array<{ match: string; status?: number; body?: string; bodyMatch?: string }> } } };
+      const MODELS = '^GET https://text\\.pollinations\\.ai/models$';
+      // Pollinations answers with a list that doesn't name the model, and the model answers the question.
+      await page.evaluate((models) => {
+        (window as unknown as Stand).__E2E_TAURI__.config.http.unshift(
+          { match: models, body: JSON.stringify([{ name: 'openai-fast', vision: true, tier: 'anonymous' }]) },
+          { match: '^POST https://text\\.pollinations\\.ai/openai$', bodyMatch: '"model":"gemma-r5"', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'A settings screen with two switches' } }] }) }
+        );
+      }, MODELS);
+      const view = await openGrowth(page);
+      const ask = async () => {
+        const box = view.getByRole('textbox', { name: 'Your message' });
+        await box.fill('What does this screen show?');
+        await box.evaluate((element, picture) => {
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([Uint8Array.from(atob(picture), (char) => char.charCodeAt(0))], 'screen.png', { type: 'image/png' }));
+          element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+        }, PICTURE);
+        await expect(view.getByTestId('growth-assistant-pictures').getByRole('img', { name: /^Picture \d+$/ })).toHaveCount(1);
+        await box.press('Enter');
+      };
+      // The list can't say whether the model looks at pictures: the picture goes, and the model answers.
+      await ask();
+      await expect(view.getByText('A settings screen with two switches')).toBeVisible();
+      expect(await chatRequests(page)).toBe(1);
+      // The list names the model now, as reading words only.
+      await page.evaluate((models) => {
+        const http = (window as unknown as Stand).__E2E_TAURI__.config.http;
+        http.splice(0, 1, { match: models, body: JSON.stringify([{ name: 'openai-fast', vision: true, tier: 'anonymous' }, { name: 'gemma-r5', vision: false, tier: 'anonymous' }]) });
+      }, MODELS);
+      await ask();
+      await expect(view.getByText("The AI model you picked can't look at pictures. Remove them, or pick a model that can")).toBeVisible();
+      expect(await chatRequests(page)).toBe(1);
+    });
+
     test('a free model that turns the picture away, in its own words or with a bare error, is answered in plain words', async ({ app, page }) => {
       let view = await askWithPicture(page, app, { free: 'llava-refuses' });
       await expect(view.getByText("The AI model you picked can't look at pictures. Remove them, or pick a model that can")).toBeVisible();

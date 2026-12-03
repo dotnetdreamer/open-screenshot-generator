@@ -126,6 +126,35 @@ test.describe("Social's reader: who a window is signed in as", () => {
     }
   });
 
+  test("every site's page says whether it is scrolled to its end, and whether a dialog over it holds it still", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    const read = async () => {
+      const state = (await stateOf(page)) as { atBottom?: boolean; covered?: boolean };
+      return { atBottom: state.atBottom, covered: state.covered };
+    };
+    const long = `<main>${Array.from({ length: 40 }, (_, index) => `<p style="height:100px;margin:0">Post ${index}</p>`).join('')}</main>`;
+    for (const url of ['https://www.threads.com/@pine', 'https://www.tiktok.com/@pine', 'https://x.com/pine', 'https://www.instagram.com/pine/', 'https://www.linkedin.com/in/pine/recent-activity/all/']) {
+      await readerAt(page, url, long);
+      expect(await read(), `${url}, at the top`).toEqual({ atBottom: false, covered: false });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(read, { message: `${url}, scrolled down` }).toEqual({ atBottom: true, covered: false });
+    }
+    const notice = `<div role="dialog" aria-modal="true" style="position:fixed;left:100px;top:100px;width:600px;height:400px;overflow:auto;background:#fff"><div style="height:2000px">Your cookie choices</div></div>`;
+    // A cookie notice over a page it holds still: the wheel moves the notice, never the page.
+    await readerAt(page, 'https://www.threads.com/@pine', `<style>body{overflow:hidden}</style>${long}${notice}`);
+    await page.mouse.move(400, 300);
+    await page.mouse.wheel(0, 5000);
+    await page.waitForTimeout(300);
+    expect(await read()).toEqual({ atBottom: false, covered: true });
+    // As Threads draws it for a new visitor: its posts in a box of their own, so the page itself says it's at its
+    // bottom all the while, and only the dialog tells.
+    await readerAt(page, 'https://www.threads.com/@pine', `<div style="height:100vh;overflow:auto">${long}</div>${notice}`);
+    expect(await read()).toEqual({ atBottom: true, covered: true });
+    // A page short enough to show all of it is at its end from the start.
+    await readerAt(page, 'https://www.threads.com/@pine', '<main><p>One post</p></main>');
+    expect(await read()).toEqual({ atBottom: true, covered: false });
+  });
+
   test("X: its spinner under the timeline while more posts load, never its empty status bar or a screen reader's line", async ({ page }) => {
     const loading = (page: Page) => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string }): { loadingMore?: boolean } } }).osgReader.read({ q: 'state' }).loadingMore);
     // As x.com draws its timeline in 2026: a status bar of no height kept along the top, the posts, and, while more
@@ -204,12 +233,13 @@ test.describe("Social's reader: who a window is signed in as", () => {
   test("Pinterest, a Pin's own page: its title and words once the Pin shows, in place of a tile that links to it", async ({ page }) => {
     const [own, other] = ['870000000000000001', '870000000000000002'];
     const more = `<div data-test-id="more-ideas"><a href="/pin/${own}/"><img alt="This may contain: a phone on a desk" width="100" height="100"></a><a href="/pin/${other}/"><img alt="Launch day is here" width="100" height="100"></a></div>`;
+    // The Pin's picture with its title and words beside it, in a block of its own; more Pins under it.
     await readerAt(
       page,
       `https://www.pinterest.com/pin/${own}/`,
-      `<div data-test-id="pin-closeup-image"><img alt="This may contain: a phone on a desk" width="300" height="400"></div>
-       <div data-test-id="pinTitle"><h1>Launch</h1></div>
-       <div data-test-id="truncated-description"><div>Launch day is here</div></div>${more}`
+      `<div data-test-id="closeup-body"><div data-test-id="pin-closeup-image"><img alt="This may contain: a phone on a desk" width="300" height="400"></div>
+       <div><div data-test-id="pinTitle"><h1>Launch</h1></div>
+       <div data-test-id="truncated-description"><div>Launch day is here</div></div></div></div>${more}`
     );
     const read = await articlesOf(page);
     expect(read.find((pin) => pin.id === own)).toMatchObject({ title: 'Launch', text: 'Launch day is here', drawn: true });
@@ -217,5 +247,40 @@ test.describe("Social's reader: who a window is signed in as", () => {
     expect(read.find((pin) => pin.id === other)?.drawn).toBeUndefined();
     await readerAt(page, `https://www.pinterest.com/pin/${own}/`, `<div role="progressbar"></div>${more}`);
     expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ drawn: false });
+  });
+
+  test("Pinterest, a Pin's own page: never the title or words of a Pin shown beside it, before it or after", async ({ page }) => {
+    const [own, other] = ['870000000000000001', '870000000000000002'];
+    const url = `https://www.pinterest.com/pin/${own}/`;
+    const closeup = (words: string) => `<div data-test-id="closeup-body"><div data-test-id="pin-closeup-image"><img alt="This may contain: a phone on a desk" width="300" height="400"></div><div>${words}</div></div>`;
+    // Another Pin, its link on its picture, its title and words beside it.
+    const neighbour = `<div data-test-id="more-ideas"><div><a href="/pin/${other}/"><img alt="" width="100" height="100"></a><div data-test-id="pinTitle"><h1>Launch</h1></div><div data-test-id="truncated-description"><div>Launch day is here</div></div></div></div>`;
+    // The Pin has neither: the other's are never taken for its.
+    await readerAt(page, url, `${closeup('')}${neighbour}`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: true });
+    // Its own, with the other Pin listed first on the page.
+    await readerAt(page, url, `${neighbour}${closeup('<div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div>')}`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: 'Sunset', text: 'Sunset walk by the river', drawn: true });
+  });
+
+  test("Facebook: a post's id comes from its own date link, never from the link of a post shared into it", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    // A post's header as facebook.com draws it: the poster's picture and name, then the date, whose link goes nowhere
+    // ("?__cft__...") until the pointer passes over it.
+    const header = (who: string, date: string) =>
+      `<div style="display:flex;gap:8px;height:40px"><a href="/${who}"><svg width="40" height="40"><rect width="40" height="40"/></svg></a><div><a href="/${who}" style="display:block">${who}</a><a href="${date}" style="display:block">2h</a></div></div>`;
+    const card = (own: string, words: string, shared: string) =>
+      `<div role="main"><div aria-posinset="1" style="padding:8px">${header('pine.studio', own)}${words}<div style="border:1px solid #ccc;padding:8px">${header('someone.else', shared)}<div dir="auto">The post that was shared</div></div></div></div>`;
+    const unfilled = '?__cft__[0]=AZabc&__tn__=%2CO%2CP-R#?cff';
+    const nested = '/someone.else/posts/pfbid0NESTED';
+    // Shared with no words of its own: the shared post's header sits right under this one's.
+    await readerAt(page, 'https://www.facebook.com/pine.studio', card(unfilled, '', nested));
+    expect((await articlesOf(page))[0].id).toBe('#1');
+    // With words of its own above the shared post.
+    await readerAt(page, 'https://www.facebook.com/pine.studio', card(unfilled, '<div dir="auto" style="height:120px">This one is worth a read</div>', nested));
+    expect((await articlesOf(page))[0].id).toBe('#1');
+    // Its own date link filled in, as once the pointer passed over it: its own id.
+    await readerAt(page, 'https://www.facebook.com/pine.studio', card('/pine.studio/posts/pfbid0OWN', '', nested));
+    expect((await articlesOf(page))[0].id).toBe('pfbid0OWN');
   });
 });
