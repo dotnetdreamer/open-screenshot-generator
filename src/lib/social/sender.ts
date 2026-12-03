@@ -233,6 +233,31 @@ function titleFor(post: Pick<SocialPost, 'networks'>, network: NetworkId): strin
   return network === 'pinterest' ? (settingsFor('pinterest', post.networks.pinterest?.settings).title ?? '').trim() : undefined;
 }
 
+/** Who a send asks the network to let see the post, where the network can hold it back from that: a YouTube video's visibility. */
+function privacyFor(post: Pick<SocialPost, 'networks'>, network: NetworkId): string | undefined {
+  return network === 'youtube' ? settingsFor('youtube', post.networks.youtube?.settings).privacy || 'public' : undefined;
+}
+
+/** What a send carries to `network`, kept with its record from the moment it starts (Delivery.sent). */
+export function sentOf(post: Pick<SocialPost, 'kind' | 'caption' | 'networks' | 'followUps'>, network: NetworkId): NonNullable<Delivery['sent']> {
+  return { text: post.kind === 'story' ? '' : captionFor(post, network), title: titleFor(post, network), privacy: privacyFor(post, network), followUps: structuredClone(post.followUps) };
+}
+
+/**
+ * What Check again looks for: the words, title and visibility the send
+ * carried (not the post's now: a series can have been edited since), from
+ * when Post was pressed; a record kept before that was noted says only when
+ * it ended, so from an hour before.
+ */
+export function searchFor(delivery: Pick<Delivery, 'sent' | 'pressedAt' | 'updatedAt'>, post: Pick<SocialPost, 'caption' | 'networks'>, network: NetworkId): { text: string; after: number; title?: string; privacy?: string } {
+  const text = delivery.sent?.text ?? captionFor(post, network);
+  const title = delivery.sent?.title ?? titleFor(post, network);
+  // Who the send asked the network to let see it: a video held back from that isn't posted as the send meant it.
+  const privacy = delivery.sent?.privacy ?? privacyFor(post, network);
+  const after = delivery.pressedAt ?? delivery.updatedAt - HOUR;
+  return { text, after, ...(title !== undefined ? { title } : {}), ...(privacy !== undefined ? { privacy } : {}) };
+}
+
 /**
  * Sends one run to one account, writing the record before and after: as
  * sending once the files are ready, as the post is read for the last time
@@ -256,7 +281,7 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
     pendingAt: undefined,
     error: undefined,
     updatedAt: now,
-    sent: { text: post.kind === 'story' ? '' : captionFor(post, network), title: titleFor(post, network), followUps: structuredClone(post.followUps) },
+    sent: sentOf(post, network),
   };
   let createSent = false;
   // When the network's Post was pressed: Check again looks only at posts made since.
@@ -918,12 +943,7 @@ export async function checkDelivery(id: string): Promise<CheckAnswer> {
   const connector = await loadConnector(account.network);
   if (!connector.find) return 'unknown';
   const secrets = (await db.secrets.get(account.id))?.values ?? {};
-  // The words the send carried, not the post's words now: a series can have been edited since.
-  const text = delivery.sent?.text ?? captionFor(post, account.network);
-  const title = delivery.sent?.title ?? titleFor(post, account.network);
-  // From when Post was pressed; a record kept before that was noted says only when it ended, so from an hour before.
-  const after = delivery.pressedAt ?? delivery.updatedAt - HOUR;
-  const found = await connector.find({ account, secrets, text, after, ref, ...(title !== undefined ? { title } : {}) }, contextFor(db, account));
+  const found = await connector.find({ account, secrets, ref, ...searchFor(delivery, post, account.network) }, contextFor(db, account));
   if (found === 'pending' || found === 'unknown') return found;
   if (found) {
     // Found means it went out when it was sent, so its follow-ups and plug go on from there.

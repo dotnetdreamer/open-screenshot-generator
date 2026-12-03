@@ -121,27 +121,23 @@ export function boards(): Array<{ id: string; name: string }> {
   return [...names].map((name) => ({ id: name, name }));
 }
 
-/** A Pin's own page: the picture or video it shows, which Pinterest draws before or with the words around it. */
-const CLOSEUP = ['[data-test-id="pin-closeup-image"]', '[data-test-id="closeup-image"]', '[data-test-id="closeup-body"]', '[data-test-id="visual-content-container"]', '[data-test-id="pin"] [data-test-id="closeup-video"]'];
+/**
+ * A Pin's own page: the close-up Pinterest draws the Pin in (closeup-body),
+ * which holds its picture or video, title and words. Pinterest lists more
+ * Pins and other things below it (recommendations, shop cards), each with
+ * its own title and words, so only the close-up it marks as the Pin's is
+ * read: a page without that mark says nothing about the Pin.
+ */
+const CLOSEUP_BODY = '[data-test-id="closeup-body"]';
+/** What shows the Pin itself inside the close-up: its picture or video, as Pinterest marks them (an avatar's picture isn't the Pin). */
+const CLOSEUP_PICTURE = ['[data-test-id="pin-closeup-image"]', '[data-test-id="closeup-image"]', '[data-test-id="visual-content-container"]', '[data-test-id="closeup-video"]'];
 const PIN_TITLE = ['[data-test-id="pinTitle"] h1', '[data-test-id="closeup-title"] h1', '[data-test-id="closeup-title"]', 'h1'];
 const PIN_WORDS = ['[data-test-id="truncated-description"]', '[data-test-id="pin-description"]', '[data-test-id="description-content-container"]', '[data-test-id="closeup-description"]'];
 
-/**
- * A Pin's own part of its page: the largest block around its picture that
- * holds no link to another Pin. Pinterest lists more Pins under it, each
- * with its own title and words, which are never this Pin's.
- */
-function ownBlock(own: string, closeup: Element | null): Element | null {
-  let block = closeup;
-  for (let up = closeup?.parentElement ?? null; up && up !== document.body; up = up.parentElement) {
-    const another = all<HTMLAnchorElement>(up, 'a[href*="/pin/"]').some((anchor) => {
-      const id = pinOf(anchor.getAttribute('href'));
-      return !!id && id !== own;
-    });
-    if (another) break;
-    block = up;
-  }
-  return block;
+/** The one close-up the page shows: null for none, and for two (which one is this Pin's can't be told). */
+function closeupBody(): HTMLElement | null {
+  const bodies = all<HTMLElement>(document, CLOSEUP_BODY).filter((body) => visible(body) && !body.parentElement?.closest(CLOSEUP_BODY));
+  return bodies.length === 1 ? bodies[0] : null;
 }
 
 /**
@@ -160,11 +156,11 @@ function onlyText(block: Element, selectors: string[], read: (element: HTMLEleme
 /**
  * The Pins a profile or a board shows, by their own links; each one's text
  * there is its picture's alt text. On a Pin's own page, that Pin too, with
- * its title and its words as its own part of the page shows them: inside
- * the close-up Pinterest draws it in (closeup-body), else the largest block
- * around its picture with no link to another Pin (ownBlock), and only where
- * that part shows one title and one set of words (onlyText). `drawn` once the
- * page shows the Pin itself. It takes the place of any tile that links to it.
+ * its title and its words as its close-up shows them (closeupBody), and only
+ * where it shows one title and one set of words (onlyText). `drawn` once the
+ * close-up shows the Pin itself; a page without the close-up's mark reads no
+ * title or words and is never drawn, so the Pin can't be told from another.
+ * It takes the place of any tile that links to it.
  */
 export function articles(): PageArticle[] {
   const seen = new Map<string, PageArticle>();
@@ -176,8 +172,9 @@ export function articles(): PageArticle[] {
   });
   const own = pinOf(location.pathname);
   if (own) {
-    const closeup = first(document, CLOSEUP);
-    const block = closeup?.closest('[data-test-id="closeup-body"]') ?? ownBlock(own, closeup);
+    const block = closeupBody();
+    // The close-up's picture, outside any tile linking to another Pin.
+    const picture = block ? CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]')) : null;
     const outsideTiles = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (element.closest('a[href*="/pin/"]') ? '' : read(element));
     seen.set(own, {
       id: own,
@@ -192,7 +189,7 @@ export function articles(): PageArticle[] {
       reposted: false,
       pinned: false,
       url: `https://www.pinterest.com/pin/${own}/`,
-      drawn: !!closeup && shown(closeup),
+      drawn: !!picture,
     });
   }
   return [...seen.values()];

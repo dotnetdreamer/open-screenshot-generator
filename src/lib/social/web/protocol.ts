@@ -102,6 +102,12 @@ export interface PageState {
   height: number;
   /** Where a post window of several steps is, in the site reader's own words ('caption', 'media', 'details'...). */
   step?: string;
+  /**
+   * What tells one step of that window from the next where the reader names
+   * several alike (Instagram's crop and edit steps are both 'media'): its
+   * heading's words. A flow presses Next once a step.
+   */
+  stepKey?: string;
   /** That window's Next (or Done) button. */
   nextButton?: 'enabled' | 'disabled' | null;
   /** A question the site put over the post window (Facebook's "Save this post as a draft?"). */
@@ -158,6 +164,12 @@ export interface PageArticle {
   views?: number;
   /** The signed-in account reposted it. */
   reposted: boolean;
+  /**
+   * X: its Repost button is marked as one that reposts (not Undo repost), so
+   * the first item of the menu it opens is Repost. Unset where the page
+   * doesn't mark it.
+   */
+  repostable?: boolean;
   pinned: boolean;
   thumb?: string;
   /** Its own address, when the page gives one. */

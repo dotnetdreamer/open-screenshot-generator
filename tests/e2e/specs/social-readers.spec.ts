@@ -363,4 +363,220 @@ test.describe("Social's reader: who a window is signed in as", () => {
     await readerAt(page, 'https://www.facebook.com/pine.studio', ring);
     expect((await articlesOf(page))[0].id).toBe('pfbid0OWN');
   });
+
+  test("Facebook, a post's own date link: never one reached past the post's own header, however small the page draws it (round 7)", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    const at = 'https://www.facebook.com/pine.studio';
+    const cardOf = (inside: string) => `<div role="main"><div aria-posinset="1">${inside}</div></div>`;
+    const avatar = (who: string) => `<a href="/${who}"><svg width="40" height="40"><rect width="40" height="40"/></svg></a>`;
+    // Drawn small, with no picture anywhere: the poster's name, a date in plain words, then a post of the poster's own
+    // shared into it, its name and its filled-in date link right under.
+    await readerAt(page, at, cardOf('<a href="/pine.studio">pine.studio</a> <span>2h</span><div><a href="/pine.studio">pine.studio</a> <a href="/pine.studio/posts/pfbid0NESTED">3d</a><div dir="auto">The post that was shared</div></div>'));
+    expect((await articlesOf(page))[0].id, "the poster's own post shared, no pictures").toBe('#1');
+    // The same with no words at all between: only the poster's second name tells the shared post's header begins.
+    await readerAt(page, at, cardOf('<a href="/pine.studio">pine.studio</a><div><a href="/pine.studio">pine.studio</a> <a href="/pine.studio/posts/pfbid0NESTED">3d</a></div>'));
+    expect((await articlesOf(page))[0].id, "the poster's own post shared, a second name before its date").toBe('#1');
+    // The poster's picture and name, a date in plain words, then a shared post whose header is only its date link.
+    await readerAt(page, at, cardOf(`<div style="display:flex;gap:8px">${avatar('pine.studio')}<div><a href="/pine.studio">pine.studio</a> <span>2h</span></div></div><div><a href="/someone.else/posts/pfbid0NESTED">3d</a><div dir="auto">The post that was shared</div></div>`));
+    expect((await articlesOf(page))[0].id, 'a shared date link with no poster before it').toBe('#1');
+    // A link to another post in the post's own words, right under a header whose date is plain words.
+    await readerAt(page, at, cardOf(`<div style="display:flex;gap:8px">${avatar('pine.studio')}<div><a href="/pine.studio">pine.studio</a> <span>2h</span></div></div><div dir="auto">Look at <a href="/someone.else/posts/pfbid0LINKED">this</a></div>`));
+    expect((await articlesOf(page))[0].id, 'a post linked in the words').toBe('#1');
+    // A header as Facebook draws it, separators, Follow and an audience icon with a title of its own: its date found.
+    await readerAt(
+      page,
+      at,
+      cardOf(`<div style="display:flex;gap:8px">${avatar('pine.studio')}<div><div><a href="/pine.studio">pine.studio</a> · <div role="button" style="display:inline">Follow</div></div><div><a href="/pine.studio/posts/pfbid0OWN">2h</a> · <svg width="12" height="12"><title>Shared with Public</title><rect width="12" height="12"/></svg></div></div></div><div dir="auto">Launch day is here</div>`)
+    );
+    expect((await articlesOf(page))[0].id, "the post's own date in a header as Facebook draws it").toBe('pfbid0OWN');
+    // Words kept for screen readers outside the links, drawn a pixel wide, as facebook.com/Meta's and /WhatsApp's
+    // headers had them (December 2026): what a verified badge means, and the date written out. Still a header.
+    const unseen = (words: string) => `<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">${words}</span>`;
+    await readerAt(
+      page,
+      at,
+      cardOf(`<div style="display:flex;gap:8px">${avatar('pine.studio')}<div style="position:relative"><div><a href="/pine.studio">pine.studio</a>${unseen('Accounts with a verified badge have been authenticated')}</div><div><a href="/reel/1147279434597097/">1h</a>${unseen('Thursday, December 3, 2026 at 6:13 PM')}</div></div></div><div dir="auto">Launch day is here</div>`)
+    );
+    expect((await articlesOf(page))[0].id, 'a header with words for screen readers').toBe('1147279434597097');
+    // A link that goes nowhere yet, reached past a picture as big as a post's (drawn short): past the header, never its date.
+    const dateFound = () => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string; target: string; id: string }): { found: boolean } } }).osgReader.read({ q: 'box', target: 'permalink', id: '1' }).found);
+    await readerAt(page, at, cardOf(`<div style="display:flex;gap:8px">${avatar('pine.studio')}<div><a href="/pine.studio">pine.studio</a></div></div><div><img alt="" width="400" height="20"></div><a href="?__cft__[0]=AZshared#?cff">3d</a>`));
+    expect(await dateFound(), "a date link past a picture as big as a post's").toBe(false);
+  });
+
+  test("Threads: a post's words are its own, never those of a post it quotes, drawn in a box of its own inside it, however much longer (round 7)", async ({ page }) => {
+    // As threads.com/@zuck drew a quote post (December 2026): the post's box holds the quoted post's box, with its
+    // own link and time, and longer words.
+    await readerAt(
+      page,
+      'https://www.threads.com/@pine.studio',
+      `<main><div data-pressable-container="true" style="padding:8px">
+        <a href="/@pine.studio">pine.studio</a> <a href="/@pine.studio/post/DgHQuRJm8lC"><time datetime="2026-11-24T10:00:00.000Z">11/24/26</time></a>
+        <div><span dir="auto">Launch day is here</span></div>
+        <div data-pressable-container="true" style="padding:8px;border:1px solid #ccc">
+          <a href="/@someone.else">someone.else</a> <a href="/@someone.else/post/DdC7huHldaH"><time datetime="2026-09-09T10:00:00.000Z">09/09/26</time></a>
+          <div><span dir="auto">A much longer post by someone else, which the post above quotes, and whose words are not its own</span></div>
+        </div>
+      </div></main>`
+    );
+    const posts = await articlesOf(page);
+    expect(posts.find((post) => post.id === 'DgHQuRJm8lC')?.text).toBe('Launch day is here');
+    expect(posts.find((post) => post.id === 'DdC7huHldaH')?.text).toBe('A much longer post by someone else, which the post above quotes, and whose words are not its own');
+  });
+
+  test("TikTok: after Post, only its own \"Continue to post?\" is answered, by the one button saying Post now; another dialog, or the question without that button, never is (round 7)", async ({ page }) => {
+    const upload = (dialog: string) =>
+      `<div><div data-e2e="caption_container"><div contenteditable="true">Launch day</div></div><button data-e2e="post_video_button" style="width:120px">Post</button></div>${dialog}`;
+    const ask = (title: string, buttons: string[]) =>
+      `<div role="dialog" style="position:fixed;top:100px;left:100px;width:420px;height:200px;background:#fff"><h2>${title}</h2>${buttons.map((label) => `<button style="width:120px">${label}</button>`).join('')}</div>`;
+    const read = () =>
+      page.evaluate(() => {
+        const reader = (window as unknown as { osgReader: { read(query: { q: string; target?: string }): { asking?: boolean; found?: boolean; x?: number; y?: number } } }).osgReader;
+        const next = reader.read({ q: 'box', target: 'next' });
+        return { asking: reader.read({ q: 'state' }).asking, found: next.found, pressing: next.found ? (document.elementFromPoint(next.x ?? 0, next.y ?? 0)?.textContent ?? '') : '' };
+      });
+    const url = 'https://www.tiktok.com/tiktokstudio/upload';
+    // The audit's case: TikTok asking to remove the upload, Remove video its last button.
+    await readerAt(page, url, upload(ask('Remove this upload?', ['Cancel', 'Remove video'])));
+    expect(await read()).toEqual({ asking: false, found: false, pressing: '' });
+    // TikTok's own question: its Post now, never Cancel.
+    await readerAt(page, url, upload(ask('Continue to post?', ['Cancel', 'Post now'])));
+    expect(await read()).toEqual({ asking: true, found: true, pressing: 'Post now' });
+    // The question with no Post now, or in another language: never answered.
+    await readerAt(page, url, upload(ask('Continue to post?', ['Cancel', 'Continue'])));
+    expect((await read()).asking).toBe(false);
+    // Another dialog that happens to have a Post now: not TikTok's question, so not answered either.
+    await readerAt(page, url, upload(ask('Add a sound before you post?', ['Add sound', 'Post now'])));
+    expect(await read()).toEqual({ asking: false, found: false, pressing: '' });
+    await readerAt(page, url, upload(ask('¿Continuar con la publicación?', ['Cancelar', 'Publicar ahora'])));
+    expect((await read()).asking).toBe(false);
+  });
+
+  test("YouTube Studio on Visibility: \"made for kids\" read from the hidden Details step with its words, and Next is never Publish (round 7)", async ({ page }) => {
+    const studio = (kids: string, extra = '', next = '') =>
+      `<ytcp-uploads-dialog style="display:block"><tp-yt-paper-dialog style="display:block;width:800px;height:600px">
+        <div style="display:none"><ytcp-uploads-details>
+          <div id="title-textarea"><div id="textbox" contenteditable="true">Launch day</div></div>
+          <div id="description-textarea"><div id="textbox" contenteditable="true">What the app does</div></div>
+          <tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_MFK" aria-checked="${kids === 'yes'}">Yes</tp-yt-paper-radio-button>
+          <tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_NOT_MFK" aria-checked="${kids === 'no'}">No</tp-yt-paper-radio-button>${extra}
+        </ytcp-uploads-details></div>
+        <ytcp-uploads-review style="display:block;height:200px"><div id="privacy-radios"><tp-yt-paper-radio-button name="PUBLIC" aria-checked="true" style="display:block;height:20px">Public</tp-yt-paper-radio-button></div></ytcp-uploads-review>
+        ${next}<ytcp-button id="done-button" style="display:inline-block;width:80px;height:30px">Publish</ytcp-button>
+      </tp-yt-paper-dialog></ytcp-uploads-dialog>`;
+    const read = () =>
+      page.evaluate(() => {
+        const reader = (window as unknown as { osgReader: { read(query: { q: string; target?: string }): { step?: string; settings?: Record<string, string>; found?: boolean; x?: number; y?: number } } }).osgReader;
+        const state = reader.read({ q: 'state' });
+        const next = reader.read({ q: 'box', target: 'next' });
+        return { step: state.step, held: state.settings?.held, heldKids: state.settings?.heldKids, heldDescription: state.settings?.heldDescription, next: next.found ? (document.elementFromPoint(next.x ?? 0, next.y ?? 0)?.textContent ?? '') : '' };
+      });
+    const url = 'https://studio.youtube.com/channel/UCpinestudio0000000000aa/videos/upload';
+    await readerAt(page, url, studio('no'));
+    expect(await read()).toEqual({ step: 'visibility', held: 'yes', heldKids: 'no', heldDescription: 'What the app does', next: '' });
+    await readerAt(page, url, studio('yes'));
+    expect((await read()).heldKids).toBe('yes');
+    // Neither picked: said as neither.
+    await readerAt(page, url, studio(''));
+    expect((await read()).heldKids).toBe('');
+    // A second pair of buttons: which is the video's can't be told, so the window says nothing of what it holds.
+    await readerAt(page, url, studio('no', '<tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_MFK" aria-checked="true">Yes</tp-yt-paper-radio-button><tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_NOT_MFK" aria-checked="false">No</tp-yt-paper-radio-button>'));
+    expect((await read()).held).toBeUndefined();
+    // A step with Next drawn: Next itself.
+    await readerAt(page, url, studio('no', '', '<ytcp-button id="next-button" style="display:inline-block;width:80px;height:30px">Next</ytcp-button>'));
+    expect((await read()).next).toBe('Next');
+  });
+
+  test("Instagram's post window: only a notice with one button is answered, Next is never Share, and each step has its own heading (round 7)", async ({ page }) => {
+    const postWindow = (caption: boolean, heading: string) =>
+      `<div role="dialog" style="position:fixed;top:40px;left:40px;width:700px;height:520px;background:#fff">
+        <div style="display:flex;justify-content:space-between;height:40px"><div role="button" style="width:40px">Back</div><h1 style="margin:0">${heading}</h1><div role="button" style="width:60px">${caption ? 'Share' : 'Next'}</div></div>
+        <img src="blob:https://www.instagram.com/0" width="300" height="300" alt="">
+        ${caption ? '<div contenteditable="true" role="textbox" style="height:80px">Launch day</div>' : ''}
+      </div>`;
+    const notice = (buttons: string[]) =>
+      `<div role="dialog" style="position:fixed;top:150px;left:150px;width:400px;height:180px;background:#eee"><p>Video posts are now shared as reels</p>${buttons.map((label) => `<button style="display:block;width:380px">${label}</button>`).join('')}</div>`;
+    const read = () =>
+      page.evaluate(() => {
+        const reader = (window as unknown as { osgReader: { read(query: { q: string; target?: string }): { asking?: boolean; stepKey?: string; found?: boolean; x?: number; y?: number } } }).osgReader;
+        const at = (target: string) => {
+          const box = reader.read({ q: 'box', target });
+          return box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.textContent ?? '').trim() : '';
+        };
+        const state = reader.read({ q: 'state' });
+        return { asking: state.asking, stepKey: state.stepKey, next: at('next'), post: at('post') };
+      });
+    const url = 'https://www.instagram.com/';
+    await readerAt(page, url, postWindow(false, 'Crop'));
+    expect(await read()).toEqual({ asking: false, stepKey: 'Crop', next: 'Next', post: 'Next' });
+    // The caption step draws Share where Next was: never Next.
+    await readerAt(page, url, postWindow(true, 'Create new post'));
+    expect(await read()).toEqual({ asking: false, stepKey: 'Create new post', next: '', post: 'Share' });
+    // A notice with one button: answered with it.
+    await readerAt(page, url, postWindow(false, 'Edit') + notice(['OK']));
+    expect(await read()).toMatchObject({ asking: true, next: 'OK' });
+    // A dialog with a choice (Discard or Cancel): never answered.
+    await readerAt(page, url, postWindow(false, 'Edit') + notice(['Discard', 'Cancel']));
+    expect((await read()).asking).toBe(false);
+  });
+
+  test("LinkedIn's post window: Next only in its media editor and Post only with its editor, so one is never the other where both sit in the same place (round 7)", async ({ page }) => {
+    const read = () =>
+      page.evaluate(() => {
+        const reader = (window as unknown as { osgReader: { read(query: { q: string; target?: string }): { found?: boolean; x?: number; y?: number } } }).osgReader;
+        const at = (target: string) => {
+          const box = reader.read({ q: 'box', target });
+          return box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.textContent ?? '').trim() : '';
+        };
+        return { next: at('next'), post: at('post') };
+      });
+    const url = 'https://www.linkedin.com/feed/';
+    // The post window, its footer drawn like the media editor's.
+    await readerAt(page, url, `<div role="dialog" style="width:600px"><div class="share-box"><div class="ql-editor" contenteditable="true" style="height:100px">Launch day</div></div><div class="share-box-footer"><button class="share-box-footer__primary-btn">Post</button></div></div>`);
+    expect(await read()).toEqual({ next: '', post: 'Post' });
+    // The media editor: its Next, and no Post.
+    await readerAt(page, url, `<div role="dialog" style="width:600px"><div class="share-media-editor"><img src="blob:https://www.linkedin.com/0" width="300" height="200" alt=""></div><div class="share-box-footer"><button class="share-box-footer__primary-btn">Next</button></div></div>`);
+    expect(await read()).toEqual({ next: 'Next', post: '' });
+  });
+
+  test("Pinterest, a Pin's own page without its close-up's mark: no title or words are read and the Pin isn't drawn, whatever else the page shows (round 7)", async ({ page }) => {
+    const own = '870000000000000001';
+    const url = `https://www.pinterest.com/pin/${own}/`;
+    const recommendation = `<div data-test-id="recommendation"><div data-test-id="pinTitle"><h1>Launch</h1></div><div data-test-id="truncated-description"><div>Launch day is here</div></div></div>`;
+    // The audit's case: the Pin's picture, and a recommendation's title and words, with no close-up mark around them.
+    await readerAt(page, url, `<div id="root"><div data-test-id="pin-closeup-image"><img alt="" width="300" height="400"></div>${recommendation}</div>`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: false });
+    // Its words beside its picture, still with no close-up mark: nothing read either.
+    await readerAt(page, url, `<div id="root"><div data-test-id="pin-closeup-image"><img alt="" width="300" height="400"></div><div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div></div>`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: false });
+    // Two close-ups: which is the Pin's can't be told.
+    const closeup = (words: string) => `<div data-test-id="closeup-body"><div data-test-id="pin-closeup-image"><img alt="" width="300" height="400"></div>${words}</div>`;
+    await readerAt(page, url, closeup('<div data-test-id="pinTitle"><h1>Sunset</h1></div>') + closeup('<div data-test-id="pinTitle"><h1>Launch</h1></div>'));
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: false });
+    // The close-up with its mark: read.
+    await readerAt(page, url, closeup('<div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div>'));
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: 'Sunset', text: 'Sunset walk by the river', drawn: true });
+    // The close-up before its picture shows: not drawn, so words it doesn't show yet aren't taken for none.
+    await readerAt(page, url, '<div data-test-id="closeup-body"><div data-test-id="pinTitle"><h1>Sunset</h1></div></div>');
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ drawn: false });
+  });
+
+  test("X: a post's Repost button reposts only where X marks it as one that does; Undo repost by its mark or as pressed, and never by its place in the row (round 7)", async ({ page }) => {
+    const post = (actions: string) =>
+      `<main><article><a href="/pine/status/1900000000000000001"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Launch day is here</div><div role="group">${actions}</div></article></main>`;
+    const read = async () => {
+      const [found] = (await page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string }): Array<{ reposted: boolean; repostable?: boolean }> } }).osgReader.read({ q: 'articles' }))) as Array<{ reposted: boolean; repostable?: boolean }>;
+      return { reposted: found.reposted, repostable: found.repostable };
+    };
+    const url = 'https://x.com/pine';
+    await readerAt(page, url, post('<div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="retweet"><button>2</button></div><div data-engagement-action="like"><button>3</button></div>'));
+    expect(await read()).toEqual({ reposted: false, repostable: true });
+    await readerAt(page, url, post('<div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="unretweet"><button>2</button></div><div data-engagement-action="like"><button>3</button></div>'));
+    expect(await read()).toEqual({ reposted: true, repostable: false });
+    await readerAt(page, url, post('<div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="retweet"><button aria-pressed="true">2</button></div><div data-engagement-action="like"><button>3</button></div>'));
+    expect(await read()).toEqual({ reposted: true, repostable: false });
+    // Buttons only, in X's order, with no marks: which the second is can't be told.
+    await readerAt(page, url, post('<button>1</button><button>2</button><button>3</button>'));
+    expect(await read()).toEqual({ reposted: false, repostable: false });
+  });
 });

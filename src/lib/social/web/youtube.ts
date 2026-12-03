@@ -24,11 +24,14 @@ import type { Box, PageArticle, PageProfile, PageState, WebAction } from './prot
 import { channelOf, videoIdOf } from './reader/youtube';
 import {
   addressAfter,
+  bringIntoView,
   checkSignIn,
   connectInWindow,
   goTo,
+  holdsFiles,
   holdsWords,
   inWindow,
+  NEXT_AGAIN,
   loadedSince,
   pageNow,
   pageReady,
@@ -115,17 +118,27 @@ async function pick(profile: string, name: string, picked: (state: PageState) =>
   if (!state || !picked(state)) throw new SocialSendError(`YouTube Studio didn't take ${name.toLowerCase().replace(/_/g, ' ')}. The app tries again in a few minutes`, { retry: true });
 }
 
-/** Next, until the upload window reaches `step`. */
+/**
+ * Next, until the upload window reaches `step`. Next is pressed once a step,
+ * and on the same step again only when it still shows NEXT_AGAIN later: a
+ * press Studio is still taking would otherwise land on what the next step
+ * draws in Next's place, Publish (Done) on Visibility. Pressed where it was
+ * read, with the window read again with it still on the same step.
+ */
 async function nextUntil(profile: string, step: string, signal?: AbortSignal): Promise<void> {
+  let pressedOn = '';
   let pressedAt = 0;
   await waitFor(profile, async () => {
     const state = await pageState(profile);
     if (!state) return null;
     if (state.step === step) return true;
-    if (state.nextButton === 'enabled' && Date.now() - pressedAt > 1200) {
-      pressedAt = Date.now();
-      await press(profile, 'next');
-    }
+    if (state.nextButton !== 'enabled' || (state.step === pressedOn && Date.now() - pressedAt < NEXT_AGAIN)) return null;
+    const next = await bringIntoView(profile, 'next');
+    const now = await pageState(profile);
+    if (!next?.inView || !next.clear || !now || now.step !== state.step) return null;
+    pressedOn = state.step ?? '';
+    pressedAt = Date.now();
+    await act(profile, [{ do: 'click', x: next.x, y: next.y }]);
     return null;
   }, { timeout: 90_000, every: 600, signal, late: "YouTube Studio's upload window didn't get to Visibility in time. The app tries again in a few minutes", retry: true });
 }
@@ -154,31 +167,38 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const id = details.toast?.status ?? '';
       const title = titleFor(settings, request.text);
       const tags = settings.tags ?? [];
+      const kids = settings.madeForKids ? 'yes' : 'no';
       await typeWords(SITE, profile, title, context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "YouTube Studio's title box" });
       // A video without a description goes without one, whatever the channel's upload defaults put in the box.
       await setWords(SITE, profile, request.text, context.signal, { target: 'description', called: "YouTube Studio's description box" });
-      await pick(profile, settings.madeForKids ? 'VIDEO_MADE_FOR_KIDS_MFK' : 'VIDEO_MADE_FOR_KIDS_NOT_MFK', (state) => state.settings?.kids === (settings.madeForKids ? 'yes' : 'no'), context.signal);
+      await pick(profile, settings.madeForKids ? 'VIDEO_MADE_FOR_KIDS_MFK' : 'VIDEO_MADE_FOR_KIDS_NOT_MFK', (state) => state.settings?.kids === kids, context.signal);
       await setTags(profile, tags, context.signal);
       await nextUntil(profile, 'visibility', context.signal);
       await pick(profile, privacy, (state) => state.settings?.privacy === privacy, context.signal);
-      // Publish is steps after the boxes: what Studio holds in them is read again here, where it can have put its
-      // upload defaults back, and again once the sender has noted the press.
-      const ready = (state: PageState | null) => {
-        if (state?.postButton !== 'enabled') throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
+      // Publish is steps after the boxes: everything the video holds is read again here, where Studio can have put its
+      // upload defaults back, and again once the sender has noted the press, with Publish itself in view and clear.
+      const ready = (state: PageState | null, button: Box | null) => {
+        if (state?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
+        if (!button.inView || !button.clear) throw new SocialSendError("Something of Studio's covers its Publish button. Click Open YouTube in Accounts and close what Studio shows", { retry: true });
+        // On Visibility, with no window saying a video was published already: what follows the click is this video's.
+        if (state.step !== 'visibility') throw new SocialSendError("YouTube Studio's upload window isn't on Visibility. The app tries again in a few minutes", { retry: true });
         if (state.settings?.held !== 'yes') throw new SocialSendError("YouTube Studio's upload window didn't show what the video holds. The app tries again in a few minutes", { retry: true });
         holdsWords(SITE, state, title, { shows: (found) => found.settings?.heldTitle ?? '', called: "YouTube Studio's title box" });
         holdsWords(SITE, state, request.text, { shows: (found) => found.settings?.heldDescription ?? '', called: "YouTube Studio's description box" });
         if (!sameTags(state.settings?.heldTags ?? '', tags)) throw new SocialSendError("YouTube Studio's tags aren't the post's. The app tries again in a few minutes", { retry: true });
+        if (state.settings?.heldKids !== kids) throw new SocialSendError("YouTube Studio's \"made for kids\" isn't the post's. The app tries again in a few minutes", { retry: true });
         if (state.settings?.privacy !== privacy) throw new SocialSendError("YouTube Studio's visibility isn't the post's. The app tries again in a few minutes", { retry: true });
+        holdsFiles(SITE, state, 1);
       };
+      await bringIntoView(profile, 'post');
       await readyToPress(profile, ready);
       // From Publish on, Check again asks about this video by its id.
       const ref = id || undefined;
       await context.createSending?.();
-      await readyToPress(profile, ready);
+      // Read again once that's written, and Publish clicked where it was seen, with nothing in between.
+      const { button } = await readyToPress(profile, ready);
       try {
-        // Not pressed at all (gone, or under something of Studio's): nothing was published.
-        if (!(await press(profile, 'post'))) throw new SocialSendError("YouTube Studio's Publish couldn't be pressed. The app tries again in a few minutes", { retry: true });
+        await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
         // Published only once Studio says so: its "Video published" window, or the one saying it goes out when processing ends.
         // An upload window still open, or one that went without either, may have left the video a draft.
         const published = await waitFor(profile, async () => ((await pageState(profile))?.step === 'published' ? true : null), { timeout: 120_000, every: 1000, late: 'timeout' }).catch((error) => {
@@ -188,8 +208,8 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
         if (!published) throw new SocialSendError("YouTube Studio didn't say the video was published, so it may still be a draft. Look in Studio", { unsure: true, ref });
         await press(profile, 'close').catch(() => false);
       } catch (error) {
-        // Unsure as it is, or Publish never pressed; anything else after the press may have published it.
-        if (error instanceof SocialSendError && (error.unsure || error.retry)) throw error;
+        // Unsure as it is; anything else after the click may have published it, so it is never tried again on its own.
+        if (error instanceof SocialSendError && error.unsure) throw error;
         throw new SocialSendError('The YouTube window stopped before Studio confirmed the video, so it may be there', { unsure: true, ref });
       }
       if (!id) throw new SocialSendError("YouTube Studio didn't show the video's link, so it may be there", { unsure: true });

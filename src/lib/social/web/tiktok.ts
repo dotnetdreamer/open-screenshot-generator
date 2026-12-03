@@ -25,16 +25,17 @@ import type { TikTokSettings } from '../types';
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfVideo } from './reader/tiktok';
 import {
+  bringIntoView,
   byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
+  holdsFiles,
   holdsWords,
   inWindow,
   pageReady,
   pageState,
-  press,
   profileOf as siteProfileOf,
   putFiles,
   readBack,
@@ -108,7 +109,7 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   await goTo(SITE, profile, `https://www.tiktok.com/@${account.handle}`, 'Checking TikTok', signal);
   await pageReady(SITE, profile, () => true, signal, "TikTok's profile didn't open in time. Try again in a few minutes");
   const mine = (video: PageArticle) => !video.handle || video.handle.toLowerCase() === account.handle.toLowerCase();
-  const listed = await readBack(profile, async () => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [], after, mine, { signal });
+  const listed = await readBack(profile, () => read<PageArticle[]>(profile, { q: 'articles' }), after, mine, { signal });
   const fresh = listed.posts.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
   const match = await byOwnPage(fresh, text, (video) => captionOf(profile, video, account, signal), CAPTIONS_READ);
   if (match === 'two' || match === 'unread') return 'unknown';
@@ -154,7 +155,10 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
         if (state?.postButton !== 'enabled') throw new SocialSendError("TikTok's Post button stayed off. The app tries again in a few minutes", { retry: true });
         if (!button?.found || !button.inView || !button.clear) throw new SocialSendError("Something of TikTok's covers its Post button. Click Open TikTok in Accounts and close what TikTok shows", { retry: true });
         holdsWords(SITE, state, request.text, caption);
+        holdsFiles(SITE, state, 1);
       };
+      // Post sits at the foot of the upload page: in view before the last look, so nothing scrolls after it.
+      await bringIntoView(profile, 'post');
       await readyToPress(profile, check);
       const pressedAt = Date.now();
       await context.createSending?.();
@@ -162,16 +166,27 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const { state: ready, button } = await readyToPress(profile, check);
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
-        // TikTok may ask first ("Continue to post?"): its Post now goes ahead, with the caption still the post's.
-        // Done when the upload page moves on.
+        // TikTok may ask first ("Continue to post?"): its Post now goes ahead when the caption is still the post's,
+        // read with the button itself, and is clicked where it was read. Done when the upload page moves on.
+        let answered = 0;
+        let unanswered = false;
         await waitFor(profile, async () => {
           const state = await pageState(profile);
           if (!state) return null;
-          if (state.asking) {
-            holdsWords(SITE, state, request.text, caption);
-            await press(profile, 'next');
+          if (state.asking && answered < 2) {
+            await bringIntoView(profile, 'next');
+            // A caption TikTok changed by then stops it: the question goes unanswered.
+            const { state: now, button: postNow } = await readyToPress(profile, (seen) => {
+              if (seen?.asking) holdsWords(SITE, seen, request.text, caption);
+            }, 'next');
+            // The question gone (TikTok went on by itself), or Post now not clear yet: nothing pressed, looked at again.
+            if (!now.asking || !postNow.found || !postNow.inView || !postNow.clear) return null;
+            await act(profile, [{ do: 'click', x: postNow.x, y: postNow.y }]);
+            answered += 1;
             return null;
           }
+          // Anything else over the page is left as it is: the app answers only TikTok's own question.
+          unanswered = !!state.covered && !state.asking;
           return state.step !== 'details' || state.url !== ready.url ? true : null;
         }, { timeout: 3 * 60_000, every: 1000, late: 'timeout' }).catch((error) => {
           // A caption that changed by then: TikTok's question goes unanswered, so nothing more is pressed.
@@ -182,6 +197,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
           const found = await lookOnProfile(profile, request.account, request.text, pressedAt, context.signal);
           if (found && found !== 'unknown') return found;
         }
+        if (unanswered) throw new SocialSendError("TikTok showed something after Post that the app doesn't answer, so the video may not have gone out. Click Open TikTok in Accounts and look", { unsure: true });
         throw new SocialSendError("TikTok didn't show the video on the profile after Post was pressed, so it may be there", { unsure: true });
       } catch (error) {
         if (error instanceof SocialSendError && error.unsure) throw error;

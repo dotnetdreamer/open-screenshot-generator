@@ -25,16 +25,18 @@ function postWindow(): HTMLElement | null {
 }
 
 /**
- * A small dialog in front of the post window with no file box and no text
- * box: Instagram asking something ("Video posts are now shared as reels",
- * with OK). Its main button is its last one with words.
+ * A notice in front of the post window that only asks to be acknowledged: a
+ * small dialog with no file box and no text box, and one button with words
+ * (Instagram's "Video posts are now shared as reels", with OK). A dialog
+ * with a choice in it (Discard or Cancel) is never taken for one: nothing is
+ * pressed there.
  */
 function question(): HTMLElement | null {
   const open = dialogs();
   const front = open[open.length - 1];
   if (!front || !postWindow() || front === postWindow()) return null;
   if (front.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"]')) return null;
-  return pressables(front).some((button) => !!words(button)) ? front : null;
+  return pressables(front).filter((button) => !!words(button)).length === 1 ? front : null;
 }
 
 /**
@@ -184,6 +186,8 @@ export function state(host: Host): PageState {
     alerts: alerts(),
     toast: toast(),
     step,
+    // Instagram's crop and edit steps are both 'media': its heading tells one from the next, in any language.
+    stepKey: window ? words(first(window, ['h1', 'h2', '[role="heading"]'])) : '',
     nextButton: right ? (isOff(right) ? 'disabled' : 'enabled') : null,
     asking,
   };
@@ -274,9 +278,15 @@ export function posts(host: Host): PageArticle[] {
     if (!code || seen.has(code) || !anchor.querySelector('time')) return;
     const box = (anchor.closest('[data-pressable-container="true"]') as HTMLElement | null) ?? (anchor.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement | null);
     const time = anchor.querySelector('time')?.getAttribute('datetime');
+    // The post's own words, never those of a post it quotes: Threads draws a quoted post in a box of its own inside
+    // this one, with its own link and time (seen on threads.com/@zuck, December 2026), and its words can be the longer.
+    const own = (element: Element) => {
+      const holder = element.closest('[data-pressable-container="true"]');
+      return !holder || holder === box || !box?.contains(holder);
+    };
     const textBox = box
       ? all<HTMLElement>(box, 'span[dir="auto"], div[dir="auto"]')
-          .filter((element) => !element.closest('a') && words(element).length > 0)
+          .filter((element) => !element.closest('a') && words(element).length > 0 && own(element))
           .sort((a, b) => words(b).length - words(a).length)[0]
       : null;
     seen.set(code, {
@@ -323,8 +333,10 @@ export function box(host: Host, target: BoxTarget): Box {
     case 'editor':
       return boxOf(first(window, TEXTBOX));
     case 'next':
-      // A question over the window is answered with its main button first.
-      if (asking) return boxOf(rightmost(pressables(asking).filter((button) => !!words(button))));
+      // A notice over the window is acknowledged with its one button first.
+      if (asking) return boxOf(pressables(asking).find((button) => !!words(button)) ?? null);
+      // Next, never Share or Post: the step with the text box draws those in Next's place.
+      if (first(window, TEXTBOX)) return boxOf(null);
       return boxOf(host === 'threads' ? footRight(window) : headerRight(window));
     case 'post':
       return boxOf(host === 'threads' ? footRight(window) : headerRight(window));

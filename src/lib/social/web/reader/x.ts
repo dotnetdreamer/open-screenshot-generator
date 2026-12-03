@@ -196,18 +196,26 @@ function linkOf(article: HTMLElement): string {
  * (reply, retweet, like); older pages mark them with test ids; failing both,
  * X draws them in the same order on every post.
  */
-function actionsOf(article: HTMLElement): { reply: HTMLElement | null; repost: HTMLElement | null; like: HTMLElement | null; group: HTMLElement | null; views: Element | null } {
+function actionsOf(article: HTMLElement): { reply: HTMLElement | null; repost: HTMLElement | null; like: HTMLElement | null; group: HTMLElement | null; views: Element | null; reposts: boolean; undoes: boolean } {
   const groups = all<HTMLElement>(article, '[role="group"]');
   const group = groups[groups.length - 1] ?? null;
   const buttons = group ? all<HTMLElement>(group, 'button') : [];
   const action = (name: string) => one<HTMLElement>(article, `[data-engagement-action="${name}"] button`) ?? one<HTMLElement>(article, `button[data-engagement-action="${name}"]`);
+  const marked = action('retweet') ?? one<HTMLElement>(article, '[data-testid="retweet"]');
+  const unmarked = action('unretweet') ?? one<HTMLElement>(article, '[data-testid="unretweet"]');
+  const repost = marked ?? unmarked ?? buttons[1] ?? null;
+  const pressed = repost?.getAttribute('aria-pressed');
   return {
     reply: action('reply') ?? one<HTMLElement>(article, '[data-testid="reply"]') ?? buttons[0] ?? null,
-    repost: action('retweet') ?? one<HTMLElement>(article, '[data-testid="retweet"]') ?? one<HTMLElement>(article, '[data-testid="unretweet"]') ?? buttons[1] ?? null,
+    repost,
     like: action('like') ?? one<HTMLElement>(article, '[data-testid="like"]') ?? one<HTMLElement>(article, '[data-testid="unlike"]') ?? buttons[2] ?? null,
     group,
     // In the buttons' row on a timeline; above it, beside the time, on a post's own page.
     views: one(article, 'a[href$="/analytics"]'),
+    // Undo repost: the button X marks as one that takes a repost back, or says it is pressed.
+    undoes: !!unmarked || pressed === 'true',
+    // Repost: only the button X marks as one that reposts, never one found by its place in the row.
+    reposts: !!marked && !unmarked && pressed !== 'true',
   };
 }
 
@@ -254,7 +262,8 @@ export function articles(): PageArticle[] {
         reposts: countIn(actions.repost?.getAttribute('aria-label')),
         likes: countIn(actions.like?.getAttribute('aria-label')),
         views: actions.views ? (viewsIn(actions.group?.getAttribute('aria-label')) ?? shortCount(words(actions.views))) : undefined,
-        reposted: !!one(article, '[data-testid="unretweet"]') || actions.repost?.getAttribute('aria-pressed') === 'true',
+        reposted: actions.undoes,
+        repostable: actions.reposts,
         // The 2026 site draws a pin icon by "Pinned"; older pages say it in a marked line.
         pinned: /pinned/i.test(context) || !!(article.closest('[data-href]') ?? article).querySelector('use[href*="icon-pin"]'),
         thumb: (one<HTMLImageElement>(article, '[data-testid="tweetPhoto"] img') ?? one<HTMLImageElement>(article, 'a[href*="/photo/"] img'))?.src || undefined,

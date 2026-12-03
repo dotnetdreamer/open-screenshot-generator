@@ -22,12 +22,14 @@ import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import {
   addressAfter,
   boxOf,
+  bringIntoView,
   checkSignIn,
   connectInWindow,
   earlierOf,
   earlierRef,
   goTo,
   hasWords,
+  holdsFiles,
   holdsWords,
   idKey,
   inWindow,
@@ -264,7 +266,9 @@ async function pressPost(profile: string, account: Account, text: string, media:
     if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
     if (!button.inView || !button.clear) throw new SocialSendError("Something of Facebook's covers its Post button. Click Open Facebook in Accounts and close what Facebook shows", { retry: true });
     holdsWords(FACEBOOK_SITE, state, text);
+    holdsFiles(FACEBOOK_SITE, state, media.length);
   };
+  await bringIntoView(profile, 'post');
   await readyToPress(profile, ready);
   const pressedAt = Date.now();
   await context.createSending?.();

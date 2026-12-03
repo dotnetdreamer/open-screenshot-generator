@@ -47,14 +47,26 @@ function postButton(): HTMLElement | null {
   }, null);
 }
 
-/** A question TikTok puts over the page after Post ("Continue to post?", with "Post now"): its main button. */
-function confirmButton(): HTMLElement | null {
+/**
+ * TikTok's question after Post while its checks of the video are still
+ * running ("Continue to post?", with Cancel and Post now): the dialog in
+ * front asking that. TikTok marks it with nothing that stays put across
+ * languages, so it is known by its English words only, and any other dialog
+ * (one asking to remove the upload, say), or this one in another language,
+ * is never taken for it: nothing is pressed there.
+ */
+function postQuestion(): HTMLElement | null {
   const open = dialogs();
   const front = open[open.length - 1];
-  if (!front) return null;
-  const buttons = pressables(front).filter((button) => !!words(button));
-  const named = buttons.find((button) => /post now|post|continue/i.test(words(button)));
-  return named ?? buttons[buttons.length - 1] ?? null;
+  return front && /continue to post/i.test(words(front)) ? front : null;
+}
+
+/** That question's Post now: the one button saying exactly that, never another of its buttons. */
+function confirmButton(): HTMLElement | null {
+  const question = postQuestion();
+  if (!question) return null;
+  const named = pressables(question).filter((button) => /^post now$/i.test(words(button)));
+  return named.length === 1 ? named[0] : null;
 }
 
 function fileInput(): HTMLInputElement | null {
@@ -86,7 +98,7 @@ export function state(): PageState {
   const caption = first(document, CAPTION);
   const button = postButton();
   const upload = uploadProgress();
-  const asking = dialogs().length > 0 && !!confirmButton();
+  const asking = !!confirmButton();
   return {
     ...plainState(),
     signedIn: /^\/login(\/|$)/.test(path) ? false : signedInHandle() || /^\/tiktokstudio/.test(path) ? true : null,

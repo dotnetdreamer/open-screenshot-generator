@@ -167,6 +167,19 @@ test('YouTube opens a resumable upload with the size, type and details, then sen
   assert.equal(sizeOf(put), 3 * MiB);
 });
 
+test("a video YouTube keeps private when the post asked for more is unsure, with its id kept for Check again", async (t) => {
+  quiet(t);
+  const net = network(empty(200, { Location: SESSION }), uploaded('keptPrivate', 'private'));
+  await assert.rejects(
+    youtube.publish(post('youtube', LAUNCH, [video(MiB)]), net.context),
+    sendError((error) => {
+      assert.equal(error.unsure, true);
+      assert.equal(error.ref, 'keptPrivate');
+      assert.match(error.message, /kept the video private/);
+    })
+  );
+});
+
 test('YouTube sends a big file in chunks of 256 KiB multiples and carries on from the Range each 308 gives back', async () => {
   const chunk = YOUTUBE_CHUNK_BYTES;
   assert.equal(chunk % (256 * 1024), 0);

@@ -18,13 +18,16 @@ import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Pub
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
+  bringIntoView,
   checkSignIn,
   connectInWindow,
   goTo,
   hasWords,
+  holdsFiles,
   holdsWords,
   inWindow,
   lookIn,
+  newToast,
   stateAfter,
   pageReady,
   pageState,
@@ -77,7 +80,7 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   await pageReady(SITE, profile, () => true, signal, "Threads' profile didn't open in time. Try again in a few minutes");
   // A profile shows the posts the account reposted too, under their own authors.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
-  const listed = await readBack(profile, () => postsOf(profile), after, mine, { signal });
+  const listed = await readBack(profile, () => read<PageArticle[]>(profile, { q: 'articles' }), after, mine, { signal });
   const found = lookIn(listed.posts, text, after, mine, listed);
   return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(account.handle, found.id) } : found;
 }
@@ -87,24 +90,33 @@ async function pressPost(profile: string, account: Account, text: string, media:
     if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
     if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
     holdsWords(SITE, state, text);
+    holdsFiles(SITE, state, media.length);
   };
-  const earlier = (await readyToPress(profile, ready)).state.toast?.status ?? '';
+  await bringIntoView(profile, 'post');
+  // Every toast the page shows before the click: none of them is the new post's.
+  const toasts = new Set<string>();
+  const first = await readyToPress(profile, ready);
+  if (first.state.toast?.status) toasts.add(first.state.toast.status);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words Threads put back meanwhile stop the post.
-  const { button } = await readyToPress(profile, ready);
+  const { state: last, button } = await readyToPress(profile, ready);
+  if (last.toast?.status) toasts.add(last.toast.status);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
+    // "Posted. View": a toast no read before the click showed, linking to a post made since the press.
+    let linked = '';
     const outcome = await waitFor(
       profile,
       async (): Promise<{ id: string } | { gone: true } | { refused: string } | null> => {
         const state = await pageState(profile);
         if (!state) return null;
-        // "Posted. View": the toast's link is the new post.
-        if (state.toast?.status && state.toast.status !== earlier && timeOfCode(state.toast.status) >= pressedAt - 5 * 60_000) return { id: state.toast.status };
+        linked ||= newToast(state, toasts, pressedAt, timeOfCode);
+        // It counts once the post window has closed: Threads has the post.
+        if (linked && !state.inDialog) return { id: linked };
         if (!state.inDialog && Date.now() - pressedAt > 2500) return { gone: true };
-        const kept = state.composer && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
+        const kept = !linked && state.composer && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
         if (!kept) {
           keptSince = 0;
           return null;

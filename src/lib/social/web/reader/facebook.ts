@@ -227,6 +227,34 @@ function holdsPicture(anchor: HTMLAnchorElement): boolean {
   });
 }
 
+/** The nearest element that holds both `a` and `b`. */
+function holderOf(a: Element, b: Element): Element | null {
+  for (let node: Element | null = a; node; node = node.parentElement) if (node.contains(b)) return node;
+  return null;
+}
+
+/**
+ * Whether `scope` holds what a post's own header never does: words a person
+ * sees outside its links and buttons (a post's own words, a date written
+ * out, a post shared into it), or a picture as big as a post's. Words drawn
+ * a pixel wide are for screen readers: Facebook's headers keep the date
+ * written out and what a verified badge means that way (December 2026).
+ */
+function moreThanAHeader(scope: Element): boolean {
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    // Letters or digits; a separator ("·") is a header's own.
+    if (!/[\p{L}\p{N}]/u.test(node.textContent ?? '')) continue;
+    const holder = node.parentElement;
+    // A link's or a button's words (the poster's name, the date, Follow) are a header's own.
+    if (!holder || holder.closest('a[href], button, [role="button"]')) continue;
+    // An icon's title isn't drawn at all.
+    const box = holder.getBoundingClientRect();
+    if (box.width > 1 && box.height > 1) return true;
+  }
+  return all(scope, 'img, video, svg').some((picture) => picture.getBoundingClientRect().width >= 120);
+}
+
 /**
  * The date link at the top of a post, which is its own link. Facebook leaves
  * it pointing nowhere ("?__cft__...#?") until the pointer passes over it, and
@@ -235,24 +263,32 @@ function holdsPicture(anchor: HTMLAnchorElement): boolean {
  * with no picture in it. The header is the post's links in the page's order
  * from the poster's picture and name (the first link, and the second unless
  * it holds a picture too), up to the first that goes to anyone else's page (a
- * post shared into this one begins with its poster's), the second that holds
- * a profile picture (one shared from the same poster begins with that), or
- * the first 90 pixels or more below the post's top. A post whose own date
- * isn't a link there has none: a shared post's date link below is never taken
- * for it.
+ * post shared into this one begins with its poster's), a second link that
+ * holds a profile picture or a second that holds none (a post shared from the
+ * same poster begins with its own picture or name), or the first 90 pixels or
+ * more below the post's top; and the nearest element holding the post's
+ * first link and the date link must be no more than a header
+ * (moreThanAHeader): one that also holds words outside links, or a big
+ * picture, reaches past the post's own header into the post. A post whose own
+ * date isn't a link there has none: a shared post's date link below, or a
+ * link to a post in its words, is never taken for it.
  */
 function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
   const top = card.getBoundingClientRect().top;
   const anchors = all<HTMLAnchorElement>(card, 'a[href]').filter(shown);
   const poster = new Set(anchors.slice(0, 2).filter((anchor, index) => index === 0 || !holdsPicture(anchor)).map((anchor) => whoseLink(anchor.getAttribute('href') ?? '')));
   let pictures = 0;
+  let names = 0;
   for (const anchor of anchors) {
     if (anchor.getBoundingClientRect().top - top >= 90) return null;
     const href = anchor.getAttribute('href') ?? '';
     const picture = holdsPicture(anchor);
-    if (!picture && (!!postOf(href) || /^[?#]/.test(href))) return anchor;
+    if (!picture && (!!postOf(href) || /^[?#]/.test(href))) {
+      const header = holderOf(anchors[0], anchor);
+      return header && !moreThanAHeader(header) ? anchor : null;
+    }
     if (!poster.has(whoseLink(href))) return null;
-    if (picture && (pictures += 1) > 1) return null;
+    if (picture ? (pictures += 1) > 1 : (names += 1) > 1) return null;
   }
   return null;
 }

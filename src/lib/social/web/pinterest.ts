@@ -17,16 +17,19 @@ import { SocialSendError, type Board, type ConnectedAccount, type ConnectorConte
 import type { PinterestSettings } from '../types';
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import {
+  bringIntoView,
   checkSignIn,
   connectInWindow,
   earlierOf,
   earlierRef,
   goTo,
   hasWords,
+  holdsFiles,
   holdsWords,
   idKey,
   inWindow,
   madeSinceIn,
+  newToast,
   pageReady,
   pageState,
   plainWords,
@@ -212,17 +215,21 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
         if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
         for (const [words, box] of boxes) holdsWords(SITE, state, words, box);
         if (state.settings?.board?.trim().toLowerCase() !== board.toLowerCase()) throw new SocialSendError("Pinterest's board picker doesn't show the board the Pin goes to. The app tries again in a few minutes", { retry: true });
+        holdsFiles(SITE, state, 1);
       };
-      const earlier = (await readyToPress(profile, check)).state.toast?.status ?? '';
+      await bringIntoView(profile, 'post');
+      // Every toast the page shows before the click: none of them is the new Pin's (a Pin's id carries no time to go by).
+      const toasts = new Set<string>();
+      const first = await readyToPress(profile, check);
+      if (first.state.toast?.status) toasts.add(first.state.toast.status);
       await context.createSending?.();
       // Read again once that's written: a box or board Pinterest changed meanwhile stops the Pin.
-      const { button } = await readyToPress(profile, check);
+      const { state: last, button } = await readyToPress(profile, check);
+      if (last.toast?.status) toasts.add(last.toast.status);
+      const pressedAt = Date.now();
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
-        const id = await waitFor(profile, async () => {
-          const state = await pageState(profile);
-          return state?.toast?.status && state.toast.status !== earlier ? state.toast.status : null;
-        }, { timeout: file.kind === 'video' ? 10 * 60_000 : 2 * 60_000, every: 800, late: 'timeout' }).catch(() => '');
+        const id = await waitFor(profile, async () => newToast(await pageState(profile), toasts, pressedAt) || null, { timeout: file.kind === 'video' ? 10 * 60_000 : 2 * 60_000, every: 800, late: 'timeout' }).catch(() => '');
         if (id) return { remoteId: id, url: pinUrl(id) };
         throw new SocialSendError("Pinterest didn't show the new Pin after Publish was pressed, so it may be there", { unsure: true, ref });
       } catch (error) {

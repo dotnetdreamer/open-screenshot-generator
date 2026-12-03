@@ -78,20 +78,29 @@ function tagsShown(scope: HTMLElement | null): string[] {
   return all(scope ?? document, '#tags-container ytcp-chip, ytcp-form-input-container#tags-container ytcp-chip').map((chip) => words(first(chip, ['#chip-text', '#text']) ?? chip)).filter(Boolean);
 }
 
+/** Every radio button by its name in `scope`, drawn or not. */
+const radiosNamed = (scope: HTMLElement, name: string) => all(scope, `tp-yt-paper-radio-button[name="${name}"], [name="${name}"][role="radio"]`);
+
 /**
  * What the upload window's Details step holds, read on any step: Studio
  * keeps that step in the window, hidden, once it moves on to Visibility, so
  * its boxes are read whether they're drawn or not. Said (`held` 'yes') only
- * when the window holds one title box and one description box; their words,
- * and the tags' chips, drawn or not.
+ * when the window holds one title box, one description box and one pair of
+ * "made for kids" buttons; their words, the tags' chips, and which of the
+ * pair is picked (`heldKids` 'yes' or 'no', '' for neither or both), drawn
+ * or not.
  */
 function heldIn(scope: HTMLElement | null): Record<string, string> {
   if (!scope) return {};
   const titles = all<HTMLElement>(scope, '#title-textarea #textbox');
   const descriptions = all<HTMLElement>(scope, '#description-textarea #textbox');
-  if (titles.length !== 1 || descriptions.length !== 1) return {};
+  const forKids = radiosNamed(scope, 'VIDEO_MADE_FOR_KIDS_MFK');
+  const notForKids = radiosNamed(scope, 'VIDEO_MADE_FOR_KIDS_NOT_MFK');
+  if (titles.length !== 1 || descriptions.length !== 1 || forKids.length !== 1 || notForKids.length !== 1) return {};
   const tags = all(scope, '#tags-container ytcp-chip').map((chip) => words(chip.querySelector('#chip-text, #text') ?? chip)).filter(Boolean);
-  return { held: 'yes', heldTitle: editorText(titles[0]), heldDescription: editorText(descriptions[0]), heldTags: tags.join('\n') };
+  const yes = checked(forKids[0]);
+  const no = checked(notForKids[0]);
+  return { held: 'yes', heldTitle: editorText(titles[0]), heldDescription: editorText(descriptions[0]), heldTags: tags.join('\n'), heldKids: yes === no ? '' : yes ? 'yes' : 'no' };
 }
 
 export function state(): PageState {

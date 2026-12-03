@@ -35,15 +35,25 @@ function editorIn(scope: ParentNode | null): HTMLElement | null {
   return first(scope, SHARE_EDITOR);
 }
 
+/**
+ * The post window's Post: only while its editor shows. LinkedIn draws its
+ * media editor's Next in the same place with the same look, and that is
+ * never taken for Post.
+ */
 function postButtonIn(scope: ParentNode | null): HTMLElement | null {
+  if (!editorIn(scope)) return null;
   return first(scope, ['button.share-actions__primary-action', '.share-box_actions button.artdeco-button--primary', 'button.share-box-footer__primary-btn:last-child']);
 }
 
-/** The media editor's Next (or Done), which takes the pictures back to the post window. */
+/**
+ * The media editor's Next (or Done), which takes the pictures back to the
+ * post window: only while the media editor shows and the post window's
+ * editor doesn't, so it is never the post window's own Post, which LinkedIn
+ * draws in the same place.
+ */
 function nextButtonIn(scope: ParentNode | null): HTMLElement | null {
-  if (!scope) return null;
-  const editor = one(scope, '.media-editor, .share-media-editor, .image-sharing-detour-container, .share-box-footer');
-  if (!editor && editorIn(scope)) return null;
+  if (!scope || editorIn(scope)) return null;
+  if (!one(scope, '.media-editor, .share-media-editor, .image-sharing-detour-container, .share-box-footer')) return null;
   return first(scope, ['.share-box-footer__primary-btn', 'footer button.artdeco-button--primary', 'button.artdeco-button--primary']);
 }
 

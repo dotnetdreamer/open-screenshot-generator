@@ -19,6 +19,7 @@ import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Pub
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
+  bringIntoView,
   byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
@@ -26,6 +27,7 @@ import {
   goTo,
   holdsWords,
   inWindow,
+  NEXT_AGAIN,
   pageReady,
   pageState,
   plainWords,
@@ -55,22 +57,32 @@ export function postUrl(code: string): string {
   return `https://www.instagram.com/p/${code}/`;
 }
 
-/** Waits for the post window's step, pressing Next through the crop and edit steps on the way. */
+/**
+ * Waits for the post window's caption step, pressing Next through the crop
+ * and edit steps on the way: once a step (by its heading, stepKey), and on
+ * the same step again only when it still shows NEXT_AGAIN later, so a press
+ * Instagram is still taking never lands on Share, which the caption step
+ * draws in Next's place. Each press is read with the window still on the
+ * step it was meant for, and clicked where it was read.
+ */
 async function untilCaption(profile: string, signal?: AbortSignal): Promise<PageState> {
+  let pressedOn = '';
   let pressedAt = 0;
+  const stepOf = (state: PageState) => `${state.asking ? 'notice' : state.step}:${state.stepKey ?? ''}`;
   return waitFor(profile, async () => {
     const state = await pageState(profile);
     if (!state) return null;
     if (state.step === 'caption') return state;
-    // A video asks first whether it may be a Reel: its one button says yes.
-    if (state.asking) {
-      await press(profile, 'next');
-      return null;
-    }
-    if (state.step === 'media' && state.nextButton === 'enabled' && Date.now() - pressedAt > 1500) {
-      pressedAt = Date.now();
-      await press(profile, 'next');
-    }
+    // A video asks first whether it may be a Reel: a notice with one button, which acknowledges it.
+    if (!state.asking && (state.step !== 'media' || state.nextButton !== 'enabled')) return null;
+    const step = stepOf(state);
+    if (step === pressedOn && Date.now() - pressedAt < NEXT_AGAIN) return null;
+    const next = await bringIntoView(profile, 'next');
+    const now = await pageState(profile);
+    if (!next?.inView || !next.clear || !now || stepOf(now) !== step) return null;
+    pressedOn = step;
+    pressedAt = Date.now();
+    await act(profile, [{ do: 'click', x: next.x, y: next.y }]);
     return null;
   }, { timeout: 120_000, every: 700, signal, late: "Instagram's post window didn't get to the caption in time. The app tries again in a few minutes", retry: true });
 }
@@ -129,7 +141,7 @@ async function captionOf(profile: string, code: string, signal?: AbortSignal): P
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
   await pageReady(SITE, profile, () => true, signal, "Instagram's profile didn't open in time. Try again in a few minutes");
-  const grid = await readBack(profile, () => postsOf(profile), after, () => true, { signal });
+  const grid = await readBack(profile, () => read<PageArticle[]>(profile, { q: 'articles' }), after, () => true, { signal });
   const tiles = grid.posts;
   const wordless = !plainWords(text);
   // Without words, only a post made soon after Share can be the one; with them, any made since.
@@ -148,6 +160,7 @@ async function pressShare(profile: string, account: Account, text: string, media
     if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
     holdsWords(SITE, state, text, { called: "Instagram's caption box" });
   };
+  await bringIntoView(profile, 'post');
   await readyToPress(profile, ready);
   const pressedAt = Date.now();
   await context.createSending?.();

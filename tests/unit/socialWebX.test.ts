@@ -59,6 +59,7 @@ let clock = Date.UTC(2026, 11, 2, 12);
 const publishInWindow = (...args: Parameters<typeof flows.publishInWindow>) => finish(flows.publishInWindow(...args));
 const findInWindow = (...args: Parameters<typeof flows.findInWindow>) => finish(flows.findInWindow(...args));
 const statsInWindow = (...args: Parameters<typeof flows.statsInWindow>) => finish(flows.statsInWindow(...args));
+const repostInWindow = (...args: Parameters<typeof flows.repostInWindow>) => finish(flows.repostInWindow(...args));
 const connectXInWindow = (...args: Parameters<typeof flows.connectXInWindow>) => finish(flows.connectXInWindow(...args));
 const xConnector = { publish: (...args: Parameters<typeof rawConnector.publish>) => finish(rawConnector.publish(...args)) };
 
@@ -159,6 +160,11 @@ class StandInX {
   spinner = false;
   /** The tab ('' for Posts, '/with_replies') whose spinner shows for as long as the test runs: X still loading it. */
   loadingTab: string | null = null;
+  /** Whether the page says if X is loading more (PageState.loadingMore), as the reader's dispatcher always does. */
+  saysLoading = true;
+  /** From which read on the page answers nothing for its posts (between two documents, or busy). */
+  articlesSilentAfter = Infinity;
+  private articleReads = 0;
   private scrolledAt: number[] = [];
   /** The pages the scrolls so far have brought in. */
   private pagesIn(): number {
@@ -198,9 +204,15 @@ class StandInX {
     const status = /^\/i\/status\/(\d+)$/.exec(path);
     if (status && this.session) {
       this.composer = true;
-      this.timeline = [{ id: status[1], handle: this.handle, text: 'The post replied under', links: [], postedAt: Date.now() - 60_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
+      this.timeline = [{ id: status[1], handle: this.handle, text: 'The post replied under', links: [], postedAt: Date.now() - 60_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, ...(this.repostable === undefined ? {} : { repostable: this.repostable }) }];
     }
   }
+
+  /** Whether the page marks a post's Repost button as one that reposts (PageArticle.repostable); unset, it doesn't say. */
+  repostable: boolean | undefined = undefined;
+  /** The Repost menu is open, and how many times its Repost was clicked. */
+  menu = false;
+  reposts = 0;
 
   /** Something of X's over the page, so presses at the covered spot land on it. */
   covered: BoxTarget | null = null;
@@ -241,7 +253,7 @@ class StandInX {
       toast: this.toast,
       width: 1000,
       height: 760,
-      loadingMore: (this.loadingTab !== null && (new URL(this.url).pathname.endsWith('/with_replies') ? '/with_replies' : '') === this.loadingTab) || (this.spinner && this.scrolledAt.length > this.pagesIn()),
+      ...(this.saysLoading ? { loadingMore: (this.loadingTab !== null && (new URL(this.url).pathname.endsWith('/with_replies') ? '/with_replies' : '') === this.loadingTab) || (this.spinner && this.scrolledAt.length > this.pagesIn()) } : {}),
       atBottom: this.atBottom,
       covered: this.dialog,
     };
@@ -249,7 +261,7 @@ class StandInX {
 
   box(target: BoxTarget, id?: string): Box {
     const there =
-      (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : target === 'repost-confirm' ? this.articleShown(/\/i\/status\/(\d+)/.exec(this.url)?.[1]) : false;
+      (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : target === 'repost-confirm' ? this.menu && this.articleShown(/\/i\/status\/(\d+)/.exec(this.url)?.[1]) : false;
     const [x, y] = SPOTS[target] ?? [0, 0];
     return { found: !!there, x, y, width: 40, height: 20, inView: true, clear: this.covered !== target };
   }
@@ -262,6 +274,8 @@ class StandInX {
       case 'box':
         return this.box(query.target, query.id);
       case 'articles':
+        this.articleReads += 1;
+        if (this.articleReads > this.articlesSilentAfter) return null;
         // A window still on the page before shows that page's posts: someone else's, on the home feed.
         if (this.behind) return this.behind.timeline;
         if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.pagesIn() + 1).flat();
@@ -290,6 +304,12 @@ class StandInX {
         if (hit === 'reply') {
           this.composer = true;
           this.inDialog = true;
+        }
+        if (hit === 'repost') this.menu = true;
+        if (hit === 'repost-confirm' && this.menu) {
+          this.menu = false;
+          this.reposts += 1;
+          this.timeline = this.timeline.map((article) => ({ ...article, reposted: true }));
         }
         break;
       }
@@ -655,7 +675,9 @@ test('Check again finds the post by its words, says "not there" only when it loo
   page.timeline = [made('1700000000000000000', 'Pinned and old', sentAt - 9e9, true), made('1900000000000000005', 'Something else', sentAt + 60_000)];
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'https://example.com/only-a-link', sentAt, context()), 'unknown');
-  assert.deepEqual(opened().at(-1), ['https://x.com/pebble/with_replies', false]);
+  // A post is looked for on Posts, where it shows: Replies is never read for it.
+  assert.deepEqual(opened().at(-1), ['https://x.com/pebble', false]);
+  assert.ok(!opened().some(([url]) => String(url).endsWith('/with_replies')));
 });
 
 test("Check again waits for the window to reach the timeline: a page still showing the home feed never answers \"not there\"", async () => {
@@ -669,24 +691,29 @@ test("Check again waits for the window to reach the timeline: a page still showi
   const realNavigate = page.navigate.bind(page);
   page.navigate = (url: string) => {
     realNavigate(url);
-    if (url.endsWith('/with_replies')) page.timeline = [made('1900000000000000004', 'pebble', 'Pebble Notes is out', sentAt + 5_000), made('1890000000000000000', 'pebble', 'Old post', sentAt - 3 * 3_600_000)];
+    if (new URL(url).pathname === '/pebble') page.timeline = [made('1900000000000000004', 'pebble', 'Pebble Notes is out', sentAt + 5_000), made('1890000000000000000', 'pebble', 'Old post', sentAt - 3 * 3_600_000)];
   };
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Pebble Notes is out', sentAt, context()), { remoteId: '1900000000000000004', url: 'https://x.com/pebble/status/1900000000000000004' });
 });
 
-test('Check again reads the Posts tab and the Replies tab: a post X lists on Posts only is found, and "not there" needs both to reach back', async () => {
+test('Check again reads the Posts tab, where a post shows: a reply with the same words is never taken for it, and "not there" needs Posts to reach back', async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, handle: string, text: string, at: number): PageArticle => ({ id, handle, text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
   // As on x.com in December 2026: the new post on Posts; Replies has only replies, around someone else's posts.
   page.timeline = [made('2128079454455144679', 'pebble', 'Test post. Please ignore', sentAt + 5_000), made('2122239362004078965', 'pebble', 'An older post', sentAt - 86_400_000)];
   page.replies = [made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000), made('2126339525265760442', 'pebble', 'An older reply', sentAt - 4 * 86_400_000)];
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Test post. Please ignore', sentAt, context()), { remoteId: '2128079454455144679', url: 'https://x.com/pebble/status/2128079454455144679' });
-  // Posts reaches back, but Replies shows only newer posts: not finding it proves nothing.
+  // A reply made since with the same words: a reply, never the post sent, so the post is still the one.
+  page.replies = [made('2128079454455144681', 'pebble', 'Test post. Please ignore', sentAt + 7_000)];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Test post. Please ignore', sentAt, context()), { remoteId: '2128079454455144679', url: 'https://x.com/pebble/status/2128079454455144679' });
+  // Posts reaches back past the send without it: not there, whatever Replies shows.
   page.replies = [made('2128079454455144680', 'pebble', 'A newer reply', sentAt + 9_000)];
-  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
-  // Both reach back past the send: now it's really not there.
-  page.replies = [made('2126339525265760442', 'pebble', 'An older reply', sentAt - 4 * 86_400_000)];
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), null);
+  // Posts shows only newer posts: not finding it proves nothing.
+  page.timeline = [made('2128079454455144679', 'pebble', 'Test post. Please ignore', sentAt + 5_000)];
+  page.atBottom = false;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  assert.ok(!opened().some(([url]) => String(url).endsWith('/with_replies')));
 });
 
 test('Check again never takes an earlier post that differs only by its link, and never picks between two that would both do', async () => {
@@ -704,77 +731,81 @@ test('Check again never takes an earlier post that differs only by its link, and
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Same words', sentAt, context()), 'unknown');
 });
 
-test('"not there" needs the account\'s own replies to reach back: an older post by someone else on the Replies tab proves nothing', async () => {
+test('"not there" needs the account\'s own posts to reach back: an older post by someone else (a repost) on Posts proves nothing', async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, handle: string, text: string, at: number): PageArticle => ({ id, handle, text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
-  page.timeline = [made('2122239362004078965', 'pebble', 'An older post', sentAt - 86_400_000)];
-  // The Replies tab as far as it loaded: a newer reply of the account's, under someone else's post from before the send.
-  page.replies = [made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000), made('2128079454455144680', 'pebble', 'A newer reply', sentAt + 9_000)];
+  // Posts as far as it loaded: a newer post of the account's, and someone else's post from before the send it reposted.
+  page.timeline = [made('2128079454455144680', 'pebble', 'A newer post', sentAt + 9_000), made('2126316020201566593', 'midudev', 'Someone else', sentAt - 5 * 86_400_000)];
+  page.atBottom = false;
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
 });
 
-test("a reply below an older post of the account's own that it answers is still read: the scan goes a page past where the list seems to reach back", async () => {
-  const sentAt = Date.now() - 10 * 60_000;
+/** A follow-up whose reply box empties without X's link: X's Replies tab is read for it, a page at a time. */
+function followUpTo(pages: PageArticle[][]) {
+  page.onPost = (stand) => {
+    stand.text = '';
+  };
+  page.repliesPages = pages;
+}
+
+test("a follow-up below an older post of the account's own that it answers is still read: the scan of Replies goes a page past where the list seems to reach back", async () => {
+  const sentAt = Date.now();
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
-  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
-  // The Replies tab: its first page ends on the account's own older post the new follow-up answers; the follow-up is below it.
-  page.repliesPages = [
+  // Replies: its first page ends on the account's own older post the new follow-up answers; the follow-up is below it.
+  followUpTo([
     [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
     [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
-  ];
-  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  ]);
+  assert.equal((await post({ text: 'Part two of the thread' }, context(), '2122239362004078970')).remoteId, '2128079454455144690');
+  assert.deepEqual(opened().at(-1), ['https://x.com/pebble/with_replies', false]);
 });
 
-test("a page of the timeline that takes seconds to show is waited for: two seconds after the extra scroll, longer while X's spinner shows", async () => {
+test("a page of the timeline that takes seconds to show is waited for: two seconds after the scroll, longer while X's spinner shows", async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  // Posts: its first page holds only a newer post; the post and an older one come with the next.
   const pages = () => [
-    [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
-    [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
+    [made('2128079454455144691', 'A newer post', sentAt + 9_000)],
+    [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)],
   ];
-  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
-  page.repliesPages = pages();
+  page.postsPages = pages();
   page.pageDelay = 2000;
-  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
   // Eight seconds, with X's spinner below the list all along.
   page = new StandInX();
-  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
-  page.repliesPages = pages();
+  page.postsPages = pages();
   page.pageDelay = 8000;
   page.spinner = true;
-  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });
 
-test("a timeline X is still loading when the wait runs out proves nothing: a reply that shows a second later is never \"not there\"", async () => {
+test("a timeline X is still loading when the wait runs out proves nothing: a post that shows a second later is never \"not there\"", async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
-  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
-  page.repliesPages = [
-    [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
-    [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
+  page.postsPages = [
+    [made('2128079454455144691', 'A newer post', sentAt + 9_000)],
+    [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)],
   ];
   // Thirteen seconds for the page a scroll brings, with X's loading box below the list all along: one more than the
   // app waits.
   page.pageDelay = 13_000;
   page.spinner = true;
-  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), 'unknown');
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
 });
 
-test("a post found while X is still loading a tab is never taken for the one sent: another with the same words may show once the wait is over", async () => {
+test("a post found while X is still loading its tab is never taken for the one sent: another with the same words may show once the wait is over", async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
-  const posts = () => [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
-  // Posts shows the post. Replies shows a newer reply, with X's loading box below it for as long as the app looks;
-  // what it would show next has the same words.
-  page.timeline = posts();
-  page.repliesPages = [[made('2128079454455144691', 'A newer reply', sentAt + 9_000)], [made('2128079454455144692', 'Launch day is here', sentAt + 7_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)]];
+  // Posts shows the post on its first page, with X's loading box below it for as long as the app looks; what it would
+  // show next has another post made since with the same words.
+  page.postsPages = [[made('2128079454455144691', 'A newer post', sentAt + 9_000), made('2128079454455144690', 'Launch day is here', sentAt + 5_000)], [made('2128079454455144692', 'Launch day is here', sentAt + 2_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)]];
   page.pageDelay = 10 * 60_000;
   page.spinner = true;
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
   // X done loading, and nothing else with these words: it's the one.
   page = new StandInX();
-  page.timeline = posts();
-  page.repliesPages = [[made('2128079454455144691', 'A newer reply', sentAt + 9_000)], [made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)]];
+  page.postsPages = [[made('2128079454455144691', 'A newer post', sentAt + 9_000), made('2128079454455144690', 'Launch day is here', sentAt + 5_000)], [made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)]];
   page.pageDelay = 2000;
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });
@@ -827,56 +858,72 @@ test("a post without words never goes out with words an earlier draft left in X'
   assert.equal(page.pressed, 0);
 });
 
-test("a tab that shows no posts proves nothing while X is loading it or something covers it, and Posts shown empty never counts as the end: a post found on the other tab isn't taken", async () => {
+test("a tab that shows no posts never counts as read to its end: Posts shown empty, loading, covered or as X's own failure looks, is \"can't tell\", and Replies is never read for a post", async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
   const older = made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000);
   const found = { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' };
-  // The audit's case: Posts shows nothing while X is still loading it and a dialog covers it; Replies shows a post
-  // made since with the words, and reaches back past the send.
+  // Round 6's audit case: Posts shows nothing while X is still loading it and a dialog covers it; Replies shows a post
+  // made since with the words, reaching back past the send. A reply is never the post sent.
   page.timeline = [];
   page.replies = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
   page.loadingTab = '';
   page.dialog = true;
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
-  // Posts shown empty with X done loading and nothing over it: the post would be there, so empty is X not showing it.
+  // Posts shown empty with X done loading and nothing over it (as X shows a tab it failed to fill): the post would be
+  // there, so empty is X not showing it.
   page = new StandInX();
   page.timeline = [];
   page.replies = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
-  // Replies shows nothing while X is still loading it: the post on Posts isn't taken either.
-  page = new StandInX();
-  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
-  page.replies = [];
-  page.loadingTab = '/with_replies';
-  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
-  // Replies empty under a dialog: the same.
-  page = new StandInX();
-  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
-  page.replies = [];
-  page.dialog = true;
-  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
-  // Replies empty with X done loading, at its end, nothing over it: an account that never replied, and the post is it.
-  page = new StandInX();
-  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
-  page.replies = [];
-  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), found);
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  // Round 7's audit case: the post on Posts, and Replies empty because X failed to fill it, or still loading it, or
+  // under a dialog: whatever Replies shows, the post is the one, as no reply can be the post sent.
+  for (const replies of [{}, { loadingTab: '/with_replies' }, { dialog: true }]) {
+    page = new StandInX();
+    page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+    page.replies = [];
+    Object.assign(page, replies);
+    if ('dialog' in replies) {
+      // The dialog over Replies only.
+      Object.defineProperty(page, 'dialog', { get: () => new URL(page.url).pathname.endsWith('/with_replies') });
+    }
+    assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), found);
+  }
+  assert.ok(!opened().some(([url]) => String(url).endsWith('/with_replies')));
+});
+
+test("a follow-up is looked for on Replies, where it shows: Replies shown empty (or as X's own failure looks) never counts as read to its end, so the reply stays unsure", async () => {
+  const pressedAround = Date.now();
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  // The reply box empties without X's link; Replies shows nothing, at its end, nothing loading, nothing over it.
+  followUpTo([[]]);
+  // A post on Posts with the same words, made since: never taken for the reply.
+  const realNavigate = page.navigate.bind(page);
+  page.navigate = (url: string) => {
+    realNavigate(url);
+    if (new URL(url).pathname === '/pebble') page.timeline = [made('2128079454455144690', 'And a follow-up', pressedAround + 5_000), made('2120000000000000000', 'An older post', pressedAround - 86_400_000)];
+  };
+  await assert.rejects(post({ text: 'And a follow-up' }, context(), '2122239362004078970'), (error: SocialSendError) => error.unsure === true);
+  assert.equal(page.pressed, 1);
+  assert.ok(opened().some(([url]) => url === 'https://x.com/pebble/with_replies'));
+  assert.ok(!opened().some(([url]) => url === 'https://x.com/pebble'));
 });
 
 test("a tab whose posts kept coming for longer than the app waits, with no spinner, then stopped, still proves nothing: a post found isn't taken", async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
-  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)];
-  // Replies fills in with the account's newer replies, one every 400 ms, for 13 seconds, one more than the app waits,
-  // with no spinner; then nothing more, the page at its end, nothing over it.
+  const settled = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)];
+  // Posts fills in with the account's newer posts above the post, one every 400 ms, for 13 seconds, one more than the
+  // app waits, with no spinner; then nothing more, the page at its end, nothing over it.
   let began = 0;
-  Object.defineProperty(page, 'replies', {
+  Object.defineProperty(page, 'timeline', {
     get: () => {
-      if (!new URL(page.url).pathname.endsWith('/with_replies')) return null;
       began ||= Date.now();
       const count = Math.min(32, Math.floor((Date.now() - began) / 400) + 1);
-      return Array.from({ length: count }, (_, index) => made(`21280794544551447${String(index).padStart(2, '0')}`, `A newer reply ${index}`, sentAt + 60_000 + index * 1000));
+      return [...Array.from({ length: count }, (_, index) => made(`21280794544551447${String(index).padStart(2, '0')}`, `A newer post ${index}`, sentAt + 60_000 + index * 1000)), ...settled];
     },
+    set: () => undefined,
   });
   assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
 });
@@ -912,4 +959,112 @@ test("numbers of posts made here come from the account's own timeline", async ()
   page.timeline = [{ id: '1900000000000000004', handle: 'pebble', text: 'Pebble Notes is out', links: [], postedAt: Date.now(), replies: 3, reposts: 2, likes: 12, views: 900, reposted: false, pinned: false }];
   const stats = await statsInWindow(account(), { profile: PROFILE }, [{ remoteId: '1900000000000000004' }], context());
   assert.deepEqual(stats.map((item) => [item.remoteId, item.likes, item.comments, item.reposts, item.views]), [['1900000000000000004', 12, 3, 2, 900]]);
+});
+
+// --- round 7: a toast counts only when the click made it; a repost only on a button marked as one ---------------
+
+/** An id X made `ago` milliseconds before now. */
+const idFrom = (ago: number) => ((BigInt(Date.now() - ago) - BigInt('1288834974657')) << BigInt(22)).toString();
+
+test("the audit's case: an earlier post's toast that shows while the press is noted is never taken for the new post, and a click that made nothing is never posted", async () => {
+  // For a post made two minutes before the press, and for one made five seconds before, which only the look before
+  // the click can tell from the new one.
+  for (const ago of [2 * 60_000, 5_000]) {
+    page = new StandInX();
+    const earlier = idFrom(ago);
+    // The click makes nothing: X keeps the words in the box with Post on.
+    page.onPost = () => undefined;
+    const ctx = context({
+      createSending: async () => {
+        ctx.sending += 1;
+        page.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
+      },
+    });
+    await assert.rejects(post({}, ctx), (error: SocialSendError) => !error.unsure && /^X didn't post it/.test(error.message), `a post from ${ago / 1000} s before`);
+    assert.equal(page.pressed, 1);
+  }
+});
+
+test("a toast that shows after the click for a post made before the press isn't the new post's either", async () => {
+  const earlier = idFrom(2 * 60_000);
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
+  };
+  await assert.rejects(post(), (error: SocialSendError) => /^X didn't post it/.test(error.message));
+});
+
+test("X's link to a new post counts once the box has let the post go: with the words still in the box, nobody can say, so it is unsure", async () => {
+  // The box lets go three seconds after the toast: the post, by X's link.
+  page.onPost = (stand) => {
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
+    setTimeout(() => {
+      stand.composer = false;
+      stand.inDialog = false;
+    }, 3000);
+  };
+  assert.equal((await post()).remoteId, page.lastPost);
+  // The box keeps the words and Post on, under a toast for a new post: unsure, and never "X didn't post it".
+  page = new StandInX();
+  page.onPost = (stand) => {
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true);
+});
+
+test("Repost is pressed only on a post whose button X marks as one that reposts: the menu's first item is Undo repost on a post reposted already", async () => {
+  const target = { remoteId: '1900000000000000001', url: 'https://x.com/pebble/status/1900000000000000001' };
+  // Not marked either way: nothing is pressed.
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target, context()), (error: SocialSendError) => !error.retry && !error.unsure && /didn't show whether the post is reposted already/.test(error.message));
+  assert.equal(page.reposts, 0);
+  assert.equal(page.menu, false);
+  // Marked: reposted, with the press noted before the click.
+  page = new StandInX();
+  page.repostable = true;
+  const ctx = context();
+  await repostInWindow(account(), { profile: PROFILE }, target, ctx);
+  assert.equal(page.reposts, 1);
+  assert.equal(ctx.sending, 1);
+  // A note that can't be written stops it before the click.
+  page = new StandInX();
+  page.repostable = true;
+  const failing = context({
+    createSending: async () => {
+      throw new SocialSendError("The app couldn't save its note of this post before sending it, so nothing went out. The app tries again in a few minutes", { retry: true });
+    },
+  });
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target, failing), (error: SocialSendError) => error.retry === true);
+  assert.equal(page.reposts, 0);
+});
+
+test("a picture X drops from the post box while the press is noted stops the post: the box is read again, files and all", async () => {
+  const ctx = context({
+    createSending: async () => {
+      ctx.sending += 1;
+      page.attached = 0;
+    },
+  });
+  await assert.rejects(post({ media: [picture(1000)] }, ctx), (error: SocialSendError) => error.retry && !error.unsure && /lost the post's pictures/.test(error.message));
+  assert.equal(page.pressed, 0);
+});
+
+test("a timeline whose page never says whether X is loading more, or whose posts stop answering, never settles: Check again can't tell", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const posts = () => [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)];
+  // The audit's case: no read of the page says anything about X loading more.
+  page.timeline = posts();
+  page.saysLoading = false;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Never posted', sentAt, context()), 'unknown');
+  // The posts answer once, then nothing.
+  page = new StandInX();
+  page.timeline = posts();
+  page.articlesSilentAfter = 1;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Each said: found.
+  page = new StandInX();
+  page.timeline = posts();
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });

@@ -424,6 +424,8 @@ interface XPage {
   data?: XPost[];
   includes?: { media?: Array<{ media_key: string; url?: string; preview_image_url?: string }> };
   meta?: { next_token?: string };
+  /** What X couldn't give in an answer it still sent as a success (partial errors): the list may be missing some. */
+  errors?: Array<{ title?: string; detail?: string; type?: string }>;
 }
 
 function toRemotes(page: XPage | null, handle: string): RemotePost[] {
@@ -642,6 +644,12 @@ export const x: Connector = {
       const params: Record<string, string> = { max_results: '100', start_time: xTime(request.after - FIND_SLACK), exclude: 'retweets', 'tweet.fields': 'created_at,note_tweet,entities' };
       if (token) params.pagination_token = token;
       const body = await call<XPage | null>(context, session, `/2/users/${session.userId}/tweets`, { query: params });
+      // X can answer a success that says some of it went wrong (its partial errors): such a page may be missing
+      // posts, so neither "posted" nor "not there" can come from it.
+      if (body?.errors?.length) {
+        console.error('Social: X answered the post list with errors', body.errors);
+        return 'unknown';
+      }
       items.push(...(body?.data ?? []));
       token = body?.meta?.next_token;
       whole = !token;

@@ -111,7 +111,11 @@ const NETWORKS: Network[] = [
     connector: youtube,
     account: account('youtube', { channelId: 'UC1', uploads: 'UU1' }),
     secrets: fresh,
-    page: (items, more) => json({ items: items.map((item) => ({ snippet: { publishedAt: at(item), description: item.text, resourceId: { videoId: item.id } }, contentDetails: { videoId: item.id } })), ...(more ? { nextPageToken: 'more' } : {}) }),
+    page: (items, more, url) =>
+      // The video found, asked about by its id: public and processed, as the send asked.
+      /\/videos\?/.test(url)
+        ? json({ items: (new URL(url).searchParams.get('id') ?? '').split(',').map((id) => ({ id, status: { uploadStatus: 'processed', privacyStatus: 'public' } })) })
+        : json({ items: items.map((item) => ({ snippet: { publishedAt: at(item), description: item.text, resourceId: { videoId: item.id } }, contentDetails: { videoId: item.id } })), ...(more ? { nextPageToken: 'more' } : {}) }),
     id: (item) => item.id,
   },
   {
@@ -194,4 +198,54 @@ test('the rule every API connector answers by: no words, two, a list cut short o
   // Made before the send, give or take the clocks: not it.
   assert.equal(onlyMatch({ items: [{ ...mine, minutes: -5 }], whole: true }, 'Launch day is here', AFTER, read), null);
   assert.equal(onlyMatch({ items: [], whole: true }, 'Launch day is here', AFTER, read), null);
+});
+
+test("X's partial errors: a list X answers as a success that says some of it went wrong is \"can't tell\", whether it shows the post or not", async () => {
+  const network = NETWORKS.find((entry) => entry.name === 'X')!;
+  const ask = async (body: unknown) => {
+    const context: ConnectorContext = { fetch: (async () => json(body)) as typeof fetch, saveSecrets: async () => {} };
+    return network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER }, context);
+  };
+  const errors = [{ title: 'Service Unavailable', detail: 'Some posts could not be loaded', type: 'about:blank' }];
+  // The audit's cases: empty data with errors was "not there", and one match with errors was "posted".
+  assert.equal(await ask({ errors }), 'unknown');
+  assert.equal(await ask({ data: [], errors }), 'unknown');
+  assert.equal(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }], errors }), 'unknown');
+  // Without errors, the same answers as ever.
+  assert.equal(idOf(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }] })), '2001');
+  assert.equal(await ask({ data: [] }), null);
+});
+
+test("YouTube's Check again counts a video as the send would: one YouTube kept private when the post asked for more stays \"can't tell\", one turned down isn't there, and the video the send was told about is asked about by its id", async () => {
+  const network = NETWORKS.find((entry) => entry.name === 'YouTube')!;
+  const ask = async (status: Record<string, string> | null, request: { privacy?: string; ref?: string; text?: string } = {}) => {
+    const urls: string[] = [];
+    const context: ConnectorContext = {
+      fetch: (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        urls.push(url);
+        if (/\/videos\?/.test(url)) return json({ items: status ? [{ id: '2001abcdefg', status }] : [] });
+        return json({ items: [{ snippet: { publishedAt: new Date(AFTER + 60_000).toISOString(), description: 'Launch day is here', resourceId: { videoId: '2001abcdefg' } } }, { snippet: { publishedAt: new Date(AFTER - 3 * 3_600_000).toISOString(), description: 'An older video', resourceId: { videoId: '1000abcdefg' } } }] });
+      }) as typeof fetch,
+      saveSecrets: async () => {},
+    };
+    const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text: request.text ?? 'Launch day is here', after: AFTER, ...(request.privacy ? { privacy: request.privacy } : {}), ...(request.ref ? { ref: request.ref } : {}) }, context);
+    return { found: idOf(found), urls };
+  };
+  // The audit's case: the description matches, but YouTube kept the video private while the post asked for public.
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'private' }, { privacy: 'public' })).found, 'unknown');
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'private' }, { privacy: 'unlisted' })).found, 'unknown');
+  // Asked for private, private it is: posted. Asked for public, public (or still processing): posted.
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'private' }, { privacy: 'private' })).found, '2001abcdefg');
+  assert.equal((await ask({ uploadStatus: 'uploaded', privacyStatus: 'public' }, { privacy: 'public' })).found, '2001abcdefg');
+  // Turned down, or its processing failed: it isn't there for anyone to watch.
+  assert.equal((await ask({ uploadStatus: 'rejected', privacyStatus: 'public', rejectionReason: 'duplicate' }, { privacy: 'public' })).found, null);
+  assert.equal((await ask({ uploadStatus: 'failed', privacyStatus: 'public', failureReason: 'codec' }, { privacy: 'public' })).found, null);
+  // A video its owner can't see by its id says nothing: the sign-in may be another channel's.
+  assert.equal((await ask(null, { privacy: 'public' })).found, 'unknown');
+  // The video a send was told YouTube kept private (its id kept as the ref): asked about by that id, without words.
+  const byRef = await ask({ uploadStatus: 'processed', privacyStatus: 'public' }, { privacy: 'public', ref: '2001abcdefg', text: '' });
+  assert.equal(byRef.found, '2001abcdefg');
+  assert.ok(byRef.urls.every((url) => /\/videos\?/.test(url)) && byRef.urls.length === 1, 'only the video itself was asked about');
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'private' }, { privacy: 'public', ref: '2001abcdefg', text: '' })).found, 'unknown');
 });

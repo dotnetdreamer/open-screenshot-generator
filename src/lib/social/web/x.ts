@@ -27,13 +27,17 @@ import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window'
 import { timeOfId } from './reader';
 import {
   addressAfter,
+  bringIntoView,
   checkSignIn,
   connectInWindow,
   goTo as goToPage,
   hasWords,
+  holdsFiles,
   holdsWords,
   inWindow as inSiteWindow,
+  listEnded,
   lookIn,
+  newToast,
   pageReady as sitePageReady,
   pageState,
   plainWords,
@@ -94,64 +98,63 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
 /**
  * Looks on the account's own timeline for the post a send made: the
  * account's own, made since `after` by X's clock, with these words and the
- * same links (madeSince). X lists posts and replies on two tabs, and both are
- * read. The post is the answer only when it is the one that would do among
- * all the account made since `after`: each tab read until X stopped loading,
- * back past `after` or to the end of its list. "Not there" needs each tab to
- * reach back. Anything less, or two that would do, is 'unknown'. With
+ * same links (madeSince). X lists posts and replies on two tabs, and only
+ * the one the send shows on is read: Posts for a post, Replies for a reply.
+ * A post with the same words on the other tab can't be the one sent, and the
+ * tab read can't be empty with the post on it, so a tab shown empty (or a
+ * page X failed to fill, which looks the same) never counts as read to its
+ * end. The post is the answer only when it is the one that would do among
+ * all the account made since `after` on that tab, read until X stopped
+ * loading, back past `after` or to the end of its list; "not there" needs it
+ * to reach back. Anything less, or two that would do, is 'unknown'. With
  * `tries`, looks again a few seconds apart, for a post X is still putting up.
  */
-async function lookOnTimeline(profile: string, account: Account, text: string, after: number, signal?: AbortSignal, tries = 1): Promise<Published | null | 'unknown'> {
+async function lookOnTimeline(profile: string, account: Account, text: string, after: number, reply: boolean, signal?: AbortSignal, tries = 1): Promise<Published | null | 'unknown'> {
   if (!hasWords(text)) return 'unknown';
   const mine = (post: PageArticle) => own(post, account);
   let answer: Published | null | 'unknown' = 'unknown';
   for (let attempt = 0; attempt < tries; attempt += 1) {
     if (attempt > 0) await sleep(4000, signal);
-    // "Not there" needs both tabs to reach back past the send with the account's own posts. A post by
-    // someone else (one it reposted, or the one a reply answers) says nothing about how far back the
-    // account's own were read.
-    let reachedBack = true;
-    // A post found is the only one that would do once both tabs hold all the account made since: each
-    // reaches back, or ends.
-    let whole = true;
-    const seen = new Map<string, PageArticle>();
-    for (const tab of ['', '/with_replies']) {
-      // Loaded afresh each time, so a post just made shows.
-      await goTo(profile, `https://x.com/${account.handle}${tab}`, 'Checking X', signal);
-      // Posts holds the post, or the one a follow-up answers: shown empty, it didn't load. Replies is empty until the
-      // account first replies.
-      const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal, tab !== '');
-      for (const [id, post] of listed.posts) seen.set(id, post);
-      const back = reachesBack([...listed.posts.values()], after, mine);
-      // A tab still loading when the wait ran out may show another post a moment later: it proves nothing.
-      if (!listed.settled || !back) reachedBack = false;
-      if (!listed.settled || !(back || listed.ended)) whole = false;
-    }
-    // Both tabs together for the post itself.
-    const found = lookIn([...seen.values()], text, after, mine, { ended: true });
+    // Loaded afresh each time, so a post just made shows.
+    await goTo(profile, `https://x.com/${account.handle}${reply ? '/with_replies' : ''}`, 'Checking X', signal);
+    const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
+    const posts = [...listed.posts.values()];
+    // A post by someone else (one it reposted, or the one a reply answers) says nothing about how far back the
+    // account's own were read. A tab still loading when the wait ran out may show another post a moment later.
+    const back = listed.settled && reachesBack(posts, after, mine);
+    const found = lookIn(posts, text, after, mine, { ended: listed.ended, settled: listed.settled });
     if (found && found !== 'unknown') {
-      if (whole) return { remoteId: found.id, url: postUrl(account.handle, found.id) };
+      if (back || listed.ended) return { remoteId: found.id, url: postUrl(account.handle, found.id) };
       answer = 'unknown';
       continue;
     }
-    answer = found === 'unknown' || !reachedBack ? 'unknown' : null;
+    answer = found === 'unknown' || !back ? 'unknown' : null;
   }
   return answer;
 }
 
+/** X's link in a toast to a post of this account's: /<handle>/status/<id>, or /i/status/<id>. */
+const ownLink = (href: string, account: Account) => /^\/(i|[A-Za-z0-9_]{1,15})\/status\//.test(href) && (href.startsWith('/i/') || href.toLowerCase().startsWith(`/${account.handle.toLowerCase()}/`));
+
 /** Presses Post and reads what X says. From the press on, anything unclear means the post may be there. */
-async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
+async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext, reply: boolean): Promise<Published> {
   const ready = (state: PageState | null, button: Box | null) => {
     if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("X's Post button stayed off. The app tries again in a few minutes", { retry: true });
     // Not under a banner or a prompt: a click there must land on Post, or nothing is pressed.
     if (!button.inView || !button.clear) throw new SocialSendError("Something of X's covers its Post button. Click Open X in Accounts and close what X shows", { retry: true });
     holdsWords(X_SITE, state, text);
+    holdsFiles(X_SITE, state, media.length);
   };
-  const earlier = (await readyToPress(profile, ready)).state.toast?.status ?? '';
+  await bringIntoView(profile, 'post');
+  // Every toast the page shows before the click: none of them is the new post's.
+  const toasts = new Set<string>();
+  const first = await readyToPress(profile, ready);
+  if (first.state.toast?.status) toasts.add(first.state.toast.status);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words X put back meanwhile stop the post.
   const { state: before, button } = await readyToPress(profile, ready);
+  if (before.toast?.status) toasts.add(before.toast.status);
   // The compose window closes once X has made the post; a post's own reply box empties instead.
   const inDialog = before.inDialog;
   try {
@@ -159,21 +162,22 @@ async function pressPost(profile: string, account: Account, text: string, media:
     const video = media.some((file) => file.kind === 'video');
     // Since when X has kept the words in the box with Post on again: how it says no.
     let keptSince = 0;
+    // X's link to the new post, once a toast shows one: this account's, one no read before the click showed, made
+    // since the press by its id. It counts once the box has let the post go too.
+    let linked = '';
     const outcome = await waitFor(
       profile,
       async (): Promise<{ id: string } | { refused: string } | { gone: true } | null> => {
         const state = await pageState(profile);
         if (!state) return null;
-        // X's link to the new post: this account's, and made after Post was pressed (give or take a clock's error).
-        const link = state.toast;
-        if (link?.status && link.status !== earlier && /^\/(i|[A-Za-z0-9_]{1,15})\/status\//.test(link.href) && (link.href.startsWith('/i/') || link.href.toLowerCase().startsWith(`/${account.handle.toLowerCase()}/`)) && timeOfId(link.status) >= pressedAt - 5 * 60_000) {
-          return { id: link.status };
-        }
-        // Sent without a link to the post (the window closed, or X emptied the box): it is looked for on the timeline.
+        if (!linked && state.toast && ownLink(state.toast.href, account)) linked = newToast(state, toasts, pressedAt, timeOfId);
+        // Sent (the window closed, or X emptied the box): with X's link, that post; without, it is looked for on the timeline.
         const sent = (inDialog && !state.inDialog) || (!plainWords(state.text) && state.attached === 0);
+        if (sent && linked) return { id: linked };
         if (sent && Date.now() - pressedAt > 2500) return { gone: true };
-        // Kept with the words and Post on again, for long enough that it isn't still sending: X said no.
-        const kept = state.composer && state.inDialog === inDialog && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
+        // Kept with the words and Post on again, for long enough that it isn't still sending: X said no. Not once X
+        // has linked to a new post: then nobody can say.
+        const kept = !linked && state.composer && state.inDialog === inDialog && state.postButton === 'enabled' && plainWords(state.text) === plainWords(text);
         if (!kept) {
           keptSince = 0;
           return null;
@@ -188,7 +192,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: postUrl(account.handle, outcome.id) };
     if ('refused' in outcome) throw new SocialSendError(`X didn't post it: ${outcome.refused}`, { unsure: false });
-    const found = await lookOnTimeline(profile, account, text, pressedAt, context.signal, 3);
+    const found = await lookOnTimeline(profile, account, text, pressedAt, reply, context.signal, 3);
     if (found && found !== 'unknown') return found;
     throw new SocialSendError("X didn't show the post after Post was pressed, so it may be there", { unsure: true });
   } catch (error) {
@@ -227,7 +231,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       }
       await setWords(X_SITE, profile, request.text, context.signal);
       if (request.media.length > 0) await addFiles(profile, request.media, context);
-      return await pressPost(profile, account, request.text, request.media, context);
+      return await pressPost(profile, account, request.text, request.media, context, !!replyTo);
     } catch (error) {
       if (error instanceof WindowClosedError) throw new SocialSendError('The X window closed before the post was ready. The app tries again in a few minutes', { retry: true });
       throw error;
@@ -251,16 +255,26 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
       retry: true,
     });
     if (post.reposted) return;
+    // The menu's first item is Repost only on a post not reposted yet; on one reposted already it's Undo repost. A
+    // page that doesn't mark which (repostable) is never pressed on a guess.
+    if (post.repostable !== true) throw new SocialSendError("X's page didn't show whether the post is reposted already, so the app didn't press Repost. Repost it on X");
     if (!(await press(profile, 'repost', target.remoteId))) throw new SocialSendError("X's Repost button isn't on the page. The app tries again in a few minutes", { retry: true });
-    await waitFor(profile, async () => (await press(profile, 'repost-confirm')) || null, { timeout: 10_000, late: "X's Repost menu didn't open. The app tries again in a few minutes", retry: true });
+    const menu = await waitFor(profile, async () => {
+      const item = await bringIntoView(profile, 'repost-confirm');
+      return item?.inView && item.clear ? item : null;
+    }, { timeout: 10_000, late: "X's Repost menu didn't open. The app tries again in a few minutes", retry: true });
+    // Noted before the click, as every post is: a repost that may have gone out is never tried again.
     await context.createSending?.();
-    await waitFor(profile, async () => ((await articlesOf(profile)).find((article) => article.id === target.remoteId)?.reposted ? true : null), {
-      timeout: 30_000,
-      late: "X didn't show the repost in time, so it may be there",
-      unsure: true,
-    }).catch((error) => {
+    try {
+      await act(profile, [{ do: 'click', x: menu.x, y: menu.y }]);
+      await waitFor(profile, async () => ((await articlesOf(profile)).find((article) => article.id === target.remoteId)?.reposted ? true : null), {
+        timeout: 30_000,
+        late: "X didn't show the repost in time, so it may be there",
+        unsure: true,
+      });
+    } catch (error) {
       throw error instanceof SocialSendError && error.unsure ? error : new SocialSendError("X didn't confirm the repost, so it may be there", { unsure: true });
-    });
+    }
   }, { account, signal: context.signal });
 }
 
@@ -274,30 +288,33 @@ const QUIET_AT_MOST = 12_000;
  * The posts the timeline on screen shows, in the order it lists them,
  * scrolling down until `enough` or `pages` run out. After the first posts and
  * after each scroll, the list is read until it has shown nothing new for
- * QUIET with X's spinner gone (loadingMore), as X fills a page in over a few
- * seconds. Once `enough` holds, one more page is read: a page can end on a
- * post the account answered, with its reply still below. `settled` is false
- * when a read ran out of time (QUIET_AT_MOST) with X still loading or posts
- * still coming: then what the timeline shows may not be all it has. `ended`
- * when the page ends there: two scrolls in a row brought nothing, or with
- * `emptyEnds` no post showed at all, and either way X shows no spinner, the
- * page is at its bottom and nothing is over it (PageState.loadingMore,
- * atBottom, covered: a dialog over a page never lets it move). The timeline
- * is then all the account has (or X stopped giving more). A tab that can't
- * be empty when the post is there (Posts) leaves `emptyEnds` off: nothing on
- * it proves nothing.
+ * QUIET with the page saying X's spinner is gone (loadingMore), as X fills a
+ * page in over a few seconds. Once `enough` holds, one more page is read: a
+ * page can end on a post the account answered, with its reply still below.
+ * `settled` is false when a read ran out of time (QUIET_AT_MOST) with X still
+ * loading, posts still coming or the page not answering: then what the
+ * timeline shows may not be all it has. `ended` when the page ends there: two
+ * scrolls in a row brought nothing, X shows no spinner, the page is at its
+ * bottom and nothing is over it (PageState.loadingMore, atBottom, covered: a
+ * dialog over a page never lets it move), each said in so many words
+ * (listEnded). The timeline is then all the account has (or X stopped giving
+ * more). A timeline that showed no post never ended: X shows a tab it failed
+ * to fill the same way.
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal, emptyEnds = false): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new Map<string, PageArticle>();
   let settled = true;
-  const collect = async () => {
+  /** How many posts the page shows that weren't seen before; null when it couldn't be read. */
+  const collect = async (): Promise<number | null> => {
+    const listed = await read<PageArticle[]>(profile, { q: 'articles' });
+    if (!listed) return null;
     const before = seen.size;
-    for (const post of await articlesOf(profile)) seen.set(post.id, post);
+    for (const post of listed) seen.set(post.id, post);
     return seen.size - before;
   };
-  /** Reads the list until it has shown nothing new, and no spinner, for QUIET (at most QUIET_AT_MOST), and says how many posts came. */
+  /** Reads the list until it has shown nothing new, and the page said no spinner, for QUIET (at most QUIET_AT_MOST), and says how many posts came. */
   const settle = async () => {
     let added = 0;
     const end = Date.now() + QUIET_AT_MOST;
@@ -309,13 +326,14 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       }
       await sleep(500, signal);
       const now = await collect();
-      added += now;
-      if (now > 0 || (await pageState(profile))?.loadingMore) lastNew = Date.now();
+      added += now ?? 0;
+      // A page that didn't answer, or didn't say whether X is loading more, may be changing.
+      if (now === null || now > 0 || (await pageState(profile))?.loadingMore !== false) lastNew = Date.now();
     }
     return added;
   };
   // A profile with no posts never shows one: after a while, none is the answer.
-  const any = await waitFor(profile, async () => ((await collect()) > 0 ? true : null), { timeout: 20_000, signal, late: 'none' }).catch((error) => {
+  const any = await waitFor(profile, async () => (((await collect()) ?? 0) > 0 ? true : null), { timeout: 20_000, signal, late: 'none' }).catch((error) => {
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
     return false;
   });
@@ -337,8 +355,8 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       still = 0;
     }
   }
-  const last = (any ? still >= 2 : emptyEnds) ? await pageState(profile) : null;
-  return { posts: seen, settled, ended: last?.atBottom === true && !last.covered && !last.loadingMore };
+  const last = any && settled && still >= 2 ? await pageState(profile) : null;
+  return { posts: seen, settled, ended: listEnded(last) };
 }
 
 function own(post: PageArticle, account: Account): boolean {
@@ -414,13 +432,14 @@ export async function followersInWindow(account: Account, secrets: Record<string
 
 /**
  * Check again: looks for a post with these words made after `after`, among
- * the account's posts and replies. 'unknown' when the posts seen don't reach
- * back that far, so not finding it proves nothing.
+ * the account's posts (what Check again asks about is a post, never a reply).
+ * 'unknown' when the posts seen don't reach back that far, so not finding it
+ * proves nothing.
  */
 export async function findInWindow(account: Account, secrets: Record<string, string>, text: string, after: number, context: ConnectorContext): Promise<Published | null | 'unknown'> {
   if (!hasWords(text)) return 'unknown';
   const profile = profileOf(secrets);
-  return inWindow(profile, 'Checking X', `https://x.com/${account.handle}`, () => lookOnTimeline(profile, account, text, after, context.signal));
+  return inWindow(profile, 'Checking X', `https://x.com/${account.handle}`, () => lookOnTimeline(profile, account, text, after, false, context.signal));
 }
 
 /** X's own pages, never an account's handle. */

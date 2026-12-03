@@ -244,9 +244,11 @@ const LIST_QUIET_AT_MOST = 10_000;
 export interface ReadBack<T> {
   posts: T[];
   /**
-   * Every read of the list settled: it showed nothing new, and the site no
-   * sign of loading more, for LIST_QUIET before LIST_QUIET_AT_MOST ran out.
-   * A list still changing when the wait ran out says nothing either way.
+   * Every read of the list settled: it showed nothing new, and the page said
+   * it wasn't loading more, for LIST_QUIET before LIST_QUIET_AT_MOST ran out.
+   * A list still changing when the wait ran out says nothing either way, and
+   * so does one whose page didn't answer: a read that failed, or a page that
+   * didn't say whether it was loading, counts as still changing.
    */
   settled: boolean;
   /** The account's own posts listed reach back past `after` (reachesBack), with every read settled. */
@@ -269,11 +271,12 @@ export interface ReadBack<T> {
  * reach back is scrolled, up to `scrolls` times, until it does or two scrolls
  * bring nothing new. A post seen once stays listed in its place, for a site
  * that drops the ones scrolled past. Nothing at all after `first` is an empty
- * list, never an ended one.
+ * list, never an ended one. `list` answers null when the page couldn't be
+ * read (it was between two documents, or busy): that's never "nothing new".
  */
 export async function readBack<T extends { id: string; postedAt: number; pinned: boolean }>(
   profile: string,
-  list: () => Promise<T[]>,
+  list: () => Promise<T[] | null>,
   after: number,
   own: (post: T) => boolean,
   options: { scrolls?: number; first?: number; signal?: AbortSignal } = {}
@@ -281,12 +284,15 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
   const { signal } = options;
   const seen = new Map<string, T>();
   let settled = true;
-  const take = async () => {
+  /** How many posts the list shows that weren't seen before; null when it couldn't be read. */
+  const take = async (): Promise<number | null> => {
+    const listed = await list();
+    if (!listed) return null;
     const before = seen.size;
-    for (const post of await list()) seen.set(post.id, post);
+    for (const post of listed) seen.set(post.id, post);
     return seen.size - before;
   };
-  /** Reads until the list has shown nothing new, and the site no spinner, for LIST_QUIET, and says how many posts came. */
+  /** Reads until the list has shown nothing new, and the page said it wasn't loading more, for LIST_QUIET, and says how many posts came. */
   const settle = async () => {
     let added = 0;
     const end = Date.now() + LIST_QUIET_AT_MOST;
@@ -298,12 +304,13 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
       }
       await sleep(500, signal);
       const now = await take();
-      added += now;
-      if (now > 0 || (await pageState(profile))?.loadingMore) lastNew = Date.now();
+      added += now ?? 0;
+      // A list or a page that didn't answer, or a page that didn't say whether it is loading more, may be changing.
+      if (now === null || now > 0 || (await pageState(profile))?.loadingMore !== false) lastNew = Date.now();
     }
     return added;
   };
-  const any = await waitFor(profile, async () => ((await take()) > 0 ? true : null), { timeout: options.first ?? 20_000, signal, late: 'none' }).catch((error) => {
+  const any = await waitFor(profile, async () => (((await take()) ?? 0) > 0 ? true : null), { timeout: options.first ?? 20_000, signal, late: 'none' }).catch((error) => {
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
     return false;
   });
@@ -318,11 +325,15 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
   const posts = [...seen.values()];
   // A list still changing when a wait ran out may have shown another post a moment later, above or below.
   const reachedBack = settled && reachesBack(posts, after, own);
-  // Scrolls that brought nothing say the list ended only with the page at its bottom, nothing over it and nothing
-  // loading: a page a dialog covers (a cookie notice) never moved, and a spinner is more on its way.
+  // Scrolls that brought nothing say the list ended only with the page saying it is at its bottom, nothing is over it
+  // and nothing is loading: a page a dialog covers (a cookie notice) never moved, and a spinner is more on its way.
   const last = settled && !reachedBack && still >= 2 ? await pageState(profile) : null;
-  const ended = last?.atBottom === true && !last.covered && !last.loadingMore;
-  return { posts, settled, reachedBack, ended };
+  return { posts, settled, reachedBack, ended: listEnded(last) };
+}
+
+/** A page that says, each in so many words, that it is at its bottom with nothing over it and nothing loading. */
+export function listEnded(state: PageState | null | undefined): boolean {
+  return !!state && state.atBottom === true && state.covered === false && state.loadingMore === false;
 }
 
 /**
@@ -471,22 +482,42 @@ export async function pageReady(site: SiteFlow, profile: string, ready: (state: 
 }
 
 /**
- * Presses what `target` names. One out of sight, or under something of the
- * site's (a cookie banner along the bottom, a prompt), is scrolled toward the
- * top first. Never presses what a click would land on instead: false when the
- * target isn't there or stays covered.
+ * Scrolls what `target` names toward the top when it is out of sight or
+ * under something of the site's (a cookie banner along the bottom, a
+ * prompt), and presses nothing. Answers where it is then, or null when it
+ * isn't on the page. A flow brings its Post button into view this way before
+ * its last look (readyToPress), so nothing moves between that look and the
+ * click: a scroll can make a site put words back.
  */
-export async function press(profile: string, target: BoxTarget, id?: string): Promise<boolean> {
+export async function bringIntoView(profile: string, target: BoxTarget, id?: string): Promise<Box | null> {
   let found = await boxOf(profile, target, id);
-  if (!found?.found) return false;
-  for (let attempt = 0; attempt < 2 && !(found?.inView && found.clear); attempt += 1) {
+  for (let attempt = 0; attempt < 2 && found?.found && !(found.inView && found.clear); attempt += 1) {
     const state = await pageState(profile);
     // Up near the top, where banners and prompts don't sit.
-    await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: Math.round(found!.y - 220) }, { do: 'pause', ms: 500 }]);
+    await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: Math.round(found.y - 220) }, { do: 'pause', ms: 500 }]);
     found = await boxOf(profile, target, id);
-    if (!found?.found) return false;
   }
-  if (!found.inView || !found.clear) return false;
+  return found?.found ? found : null;
+}
+
+/**
+ * How long the step a Next (a window of several steps) was pressed on may
+ * still show before Next is pressed there again: the site hadn't taken it. A
+ * flow presses Next once a step: a press the site is still taking would
+ * otherwise land on what the next step draws in its place (Share, Post,
+ * Publish).
+ */
+export const NEXT_AGAIN = 15_000;
+
+/**
+ * Presses what `target` names, brought into view first (bringIntoView).
+ * Never presses what a click would land on instead: false when the target
+ * isn't there or stays covered. For steps on the way to a post; the press
+ * that posts looks at the page last (readyToPress) and clicks where it saw.
+ */
+export async function press(profile: string, target: BoxTarget, id?: string): Promise<boolean> {
+  const found = await bringIntoView(profile, target, id);
+  if (!found || !found.inView || !found.clear) return false;
   await act(profile, [{ do: 'click', x: found.x, y: found.y }]);
   return true;
 }
@@ -706,11 +737,13 @@ export function holdsWords(site: SiteFlow, state: PageState | null | undefined, 
 
 /**
  * The button `target` names and the page as they are now, which `check`
- * says are right to press (it throws when not: the button off or covered,
- * a box that doesn't hold what goes out). A flow asks this before the sender
- * writes down that Post is about to be pressed (createSending, which takes a
- * moment) and again once it has, then presses straight away: something the
- * page changed while that was written stops the post, to be tried again.
+ * says are right to press (it throws when not: the button off, out of view
+ * or covered, a box that doesn't hold what goes out). A flow brings the
+ * button into view first (bringIntoView), asks this before the sender writes
+ * down that Post is about to be pressed (createSending, which takes a
+ * moment) and again once it has, then clicks where this saw the button,
+ * straight away: nothing scrolls or waits in between, and something the page
+ * changed while that was written stops the post, to be tried again.
  */
 export async function readyToPress(profile: string, check: (state: PageState | null, button: Box | null) => void, target: BoxTarget = 'post'): Promise<{ state: PageState; button: Box }> {
   const button = await boxOf(profile, target);
@@ -718,6 +751,27 @@ export async function readyToPress(profile: string, check: (state: PageState | n
   check(state, button);
   if (!state || !button) throw new SocialSendError("The page didn't answer just before the post would go. The app tries again in a few minutes", { retry: true });
   return { state, button };
+}
+
+/**
+ * The id of the post a site's toast links to ("Your post was sent. View"),
+ * when it says the press made it: a toast none of the reads before the click
+ * showed (`before`: every id they saw), for a post made since the press by
+ * the network's clock where its id carries a time (`madeAt`, CLOCK_ALLOWANCE).
+ * A toast already up when Post was pressed, or for an older post, is ''.
+ */
+export function newToast(state: PageState | null | undefined, before: ReadonlySet<string>, pressedAt: number, madeAt?: (id: string) => number): string {
+  const id = state?.toast?.status ?? '';
+  if (!id || before.has(id)) return '';
+  if (madeAt && !(madeAt(id) >= pressedAt - CLOCK_ALLOWANCE)) return '';
+  return id;
+}
+
+/** Files the last look (readyToPress) finds in the post box against the post's: none for a post without, some for one with. */
+export function holdsFiles(site: SiteFlow, state: PageState | null | undefined, files: number): void {
+  const attached = state?.attached ?? 0;
+  if (files === 0 && attached > 0) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
+  if (files > 0 && attached === 0) throw new SocialSendError(`${possessive(site.name)} post box lost the post's pictures or video. The app tries again in a few minutes`, { retry: true });
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */
