@@ -1,4 +1,4 @@
-VERIFICATION-TOKEN: abs-ea6090af
+VERIFICATION-TOKEN: abs-f1da3b8b
 Open Screenshot Generator template catalog. Templates are t<n>; within each, device slots are d<k> and text slots are x<k>, numbered across the whole template. Refer to templates and slots ONLY by these refs.
 
 t0 | Strutly Step Races | category:screenshots | 6 artboards, 4 device slots | App Store & Play Store screenshots for a step counter, walking challenge or fitness game app. Bold sticker he...
@@ -762,9 +762,9 @@ t130 | Productivity Tasks | category:play-feature-graphic | 1 artboards, 1 devic
   artboard 0 "Productivity Tasks" devices[d0:iphone-15] texts[x0:"Get things done, faster", x1:"Tasks, notes and reminders, all in one plac...", x2:"Start free"]
 
 Template previews:
-t0 preview: https://editor.openscrgen.app/data/projects/previews/strutly-steps.png
-t1 preview: https://editor.openscrgen.app/data/projects/previews/voxlark-voices.png
-t2 preview: https://editor.openscrgen.app/data/projects/previews/mellowtape-music.png
+t0 preview: https://editor.openscrgen.app/data/projects/previews/strutly-steps.jpg
+t1 preview: https://editor.openscrgen.app/data/projects/previews/voxlark-voices.jpg
+t2 preview: https://editor.openscrgen.app/data/projects/previews/mellowtape-music.jpg
 t3 preview: https://editor.openscrgen.app/data/projects/previews/clacksum-calculator.jpg
 t4 preview: https://editor.openscrgen.app/data/projects/previews/propfern-props.jpg
 t5 preview: https://editor.openscrgen.app/data/projects/previews/snugmallow-meditation.jpg
