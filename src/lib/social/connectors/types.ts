@@ -311,3 +311,46 @@ export async function blobToBase64(blob: Blob): Promise<string> {
   for (let index = 0; index < bytes.length; index += chunk) binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
   return btoa(binary);
 }
+
+/** How long before the press Check again over a network's API looks from, for the network's clock against this computer's. */
+export const FIND_SLACK = 60_000;
+
+/** A list of the account's posts a network gave, newest first, and whether it holds all of them made since it was asked from. */
+export interface ListedSince<T> {
+  items: T[];
+  /** It reached a post made before then, or the network had no more to give. */
+  whole: boolean;
+}
+
+/**
+ * Check again over a network's own API: which of the account's posts the
+ * network listed (newest first, from FIND_SLACK before `after` on) is the one
+ * the send made. The one post with the words (`same`, trimmed text by
+ * default) made since then, and only when the list holds all the account
+ * made since (`whole`). 'unknown' when there are no words to look for, when
+ * two posts would do, when a post the network gave no time for has the words
+ * (it may be the new one), or when the list may be missing some: then
+ * neither "found" nor "not there" holds. null, "not there", only for a whole
+ * list with none.
+ */
+export function onlyMatch<T>(
+  listed: ListedSince<T>,
+  wanted: string,
+  after: number,
+  read: { text: (item: T) => string; time: (item: T) => number | null; same?: (shown: string, wanted: string) => boolean }
+): T | 'unknown' | null {
+  if (!wanted.trim()) return 'unknown';
+  const same = read.same ?? ((shown: string, words: string) => shown.trim() === words.trim());
+  const matches = listed.items.filter((item) => {
+    const time = read.time(item);
+    return (time === null || time >= after - FIND_SLACK) && same(read.text(item), wanted);
+  });
+  if (matches.length > 1 || matches.some((item) => read.time(item) === null) || !listed.whole) return 'unknown';
+  return matches[0] ?? null;
+}
+
+/** A time a network gave as text (ISO 8601), or null for none it can be read from: never "now" in its place. */
+export function timeIn(text: string | null | undefined): number | null {
+  const time = Date.parse(text ?? '');
+  return Number.isFinite(time) ? time : null;
+}

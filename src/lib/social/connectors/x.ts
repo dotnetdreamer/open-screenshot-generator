@@ -40,10 +40,13 @@ import type { XSettings } from '../types';
 import { communityIdFromUrl } from '../validate';
 import { formBody, pkcePair, randomState, signInInBrowser } from './oauth';
 import {
+  FIND_SLACK,
   SocialSendError,
+  onlyMatch,
   pause,
   readJson,
   sendRequest,
+  timeIn,
   type ConnectedAccount,
   type Connector,
   type ConnectorContext,
@@ -630,10 +633,25 @@ export const x: Connector = {
     const wanted = comparableX(request.text);
     // Nothing to tell this post from another by (only a picture or video): only the person can say.
     if (!wanted) return 'unknown';
-    const params = { max_results: '100', start_time: xTime(request.after - 60_000), exclude: 'retweets', 'tweet.fields': 'created_at,note_tweet,entities' };
-    const page = await call<XPage | null>(context, session, `/2/users/${session.userId}/tweets`, { query: params });
-    const match = (page?.data ?? []).find((post) => comparableX(post.note_tweet?.text ?? post.text ?? '', (post.note_tweet?.text ? post.note_tweet.entities?.urls : post.entities?.urls) ?? []) === wanted);
-    return match ? { remoteId: match.id, url: postUrl(request.account.handle, match.id) } : null;
+    // Every post made since, ten pages at most: X gives none from before start_time, so the list is whole once it
+    // has no next page.
+    const items: XPost[] = [];
+    let whole = false;
+    let token: string | undefined;
+    for (let page = 0; page < 10 && !whole; page += 1) {
+      const params: Record<string, string> = { max_results: '100', start_time: xTime(request.after - FIND_SLACK), exclude: 'retweets', 'tweet.fields': 'created_at,note_tweet,entities' };
+      if (token) params.pagination_token = token;
+      const body = await call<XPage | null>(context, session, `/2/users/${session.userId}/tweets`, { query: params });
+      items.push(...(body?.data ?? []));
+      token = body?.meta?.next_token;
+      whole = !token;
+    }
+    const found = onlyMatch({ items, whole }, wanted, request.after, {
+      text: (post) => comparableX(post.note_tweet?.text ?? post.text ?? '', (post.note_tweet?.text ? post.note_tweet.entities?.urls : post.entities?.urls) ?? []),
+      time: (post) => timeIn(post.created_at),
+      same: (shown, words) => shown === words,
+    });
+    return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(request.account.handle, found.id) } : found;
   },
 
   async refresh(request, context) {

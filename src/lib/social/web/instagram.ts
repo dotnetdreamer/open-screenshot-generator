@@ -16,10 +16,9 @@
 
 import { notOnSite, type SiteConnector } from '../connectors/site';
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
-import type { PageArticle, PageProfile, PageState } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
-  boxOf,
   byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
@@ -35,6 +34,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   readBack,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -143,13 +143,16 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
 }
 
 async function pressShare(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
-  const button = await boxOf(profile, 'post');
-  const before = await pageState(profile);
-  if (!button?.found || before?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
-  if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
-  holdsWords(SITE, before, text, { called: "Instagram's caption box" });
+  const ready = (state: PageState | null, button: Box | null) => {
+    if (!button?.found || state?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
+    if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
+    holdsWords(SITE, state, text, { called: "Instagram's caption box" });
+  };
+  await readyToPress(profile, ready);
   const pressedAt = Date.now();
   await context.createSending?.();
+  // Read again once that's written: a caption Instagram changed meanwhile stops the post.
+  const { button } = await readyToPress(profile, ready);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     // Shared: the caption box goes and the window says so, or closes.

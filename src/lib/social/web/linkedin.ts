@@ -19,11 +19,10 @@
 // live account (reader/linkedin.ts).
 
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { activityOf, timeOfActivity, vanityIn } from './reader/linkedin';
 import {
   addressAfter,
-  boxOf,
   checkSignIn,
   connectInWindow,
   goTo,
@@ -39,6 +38,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   readBack,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -112,7 +112,7 @@ async function lookOnActivity(profile: string, account: Account, text: string, a
   // The activity page lists what the member reposted too, by whoever wrote it.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
   const listed = await readBack(profile, () => postsOf(profile), after, mine, { signal });
-  const found = lookIn(listed.posts, text, after, mine, listed.ended);
+  const found = lookIn(listed.posts, text, after, mine, listed);
   return found && found !== 'unknown' ? { remoteId: found.id, url: activityUrl(found.id) } : found;
 }
 
@@ -129,15 +129,17 @@ async function isAccount(profile: string, account: Account, signal?: AbortSignal
 }
 
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
-  const before = await pageState(profile);
-  const earlier = before?.toast?.status ?? '';
-  const button = await boxOf(profile, 'post');
-  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("LinkedIn's Post button stayed off. The app tries again in a few minutes", { retry: true });
-  if (!button.inView || !button.clear) throw new SocialSendError("Something of LinkedIn's covers its Post button. Click Open LinkedIn in Accounts and close what LinkedIn shows", { retry: true });
-  // Nothing goes out with words the post doesn't have, such as a draft's.
-  holdsWords(SITE, before, text);
+  const ready = (state: PageState | null, button: Box | null) => {
+    if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("LinkedIn's Post button stayed off. The app tries again in a few minutes", { retry: true });
+    if (!button.inView || !button.clear) throw new SocialSendError("Something of LinkedIn's covers its Post button. Click Open LinkedIn in Accounts and close what LinkedIn shows", { retry: true });
+    // Nothing goes out with words the post doesn't have, such as a draft's.
+    holdsWords(SITE, state, text);
+  };
+  const earlier = (await readyToPress(profile, ready)).state.toast?.status ?? '';
   const pressedAt = Date.now();
   await context.createSending?.();
+  // Read again once that's written: words LinkedIn put back meanwhile stop the post.
+  const { button } = await readyToPress(profile, ready);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
@@ -231,9 +233,14 @@ export async function commentInWindow(request: WindowPost, parent: Published, co
       await pageReady(SITE, profile, () => true, context.signal, "LinkedIn's post didn't open in time. The app tries again in a few minutes");
       if (!(await pressWhenThere(profile, 'comment-editor', 30_000, context.signal))) throw new SocialSendError("LinkedIn's comment box isn't under the post. The app tries again in a few minutes", { retry: true });
       await typeWords(SITE, profile, request.text, context.signal, { target: 'comment-editor' });
-      const button = await boxOf(profile, 'comment-post');
-      if (!button?.found || !button.clear) throw new SocialSendError("LinkedIn's Comment button isn't there. The app tries again in a few minutes", { retry: true });
+      const ready = (state: PageState | null, button: Box | null) => {
+        if (!button?.found || !button.clear) throw new SocialSendError("LinkedIn's Comment button isn't there. The app tries again in a few minutes", { retry: true });
+        holdsWords(SITE, state, request.text, { called: "LinkedIn's comment box" });
+      };
+      await readyToPress(profile, ready, 'comment-post');
       await context.createSending?.();
+      // Read again once that's written: words LinkedIn changed meanwhile stop the comment.
+      const { button } = await readyToPress(profile, ready, 'comment-post');
       await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
       // The box empties once LinkedIn has the comment.
       await waitFor(profile, async () => {

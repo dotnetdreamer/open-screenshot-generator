@@ -12,13 +12,18 @@
 
 import { graphemes } from '../counting';
 import {
+  FIND_SLACK,
   SocialSendError,
+  onlyMatch,
   pause,
   readJson,
   sendRequest,
+  timeIn,
+  type AccountRequest,
   type ConnectedAccount,
   type Connector,
   type ConnectorContext,
+  type ListedSince,
   type Published,
   type RemotePost,
   type UploadFile,
@@ -371,26 +376,7 @@ export const bluesky: Connector = {
   },
 
   async recent(request, context) {
-    const out: RemotePost[] = [];
-    let cursor: string | undefined;
-    for (let page = 0; page < 10; page += 1) {
-      const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
-      if (cursor) query.cursor = cursor;
-      const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string }>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
-      let older = false;
-      for (const item of body.feed) {
-        if (item.reason) continue;
-        const remote = toRemote(item.post);
-        if (remote.postedAt < request.since) {
-          older = true;
-          continue;
-        }
-        out.push(remote);
-      }
-      if (older || !body.cursor) break;
-      cursor = body.cursor;
-    }
-    return out;
+    return (await postsSince(request, context)).items.map(toRemote);
   },
 
   async followers(request, context) {
@@ -399,13 +385,45 @@ export const bluesky: Connector = {
   },
 
   async find(request, context) {
-    const recent = await bluesky.recent!({ ...request, since: request.after - 60_000 }, context);
-    const wanted = request.text.trim();
-    const match = recent.find((post) => post.text.trim() === wanted);
-    if (!match) return null;
-    // getAuthorFeed gives no cid in RemotePost; read it for replies later.
-    const response = await sendRequest(context, NAME, `${PUBLIC_API}/xrpc/app.bsky.feed.getPosts?uris=${encodeURIComponent(match.remoteId)}`, {});
-    const body = await readJson<{ posts: FeedPost[] }>(response, NAME, describe);
-    return { remoteId: match.remoteId, remoteRef: body.posts[0]?.cid, url: match.url };
+    if (!request.text.trim()) return 'unknown';
+    const listed = await postsSince({ ...request, since: request.after - FIND_SLACK }, context);
+    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.record.text ?? '', time: madeAt });
+    if (!found || found === 'unknown') return found;
+    // The feed's own post carries its cid, which replies under it need.
+    return { remoteId: found.uri, remoteRef: found.cid, url: postUrl(found.author.handle, found.uri) };
   },
 };
+
+/** When a post was made, as its record says (else when Bluesky took it in), or null for neither. */
+function madeAt(post: FeedPost): number | null {
+  return timeIn(post.record.createdAt) ?? timeIn(post.indexedAt);
+}
+
+/**
+ * The account's own posts made since `since` (no replies, none it reposted),
+ * newest first, ten pages at most, with any whose time can't be read (it may
+ * be new). `whole` once a page reached a post made before, or Bluesky had no
+ * more.
+ */
+async function postsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<FeedPost>> {
+  const items: FeedPost[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 10; page += 1) {
+    const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
+    if (cursor) query.cursor = cursor;
+    const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string }>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
+    let older = false;
+    for (const item of body.feed) {
+      if (item.reason) continue;
+      const made = madeAt(item.post);
+      if (made !== null && made < request.since) {
+        older = true;
+        continue;
+      }
+      items.push(item.post);
+    }
+    if (older || !body.cursor) return { items, whole: true };
+    cursor = body.cursor;
+  }
+  return { items, whole: false };
+}

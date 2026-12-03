@@ -110,13 +110,18 @@ export interface PageState {
   progress?: number;
   /** What the site's own controls for a post's settings say now, by name (YouTube's visibility, TikTok's who can watch). */
   settings?: Record<string, string>;
-  /** The page's list shows the site's own sign that more posts are loading (X's spinner below them). */
+  /**
+   * The page shows the site's own sign that more is loading: X's spinner
+   * below its list (reader/x.ts), elsewhere a progress bar or a box the page
+   * marks busy or loading (reader/common.ts loadingShown).
+   */
   loadingMore?: boolean;
   /**
-   * The page is scrolled as far down as it goes. A scroll that brings no
-   * more posts says a list ended only then, and only with nothing over the
-   * page (`covered`). A site that scrolls its list inside a box of its own,
-   * not the page, is always at the bottom.
+   * The page is as far down as the wheel can take it: the document, and any
+   * box that scrolls on its own under the middle of the window (a site that
+   * keeps its list in one). A scroll that brings no more posts says a list
+   * ended only then, and only with nothing over the page (`covered`) and
+   * nothing loading (`loadingMore`).
    */
   atBottom?: boolean;
   /**

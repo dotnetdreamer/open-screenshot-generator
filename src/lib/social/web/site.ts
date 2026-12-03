@@ -216,17 +216,23 @@ export function reachesBack<T extends { postedAt: number; pinned: boolean }>(pos
  * account made since `after`: the list reaches back past then, or `ended`
  * says it showed the account's whole list (ReadBack), so no other one sits
  * further down. 'unknown' when two would do, when another post of the
- * account's own made since shows no words (it could be the one, unread), or
- * when the list may not hold all of them; null, "not there", only when it
- * reaches back and none of that holds (an ended list never says "not there").
+ * account's own made since shows no words (it could be the one, unread), when
+ * one of its own the page gives no time for has the words or none (it could
+ * be the one too), when the list was still changing as it was read
+ * (`settled` false), or when the list may not hold all of them; null, "not
+ * there", only when it reaches back and none of that holds (an ended list
+ * never says "not there").
  */
-export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean, ended = false): T | 'unknown' | null {
+export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean, read: { ended?: boolean; settled?: boolean } = {}): T | 'unknown' | null {
+  if (read.settled === false) return 'unknown';
   const match = madeSince(posts, text, after, own);
   if (match === 'two') return 'unknown';
   const unread = posts.some((post) => post !== match && own(post) && post.postedAt >= after - CLOCK_ALLOWANCE && !hasWords(post.text));
   if (unread) return 'unknown';
+  const undated = posts.some((post) => own(post) && !post.pinned && !(post.postedAt > 0) && (samePost(post.text, text) || !hasWords(post.text)));
+  if (undated) return 'unknown';
   const back = reachesBack(posts, after, own);
-  if (match) return back || ended ? match : 'unknown';
+  if (match) return back || read.ended ? match : 'unknown';
   return back ? null : 'unknown';
 }
 
@@ -237,13 +243,20 @@ const LIST_QUIET_AT_MOST = 10_000;
 /** A list read back (readBack), newest first. */
 export interface ReadBack<T> {
   posts: T[];
-  /** The account's own posts listed reach back past `after` (reachesBack). */
+  /**
+   * Every read of the list settled: it showed nothing new, and the site no
+   * sign of loading more, for LIST_QUIET before LIST_QUIET_AT_MOST ran out.
+   * A list still changing when the wait ran out says nothing either way.
+   */
+  settled: boolean;
+  /** The account's own posts listed reach back past `after` (reachesBack), with every read settled. */
   reachedBack: boolean;
   /**
-   * Scrolling brought nothing more, with every read settled and the page at
-   * its bottom with nothing over it (PageState.atBottom, covered): the list
-   * is all the account has (or the site stopped giving more). Enough to take
-   * a post found as the only one that would do, never to say one isn't there.
+   * Scrolling brought nothing more, with every read settled, no sign of the
+   * site loading more, and the page at its bottom with nothing over it
+   * (PageState.loadingMore, atBottom, covered): the list is all the account
+   * has (or the site stopped giving more). Enough to take a post found as the
+   * only one that would do, never to say one isn't there.
    */
   ended: boolean;
 }
@@ -251,11 +264,12 @@ export interface ReadBack<T> {
 /**
  * The posts a page lists, newest first (`list`), as many as it takes to say
  * which of them the account made since `after`: each read waits until the
- * list has shown nothing new for LIST_QUIET (a site fills a list in over a
- * moment), and a list that doesn't reach back is scrolled, up to `scrolls`
- * times, until it does or two scrolls bring nothing new. A post seen once
- * stays listed in its place, for a site that drops the ones scrolled past.
- * Nothing at all after `first` is an empty list, never an ended one.
+ * list has shown nothing new, and the site no sign of loading more, for
+ * LIST_QUIET (a site fills a list in over a moment), and a list that doesn't
+ * reach back is scrolled, up to `scrolls` times, until it does or two scrolls
+ * bring nothing new. A post seen once stays listed in its place, for a site
+ * that drops the ones scrolled past. Nothing at all after `first` is an empty
+ * list, never an ended one.
  */
 export async function readBack<T extends { id: string; postedAt: number; pinned: boolean }>(
   profile: string,
@@ -272,7 +286,7 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
     for (const post of await list()) seen.set(post.id, post);
     return seen.size - before;
   };
-  /** Reads until the list has shown nothing new for LIST_QUIET, and says how many posts came. */
+  /** Reads until the list has shown nothing new, and the site no spinner, for LIST_QUIET, and says how many posts came. */
   const settle = async () => {
     let added = 0;
     const end = Date.now() + LIST_QUIET_AT_MOST;
@@ -285,7 +299,7 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
       await sleep(500, signal);
       const now = await take();
       added += now;
-      if (now > 0) lastNew = Date.now();
+      if (now > 0 || (await pageState(profile))?.loadingMore) lastNew = Date.now();
     }
     return added;
   };
@@ -293,7 +307,7 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
     return false;
   });
-  if (!any) return { posts: [], reachedBack: false, ended: false };
+  if (!any) return { posts: [], settled: false, reachedBack: false, ended: false };
   await settle();
   let still = 0;
   for (let scroll = 0; scroll < (options.scrolls ?? 3) && still < 2 && !reachesBack([...seen.values()], after, own); scroll += 1) {
@@ -302,12 +316,13 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
     still = (await settle()) === 0 ? still + 1 : 0;
   }
   const posts = [...seen.values()];
-  const reachedBack = reachesBack(posts, after, own);
-  // Scrolls that brought nothing say the list ended only with the page at its bottom and nothing over it: a page a
-  // dialog covers (a cookie notice) never moved.
-  const last = !reachedBack && still >= 2 ? await pageState(profile) : null;
-  const bottom = last?.atBottom === true && !last.covered;
-  return { posts, reachedBack, ended: bottom && settled };
+  // A list still changing when a wait ran out may have shown another post a moment later, above or below.
+  const reachedBack = settled && reachesBack(posts, after, own);
+  // Scrolls that brought nothing say the list ended only with the page at its bottom, nothing over it and nothing
+  // loading: a page a dialog covers (a cookie notice) never moved, and a spinner is more on its way.
+  const last = settled && !reachedBack && still >= 2 ? await pageState(profile) : null;
+  const ended = last?.atBottom === true && !last.covered && !last.loadingMore;
+  return { posts, settled, reachedBack, ended };
 }
 
 /**
@@ -687,6 +702,22 @@ export function holdsWords(site: SiteFlow, state: PageState | null | undefined, 
   if (state && plainWords(shows(state)) === plainWords(text)) return;
   const called = options.called ?? `${possessive(site.name)} post box`;
   throw new SocialSendError(`${called} doesn't hold the post's words as they should go out. The app tries again in a few minutes`, { retry: true });
+}
+
+/**
+ * The button `target` names and the page as they are now, which `check`
+ * says are right to press (it throws when not: the button off or covered,
+ * a box that doesn't hold what goes out). A flow asks this before the sender
+ * writes down that Post is about to be pressed (createSending, which takes a
+ * moment) and again once it has, then presses straight away: something the
+ * page changed while that was written stops the post, to be tried again.
+ */
+export async function readyToPress(profile: string, check: (state: PageState | null, button: Box | null) => void, target: BoxTarget = 'post'): Promise<{ state: PageState; button: Box }> {
+  const button = await boxOf(profile, target);
+  const state = await pageState(profile);
+  check(state, button);
+  if (!state || !button) throw new SocialSendError("The page didn't answer just before the post would go. The app tries again in a few minutes", { retry: true });
+  return { state, button };
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */

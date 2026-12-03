@@ -19,7 +19,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState, ReadQuery } from './protocol';
-import { boxOf, dialogs, html, links, markers, outline, plainState, probe } from './reader/common';
+import { atBottom, boxOf, dialogs, html, links, loadingShown, markers, outline, plainState, probe } from './reader/common';
 import * as facebook from './reader/facebook';
 import * as linkedin from './reader/linkedin';
 import * as meta from './reader/meta';
@@ -87,9 +87,10 @@ export function read(query: ReadQuery): unknown {
   switch (query.q) {
     case 'state': {
       // When this page began, whichever site's reader answers: what tells the page loaded for a step from the one
-      // before it (PageState.since). And whether it is scrolled to its end with nothing over it (atBottom, covered).
-      const page = document.scrollingElement ?? document.documentElement;
-      return { ...(reader ? reader.state() : plainState()), since: performance.timeOrigin, atBottom: page.scrollTop + window.innerHeight >= page.scrollHeight - 4, covered: dialogs().length > 0 };
+      // before it (PageState.since). Whether it is scrolled to its end with nothing over it (atBottom, covered), and
+      // whether it shows it is loading more, by the site's own reader where it knows (X) or by the page's own marks.
+      const state = reader ? reader.state() : plainState();
+      return { ...state, since: performance.timeOrigin, atBottom: atBottom(), covered: dialogs().length > 0, loadingMore: state.loadingMore ?? loadingShown() };
     }
     case 'box':
       return reader ? reader.box(query.target, query.id, query.name) : boxOf(null);

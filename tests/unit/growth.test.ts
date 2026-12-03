@@ -1060,6 +1060,32 @@ test("a model list that leaves the model out keeps nothing for it: once the list
   }
 });
 
+test("a model the list only names keeps no guess from its name: once the list says it's words-only, no picture goes to it", async () => {
+  const root = globalThis as unknown as { window?: unknown };
+  let says = false;
+  let asked = 0;
+  root.window = {
+    fetch: async () => {
+      asked += 1;
+      // A name that looks like a model that sees pictures, first listed with nothing about it, then said to be words-only.
+      const models = [says ? { name: 'llava-r6', vision: false, tier: 'anonymous' } : { name: 'llava-r6', tier: 'anonymous' }];
+      return new Response(JSON.stringify(models), { status: 200 });
+    },
+  };
+  try {
+    // The name's guess answers, and is not kept.
+    assert.equal(await freeModelVision('pollinations', 'llava-r6'), true);
+    says = true;
+    const before = asked;
+    assert.equal(await freeModelVision('pollinations', 'llava-r6'), false, 'the list is asked again and its own no counts');
+    assert.equal(asked, before + 1);
+    assert.equal(await freeModelVision('pollinations', 'llava-r6'), false);
+    assert.equal(asked, before + 1, "the list's own no is kept");
+  } finally {
+    delete root.window;
+  }
+});
+
 test('a sales sync names the first day it read without a gap', () => {
   assert.equal(readSince({}), undefined);
   assert.equal(readSince({ '2026-11-10': 'report', '2026-11-11': 'empty', '2026-11-12': 'report' }), '2026-11-10');

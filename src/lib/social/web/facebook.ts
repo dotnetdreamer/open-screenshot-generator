@@ -18,7 +18,7 @@
 // post is there, never that it isn't.
 
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import {
   addressAfter,
   boxOf,
@@ -41,6 +41,7 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  readyToPress,
   samePost,
   setWords,
   showSiteWindow,
@@ -259,13 +260,16 @@ async function lookOnProfile(profile: string, account: Account, text: string, ea
  */
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], earlier: Earlier, context: ConnectorContext): Promise<Published> {
   const ref = earlierRef(earlier);
-  const before = await pageState(profile);
-  const button = await boxOf(profile, 'post');
-  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
-  if (!button.inView || !button.clear) throw new SocialSendError("Something of Facebook's covers its Post button. Click Open Facebook in Accounts and close what Facebook shows", { retry: true });
-  holdsWords(FACEBOOK_SITE, before, text);
+  const ready = (state: PageState | null, button: Box | null) => {
+    if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("Facebook's Post button stayed off. The app tries again in a few minutes", { retry: true });
+    if (!button.inView || !button.clear) throw new SocialSendError("Something of Facebook's covers its Post button. Click Open Facebook in Accounts and close what Facebook shows", { retry: true });
+    holdsWords(FACEBOOK_SITE, state, text);
+  };
+  await readyToPress(profile, ready);
   const pressedAt = Date.now();
   await context.createSending?.();
+  // Read again once that's written: words Facebook put back meanwhile stop the post.
+  const { button } = await readyToPress(profile, ready);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');

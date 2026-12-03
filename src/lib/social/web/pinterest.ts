@@ -15,9 +15,8 @@
 import { type SiteConnector } from '../connectors/site';
 import { SocialSendError, type Board, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
 import type { PinterestSettings } from '../types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import {
-  boxOf,
   checkSignIn,
   connectInWindow,
   earlierOf,
@@ -34,6 +33,7 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  readyToPress,
   samePost,
   sameWords,
   setWords,
@@ -207,13 +207,16 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       ];
       for (const [words, box] of boxes) await setWords(SITE, profile, words, context.signal, box);
       await pickBoard(profile, board, context.signal);
-      const before = await pageState(profile);
-      const earlier = before?.toast?.status ?? '';
-      const button = await boxOf(profile, 'post');
-      if (before?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("Pinterest's Publish stayed off. The app tries again in a few minutes", { retry: true });
-      if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
-      for (const [words, box] of boxes) holdsWords(SITE, before, words, box);
+      const check = (state: PageState | null, button: Box | null) => {
+        if (state?.postButton !== 'enabled' || !button?.found) throw new SocialSendError("Pinterest's Publish stayed off. The app tries again in a few minutes", { retry: true });
+        if (!button.inView || !button.clear) throw new SocialSendError("Something of Pinterest's covers its Publish button. Click Open Pinterest in Accounts and close what Pinterest shows", { retry: true });
+        for (const [words, box] of boxes) holdsWords(SITE, state, words, box);
+        if (state.settings?.board?.trim().toLowerCase() !== board.toLowerCase()) throw new SocialSendError("Pinterest's board picker doesn't show the board the Pin goes to. The app tries again in a few minutes", { retry: true });
+      };
+      const earlier = (await readyToPress(profile, check)).state.toast?.status ?? '';
       await context.createSending?.();
+      // Read again once that's written: a box or board Pinterest changed meanwhile stops the Pin.
+      const { button } = await readyToPress(profile, check);
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
         const id = await waitFor(profile, async () => {

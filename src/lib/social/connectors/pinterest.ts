@@ -42,16 +42,20 @@
 import type { PinterestSettings } from '../types';
 import { formBody, randomState, signInInBrowser } from './oauth';
 import {
+  FIND_SLACK,
   SocialSendError,
   bearer,
   blobToBase64,
+  onlyMatch,
   pause,
   readJson,
   sendRequest,
+  timeIn,
   type Board,
   type ConnectedAccount,
   type Connector,
   type ConnectorContext,
+  type ListedSince,
   type RemotePost,
   type UploadFile,
 } from './types';
@@ -341,11 +345,13 @@ function toRemote(pin: Pin): RemotePost {
 
 /**
  * The account's own Pins made since `since`, newest first, ten pages at
- * most. `whole` when the list reached back that far (a Pin made before, or
- * no more pages): only then does a Pin missing from it say anything.
+ * most, with any Pin Pinterest gave no time for (it may be new). `whole` when
+ * the list reached back that far (a Pin made before, or no more pages): only
+ * then does a Pin missing from it say anything, or one found say it's the
+ * only one.
  */
-async function pinsSince(context: ConnectorContext, auth: Auth, since: number): Promise<{ pins: Pin[]; whole: boolean }> {
-  const pins: Pin[] = [];
+async function pinsSince(context: ConnectorContext, auth: Auth, since: number): Promise<ListedSince<Pin>> {
+  const items: Pin[] = [];
   let bookmark: string | undefined;
   for (let page = 0; page < 10; page += 1) {
     const query: Record<string, string> = { page_size: '100', pin_metrics: 'true', pin_filter: 'exclude_repins' };
@@ -353,16 +359,17 @@ async function pinsSince(context: ConnectorContext, auth: Auth, since: number): 
     const body = await call<{ items?: Pin[]; bookmark?: string | null }>(context, auth, '/pins', { query });
     let older = false;
     for (const pin of body.items ?? []) {
-      if (toRemote(pin).postedAt < since) {
+      const made = timeIn(pin.created_at);
+      if (made !== null && made < since) {
         older = true;
         continue;
       }
-      pins.push(pin);
+      items.push(pin);
     }
-    if (older || !body.bookmark) return { pins, whole: true };
+    if (older || !body.bookmark) return { items, whole: true };
     bookmark = body.bookmark;
   }
-  return { pins, whole: false };
+  return { items, whole: false };
 }
 
 function utcDay(ms: number): string {
@@ -458,7 +465,7 @@ export const pinterest: Connector = {
   },
 
   async recent(request, context) {
-    return (await pinsSince(context, authFor(request.secrets), request.since)).pins.map(toRemote);
+    return (await pinsSince(context, authFor(request.secrets), request.since)).items.map(toRemote);
   },
 
   async followers(request, context) {
@@ -468,18 +475,15 @@ export const pinterest: Connector = {
   },
 
   async find(request, context) {
-    const wanted = request.text.trim();
     // Without words there's nothing to tell the Pin by: only the person can say.
-    if (!wanted) return 'unknown';
+    if (!request.text.trim()) return 'unknown';
     const title = request.title?.trim() ?? '';
-    const { pins, whole } = await pinsSince(context, authFor(request.secrets), request.after - 60_000);
-    const alike = pins.filter((pin) => (pin.description?.trim() ?? '') === wanted);
-    if (alike.length === 0) return whole ? null : 'unknown';
-    // Two with these words: which one the send made can't be told.
-    if (alike.length > 1) return 'unknown';
+    const listed = await pinsSince(context, authFor(request.secrets), request.after - FIND_SLACK);
+    const found = onlyMatch(listed, request.text, request.after, { text: (pin) => pin.description ?? '', time: (pin) => timeIn(pin.created_at) });
+    if (!found || found === 'unknown') return found;
     // The one Pin with these words, given another title than the send gave it: not that one, and no "not there" either.
-    if (title && (alike[0].title?.trim() ?? '') !== title) return 'unknown';
-    return { remoteId: alike[0].id, url: pinUrl(alike[0].id) };
+    if (title && (found.title?.trim() ?? '') !== title) return 'unknown';
+    return { remoteId: found.id, url: pinUrl(found.id) };
   },
 
   async refresh(request, context) {

@@ -208,42 +208,53 @@ function messageOf(card: HTMLElement): string {
   return longest ?? '';
 }
 
+/** Whose page a link goes to: its path, or for profile.php the id it names. '' for one that can't be read. */
+function whoseLink(href: string): string {
+  try {
+    const url = new URL(href, location.href);
+    const path = url.pathname.replace(/\/+$/, '').toLowerCase();
+    return path === '/profile.php' ? `id:${url.searchParams.get('id') ?? ''}` : path;
+  } catch {
+    return '';
+  }
+}
+
+/** A link that holds a profile picture: one drawn at least 24 pixels a side (a verified badge is smaller). */
+function holdsPicture(anchor: HTMLAnchorElement): boolean {
+  return all(anchor, 'svg, img').some((picture) => {
+    const box = picture.getBoundingClientRect();
+    return box.width >= 24 && box.height >= 24;
+  });
+}
+
 /**
  * The date link at the top of a post, which is its own link. Facebook leaves
  * it pointing nowhere ("?__cft__...#?") until the pointer passes over it, and
  * spells its date with hidden letters, so it is found by its place: the
- * header's first link that goes to a post or nowhere yet, else the first that
- * isn't the poster's own. A post shared into this one comes after its header,
- * with a date link of its own that may already go somewhere: the first one,
- * in the page's order, is this post's.
+ * first link in the post's own header that goes to a post or nowhere yet,
+ * with no picture in it. The header is the post's links in the page's order
+ * from the poster's picture and name (the first link, and the second unless
+ * it holds a picture too), up to the first that goes to anyone else's page (a
+ * post shared into this one begins with its poster's), the second that holds
+ * a profile picture (one shared from the same poster begins with that), or
+ * the first 90 pixels or more below the post's top. A post whose own date
+ * isn't a link there has none: a shared post's date link below is never taken
+ * for it.
  */
 function dateLinkOf(card: HTMLElement): HTMLAnchorElement | null {
   const top = card.getBoundingClientRect().top;
-  const header = all<HTMLAnchorElement>(card, 'a[href]').filter((anchor) => shown(anchor) && anchor.getBoundingClientRect().top - top < 90);
-  const posterPath = (() => {
-    const first = header[0]?.getAttribute('href') ?? '';
-    try {
-      return new URL(first, location.href).pathname;
-    } catch {
-      return '';
-    }
-  })();
-  return (
-    header.find((anchor) => {
-      const href = anchor.getAttribute('href') ?? '';
-      return !!postOf(href) || /^[?#]/.test(href);
-    }) ??
-    header.find((anchor) => {
-      const href = anchor.getAttribute('href') ?? '';
-      if (/^[?#]/.test(href)) return true;
-      try {
-        return new URL(href, location.href).pathname !== posterPath;
-      } catch {
-        return false;
-      }
-    }) ??
-    null
-  );
+  const anchors = all<HTMLAnchorElement>(card, 'a[href]').filter(shown);
+  const poster = new Set(anchors.slice(0, 2).filter((anchor, index) => index === 0 || !holdsPicture(anchor)).map((anchor) => whoseLink(anchor.getAttribute('href') ?? '')));
+  let pictures = 0;
+  for (const anchor of anchors) {
+    if (anchor.getBoundingClientRect().top - top >= 90) return null;
+    const href = anchor.getAttribute('href') ?? '';
+    const picture = holdsPicture(anchor);
+    if (!picture && (!!postOf(href) || /^[?#]/.test(href))) return anchor;
+    if (!poster.has(whoseLink(href))) return null;
+    if (picture && (pictures += 1) > 1) return null;
+  }
+  return null;
 }
 
 /**

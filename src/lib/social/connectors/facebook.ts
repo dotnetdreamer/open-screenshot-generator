@@ -57,7 +57,7 @@
 
 import { NETWORKS } from '../networks';
 import { notOnSite, signedInOnSite } from './site';
-import { SocialSendError, bearer, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, bearer, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   FACEBOOK_GRAPH,
   GRAPH_VERSION,
@@ -69,8 +69,8 @@ import {
   graphCall,
   graphTime,
   idFrom,
-  listAll,
   listPages,
+  listSince,
   metricValue,
   untilRefused,
   uploadBytes,
@@ -282,13 +282,19 @@ async function viewsOf(context: ConnectorContext, token: string, id: string): Pr
   return metricValue(body, 'post_media_view');
 }
 
-async function recentPosts(request: AccountRequest & { since: number }, context: ConnectorContext, withViews: boolean): Promise<RemotePost[]> {
+/** The Page's posts made since `since`, newest first, and whether that's all of them (listSince). */
+function postsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<FacebookPost>> {
   const page = pageOf(request);
   const query = new URLSearchParams({ fields: POST_FIELDS, limit: '100', since: String(Math.floor(request.since / 1000)) });
-  const posts = await listAll<FacebookPost>(context, NAME, `${FACEBOOK_GRAPH}/${page.pageId}/posts?${query}`, { headers: bearer(page.token) }, (post) => (graphTime(post.created_time) ?? 0) < request.since);
+  return listSince<FacebookPost>(context, NAME, `${FACEBOOK_GRAPH}/${page.pageId}/posts?${query}`, { headers: bearer(page.token) }, (post) => graphTime(post.created_time), request.since);
+}
+
+async function recentPosts(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]> {
+  const page = pageOf(request);
+  const { items } = await postsSince(request, context);
   const views = untilRefused((id: string) => viewsOf(context, page.token, id));
   const out: RemotePost[] = [];
-  for (const post of posts) out.push(toRemote(post, withViews ? await views(post.id) : undefined));
+  for (const post of items) out.push(toRemote(post, await views(post.id)));
   return out;
 }
 
@@ -336,7 +342,7 @@ export const facebook: Connector = {
   async recent(request, context) {
     // Facebook's website spells its dates with hidden letters, so a profile's own posts can't be told by when.
     if (signedInOnSite(request.account)) return [];
-    return recentPosts(request, context, true);
+    return recentPosts(request, context);
   },
 
   async followers(request, context) {
@@ -349,11 +355,11 @@ export const facebook: Connector = {
 
   async find(request, context) {
     if (signedInOnSite(request.account)) return (await web()).findInWindow(request.account, request.secrets, request.text, request.after, context, request.ref);
-    const wanted = request.text.trim();
-    if (!wanted) return null;
-    const posts = await recentPosts({ ...request, since: request.after - 60_000 }, context, false);
-    const match = posts.find((post) => post.text.trim() === wanted);
-    return match ? { remoteId: match.remoteId, url: match.url } : null;
+    // Without words there's nothing to tell the post by: only the person can say.
+    if (!request.text.trim()) return 'unknown';
+    const listed = await postsSince({ ...request, since: request.after - FIND_SLACK }, context);
+    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.message ?? '', time: (post) => graphTime(post.created_time) });
+    return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink_url || postUrl(found.id) } : found;
   },
 
   // A Page token made from a long-lived User token never runs out, and a

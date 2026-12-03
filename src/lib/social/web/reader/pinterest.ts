@@ -145,11 +145,26 @@ function ownBlock(own: string, closeup: Element | null): Element | null {
 }
 
 /**
+ * The one text `selectors` find in `block`, read by `read`: '' when they find
+ * none, and when they find more than one that differ, as then which is the
+ * Pin's own can't be told (a part of the page the Pin shares with something
+ * else's title or words). An element inside another one found is the same.
+ */
+function onlyText(block: Element, selectors: string[], read: (element: HTMLElement) => string): string {
+  const found = selectors.flatMap((selector) => all<HTMLElement>(block, selector).filter(visible));
+  const outer = found.filter((element) => !found.some((other) => other !== element && other.contains(element)));
+  const texts = [...new Set(outer.map((element) => read(element).trim()).filter(Boolean))];
+  return texts.length === 1 ? texts[0] : '';
+}
+
+/**
  * The Pins a profile or a board shows, by their own links; each one's text
  * there is its picture's alt text. On a Pin's own page, that Pin too, with
- * its title and its words as its own part of the page shows them (ownBlock;
- * `drawn` once the page shows the Pin itself), in place of any tile that
- * links to it.
+ * its title and its words as its own part of the page shows them: inside
+ * the close-up Pinterest draws it in (closeup-body), else the largest block
+ * around its picture with no link to another Pin (ownBlock), and only where
+ * that part shows one title and one set of words (onlyText). `drawn` once the
+ * page shows the Pin itself. It takes the place of any tile that links to it.
  */
 export function articles(): PageArticle[] {
   const seen = new Map<string, PageArticle>();
@@ -162,14 +177,13 @@ export function articles(): PageArticle[] {
   const own = pinOf(location.pathname);
   if (own) {
     const closeup = first(document, CLOSEUP);
-    const block = ownBlock(own, closeup);
-    const title = block ? first(block, PIN_TITLE) : null;
-    const description = block ? first(block, PIN_WORDS) : null;
+    const block = closeup?.closest('[data-test-id="closeup-body"]') ?? ownBlock(own, closeup);
+    const outsideTiles = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (element.closest('a[href*="/pin/"]') ? '' : read(element));
     seen.set(own, {
       id: own,
       handle: '',
-      title: title && !title.closest('a[href*="/pin/"]') ? words(title) : '',
-      text: description ? (description as HTMLElement).innerText || words(description) : '',
+      title: block ? onlyText(block, PIN_TITLE, outsideTiles((element) => words(element))) : '',
+      text: block ? onlyText(block, PIN_WORDS, outsideTiles((element) => element.innerText || words(element))) : '',
       links: [],
       postedAt: 0,
       replies: 0,

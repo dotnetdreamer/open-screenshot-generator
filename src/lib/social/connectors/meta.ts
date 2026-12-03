@@ -15,7 +15,7 @@
 // 2026-11-28 at developers.facebook.com/docs/graph-api/changelog. Threads has
 // a version of its own (v1.0), in threads.ts.
 
-import { SocialSendError, bearer, pause, readJson, sendRequest, type ConnectorContext, type SendErrorOptions, type UploadFile } from './types';
+import { SocialSendError, bearer, pause, readJson, sendRequest, type ConnectorContext, type ListedSince, type SendErrorOptions, type UploadFile } from './types';
 
 export const GRAPH_VERSION = 'v27.0';
 export const FACEBOOK_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -208,6 +208,33 @@ export async function listAll<T>(context: ConnectorContext, network: string, url
     next = !ended && typeof following === 'string' && following.startsWith(`${origin}/`) ? following : undefined;
   }
   return items;
+}
+
+/**
+ * The items of a Graph list made since `since` (by `madeAt`; an item whose
+ * time can't be read is kept, as it may be new), following paging.next for
+ * up to 10 pages and stopping after the first page with an item made before.
+ * `whole` once that page came, or Graph had no next page: a next page left
+ * unread (past the tenth, or on another host) leaves the list short.
+ */
+export async function listSince<T>(context: ConnectorContext, network: string, url: string, init: RequestInit, madeAt: (item: T) => number | null, since: number, explain?: Explain): Promise<ListedSince<T>> {
+  const items: T[] = [];
+  const origin = new URL(url).origin;
+  let next = url;
+  for (let page = 0; page < 10; page += 1) {
+    const list: GraphList<T> | null = await graphCall<GraphList<T> | null>(context, network, next, init, { explain });
+    let ended = false;
+    for (const item of list?.data ?? []) {
+      const made = madeAt(item);
+      if (made !== null && made < since) ended = true;
+      else items.push(item);
+    }
+    const following: unknown = list?.paging?.next;
+    if (ended || typeof following !== 'string') return { items, whole: true };
+    if (!following.startsWith(`${origin}/`)) return { items, whole: false };
+    next = following;
+  }
+  return { items, whole: false };
 }
 
 export interface GraphPage {

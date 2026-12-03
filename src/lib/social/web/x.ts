@@ -22,12 +22,11 @@
 // never leaves this computer and never syncs.
 
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window';
 import { timeOfId } from './reader';
 import {
   addressAfter,
-  boxOf,
   checkSignIn,
   connectInWindow,
   goTo as goToPage,
@@ -42,6 +41,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   reachesBack,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -118,7 +118,9 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
     for (const tab of ['', '/with_replies']) {
       // Loaded afresh each time, so a post just made shows.
       await goTo(profile, `https://x.com/${account.handle}${tab}`, 'Checking X', signal);
-      const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
+      // Posts holds the post, or the one a follow-up answers: shown empty, it didn't load. Replies is empty until the
+      // account first replies.
+      const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal, tab !== '');
       for (const [id, post] of listed.posts) seen.set(id, post);
       const back = reachesBack([...listed.posts.values()], after, mine);
       // A tab still loading when the wait ran out may show another post a moment later: it proves nothing.
@@ -126,7 +128,7 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
       if (!listed.settled || !(back || listed.ended)) whole = false;
     }
     // Both tabs together for the post itself.
-    const found = lookIn([...seen.values()], text, after, mine, true);
+    const found = lookIn([...seen.values()], text, after, mine, { ended: true });
     if (found && found !== 'unknown') {
       if (whole) return { remoteId: found.id, url: postUrl(account.handle, found.id) };
       answer = 'unknown';
@@ -139,17 +141,19 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
 
 /** Presses Post and reads what X says. From the press on, anything unclear means the post may be there. */
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
-  const before = await pageState(profile);
-  const earlier = before?.toast?.status ?? '';
-  const button = await boxOf(profile, 'post');
-  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("X's Post button stayed off. The app tries again in a few minutes", { retry: true });
-  // Not under a banner or a prompt: a click there must land on Post, or nothing is pressed.
-  if (!button.inView || !button.clear) throw new SocialSendError("Something of X's covers its Post button. Click Open X in Accounts and close what X shows", { retry: true });
-  holdsWords(X_SITE, before, text);
-  // The compose window closes once X has made the post; a post's own reply box empties instead.
-  const inDialog = before.inDialog;
+  const ready = (state: PageState | null, button: Box | null) => {
+    if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("X's Post button stayed off. The app tries again in a few minutes", { retry: true });
+    // Not under a banner or a prompt: a click there must land on Post, or nothing is pressed.
+    if (!button.inView || !button.clear) throw new SocialSendError("Something of X's covers its Post button. Click Open X in Accounts and close what X shows", { retry: true });
+    holdsWords(X_SITE, state, text);
+  };
+  const earlier = (await readyToPress(profile, ready)).state.toast?.status ?? '';
   const pressedAt = Date.now();
   await context.createSending?.();
+  // Read again once that's written: words X put back meanwhile stop the post.
+  const { state: before, button } = await readyToPress(profile, ready);
+  // The compose window closes once X has made the post; a post's own reply box empties instead.
+  const inDialog = before.inDialog;
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
@@ -275,12 +279,15 @@ const QUIET_AT_MOST = 12_000;
  * post the account answered, with its reply still below. `settled` is false
  * when a read ran out of time (QUIET_AT_MOST) with X still loading or posts
  * still coming: then what the timeline shows may not be all it has. `ended`
- * when two scrolls in a row brought nothing with the page at its bottom and
- * nothing over it (PageState.atBottom, covered: a dialog over a page never
- * lets it move), or no post showed at all: the timeline is all the account
- * has (or X stopped giving more).
+ * when the page ends there: two scrolls in a row brought nothing, or with
+ * `emptyEnds` no post showed at all, and either way X shows no spinner, the
+ * page is at its bottom and nothing is over it (PageState.loadingMore,
+ * atBottom, covered: a dialog over a page never lets it move). The timeline
+ * is then all the account has (or X stopped giving more). A tab that can't
+ * be empty when the post is there (Posts) leaves `emptyEnds` off: nothing on
+ * it proves nothing.
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal, emptyEnds = false): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new Map<string, PageArticle>();
@@ -330,8 +337,8 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       still = 0;
     }
   }
-  const last = still >= 2 ? await pageState(profile) : null;
-  return { posts: seen, settled, ended: !any || (last?.atBottom === true && !last.covered) };
+  const last = (any ? still >= 2 : emptyEnds) ? await pageState(profile) : null;
+  return { posts: seen, settled, ended: last?.atBottom === true && !last.covered && !last.loadingMore };
 }
 
 function own(post: PageArticle, account: Account): boolean {

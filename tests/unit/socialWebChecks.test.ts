@@ -15,14 +15,14 @@ import { CLOCK_ALLOWANCE, earlierOf, earlierRef, idKey, linksIn, lookIn, madeSin
 import { findInWindow as findOnFacebook, publishInWindow as postToFacebook } from '@/lib/social/web/facebook';
 import { findInWindow as findOnYouTube, publishInWindow as postToYouTube } from '@/lib/social/web/youtube';
 import { findInWindow as findOnInstagram, publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
-import { publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
+import { commentInWindow as commentOnLinkedIn, publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
 import { findInWindow as findOnPinterest, publishInWindow as postToPinterest, siteConnector as pinterestSite } from '@/lib/social/web/pinterest';
 import { findInWindow as findOnThreads, publishInWindow as postToThreads } from '@/lib/social/web/threads';
 import { findInWindow as findOnTikTok, publishInWindow as postToTikTok } from '@/lib/social/web/tiktok';
 import { connectXInWindow, publishInWindow as postToX } from '@/lib/social/web/x';
 import { checkAgainBlocker, validatePost, type MediaInfo } from '@/lib/social/validate';
 import { refusesPictures, sayingPictureRefusals } from '@/lib/ai/translateStrings';
-import type { SocialAccount, SocialPost } from '@/lib/social/types';
+import type { SocialAccount, SocialPost, YouTubeSettings } from '@/lib/social/types';
 
 const PROFILE = 'feedfacefeedfacefeedfacefeedface';
 
@@ -483,6 +483,12 @@ function facebookPage(posts: FacebookPost[], onPost: (posts: FacebookPost[]) => 
       if (key === 'backspace') text = '';
     },
   };
+  return {
+    /** Puts words in the post window's box, as Facebook putting a draft back would. */
+    put(words: string) {
+      text = words;
+    },
+  };
 }
 
 test('Facebook, Check again: a post found is one the profile didn\'t have before the send, never an older one with the same words', async () => {
@@ -636,8 +642,15 @@ const CHANNEL = 'UCpinestudio0000000000aa';
 const youtubeAccount = { handle: 'pinestudio', remoteId: CHANNEL, details: { auth: 'browser', channelId: CHANNEL } } as unknown as SocialAccount;
 const VIDEO = 'abcDEF12345';
 
-/** YouTube Studio's upload window, step by step. `publishes` says what Done does; `tagsAs`, what its chips make of the tags typed. */
-function studio(options: { publishes: boolean; takesTags?: boolean; channel?: string; tagsAs?: (typed: string[]) => string[] }) {
+/**
+ * YouTube Studio's upload window, step by step. `publishes` says what Done
+ * does; `tagsAs`, what its chips make of the tags typed; `keepsTags`, that
+ * Backspace in the tags box leaves its chips; `onVisibility`, what Studio
+ * does to the Details step's boxes once the window gets to Visibility.
+ * Whatever the step, the window says what the Details step holds (reader:
+ * Studio keeps that step in the page).
+ */
+function studio(options: { publishes: boolean; takesTags?: boolean; channel?: string; tagsAs?: (typed: string[]) => string[]; keepsTags?: boolean; onVisibility?: (held: { description: string; tags: string[] }) => void; forgets?: boolean }) {
   const studioState = { step: 'pick', title: '', description: '', kids: '', privacy: '', tags: [] as string[], focus: '', showMore: false, published: false, pressedPublish: 0 };
   page.session = true;
   page.script = {
@@ -657,7 +670,14 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
       postButton: studioState.step === 'visibility' ? 'enabled' : null,
       nextButton: ['details', 'elements', 'checks'].includes(studioState.step) ? 'enabled' : null,
       toast: studioState.step === 'pick' ? null : { text: 'Upload complete', status: VIDEO, href: `https://youtu.be/${VIDEO}` },
-      settings: { title: studioState.title, kids: studioState.kids, privacy: studioState.privacy, tags: studioState.tags.join('\n') },
+      settings: {
+        title: studioState.title,
+        kids: studioState.kids,
+        privacy: studioState.privacy,
+        tags: studioState.tags.join('\n'),
+        // `forgets`: once on Visibility, the window no longer says what its Details step holds.
+        ...(studioState.step === 'pick' || (options.forgets && studioState.step === 'visibility') ? {} : { held: 'yes', heldTitle: studioState.title, heldDescription: studioState.description, heldTags: studioState.tags.join('\n') }),
+      },
       url,
     }),
     has: (target) =>
@@ -670,7 +690,10 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
         if (key.startsWith('VIDEO_MADE_FOR_KIDS')) studioState.kids = key.endsWith('NOT_MFK') ? 'no' : 'yes';
         else studioState.privacy = key;
       }
-      if (target === 'next') studioState.step = ({ details: 'elements', elements: 'checks', checks: 'visibility' } as Record<string, string>)[studioState.step] ?? studioState.step;
+      if (target === 'next') {
+        studioState.step = ({ details: 'elements', elements: 'checks', checks: 'visibility' } as Record<string, string>)[studioState.step] ?? studioState.step;
+        if (studioState.step === 'visibility') options.onVisibility?.(studioState);
+      }
       if (target === 'post') {
         studioState.pressedPublish += 1;
         if (options.publishes) studioState.published = true;
@@ -684,6 +707,8 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
     key: (key) => {
       if (key === 'backspace' && studioState.focus === 'title') studioState.title = '';
       if (key === 'backspace' && studioState.focus === 'description') studioState.description = '';
+      // Backspace in the empty tags box takes its last chip.
+      if (key === 'backspace' && studioState.focus === 'tags' && !options.keepsTags) studioState.tags.pop();
     },
   };
   // Files go into the upload window's file box: the Details step, with the video's own link.
@@ -1037,6 +1062,126 @@ test("Instagram, Threads and TikTok, Check again: a post found on a list read on
   assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
 });
 
+test("a list still filling in when the wait runs out says nothing, found or not, even where it reaches back; nor does one whose spinner never stops, or a new account's ending with a spinner", async () => {
+  page.session = true;
+  page.userId = 'pine-id';
+  const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: 'pine-id' } } as unknown as SocialAccount;
+  const sent = Date.now() - 3 * 86_400_000;
+  const post = article({ id: 'DPOST1', handle: 'pine', text: 'Launch day is here', postedAt: sent + 60 * 60_000 });
+  const older = article({ id: 'DPOST0', handle: 'pine', text: 'An older post', postedAt: sent - 86_400_000 });
+  // The audit's replay: the profile reaches back past the send at once, and goes on filling in, a row every 400 ms,
+  // for longer than the app waits.
+  const streaming = (first: PageArticle[]) => {
+    let began = 0;
+    return (url: string) => {
+      if (new URL(url).pathname !== '/@pine') return [];
+      began ||= Date.now();
+      const streamed = Math.min(40, Math.floor((Date.now() - began) / 400));
+      return [...first, ...Array.from({ length: streamed }, (_, index) => article({ id: `DSTREAM${index}`, handle: 'pine', text: `Streamed ${index}`, postedAt: sent - (index + 2) * 86_400_000 }))];
+    };
+  };
+  page.script = { articles: streaming([post, older]) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Nor "not there" from it.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: streaming([older]) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Instagram's grid and TikTok's profile the same way, each post's own page showing its words.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '9';
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  const tile = article({ id: shortcode(sent + 60 * 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: sent + 60 * 60_000 });
+  const oldTile = article({ id: shortcode(sent - 86_400_000), handle: 'pine', text: 'Photo by Pine', postedAt: sent - 86_400_000 });
+  let gridBegan = 0;
+  const grid = () => {
+    gridBegan ||= Date.now();
+    const streamed = Math.min(40, Math.floor((Date.now() - gridBegan) / 400));
+    return [tile, oldTile, ...Array.from({ length: streamed }, (_, index) => article({ id: shortcode(sent - (index + 2) * 86_400_000), handle: 'pine', text: 'Photo by Pine', postedAt: sent - (index + 2) * 86_400_000 }))];
+  };
+  page.script = { articles: instagramPages(grid, { [tile.id]: 'Launch day is here' }) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // A new account's grid filling in, a post made since every two seconds, for longer than the app waits, then
+  // showing no more as it's scrolled: it never settled, so it can't be said to have ended either. (Few enough that
+  // each one's own page is read, and each shows other words.)
+  page = new StandIn();
+  page.session = true;
+  page.userId = '9';
+  const later = Array.from({ length: 6 }, (_, index) => article({ id: shortcode(sent + (50 - index) * 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: sent + (50 - index) * 60_000 }));
+  let newBegan = 0;
+  const newGrid = () => {
+    newBegan ||= Date.now();
+    return [tile, ...later.slice(0, Math.floor((Date.now() - newBegan) / 2000))];
+  };
+  page.script = { articles: instagramPages(newGrid, { [tile.id]: 'Launch day is here', ...Object.fromEntries(later.map((post, index) => [post.id, `Post ${index}`])) }) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  const tiktok = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const clipAt = (at: number) => article({ id: tiktokId(at), handle: 'pine', text: 'Pine Studio', postedAt: Math.floor(at / 1000) * 1000, url: `https://www.tiktok.com/@pine/video/${tiktokId(at)}` });
+  const clip = clipAt(sent + 60 * 60_000);
+  let videosBegan = 0;
+  const videos = () => {
+    videosBegan ||= Date.now();
+    const streamed = Math.min(40, Math.floor((Date.now() - videosBegan) / 400));
+    return [clip, clipAt(sent - 86_400_000), ...Array.from({ length: streamed }, (_, index) => clipAt(sent - (index + 2) * 86_400_000))];
+  };
+  page.script = { articles: tiktokPages(videos, { [clip.id]: 'Launch day is here' }) };
+  assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // The rows all in, but the page's spinner below them for as long as the app looks.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [post, older] : []), state: () => ({ loadingMore: true }) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Quiet, and reaching back: found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [post, older] : []) };
+  assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
+  // A new account's only post, its spinner showing below it once the app scrolls: the list hasn't ended.
+  const newAccount = (spinner: (readsSinceTwoScrolls: number) => boolean) => {
+    page = new StandIn();
+    page.session = true;
+    page.userId = 'pine-id';
+    let reads = 0;
+    page.script = {
+      articles: (url) => (new URL(url).pathname === '/@pine' ? [post] : []),
+      state: () => {
+        if (scrolls() >= 2) reads += 1;
+        return { loadingMore: spinner(reads) || (scrolls() === 1 && spinner(-1)) };
+      },
+    };
+    return finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context()));
+  };
+  assert.equal(await newAccount((reads) => reads === -1), 'unknown', 'a spinner while a scroll is read');
+  // The spinner only on the last look, once the second scroll's read showed nothing for long enough (five reads in
+  // half a second steps): the page says it's loading more, so the list hasn't ended there either.
+  assert.equal(await newAccount((reads) => reads >= 6), 'unknown', 'a spinner on the last look');
+  // No spinner at all: the account's whole list, and the post is it.
+  assert.deepEqual(await newAccount(() => false), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
+});
+
+test("an own post the page gives no time for, with the words or none to tell, could be the one sent: a match beside it is \"can't tell\"", () => {
+  const pressed = clock;
+  const own = (post: PageArticle) => post.handle === 'pine';
+  const match = article({ id: 'match', handle: 'pine', text: 'Launch day is here', postedAt: pressed + 1000 });
+  const older = article({ id: 'old', handle: 'pine', text: 'Old', postedAt: pressed - 86_400_000 });
+  assert.equal(lookIn([match, older], 'Launch day is here', pressed, own), match);
+  assert.equal(lookIn([match, article({ id: 'undated', handle: 'pine', text: 'Launch day is here', postedAt: 0 }), older], 'Launch day is here', pressed, own), 'unknown');
+  assert.equal(lookIn([match, article({ id: 'undated', handle: 'pine', text: '', postedAt: 0 }), older], 'Launch day is here', pressed, own), 'unknown');
+  // Other words, or someone else's: it isn't the one.
+  assert.equal(lookIn([match, article({ id: 'undated', handle: 'pine', text: 'Something else', postedAt: 0 }), older], 'Launch day is here', pressed, own), match);
+  assert.equal(lookIn([match, article({ id: 'undated', handle: 'someone', text: 'Launch day is here', postedAt: 0 }), older], 'Launch day is here', pressed, own), match);
+  // A list still changing as it was read: nothing either way.
+  assert.equal(lookIn([match, older], 'Launch day is here', pressed, own, { settled: false }), 'unknown');
+  assert.equal(lookIn([older], 'Launch day is here', pressed, own, { settled: false }), 'unknown');
+});
+
 test("TikTok: a video sent without a caption goes with TikTok's caption box emptied, never with the file's name TikTok puts there", async () => {
   page.session = true;
   page.userId = '5';
@@ -1185,6 +1330,305 @@ test("Pinterest: each box holds what the Pin has and nothing else: a title or a 
   assert.equal(published, null);
 });
 
+// --- the last look before Post --------------------------------------------------------------
+
+/** A context whose note that Post is about to be pressed takes a moment, during which the page changes (`change`). */
+function changingWhileNoted(change: () => void): ConnectorContext & { sending: number } {
+  const made: ConnectorContext & { sending: number } = context({
+    createSending: async () => {
+      made.sending += 1;
+      change();
+    },
+  });
+  return made;
+}
+
+/** A site's post window, open from the start (LinkedIn's share box, Threads' compose): its box, and what Post was pressed with. */
+function composerPage(go?: (url: string) => string) {
+  const box = { text: '', pressedWith: null as string | null };
+  page.session = true;
+  page.script = {
+    go,
+    state: () => ({ signedIn: true, handle: 'pine', composer: true, inDialog: true, text: box.text, postButton: 'enabled', step: 'compose' }),
+    has: (target) => target === 'editor' || target === 'post' || target === 'start',
+    press: (target) => {
+      if (target === 'post') box.pressedWith = box.text;
+    },
+    typed: (words) => {
+      box.text += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') box.text = '';
+    },
+  };
+  return box;
+}
+
+test("LinkedIn, a follow-up comment: words put in the comment box while the app notes the press stop it; the comment goes once the box holds only its words", async () => {
+  const linkedIn = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  const parent = { remoteId: 'urn:li:activity:7402986562019213313', url: 'https://www.linkedin.com/feed/update/urn:li:activity:7402986562019213313/' };
+  const commentPage = () => {
+    const box = { text: '', pressedWith: null as string | null };
+    page = new StandIn();
+    page.session = true;
+    page.script = {
+      go: (url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url),
+      state: () => ({ signedIn: true, handle: 'pine', text: box.text }),
+      has: (target) => target === 'comment-editor' || target === 'comment-post',
+      press: (target) => {
+        if (target !== 'comment-post') return;
+        box.pressedWith = box.text;
+        box.text = '';
+      },
+      typed: (words) => {
+        box.text += words;
+      },
+      key: (key) => {
+        if (key === 'backspace') box.text = '';
+      },
+    };
+    return box;
+  };
+  const changed = commentPage();
+  const noted = changingWhileNoted(() => (changed.text = 'Words from an earlier draft'));
+  await assert.rejects(finish(commentOnLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'More details here', media: [] }, parent, noted)), (error: SocialSendError) => error.retry && /comment box doesn't hold/.test(error.message));
+  assert.equal(noted.sending, 1);
+  assert.equal(changed.pressedWith, null);
+  const kept = commentPage();
+  await finish(commentOnLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'More details here', media: [] }, parent, context()));
+  assert.equal(kept.pressedWith, 'More details here');
+});
+
+test("words a site puts in the post box while the app notes that Post is about to be pressed stop the post on LinkedIn, Threads and Facebook: the box is read again after", async () => {
+  const draft = 'Words from an earlier draft';
+  // LinkedIn: linkedin.com/in/me goes on to the member's own page.
+  const linkedIn = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  const linkedInBox = composerPage((url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url));
+  const onLinkedIn = changingWhileNoted(() => (linkedInBox.text = draft));
+  await assert.rejects(finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onLinkedIn)), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
+  assert.equal(onLinkedIn.sending, 1);
+  assert.equal(linkedInBox.pressedWith, null);
+  // Threads, its cookie naming the account.
+  page = new StandIn();
+  page.userId = '5';
+  const threads = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const threadsBox = composerPage();
+  const onThreads = changingWhileNoted(() => (threadsBox.text = draft));
+  await assert.rejects(finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onThreads)), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
+  assert.equal(onThreads.sending, 1);
+  assert.equal(threadsBox.pressedWith, null);
+  // Facebook.
+  page = new StandIn();
+  let pressed = false;
+  const facebook = facebookPage([{ place: '1', text: 'A quiet Tuesday at the studio', permalink: 'pfbidTUESDAY' }], () => {
+    pressed = true;
+  });
+  const onFacebook = changingWhileNoted(() => facebook.put(draft));
+  await assert.rejects(finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, onFacebook)), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
+  assert.equal(onFacebook.sending, 1);
+  assert.equal(pressed, false);
+});
+
+test("a caption Instagram or TikTok changes while the app notes the press stops the post, and TikTok's \"Continue to post?\" is answered only with the caption still the post's", async () => {
+  // Instagram's caption step, Share on.
+  let step = 'none';
+  let caption = '';
+  let sharedWith: string | null = null;
+  page.session = true;
+  page.userId = '9';
+  page.script = {
+    go: (url) => url,
+    state: (url) => ({ signedIn: true, composer: step === 'caption', inDialog: step !== 'none', step, text: caption, nextButton: step === 'media' || step === 'caption' ? 'enabled' : null, url }),
+    has: (target) => (target === 'start' ? step === 'none' : target === 'next' ? step === 'media' : target === 'post' || target === 'editor' ? step === 'caption' : false),
+    press: (target) => {
+      if (target === 'start') step = 'pick';
+      else if (target === 'next') step = 'caption';
+      else if (target === 'post') sharedWith = caption;
+    },
+    typed: (words) => {
+      caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') step = 'media';
+  };
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  const onInstagram = changingWhileNoted(() => (caption = 'A caption Instagram put back'));
+  await assert.rejects(finish(postToInstagram({ account: instagram, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, onInstagram)), (error: SocialSendError) => error.retry && !error.unsure && /caption box doesn't hold/.test(error.message));
+  assert.equal(onInstagram.sending, 1);
+  assert.equal(sharedWith, null);
+  // TikTok's upload page: the audit's case, the file's name put back while the press is noted.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let tiktokStep = 'pick';
+  let tiktokCaption = '';
+  let postedWith: string | null = null;
+  let asking = false;
+  let confirmedWith: string | null = null;
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: tiktokStep === 'details', step: tiktokStep, text: tiktokCaption, postButton: tiktokStep === 'details' ? 'enabled' : null, attached: tiktokStep === 'details' ? 1 : 0, uploading: false, asking }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post' || target === 'next') && tiktokStep === 'details',
+    press: (target) => {
+      if (target === 'post') postedWith = tiktokCaption;
+      if (target === 'next' && asking) confirmedWith = tiktokCaption;
+    },
+    typed: (words) => {
+      tiktokCaption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') tiktokCaption = '';
+    },
+  };
+  const upload = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    upload(action);
+    if (action.do === 'files') {
+      tiktokStep = 'details';
+      tiktokCaption = '1-video';
+    }
+  };
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const onTikTok = changingWhileNoted(() => (tiktokCaption = '1-video'));
+  await assert.rejects(finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, onTikTok)), (error: SocialSendError) => error.retry && !error.unsure && /caption box doesn't hold/.test(error.message));
+  assert.equal(onTikTok.sending, 1);
+  assert.equal(postedWith, null, 'Post was never pressed');
+  // Post pressed, then TikTok asks "Continue to post?" with the file's name back in the box: not answered.
+  tiktokStep = 'pick';
+  tiktokCaption = '';
+  postedWith = null;
+  confirmedWith = null;
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: tiktokStep === 'details', step: tiktokStep, text: tiktokCaption, postButton: tiktokStep === 'details' ? 'enabled' : null, attached: tiktokStep === 'details' ? 1 : 0, uploading: false, asking }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post' || target === 'next') && tiktokStep === 'details',
+    press: (target) => {
+      if (target === 'post') {
+        postedWith = tiktokCaption;
+        asking = true;
+        tiktokCaption = '1-video';
+      }
+      if (target === 'next' && asking) confirmedWith = tiktokCaption;
+    },
+    typed: (words) => {
+      tiktokCaption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') tiktokCaption = '';
+    },
+  };
+  const again = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    again(action);
+    if (action.do === 'files') {
+      tiktokStep = 'details';
+      tiktokCaption = '1-video';
+    }
+  };
+  await assert.rejects(finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())), (error: SocialSendError) => error.unsure);
+  assert.equal(postedWith, 'Launch day');
+  assert.equal(confirmedWith, null, "TikTok's question went unanswered");
+});
+
+test("Pinterest: a box or the board Pinterest changes while the app notes the press stops the Pin", async () => {
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  const run = async (change: (boxes: Record<string, string>) => void) => {
+    page = new StandIn();
+    page.session = true;
+    const boxes: Record<string, string> = { title: '', description: '', link: '', board: '' };
+    let focus = '';
+    let attached = 0;
+    let published: Record<string, string> | null = null;
+    page.script = {
+      state: (url) => {
+        const tool = new URL(url).pathname.startsWith('/pin-creation-tool');
+        return { handle: 'pine', signedIn: true, composer: tool, text: tool ? boxes.description : '', postButton: tool && attached ? 'enabled' : null, attached, uploading: false, toast: null, settings: { title: boxes.title, link: boxes.link, board: boxes.board } };
+      },
+      articles: (url) => (new URL(url).pathname === '/pine/_created/' ? [article({ id: '100001', text: 'Coffee is ready', url: 'https://www.pinterest.com/pin/100001/' })] : []),
+      has: (target, key) => ['title', 'description', 'editor', 'link', 'board', 'post'].includes(target) || (target === 'option' && (key === 'Ideas' || key === 'Recipes')),
+      press: (target, key) => {
+        if (target === 'title' || target === 'link') focus = target;
+        if (target === 'description' || target === 'editor') focus = 'description';
+        if (target === 'option') boxes.board = key;
+        if (target === 'post') published = { ...boxes };
+      },
+      typed: (words) => {
+        if (focus) boxes[focus] += words;
+      },
+      key: (key) => {
+        if (key === 'backspace' && focus) boxes[focus] = '';
+      },
+    };
+    const act = page.act.bind(page);
+    page.act = (action: WebAction) => {
+      act(action);
+      if (action.do === 'files') attached = 1;
+    };
+    const noted = changingWhileNoted(() => change(boxes));
+    const outcome = await finish(postToPinterest({ account: pinterest, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [picture], settings: { boardId: 'Ideas', boardName: 'Ideas', title: 'Launch' } }, noted)).catch((error: SocialSendError) => error);
+    return { outcome, published, sending: noted.sending };
+  };
+  const words = await run((boxes) => (boxes.description = 'Words from an earlier draft'));
+  assert.ok(words.outcome instanceof SocialSendError && words.outcome.retry && /description box doesn't hold/.test(words.outcome.message));
+  assert.equal(words.published, null);
+  assert.equal(words.sending, 1);
+  const board = await run((boxes) => (boxes.board = 'Recipes'));
+  assert.ok(board.outcome instanceof SocialSendError && board.outcome.retry && /board picker doesn't show the board/.test(board.outcome.message));
+  assert.equal(board.published, null);
+});
+
+test("YouTube: a description or tags Studio puts back by Visibility stop the video before Publish, and the channel's default tags never go out with a post that has none", async () => {
+  const send = (settings: Partial<YouTubeSettings>, ctx = context(), text = 'Launch day') =>
+    finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text, media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [], ...settings } }, ctx));
+  // The audit's case: the upload defaults' description back on the Details step once the window gets to Visibility.
+  const restored = studio({ publishes: true, takesTags: true, onVisibility: (held) => (held.description = 'Links to everything we make') });
+  await assert.rejects(send({}, context(), ''), (error: SocialSendError) => error.retry && !error.unsure && /description box doesn't hold/.test(error.message));
+  assert.equal(restored.pressedPublish, 0);
+  // Its default tag put back the same way.
+  const tagged = studio({ publishes: true, takesTags: true, onVisibility: (held) => (held.tags = ['defaults']) });
+  await assert.rejects(send({}), (error: SocialSendError) => error.retry && /tags aren't the post's/.test(error.message));
+  assert.equal(tagged.pressedPublish, 0);
+  // Put back while the app notes the press: read again after, nothing pressed.
+  const noted = studio({ publishes: true, takesTags: true });
+  const ctx = changingWhileNoted(() => (noted.description = 'Links to everything we make'));
+  await assert.rejects(send({}, ctx), (error: SocialSendError) => error.retry && /description box doesn't hold/.test(error.message));
+  assert.equal(ctx.sending, 1);
+  assert.equal(noted.pressedPublish, 0);
+  // A default tag in the box from the start: taken out, and the video goes without tags.
+  const defaults = studio({ publishes: true, takesTags: true });
+  defaults.tags = ['defaults'];
+  await send({});
+  assert.equal(defaults.published, true);
+  assert.deepEqual(defaults.tags, []);
+  // With the post's own tags: the default goes, the post's stay.
+  const mixed = studio({ publishes: true, takesTags: true });
+  mixed.tags = ['defaults'];
+  await send({ tags: ['launch'] });
+  assert.deepEqual(mixed.tags, ['launch']);
+  // A box that keeps its chips: stopped before Publish, saying where they come from.
+  const kept = studio({ publishes: true, takesTags: true, keepsTags: true });
+  kept.tags = ['defaults'];
+  await assert.rejects(send({}), (error: SocialSendError) => !error.retry && /upload defaults/.test(error.message));
+  assert.equal(kept.pressedPublish, 0);
+  // A window that no longer says what its Details step holds once on Visibility: nothing is pressed on a guess.
+  const forgot = studio({ publishes: true, takesTags: true, forgets: true });
+  await assert.rejects(send({}), (error: SocialSendError) => error.retry && /didn't show what the video holds/.test(error.message));
+  assert.equal(forgot.pressedPublish, 0);
+});
+
 // --- whose window it is -------------------------------------------------------------------
 
 test('a window whose cookies name no one never posts: Threads asks its own page, X and Instagram post nothing', async () => {
@@ -1297,7 +1741,9 @@ test('Check again reads the page loaded for it, never the one the window showed 
   page.open = true;
   page.visible = true;
   page.url = 'https://www.threads.com/@pine';
-  page.lag = 4;
+  // The page from before stays on screen for twelve reads of the page, longer than a list read takes to settle on
+  // it (the list reader reads the page on every look, for its spinner).
+  page.lag = 12;
   page.script = { articles: (url, since) => (new URL(url).pathname === '/@pine' ? (since === 0 ? [old] : [post, old]) : []) };
   const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: 'pine-id' } } as unknown as SocialAccount;
   assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DNEWpost', url: 'https://www.threads.com/@pine/post/DNEWpost' });

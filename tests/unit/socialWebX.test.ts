@@ -157,6 +157,8 @@ class StandInX {
   /** How long the page a scroll brings takes to show, and whether X's spinner shows below the list meanwhile. */
   pageDelay = 0;
   spinner = false;
+  /** The tab ('' for Posts, '/with_replies') whose spinner shows for as long as the test runs: X still loading it. */
+  loadingTab: string | null = null;
   private scrolledAt: number[] = [];
   /** The pages the scrolls so far have brought in. */
   private pagesIn(): number {
@@ -239,7 +241,7 @@ class StandInX {
       toast: this.toast,
       width: 1000,
       height: 760,
-      loadingMore: this.spinner && this.scrolledAt.length > this.pagesIn(),
+      loadingMore: (this.loadingTab !== null && (new URL(this.url).pathname.endsWith('/with_replies') ? '/with_replies' : '') === this.loadingTab) || (this.spinner && this.scrolledAt.length > this.pagesIn()),
       atBottom: this.atBottom,
       covered: this.dialog,
     };
@@ -823,6 +825,73 @@ test("a post without words never goes out with words an earlier draft left in X'
   };
   await assert.rejects(post({ text: '', media: [picture(1000)] }), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
   assert.equal(page.pressed, 0);
+});
+
+test("a tab that shows no posts proves nothing while X is loading it or something covers it, and Posts shown empty never counts as the end: a post found on the other tab isn't taken", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const older = made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000);
+  const found = { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' };
+  // The audit's case: Posts shows nothing while X is still loading it and a dialog covers it; Replies shows a post
+  // made since with the words, and reaches back past the send.
+  page.timeline = [];
+  page.replies = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+  page.loadingTab = '';
+  page.dialog = true;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Posts shown empty with X done loading and nothing over it: the post would be there, so empty is X not showing it.
+  page = new StandInX();
+  page.timeline = [];
+  page.replies = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Replies shows nothing while X is still loading it: the post on Posts isn't taken either.
+  page = new StandInX();
+  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+  page.replies = [];
+  page.loadingTab = '/with_replies';
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Replies empty under a dialog: the same.
+  page = new StandInX();
+  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+  page.replies = [];
+  page.dialog = true;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Replies empty with X done loading, at its end, nothing over it: an account that never replied, and the post is it.
+  page = new StandInX();
+  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), older];
+  page.replies = [];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), found);
+});
+
+test("a tab whose posts kept coming for longer than the app waits, with no spinner, then stopped, still proves nothing: a post found isn't taken", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  page.timeline = [made('2128079454455144690', 'Launch day is here', sentAt + 5_000), made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000)];
+  // Replies fills in with the account's newer replies, one every 400 ms, for 13 seconds, one more than the app waits,
+  // with no spinner; then nothing more, the page at its end, nothing over it.
+  let began = 0;
+  Object.defineProperty(page, 'replies', {
+    get: () => {
+      if (!new URL(page.url).pathname.endsWith('/with_replies')) return null;
+      began ||= Date.now();
+      const count = Math.min(32, Math.floor((Date.now() - began) / 400) + 1);
+      return Array.from({ length: count }, (_, index) => made(`21280794544551447${String(index).padStart(2, '0')}`, `A newer reply ${index}`, sentAt + 60_000 + index * 1000));
+    },
+  });
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+});
+
+test("words X puts in the post box while the app notes that Post is about to be pressed stop the post: the box is read again after that, just before the press", async () => {
+  // The audit's case: the note takes a moment, and the box changes during it.
+  const ctx = context({
+    createSending: async () => {
+      ctx.sending += 1;
+      page.text = 'Words from an earlier draft';
+    },
+  });
+  await assert.rejects(post({}, ctx), (error: SocialSendError) => error.retry && !error.unsure && /doesn't hold the post's words/.test(error.message));
+  assert.equal(ctx.sending, 1, 'the note was made');
+  assert.equal(page.pressed, 0, 'Post was never pressed');
 });
 
 test('Check again never takes a post whose whole words are only the start of the ones sent, nor a match beside a new post of its own it couldn\'t read', async () => {

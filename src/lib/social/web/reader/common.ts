@@ -155,6 +155,40 @@ export function dialogs(): HTMLElement[] {
   return all<HTMLElement>(document, '[role="dialog"], dialog[open], [aria-modal="true"]').filter((dialog) => visible(dialog) && !dialog.parentElement?.closest('[role="dialog"], dialog[open], [aria-modal="true"]'));
 }
 
+/**
+ * Whether the page is as far down as the app's wheel can take it: the
+ * document is at its end, and so is every box that scrolls on its own under
+ * the middle of the window, where the wheel goes. A site that keeps its list
+ * in a box of its own scrolls that box, not the page, so the page alone being
+ * at its end says nothing about the list.
+ */
+export function atBottom(): boolean {
+  const page = document.scrollingElement ?? document.documentElement;
+  if (page.scrollTop + window.innerHeight < page.scrollHeight - 4) return false;
+  for (let element = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2); element && element !== page && element !== document.body; element = element.parentElement) {
+    const overflow = getComputedStyle(element).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') && element.scrollTop + element.clientHeight < element.scrollHeight - 4) return false;
+  }
+  return true;
+}
+
+/**
+ * The page's own sign that it is loading more: a progress bar, or a box it
+ * marks busy or loading (Meta's sites mark their spinners
+ * data-visualcompletion="loading-state"), outside any dialog or post, with
+ * height (a screen reader's status line has none), and on screen. Threads
+ * keeps a spinner at the foot of its list, below the screen, for as long as
+ * it has more to give: it fills them in only once scrolled there, so until
+ * then that spinner is a place, not loading.
+ */
+export function loadingShown(): boolean {
+  return all(document, '[role="progressbar"], [aria-busy="true"], [data-visualcompletion="loading-state"]').some((element) => {
+    if (element.closest('[role="dialog"], dialog, [aria-modal="true"], article, [role="article"]') || !visible(element)) return false;
+    const box = element.getBoundingClientRect();
+    return box.height >= 12 && box.bottom > 0 && box.top < window.innerHeight;
+  });
+}
+
 /** The front visible dialog that `has` accepts. */
 export function frontDialog(has?: (dialog: HTMLElement) => boolean): HTMLElement | null {
   const open = dialogs();

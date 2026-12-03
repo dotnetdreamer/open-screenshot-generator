@@ -84,8 +84,14 @@ export const FREE_PROVIDER_IDS = Object.keys(FREE_PROVIDERS) as FreeProviderId[]
 export interface FreeModel {
   id: string;
   label: string;
-  /** true = definitely sees images, false = definitely not, undefined = unknown. */
+  /**
+   * Whether it sees images: what the provider's list says where it says
+   * (`visionSaid`), else a guess from the model's name (looksLikeVisionModel),
+   * which is true or undefined, never false.
+   */
   vision?: boolean;
+  /** `vision` is the provider's own yes or no, not a guess from the name. */
+  visionSaid?: boolean;
 }
 
 /** If the Pollinations model list cannot be read, this one is known to exist. */
@@ -147,15 +153,13 @@ function toFreeModel(raw: unknown): FreeModel | null {
     const record = raw as { name?: unknown; id?: unknown; vision?: unknown; description?: unknown };
     const id = typeof record.name === 'string' ? record.name : typeof record.id === 'string' ? record.id : null;
     if (!id) return null;
-    const vision =
-      typeof record.vision === 'boolean'
-        ? record.vision
-        : looksLikeVisionModel(id) || undefined;
+    const said = typeof record.vision === 'boolean';
+    const vision = said ? (record.vision as boolean) : looksLikeVisionModel(id) || undefined;
     const label =
       typeof record.description === 'string' && record.description && record.description !== id
         ? `${id} (${record.description})`
         : id;
-    return { id, label, vision };
+    return said ? { id, label, vision, visionSaid: true } : { id, label, vision };
   }
   return null;
 }
@@ -227,21 +231,22 @@ const visionOf = new Map<string, boolean | undefined>();
 
 /**
  * Whether a free provider's model can look at pictures, from the provider's
- * own list of models: true or false where the list says, undefined where it
- * can't tell (a local runtime's list only names its models). Kept for as long
- * as the app is open only when the provider's own list named the model and
- * said yes or no. Otherwise (the list couldn't be read, left the model out,
- * or didn't say) the answer comes from the app's own list for that case, or
- * is undefined, and the provider is asked again next time.
+ * own list of models: true or false where the list says, a guess from the
+ * model's name where it only names the model (a local runtime's list), else
+ * undefined. Kept for as long as the app is open only when the provider's
+ * own list named the model and said yes or no itself. Otherwise (the list
+ * couldn't be read, left the model out, or didn't say) the answer is the
+ * app's own list for that case, the name's guess, or undefined, and the
+ * provider is asked again next time.
  */
 export async function freeModelVision(provider: FreeProviderId, model: string, signal?: AbortSignal): Promise<boolean | undefined> {
   const key = `${provider}\n${model}`;
   if (visionOf.has(key)) return visionOf.get(key);
   const status = await detectFreeProvider(provider, signal).catch(() => null);
   if (!status?.running) return undefined;
-  const vision = status.models.find((entry) => entry.id === model)?.vision;
-  if (status.listed && vision !== undefined) visionOf.set(key, vision);
-  return vision;
+  const entry = status.models.find((found) => found.id === model);
+  if (status.listed && entry?.visionSaid) visionOf.set(key, entry.vision);
+  return entry?.vision;
 }
 
 /** HTTP statuses a service gives a message it won't take as sent, such as one with pictures its model can't read. */

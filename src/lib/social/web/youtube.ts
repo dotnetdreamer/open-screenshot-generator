@@ -20,13 +20,14 @@
 import { type SiteConnector } from '../connectors/site';
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
 import type { YouTubeSettings } from '../types';
-import type { Box, PageArticle, PageProfile, PageState } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState, WebAction } from './protocol';
 import { channelOf, videoIdOf } from './reader/youtube';
 import {
   addressAfter,
   checkSignIn,
   connectInWindow,
   goTo,
+  holdsWords,
   inWindow,
   loadedSince,
   pageNow,
@@ -37,6 +38,7 @@ import {
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -150,18 +152,30 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       // The Details step, with the video's own link: its id from here on.
       const details = await pageReady(SITE, profile, (state) => state.step === 'details' && !!state.toast?.status, context.signal, "YouTube Studio didn't take the video in time. The app tries again in a few minutes");
       const id = details.toast?.status ?? '';
-      await typeWords(SITE, profile, titleFor(settings, request.text), context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "YouTube Studio's title box" });
+      const title = titleFor(settings, request.text);
+      const tags = settings.tags ?? [];
+      await typeWords(SITE, profile, title, context.signal, { target: 'title', shows: (state) => state.settings?.title ?? '', called: "YouTube Studio's title box" });
       // A video without a description goes without one, whatever the channel's upload defaults put in the box.
       await setWords(SITE, profile, request.text, context.signal, { target: 'description', called: "YouTube Studio's description box" });
       await pick(profile, settings.madeForKids ? 'VIDEO_MADE_FOR_KIDS_MFK' : 'VIDEO_MADE_FOR_KIDS_NOT_MFK', (state) => state.settings?.kids === (settings.madeForKids ? 'yes' : 'no'), context.signal);
-      if (settings.tags?.length) await addTags(profile, settings.tags, context.signal);
+      await setTags(profile, tags, context.signal);
       await nextUntil(profile, 'visibility', context.signal);
       await pick(profile, privacy, (state) => state.settings?.privacy === privacy, context.signal);
-      const done = await pageState(profile);
-      if (done?.postButton !== 'enabled') throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
+      // Publish is steps after the boxes: what Studio holds in them is read again here, where it can have put its
+      // upload defaults back, and again once the sender has noted the press.
+      const ready = (state: PageState | null) => {
+        if (state?.postButton !== 'enabled') throw new SocialSendError("YouTube Studio's Publish stayed off. The app tries again in a few minutes", { retry: true });
+        if (state.settings?.held !== 'yes') throw new SocialSendError("YouTube Studio's upload window didn't show what the video holds. The app tries again in a few minutes", { retry: true });
+        holdsWords(SITE, state, title, { shows: (found) => found.settings?.heldTitle ?? '', called: "YouTube Studio's title box" });
+        holdsWords(SITE, state, request.text, { shows: (found) => found.settings?.heldDescription ?? '', called: "YouTube Studio's description box" });
+        if (!sameTags(state.settings?.heldTags ?? '', tags)) throw new SocialSendError("YouTube Studio's tags aren't the post's. The app tries again in a few minutes", { retry: true });
+        if (state.settings?.privacy !== privacy) throw new SocialSendError("YouTube Studio's visibility isn't the post's. The app tries again in a few minutes", { retry: true });
+      };
+      await readyToPress(profile, ready);
       // From Publish on, Check again asks about this video by its id.
       const ref = id || undefined;
       await context.createSending?.();
+      await readyToPress(profile, ready);
       try {
         // Not pressed at all (gone, or under something of Studio's): nothing was published.
         if (!(await press(profile, 'post'))) throw new SocialSendError("YouTube Studio's Publish couldn't be pressed. The app tries again in a few minutes", { retry: true });
@@ -192,31 +206,39 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
 /** A tag as compared: no # in front, spaces squeezed, small letters. */
 const tagKey = (tag: string) => tag.replace(/^#/, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
+/** Whether the chips (one tag a line, as the page says them) are the post's tags, no more and no fewer. */
+export function sameTags(chips: string, tags: string[]): boolean {
+  const shown = [...new Set(chips.split('\n').map(tagKey).filter(Boolean))].sort();
+  const wanted = [...new Set(tags.map(tagKey).filter(Boolean))].sort();
+  return shown.length === wanted.length && shown.every((tag, index) => tag === wanted[index]);
+}
+
 /**
- * The tags, typed into the tags box under Show more, which makes each one a
- * chip. Checked by the chips' own words: every tag the post has must be one
- * of them, so a post whose tags Studio didn't take, or took otherwise, stops
- * before anything is published rather than going out without them.
+ * The tags box under Show more holding the post's tags and no others: the
+ * chips the channel's upload defaults put there are taken out (Backspace in
+ * the empty box takes the last chip), and the post's tags typed, which makes
+ * each one a chip. Checked by the chips' own words, so a post whose tags
+ * Studio didn't take, took otherwise, or kept others beside, stops before
+ * anything is published rather than going out with tags it doesn't have.
  */
-async function addTags(profile: string, tags: string[], signal?: AbortSignal): Promise<void> {
-  const shown = (state: PageState | null) => new Set((state?.settings?.tags ?? '').split('\n').map(tagKey).filter(Boolean));
-  const wanted = tags.map(tagKey).filter(Boolean);
+async function setTags(profile: string, tags: string[], signal?: AbortSignal): Promise<void> {
+  const held = (state: PageState | null) => state?.settings?.heldTags ?? state?.settings?.tags ?? '';
+  const before = held(await pageState(profile));
+  // Nothing to take out and nothing to put in: the box stays closed.
+  if (!before.trim() && tags.length === 0) return;
   await press(profile, 'option');
   await sleep(800, signal);
   if (!(await pressWhenThere(profile, 'link', 5000, signal))) throw new SocialSendError("YouTube Studio's tags box isn't on the page. Take the tags out of the post, or connect YouTube's API");
-  await act(profile, [{ do: 'text', text: `${tags.join(', ')},` }]);
-  const taken = await waitFor(
-    profile,
-    async () => {
-      const chips = shown(await pageState(profile));
-      return wanted.every((tag) => chips.has(tag)) ? true : null;
-    },
-    { timeout: 8000, signal, late: 'tags' }
-  ).catch((error) => {
+  const chips = before.split('\n').filter((tag) => tag.trim()).length;
+  if (chips > 0) await act(profile, [{ do: 'key', key: 'select-all' }, { do: 'key', key: 'backspace' }, ...Array.from({ length: chips }, (): WebAction => ({ do: 'key', key: 'backspace' })), { do: 'pause', ms: 300 }]);
+  if (tags.length > 0) await act(profile, [{ do: 'text', text: `${tags.join(', ')},` }]);
+  const taken = await waitFor(profile, async () => (sameTags(held(await pageState(profile)), tags) ? true : null), { timeout: 8000, signal, late: 'tags' }).catch((error) => {
     if (error instanceof SocialSendError && error.message === 'tags') return false;
     throw error;
   });
-  if (!taken) throw new SocialSendError("YouTube Studio didn't take the tags. Take them out of the post, or connect YouTube's API");
+  if (taken) return;
+  if (tags.length === 0) throw new SocialSendError("YouTube Studio keeps tags in the video that the post doesn't have (the channel's upload defaults). Take them out of the upload defaults in Studio's settings, or connect YouTube's API");
+  throw new SocialSendError("YouTube Studio didn't take the tags. Take them out of the post, or connect YouTube's API");
 }
 
 /** The channel's videos from Studio's Content page. */

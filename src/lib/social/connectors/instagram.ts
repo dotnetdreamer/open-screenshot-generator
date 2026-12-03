@@ -46,7 +46,7 @@
 
 import { LIMITS, NETWORKS } from '../networks';
 import type { InstagramSettings } from '../types';
-import { SocialSendError, bearer, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, bearer, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   FACEBOOK_GRAPH,
   GRAPH_VERSION,
@@ -61,8 +61,8 @@ import {
   graphCall,
   graphTime,
   idFrom,
-  listAll,
   listPages,
+  listSince,
   metricValue,
   publishOnce,
   publishedState,
@@ -260,13 +260,19 @@ async function viewsOf(context: ConnectorContext, api: Api, id: string): Promise
   return metricValue(body, 'views');
 }
 
-async function recentMedia(request: AccountRequest & { since: number }, context: ConnectorContext, withViews: boolean): Promise<RemotePost[]> {
+/** The account's posts made since `since`, newest first, and whether that's all of them (listSince). */
+function mediaSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<IgMedia>> {
   const api = apiFor(request);
   const query = new URLSearchParams({ fields: MEDIA_FIELDS, limit: '50', since: String(Math.floor(request.since / 1000)) });
-  const media = await listAll<IgMedia>(context, NAME, `${api.base}/${api.owner}/media?${query}`, { headers: bearer(api.token) }, (item) => (graphTime(item.timestamp) ?? 0) < request.since, explainInstagram);
+  return listSince<IgMedia>(context, NAME, `${api.base}/${api.owner}/media?${query}`, { headers: bearer(api.token) }, (item) => graphTime(item.timestamp), request.since, explainInstagram);
+}
+
+async function recentMedia(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]> {
+  const api = apiFor(request);
+  const { items } = await mediaSince(request, context);
   const views = untilRefused((id: string) => viewsOf(context, api, id));
   const out: RemotePost[] = [];
-  for (const item of media) out.push(toRemote(item, withViews ? await views(item.id) : undefined));
+  for (const item of items) out.push(toRemote(item, await views(item.id)));
   return out;
 }
 
@@ -392,7 +398,7 @@ export const instagram: Connector = {
   },
 
   async recent(request, context) {
-    return recentMedia(request, context, true);
+    return recentMedia(request, context);
   },
 
   async followers(request, context) {
@@ -403,11 +409,11 @@ export const instagram: Connector = {
   },
 
   async find(request, context) {
-    const wanted = request.text.trim();
-    if (!wanted) return null;
-    const media = await recentMedia({ ...request, since: request.after - 60_000 }, context, false);
-    const match = media.find((post) => post.text.trim() === wanted);
-    return match ? { remoteId: match.remoteId, url: match.url } : null;
+    // Without a caption there's nothing to tell the post by: only the person can say.
+    if (!request.text.trim()) return 'unknown';
+    const listed = await mediaSince({ ...request, since: request.after - FIND_SLACK }, context);
+    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.caption ?? '', time: (item) => graphTime(item.timestamp) });
+    return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink } : found;
   },
 
   async refresh(request, context) {

@@ -78,6 +78,22 @@ function tagsShown(scope: HTMLElement | null): string[] {
   return all(scope ?? document, '#tags-container ytcp-chip, ytcp-form-input-container#tags-container ytcp-chip').map((chip) => words(first(chip, ['#chip-text', '#text']) ?? chip)).filter(Boolean);
 }
 
+/**
+ * What the upload window's Details step holds, read on any step: Studio
+ * keeps that step in the window, hidden, once it moves on to Visibility, so
+ * its boxes are read whether they're drawn or not. Said (`held` 'yes') only
+ * when the window holds one title box and one description box; their words,
+ * and the tags' chips, drawn or not.
+ */
+function heldIn(scope: HTMLElement | null): Record<string, string> {
+  if (!scope) return {};
+  const titles = all<HTMLElement>(scope, '#title-textarea #textbox');
+  const descriptions = all<HTMLElement>(scope, '#description-textarea #textbox');
+  if (titles.length !== 1 || descriptions.length !== 1) return {};
+  const tags = all(scope, '#tags-container ytcp-chip').map((chip) => words(chip.querySelector('#chip-text, #text') ?? chip)).filter(Boolean);
+  return { held: 'yes', heldTitle: editorText(titles[0]), heldDescription: editorText(descriptions[0]), heldTags: tags.join('\n') };
+}
+
 export function state(): PageState {
   const scope = dialog();
   const title = titleBox();
@@ -105,7 +121,7 @@ export function state(): PageState {
     toast: link ? { text: upload.text, status: videoIdOf(link), href: link } : null,
     step,
     nextButton: switchOf(next ?? null),
-    settings: { title: title ? editorText(title) : '', privacy, kids, tags: tagsShown(scope).join('\n') },
+    settings: { title: title ? editorText(title) : '', privacy, kids, tags: tagsShown(scope).join('\n'), ...heldIn(scope) },
   };
 }
 

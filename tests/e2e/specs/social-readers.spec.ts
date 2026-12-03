@@ -146,13 +146,58 @@ test.describe("Social's reader: who a window is signed in as", () => {
     await page.mouse.wheel(0, 5000);
     await page.waitForTimeout(300);
     expect(await read()).toEqual({ atBottom: false, covered: true });
-    // As Threads draws it for a new visitor: its posts in a box of their own, so the page itself says it's at its
-    // bottom all the while, and only the dialog tells.
+    // Its posts in a box of their own, with the notice over them: the page itself is at its bottom all the while,
+    // but the notice says so.
     await readerAt(page, 'https://www.threads.com/@pine', `<div style="height:100vh;overflow:auto">${long}</div>${notice}`);
-    expect(await read()).toEqual({ atBottom: true, covered: true });
+    expect((await read()).covered).toBe(true);
+    // A list in a box of its own and nothing over it: the page's own end says nothing, the box's does.
+    await readerAt(page, 'https://www.threads.com/@pine', `<div id="list" style="height:100vh;overflow:auto">${long}</div>`);
+    expect(await read(), 'the box at its top').toEqual({ atBottom: false, covered: false });
+    await page.evaluate(() => {
+      const list = document.getElementById('list')!;
+      list.scrollTop = list.scrollHeight;
+    });
+    await expect.poll(read, { message: 'the box at its end' }).toEqual({ atBottom: true, covered: false });
     // A page short enough to show all of it is at its end from the start.
     await readerAt(page, 'https://www.threads.com/@pine', '<main><p>One post</p></main>');
     expect(await read()).toEqual({ atBottom: true, covered: false });
+  });
+
+  test("every site's page says when it is loading more, by its own marks: a progress bar, a box marked busy, Meta's loading state; never one in a dialog or a post, or with no height", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    const loading = async () => ((await stateOf(page)) as { loadingMore?: boolean }).loadingMore;
+    const list = (mark: string) => `<main><p>A post</p><p>Another post</p>${mark}</main>`;
+    const marks: Array<[string, string]> = [
+      // Threads and Instagram mark their spinner as Meta's sites do.
+      ['https://www.threads.com/@pine', '<div data-visualcompletion="loading-state" style="height:32px"><svg aria-label="Loading..." role="img" width="32" height="32"></svg></div>'],
+      ['https://www.instagram.com/pine/', '<div role="progressbar" style="height:32px"><svg width="32" height="32"></svg></div>'],
+      ['https://www.tiktok.com/@pine', '<div aria-busy="true" style="height:40px"></div>'],
+      ['https://www.linkedin.com/in/pine/recent-activity/all/', '<div role="progressbar" style="height:24px"></div>'],
+      ['https://www.facebook.com/pine', '<div role="progressbar" data-visualcompletion="loading-state" style="height:40px"></div>'],
+    ];
+    for (const [url, mark] of marks) {
+      await readerAt(page, url, list(mark));
+      expect(await loading(), url).toBe(true);
+      await readerAt(page, url, list(''));
+      expect(await loading(), `${url}, all in`).toBe(false);
+    }
+    // As Threads draws it for real: a spinner at the foot of a long list, below the screen, kept for as long as more
+    // posts exist and filled in only once scrolled to. Not loading until it shows on screen.
+    const foot = '<div data-visualcompletion="loading-state" role="status" style="height:24px"><svg aria-label="Loading..." role="img" width="24" height="24"></svg></div>';
+    await readerAt(page, 'https://www.threads.com/@pine', `<main>${Array.from({ length: 30 }, (_, index) => `<p style="height:100px;margin:0">Post ${index}</p>`).join('')}${foot}</main>`);
+    expect(await loading(), 'the foot of the list, below the screen').toBe(false);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(loading, { message: 'scrolled to it' }).toBe(true);
+    // Not the site's list loading: a progress bar in a dialog or in a post, or one with no height.
+    for (const mark of [
+      '<div role="dialog"><div role="progressbar" style="height:20px"></div></div>',
+      '<article><div role="progressbar" style="height:20px"></div></article>',
+      '<div role="progressbar" style="height:4px"></div>',
+      '<div role="progressbar" style="height:20px;visibility:hidden"></div>',
+    ]) {
+      await readerAt(page, 'https://www.threads.com/@pine', list(mark));
+      expect(await loading(), mark).toBe(false);
+    }
   });
 
   test("X: its spinner under the timeline while more posts load, never its empty status bar or a screen reader's line", async ({ page }) => {
@@ -261,6 +306,16 @@ test.describe("Social's reader: who a window is signed in as", () => {
     // Its own, with the other Pin listed first on the page.
     await readerAt(page, url, `${neighbour}${closeup('<div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div>')}`);
     expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: 'Sunset', text: 'Sunset walk by the river', drawn: true });
+    // The audit's case: something else's title and words with no link to a Pin at all (a recommendation, a shop
+    // card), first on the page, both in the page's one wrapper: only the Pin's own close-up is read.
+    const unlinked = `<div data-test-id="recommendation"><div data-test-id="pinTitle"><h1>Launch</h1></div><div data-test-id="truncated-description"><div>Launch day is here</div></div></div>`;
+    await readerAt(page, url, `<div id="root">${unlinked}${closeup('<div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div>')}</div>`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: 'Sunset', text: 'Sunset walk by the river', drawn: true });
+    await readerAt(page, url, `<div id="root">${unlinked}${closeup('')}</div>`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: true });
+    // Something else's inside the close-up too, beside the Pin's own: which is the Pin's can't be told, so neither.
+    await readerAt(page, url, closeup(`<div data-test-id="pinTitle"><h1>Sunset</h1></div><div data-test-id="truncated-description"><div>Sunset walk by the river</div></div>${unlinked}`));
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: true });
   });
 
   test("Facebook: a post's id comes from its own date link, never from the link of a post shared into it", async ({ page }) => {
@@ -281,6 +336,31 @@ test.describe("Social's reader: who a window is signed in as", () => {
     expect((await articlesOf(page))[0].id).toBe('#1');
     // Its own date link filled in, as once the pointer passed over it: its own id.
     await readerAt(page, 'https://www.facebook.com/pine.studio', card('/pine.studio/posts/pfbid0OWN', '', nested));
+    expect((await articlesOf(page))[0].id).toBe('pfbid0OWN');
+    // The audit's case: this post's date shown as plain words, no link, with a shared post right under it whose date
+    // link is filled in. The shared post's id is never taken, and there's no date to pass the pointer over.
+    const plain = (who: string) =>
+      `<div style="display:flex;gap:8px;height:40px"><a href="/${who}"><svg width="40" height="40"><rect width="40" height="40"/></svg></a><div><a href="/${who}" style="display:block">${who}</a><span style="display:block">2h</span></div></div>`;
+    const sharedBy = (who: string, picture: boolean) =>
+      `<div style="border:1px solid #ccc;padding:8px"><div style="display:flex;gap:8px;height:40px">${picture ? `<a href="/${who}"><svg width="40" height="40"><rect width="40" height="40"/></svg></a>` : ''}<div><a href="/${who}" style="display:block">${who}</a><a href="/${who}/posts/pfbid0NESTED" style="display:block">3d</a></div></div><div dir="auto">The post that was shared</div></div>`;
+    const plainCard = (shared: string) => `<div role="main"><div aria-posinset="1" style="padding:8px">${plain('pine.studio')}${shared}</div></div>`;
+    const dateBox = () => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string; target: string; id: string }): { found: boolean } } }).osgReader.read({ q: 'box', target: 'permalink', id: '1' }).found);
+    for (const [shared, what] of [
+      [sharedBy('someone.else', true), "someone else's post"],
+      [sharedBy('someone.else', false), "someone else's post drawn without a picture"],
+      [sharedBy('pine.studio', true), "the poster's own older post"],
+    ] as const) {
+      await readerAt(page, 'https://www.facebook.com/pine.studio', plainCard(shared));
+      expect((await articlesOf(page))[0].id, what).toBe('#1');
+      expect(await dateBox(), what).toBe(false);
+    }
+    // Nor a photo's link right under it, though Facebook gives a photo an id of its own.
+    await readerAt(page, 'https://www.facebook.com/pine.studio', plainCard('<a href="/photo/?fbid=700000000000001&set=a.1" style="display:block"><svg width="400" height="300"><rect width="400" height="300"/></svg></a>'));
+    expect((await articlesOf(page))[0].id, 'a photo under the header').toBe('#1');
+    // Its own date link still found where Facebook draws more in the header: a picture link to the poster's story
+    // ring (as facebook.com/Meta draws its own, December 2026), a verified badge in the name's link.
+    const ring = `<div role="main"><div aria-posinset="1" style="padding:8px"><div style="display:flex;gap:8px;height:40px"><a href="/stories/7/UzpfSTEw/"><svg width="40" height="40"><rect width="40" height="40"/></svg></a><div><a href="/pine.studio" style="display:block">pine.studio <svg width="12" height="12"><rect width="12" height="12"/></svg></a><a href="/pine.studio/posts/pfbid0OWN" style="display:block">2h</a></div></div>${sharedBy('someone.else', true)}</div></div>`;
+    await readerAt(page, 'https://www.facebook.com/pine.studio', ring);
     expect((await articlesOf(page))[0].id).toBe('pfbid0OWN');
   });
 });

@@ -32,7 +32,7 @@
 
 import { NETWORKS } from '../networks';
 import type { ThreadsSettings } from '../types';
-import { SocialSendError, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   QUICK_WAIT,
   VIDEO_WAIT,
@@ -43,7 +43,7 @@ import {
   graphCall,
   graphTime,
   idFrom,
-  listAll,
+  listSince,
   metricValue,
   publishOnce,
   publishedState,
@@ -187,17 +187,24 @@ function toRemote(item: ThreadsMedia, numbers: Numbers | undefined): RemotePost 
   };
 }
 
-async function recentThreads(request: AccountRequest & { since: number }, context: ConnectorContext, withNumbers: boolean): Promise<RemotePost[]> {
+/**
+ * The account's own posts made since `since`, newest first, and whether
+ * that's all of them (listSince). Someone else's post the person reposted is
+ * left out.
+ */
+async function threadsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<ThreadsMedia>> {
   const account = accountOf(request);
   const query = new URLSearchParams({ fields: MEDIA_FIELDS, limit: '50', since: String(Math.floor(request.since / 1000)), access_token: account.token });
-  const items = await listAll<ThreadsMedia>(context, NAME, `${API}/${account.userId}/threads?${query}`, {}, (item) => (graphTime(item.timestamp) ?? 0) < request.since, explainThreads);
+  const listed = await listSince<ThreadsMedia>(context, NAME, `${API}/${account.userId}/threads?${query}`, {}, (item) => graphTime(item.timestamp), request.since, explainThreads);
+  return { items: listed.items.filter((item) => item.media_type !== 'REPOST_FACADE'), whole: listed.whole };
+}
+
+async function recentThreads(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]> {
+  const account = accountOf(request);
+  const { items } = await threadsSince(request, context);
   const numbers = untilRefused((id: string) => numbersOf(context, account.token, id));
   const out: RemotePost[] = [];
-  for (const item of items) {
-    // Someone else's post the person reposted.
-    if (item.media_type === 'REPOST_FACADE') continue;
-    out.push(toRemote(item, withNumbers ? await numbers(item.id) : undefined));
-  }
+  for (const item of items) out.push(toRemote(item, await numbers(item.id)));
   return out;
 }
 
@@ -287,7 +294,7 @@ export const threads: Connector = {
   },
 
   async recent(request, context) {
-    return recentThreads(request, context, true);
+    return recentThreads(request, context);
   },
 
   async followers(request, context) {
@@ -297,11 +304,11 @@ export const threads: Connector = {
   },
 
   async find(request, context) {
-    const wanted = request.text.trim();
-    if (!wanted) return null;
-    const items = await recentThreads({ ...request, since: request.after - 60_000 }, context, false);
-    const match = items.find((item) => item.text.trim() === wanted);
-    return match ? { remoteId: match.remoteId, url: match.url } : null;
+    // Without words there's nothing to tell the post by: only the person can say.
+    if (!request.text.trim()) return 'unknown';
+    const listed = await threadsSince({ ...request, since: request.after - FIND_SLACK }, context);
+    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.text ?? '', time: (item) => graphTime(item.timestamp) });
+    return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink } : found;
   },
 
   async refresh(request, context) {

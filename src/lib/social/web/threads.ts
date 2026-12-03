@@ -15,10 +15,9 @@
 
 import { type SiteConnector } from '../connectors/site';
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
-  boxOf,
   checkSignIn,
   connectInWindow,
   goTo,
@@ -34,6 +33,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   readBack,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -78,19 +78,21 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   // A profile shows the posts the account reposted too, under their own authors.
   const mine = (post: PageArticle) => !post.handle || post.handle.toLowerCase() === account.handle.toLowerCase();
   const listed = await readBack(profile, () => postsOf(profile), after, mine, { signal });
-  const found = lookIn(listed.posts, text, after, mine, listed.ended);
+  const found = lookIn(listed.posts, text, after, mine, listed);
   return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(account.handle, found.id) } : found;
 }
 
 async function pressPost(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
-  const before = await pageState(profile);
-  const earlier = before?.toast?.status ?? '';
-  const button = await boxOf(profile, 'post');
-  if (!button?.found || before?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
-  if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
-  holdsWords(SITE, before, text);
+  const ready = (state: PageState | null, button: Box | null) => {
+    if (!button?.found || state?.postButton !== 'enabled') throw new SocialSendError("Threads' Post button stayed off. The app tries again in a few minutes", { retry: true });
+    if (!button.inView || !button.clear) throw new SocialSendError("Something of Threads' covers its Post button. Click Open Threads in Accounts and close what Threads shows", { retry: true });
+    holdsWords(SITE, state, text);
+  };
+  const earlier = (await readyToPress(profile, ready)).state.toast?.status ?? '';
   const pressedAt = Date.now();
   await context.createSending?.();
+  // Read again once that's written: words Threads put back meanwhile stop the post.
+  const { button } = await readyToPress(profile, ready);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;

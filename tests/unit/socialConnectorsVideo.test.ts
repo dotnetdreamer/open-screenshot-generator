@@ -605,8 +605,8 @@ test("TikTok's Check again asks the status by publish id: done is found, failed 
   assert.ok(await ask(tiktokOk({ status: 'SEND_TO_USER_INBOX' })).found);
   assert.equal(await ask(tiktokOk({ status: 'FAILED', fail_reason: 'file_format_check_failed' })).found, null);
   assert.equal(await ask(tiktokOk({ status: 'PROCESSING_UPLOAD' })).found, 'pending');
-  // With no publish id and no words there is nothing to search for.
-  assert.equal(await tiktok.find!({ account: account('tiktok'), secrets: freshToken(), text: '  ', after: 0 }, network().context), null);
+  // With no publish id and no words there is nothing to search for: only the person can say, never "not there".
+  assert.equal(await tiktok.find!({ account: account('tiktok'), secrets: freshToken(), text: '  ', after: 0 }, network().context), 'unknown');
 });
 
 test("Pinterest's Check again through its API: the one Pin since with the words and the title the send gave it; anything less is \"can't tell\", never \"not there\"", async () => {

@@ -22,10 +22,9 @@
 import { type SiteConnector } from '../connectors/site';
 import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type RemotePost, type UploadFile } from '../connectors/types';
 import type { TikTokSettings } from '../types';
-import type { PageArticle, PageProfile } from './protocol';
+import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfVideo } from './reader/tiktok';
 import {
-  boxOf,
   byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
@@ -39,6 +38,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   readBack,
+  readyToPress,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -148,24 +148,35 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       // TikTok puts the file's name in the caption box: the caption goes over it, and a video without one goes
       // with the box emptied.
       await setWords(SITE, profile, request.text, context.signal, { called: "TikTok's caption box" });
-      const ready = await pageReady(SITE, profile, (state) => state.postButton === 'enabled', context.signal, "TikTok's Post button stayed off. The app tries again in a few minutes");
-      const button = await boxOf(profile, 'post');
-      if (!button?.found || !button.inView || !button.clear) throw new SocialSendError("Something of TikTok's covers its Post button. Click Open TikTok in Accounts and close what TikTok shows", { retry: true });
-      holdsWords(SITE, ready, request.text, { called: "TikTok's caption box" });
+      await pageReady(SITE, profile, (state) => state.postButton === 'enabled', context.signal, "TikTok's Post button stayed off. The app tries again in a few minutes");
+      const caption = { called: "TikTok's caption box" };
+      const check = (state: PageState | null, button: Box | null) => {
+        if (state?.postButton !== 'enabled') throw new SocialSendError("TikTok's Post button stayed off. The app tries again in a few minutes", { retry: true });
+        if (!button?.found || !button.inView || !button.clear) throw new SocialSendError("Something of TikTok's covers its Post button. Click Open TikTok in Accounts and close what TikTok shows", { retry: true });
+        holdsWords(SITE, state, request.text, caption);
+      };
+      await readyToPress(profile, check);
       const pressedAt = Date.now();
       await context.createSending?.();
+      // Read again once that's written: a caption TikTok changed meanwhile stops the post.
+      const { state: ready, button } = await readyToPress(profile, check);
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
-        // TikTok may ask first ("Continue to post?"): its Post now goes ahead. Done when the upload page moves on.
+        // TikTok may ask first ("Continue to post?"): its Post now goes ahead, with the caption still the post's.
+        // Done when the upload page moves on.
         await waitFor(profile, async () => {
           const state = await pageState(profile);
           if (!state) return null;
           if (state.asking) {
+            holdsWords(SITE, state, request.text, caption);
             await press(profile, 'next');
             return null;
           }
           return state.step !== 'details' || state.url !== ready.url ? true : null;
-        }, { timeout: 3 * 60_000, every: 1000, late: 'timeout' }).catch(() => {});
+        }, { timeout: 3 * 60_000, every: 1000, late: 'timeout' }).catch((error) => {
+          // A caption that changed by then: TikTok's question goes unanswered, so nothing more is pressed.
+          if (error instanceof SocialSendError && error.retry) throw error;
+        });
         for (let attempt = 0; attempt < 4; attempt += 1) {
           if (attempt > 0) await sleep(10_000, context.signal);
           const found = await lookOnProfile(profile, request.account, request.text, pressedAt, context.signal);

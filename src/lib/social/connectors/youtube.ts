@@ -46,14 +46,18 @@
 import type { SocialAccount, YouTubeSettings } from '../types';
 import { formBody, pkcePair, randomState, signInInBrowser } from './oauth';
 import {
+  FIND_SLACK,
   SocialSendError,
   bearer,
+  onlyMatch,
   pause,
   readJson,
   sendRequest,
+  timeIn,
   type ConnectedAccount,
   type Connector,
   type ConnectorContext,
+  type ListedSince,
   type Published,
   type RemotePost,
   type UploadFile,
@@ -207,12 +211,47 @@ interface Video {
   statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
 }
 
+interface PlaylistItem {
+  snippet?: { publishedAt?: string; description?: string; resourceId?: { videoId?: string } };
+  contentDetails?: { videoId?: string; videoPublishedAt?: string };
+}
+
 interface PlaylistPage {
-  items?: Array<{
-    snippet?: { publishedAt?: string; description?: string; resourceId?: { videoId?: string } };
-    contentDetails?: { videoId?: string; videoPublishedAt?: string };
-  }>;
+  items?: PlaylistItem[];
   nextPageToken?: string;
+}
+
+/** When a video went into the channel's uploads, else when it was published, or null for neither. */
+function uploadedAt(item: PlaylistItem): number | null {
+  return timeIn(item.snippet?.publishedAt) ?? timeIn(item.contentDetails?.videoPublishedAt);
+}
+
+/**
+ * The channel's uploads made since `since`, newest first, ten pages at most,
+ * with any whose time can't be read (it may be new). `whole` once a page
+ * reached one made before, or YouTube had no more.
+ */
+async function uploadsSince(account: SocialAccount, auth: Auth, context: ConnectorContext, since: number): Promise<ListedSince<PlaylistItem>> {
+  const uploads = await uploadsOf(account, auth, context);
+  const items: PlaylistItem[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 10; page += 1) {
+    const query = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploads, maxResults: '50' });
+    if (pageToken) query.set('pageToken', pageToken);
+    const body = await get<PlaylistPage>(context, auth, `${API}/playlistItems?${query}`);
+    let older = false;
+    for (const item of body.items ?? []) {
+      const made = uploadedAt(item);
+      if (made !== null && made < since) {
+        older = true;
+        continue;
+      }
+      items.push(item);
+    }
+    if (older || !body.nextPageToken) return { items, whole: true };
+    pageToken = body.nextPageToken;
+  }
+  return { items, whole: false };
 }
 
 function thumbOf(thumbnails: Thumbnails | undefined): string | undefined {
@@ -505,18 +544,14 @@ export const youtube: Connector = {
   },
 
   async find(request, context) {
-    const wanted = request.text.trim();
-    if (!wanted) return null;
+    // Without a description there's nothing to tell the video by: only the person can say.
+    if (!request.text.trim()) return 'unknown';
     const auth = authFor(request.secrets);
-    const uploads = await uploadsOf(request.account, auth, context);
-    const body = await get<PlaylistPage>(context, auth, `${API}/playlistItems?${new URLSearchParams({ part: 'snippet', playlistId: uploads, maxResults: '25' })}`);
-    for (const item of body.items ?? []) {
-      const id = item.snippet?.resourceId?.videoId;
-      const at = Date.parse(item.snippet?.publishedAt ?? '');
-      if (!id || (at && at < request.after - 60_000)) continue;
-      if ((item.snippet?.description ?? '').trim() === wanted) return { remoteId: id, url: `https://youtu.be/${id}` };
-    }
-    return null;
+    const listed = await uploadsSince(request.account, auth, context, request.after - FIND_SLACK);
+    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.snippet?.description ?? '', time: uploadedAt });
+    if (!found || found === 'unknown') return found;
+    const id = found.snippet?.resourceId?.videoId ?? found.contentDetails?.videoId;
+    return id ? { remoteId: id, url: `https://youtu.be/${id}` } : 'unknown';
   },
 
   async refresh(request, context) {

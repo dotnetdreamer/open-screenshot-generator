@@ -51,14 +51,18 @@ import { formatDuration } from '../networks';
 import type { SocialAccount, TikTokSettings } from '../types';
 import { formBody, pkcePair, randomState, signInInBrowser } from './oauth';
 import {
+  FIND_SLACK,
   SocialSendError,
   bearer,
+  onlyMatch,
   pause,
   readJson,
   sendRequest,
+  type AccountRequest,
   type ConnectedAccount,
   type Connector,
   type ConnectorContext,
+  type ListedSince,
   type Published,
   type PublishRequest,
   type RemotePost,
@@ -610,6 +614,41 @@ function toRemote(video: TikTokVideo, handle: string): RemotePost {
   };
 }
 
+/** When TikTok says a video was made, or null when it doesn't say. */
+function madeAt(video: TikTokVideo): number | null {
+  return typeof video.create_time === 'number' && video.create_time > 0 ? video.create_time * 1000 : null;
+}
+
+/**
+ * The account's videos made since `since`, newest first, ten pages at most,
+ * with any TikTok gave no time for (it may be new). `whole` once a page
+ * reached one made before, or TikTok had no more.
+ */
+async function videosSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<TikTokVideo>> {
+  const auth = authFor(request.secrets);
+  const items: TikTokVideo[] = [];
+  let cursor: number | undefined;
+  for (let page = 0; page < 10; page += 1) {
+    const body: Record<string, number> = { max_count: 20 };
+    if (cursor !== undefined) body.cursor = cursor;
+    const data = await authorized(auth, context, (token) =>
+      api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean }>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
+    );
+    let older = false;
+    for (const video of data.videos ?? []) {
+      const made = madeAt(video);
+      if (made !== null && made < request.since) {
+        older = true;
+        continue;
+      }
+      items.push(video);
+    }
+    if (older || !data.has_more || typeof data.cursor !== 'number') return { items, whole: older || !data.has_more };
+    cursor = data.cursor;
+  }
+  return { items, whole: false };
+}
+
 /** The same caption, allowing for TikTok cutting long ones short in what it reports. */
 function sameText(reported: string, sent: string): boolean {
   const a = reported.trim();
@@ -659,28 +698,7 @@ export const tiktok: Connector = {
   },
 
   async recent(request, context) {
-    const auth = authFor(request.secrets);
-    const out: RemotePost[] = [];
-    let cursor: number | undefined;
-    for (let page = 0; page < 10; page += 1) {
-      const body: Record<string, number> = { max_count: 20 };
-      if (cursor !== undefined) body.cursor = cursor;
-      const data = await authorized(auth, context, (token) =>
-        api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean }>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
-      );
-      let older = false;
-      for (const video of data.videos ?? []) {
-        const remote = toRemote(video, request.account.handle);
-        if (remote.postedAt < request.since) {
-          older = true;
-          continue;
-        }
-        out.push(remote);
-      }
-      if (older || !data.has_more || typeof data.cursor !== 'number') break;
-      cursor = data.cursor;
-    }
-    return out;
+    return (await videosSince(request, context)).items.map((video) => toRemote(video, request.account.handle));
   },
 
   async followers(request, context) {
@@ -702,10 +720,13 @@ export const tiktok: Connector = {
       if (state.status === 'FAILED') return null;
       return 'pending';
     }
-    if (!request.text.trim()) return null;
-    const recent = await tiktok.recent!({ ...request, since: request.after - 60_000 }, context);
-    const match = recent.find((post) => sameText(post.text, request.text));
-    return match ? { remoteId: match.remoteId, url: match.url } : null;
+    // Without words there's nothing to tell the video by: only the person can say.
+    if (!request.text.trim()) return 'unknown';
+    const listed = await videosSince({ ...request, since: request.after - FIND_SLACK }, context);
+    const found = onlyMatch(listed, request.text, request.after, { text: (video) => video.video_description || video.title || '', time: madeAt, same: sameText });
+    if (!found || found === 'unknown') return found;
+    const remote = toRemote(found, request.account.handle);
+    return { remoteId: remote.remoteId, url: remote.url };
   },
 
   async refresh(request, context) {
