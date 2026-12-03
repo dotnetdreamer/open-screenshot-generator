@@ -68,6 +68,17 @@ jobs:
           # falls back to Google's public server.
           NEXT_PUBLIC_STUN_URLS: ${{ vars.NEXT_PUBLIC_STUN_URLS }}
 
+      - name: Keep published preview PNGs available to older clients
+        shell: bash
+        env:
+          PREVIEW_COMMIT: 5c1d7acdc75e6a7c5dc695e856bd44f1e7a0a991
+        run: |
+          if ! git cat-file -e "${PREVIEW_COMMIT}^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$PREVIEW_COMMIT"
+          fi
+          git archive "$PREVIEW_COMMIT" -- 'public/data/projects/previews/*.png' |
+            tar --extract --directory=out --strip-components=1
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

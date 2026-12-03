@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Open Screenshot Generator",
-  "version": "1.0.14",
+  "version": "1.0.16",
   "identifier": "com.dotnetdreamer.openscreenshotgenerator",
   "build": {
     "beforeDevCommand": "npm run build:assistant-agent && npm run dev",
     "devUrl": "http://localhost:9002",
-    "beforeBuildCommand": "npm run build:assistant-agent && npm run build",
-    "frontendDist": "../out"
+    "beforeBuildCommand": "npm run build:assistant-agent && npm run build && node scripts/desktop-files.mjs",
+    "frontendDist": "../out-desktop"
   },
   "app": {
     "windows": [

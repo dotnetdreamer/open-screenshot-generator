@@ -28,6 +28,7 @@ import { assetIdFromRef, getMediaAsset, getMediaUrl, isAssetRef } from '@/lib/me
 import { artboardBackgroundImageBox, normalizeGradient } from '@/lib/artboardBackground';
 import { imageTint } from '@/lib/elementStyle';
 import { withBasePath } from '@/lib/basePath';
+import { loadTemplatePicture } from '@/lib/templatePictures';
 import { animationStateAt, animationEndTime, slideDistanceFor } from './animation';
 import { drawGesture, gesturePhaseAt, gestureEndTime } from './gestures';
 import { audioClipRange } from './audio';
@@ -188,15 +189,9 @@ async function loadPosterImage(posterSrc: string): Promise<HTMLImageElement | nu
   if (isAssetRef(posterSrc)) url = await getMediaUrl(assetIdFromRef(posterSrc));
   else if (!/^(data:|blob:|https?:)/.test(posterSrc)) url = withBasePath(posterSrc);
   if (!url) return null;
-  try {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = url;
-    await img.decode();
-    return img;
-  } catch {
-    return null;
-  }
+  // A template picture that can't load stops the export (MissingPicturesError)
+  // rather than leave the picture out; anything else degrades as before.
+  return loadTemplatePicture(url);
 }
 
 // ---------------------------------------------------------------------------
@@ -905,7 +900,8 @@ export async function exportArtboardVideo(
     // Decoded once for the whole export: drawArtboardBackground runs per frame,
     // and an asset:<id> is a Dexie read. Inside the try because the media read
     // can reject, and the finally below is what takes the 3D renderers back out
-    // of supersampled mode. A failure degrades to the board's ground colour.
+    // of supersampled mode. A failure degrades to the board's ground colour,
+    // except a template picture that can't load, which stops the export.
     if (!settings.rawRecordingOnly && artboard.backgroundImage) {
       backgroundImage = await loadPosterImage(artboard.backgroundImage);
     }

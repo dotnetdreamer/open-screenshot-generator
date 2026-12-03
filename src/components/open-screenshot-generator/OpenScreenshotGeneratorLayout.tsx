@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
 import { captureNodeToPng } from '@/lib/exportRaster';
+import { MissingPicturesError, collectTemplatePictures, pendingTemplatePictures, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ElementPalette } from './ElementPalette';
 import { Toolbar } from './Toolbar';
-import { CanvasArea, applyCanvasStructuralChange, type CanvasStructuralChange } from './CanvasArea';
+import { CanvasArea, applyCanvasStructuralChange, type CanvasDropTarget, type CanvasStructuralChange } from './CanvasArea';
 import { PreviewTimelineBar } from './PreviewTimelineBar';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { PreviewDialog, type PreviewLocaleOption, type PreviewMode } from './PreviewDialog';
@@ -61,9 +62,11 @@ import {
   attachProperty,
   clearLocaleFontSizeCache,
   detachProperty,
+  keepLanguageMediaDetails,
   projectArtboards,
   resolveElementForLocale,
   unprojectArtboards,
+  withoutLanguageField,
   type DetachableKey,
 } from '@/lib/i18n/project';
 import {
@@ -72,7 +75,9 @@ import {
   translateIntoLocales,
   translateTextsWith,
   writeInPlace,
+  type TranslateIntoLocaleResult,
   type TranslateLocalesProgress,
+  type TranslateLocalesResult,
   type TranslateTextsResult,
 } from '@/lib/i18n/translate';
 import {
@@ -84,7 +89,15 @@ import {
   resolveEngines,
   type TranslateEngine,
 } from '@/lib/i18n/engines';
-import { applyCsvImport, buildTranslationRows, planCsvImport, toCsv } from '@/lib/i18n/translationCsv';
+import {
+  applyCsvImport,
+  buildTranslationRows,
+  landLocaleTextWrites,
+  planCsvImport,
+  toCsv,
+  type LandedLocaleTexts,
+  type LocaleTextWrite,
+} from '@/lib/i18n/translationCsv';
 import { applyLocalizedText } from '@/lib/mcp/localizedText';
 import { positionWith, sizeWith } from '@/lib/mcp/geometry';
 // The language tools' pure half. Everything they do is a function of the base
@@ -219,7 +232,7 @@ import { McpServerStatus } from './McpServerStatus';
 import { agentUsableTemplates } from '@/lib/ai/templateCatalog';
 import { loadProjectTemplates } from '@/services/projectService';
 import { TEMPLATE_CATEGORIES, type TemplateCategory } from '@/lib/templateCategories';
-import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
+import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, frameTakesScreenshot, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
 import { boardsOnDevice, mirrorSetFormats, ownFormatOf, projectForDevice, projectSetFormats, type PlanCache } from '@/lib/deviceSets/sets';
 import { facesReady, measureText } from '@/lib/deviceSets/measure';
 import { deviceSetTarget } from '@/lib/deviceSets/targets';
@@ -265,7 +278,7 @@ import { QuickStartScreen } from './start/quickstart/QuickStartScreen';
 import { GraphicsPromoCard } from './start/graphics/GraphicsPromoCard';
 import { GraphicsStartScreen } from './start/graphics/GraphicsStartScreen';
 import { DialogDropLayer } from './start/quickstart/DialogDropLayer';
-import { saveImageAsset, saveImageBlobAsset } from '@/lib/mcp/assetStore';
+import { pictureSize, saveImageAsset, saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import type { UploadedScreenshot } from '@/lib/ai/imageUtils';
 import { claudeAgent, useClaudeAgent } from '@/lib/claudeCode/store';
 import { buildAttachmentNote, buildFirstRunBrief, defaultStartText } from '@/lib/claudeCode/prompt';
@@ -443,7 +456,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Trash2Icon } from 'lucide-react';
 import { readElementClipboard, useElementClipboard, writeElementClipboard } from '@/lib/elementClipboard';
-import { readPreference, writePreference } from '@/lib/editorPreferences';
+import { readPreference, useEditorPreference, writePreference } from '@/lib/editorPreferences';
+import { matchingCatalogOf, setMatchingApp } from '@/lib/intake/semanticMatching';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -540,6 +554,16 @@ const UNSAVED_RESULT_REASONS: Record<CommitRefusal, string> = {
 
 /** Why a rename or a named version asked for while a project opens was turned down. */
 const PROJECT_STILL_OPENING = 'A project is still opening. Try again once it is open.';
+
+/** How the strings of a translation run or of the translations table went in (commitTranslationWrites). */
+interface TranslationLanding extends LandedLocaleTexts {
+  /**
+   * saved: committed as one step. unchanged: nothing left to write. gone:
+   * another document is on the canvas, so nothing was written. refused: the
+   * commit was turned down, and commitRefusalRef says why.
+   */
+  outcome: 'saved' | 'unchanged' | 'gone' | 'refused';
+}
 
 /** The desktop menu's tab commands, emitted to one window (settings.rs). */
 const TAB_COMMAND_EVENT = 'abs-tab-command';
@@ -873,6 +897,33 @@ function hasAgentPanelSelection(): boolean {
 }
 
 /**
+ * Whether a dialog is up in front of the canvas: an open Radix dialog or alert
+ * dialog, or anything marked aria-modal. The canvas shortcuts stand down while
+ * one is, wherever focus is: on one of its buttons, or on the page after a
+ * press on the backdrop of a dialog that does not close that way (Translating,
+ * Exporting). A popover is role="dialog" too, but it opens beside the canvas,
+ * inside a popper wrapper, so it is not one of these.
+ */
+function isDialogInFront(): boolean {
+  if (typeof document === 'undefined') return false;
+  return Array.from(
+    document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [aria-modal="true"]')
+  ).some((dialog) => !dialog.closest('[data-radix-popper-content-wrapper]'));
+}
+
+/**
+ * Whether a key was pressed in an open popover, menu or list. A key pressed in
+ * one is its own: Cmd+C copies the words selected there, and Delete on one of
+ * its buttons is not about a layer.
+ */
+function isInOverlay(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const overlay = target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]');
+  // One that is closing keeps focus until its fade ends, and no longer counts.
+  return !!overlay && overlay.getAttribute('data-state') !== 'closed';
+}
+
+/**
  * The artboard under a point in client coordinates, for a palette tile let go
  * there with a finger. elementsFromPoint, not elementFromPoint: on a phone the
  * palette sheet is still mounted over the canvas (faded and click-through, but
@@ -1155,8 +1206,9 @@ export function OpenScreenshotGeneratorLayout() {
   const [localeEditScope, setLocaleEditScope] = useState<'local' | 'shared'>('local');
   const localeEditScopeRef = useRef<'local' | 'shared'>('local');
   useEffect(() => { localeEditScopeRef.current = localeEditScope; }, [localeEditScope]);
-  // The base document, readable without waiting for a re-render. Frozen during
-  // an export so the temporary canvas list can never be mistaken for the
+  // The base document, readable without waiting for a re-render: every commit
+  // sets it as it is made (handleArtboardsUpdate), not only the render. Frozen
+  // during an export so the temporary canvas list can never be mistaken for the
   // project. commitView, the MCP tools and Duplicate project all read this.
   const artboardsRef = useRef<ArtboardState[]>(artboards);
   if (!isExportingRef.current) artboardsRef.current = artboards;
@@ -2109,7 +2161,20 @@ export function OpenScreenshotGeneratorLayout() {
 
     loadAvailableProjects();
   }, [toast]);
-  
+
+  // Matching designs with the on-device model (semanticMatching.ts) downloads
+  // its model in the background once the app is open with its designs
+  // loaded, so it is there by the time someone opens Quick start. The designs'
+  // bank hashes go with it, for the check before anything downloads. Off in
+  // Settings, nothing is built and nothing starts. A window opened for a tab
+  // takes part too: one window downloads at a time (a Web Lock).
+  const [templateMatchingOn] = useEditorPreference('templateMatching');
+  useEffect(() => {
+    if (isLoadingProjects || !templateMatchingOn || availableProjects.length === 0) return;
+    setMatchingApp({ open: true, catalog: matchingCatalogOf(availableProjects) });
+  }, [isLoadingProjects, templateMatchingOn, availableProjects]);
+  useEffect(() => () => setMatchingApp({ open: false }), []);
+
   useEffect(() => {
     const fetchRecentProjects = async () => {
       try {
@@ -2168,6 +2233,34 @@ export function OpenScreenshotGeneratorLayout() {
     };
     // On mount only; the command is one-shot on the Rust side.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Template pictures come from the web (templatePictures.ts). One that failed
+  // while offline is asked for again when the app is back online or in front,
+  // so the canvas recovers without a reload.
+  useEffect(() => watchForReconnect(), []);
+
+  // The desktop app downloads, once per launch and after start-up, the
+  // template pictures that saved projects use. A project made in a version
+  // that carried every picture then keeps working offline after an update,
+  // once the app has been opened online.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const paths = new Set<string>();
+        await db.projects.each((project) => collectTemplatePictures(project, paths));
+        if (cancelled || !paths.size) return;
+        const { invoke } = await import('@tauri-apps/api/core');
+        const missing = await invoke<string[]>('abs_web_files_missing', { paths: [...paths] });
+        if (!cancelled) await prefetchTemplatePictures(missing);
+      })().catch((error) => console.warn('Could not download the pictures saved projects use', error));
+    }, 10_000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   // --- 1. On mount, check for projectId in URL and set as activeProjectId ---
@@ -2384,12 +2477,18 @@ export function OpenScreenshotGeneratorLayout() {
    * stops there instead of emptying a project that is already saved.
    */
   const pushToHistory = (newArtboardsState: ArtboardState[], change?: HistoryChange, startsProject = false) => {
-    const trimmed = history.slice(0, historyIndex + 1);
+    // The stack as it stands, an entry pushed earlier in this task included:
+    // read from the last drawing, two commits made before React drew the first
+    // became one undo step.
+    const trimmed = historyRef.current.slice(0, historyIndexRef.current + 1);
     const previous = trimmed[trimmed.length - 1];
     const described = change ?? describeArtboardsChange(previous?.artboards ?? [], newArtboardsState);
     if (startsProject) {
-      setHistory([makeHistoryEntry(newArtboardsState, described ?? namedChange('New Document', 'open'))]);
+      const first = [makeHistoryEntry(newArtboardsState, described ?? namedChange('New Document', 'open'))];
+      setHistory(first);
       setHistoryIndex(0);
+      historyRef.current = first;
+      historyIndexRef.current = 0;
       return;
     }
     // Nothing actually moved (a re-save, a no-op update): leave the stack alone
@@ -2421,6 +2520,8 @@ export function OpenScreenshotGeneratorLayout() {
 
     setHistory(next);
     setHistoryIndex(next.length - 1);
+    historyRef.current = next;
+    historyIndexRef.current = next.length - 1;
   };
 
   // Add the missing handleDeleteProject function
@@ -2803,8 +2904,17 @@ export function OpenScreenshotGeneratorLayout() {
       return false;
     }
     commitRefusalRef.current = null;
-    const repositionedArtboards = calculateArtboardPositions(updatedArtboards);
+    // A language's own screenshot or recording keeps its size and length when
+    // this commit changes the base one's (keepLanguageMediaDetails).
+    const repositionedArtboards = calculateArtboardPositions(
+      keepLanguageMediaDetails(artboardsRef.current, updatedArtboards)
+    );
     setArtboards(repositionedArtboards); // Update React state first
+    // The document is this one for whatever reads it next, before React draws
+    // it: two drops whose files finished reading in the same moment both read
+    // the boards from the last drawing, and the second commit lost the first
+    // one's picture. pushToHistory does the same for the undo stack.
+    artboardsRef.current = repositionedArtboards;
     noteVersionCheckpoint(repositionedArtboards);
     // Into the room, if there is one. A no-op otherwise, and cheap when there
     // is: the CRDT is handed the whole document but writes only what differs.
@@ -2881,6 +2991,34 @@ export function OpenScreenshotGeneratorLayout() {
       });
     },
     [toast]
+  );
+
+  /**
+   * Strings a translation run or the translations table wrote, put into the
+   * project as it is now, as one undo step. A run reads the project when it
+   * begins and its engine answers seconds or a minute later; the table holds
+   * its strings until Save. In between, an undo, a deleted or pasted layer, a
+   * collaborator's edit or a string typed elsewhere can land, and committing
+   * the document the work began with put every one of them back. So each
+   * string lands only where its layer, its language, the base text it
+   * translates and the text it replaces are as they were when it was written
+   * (landLocaleTextWrites), onto the newest document, through the newest
+   * commit. `serial` is the canvas the work began on: once another document
+   * has gone onto it, nothing lands.
+   */
+  const commitTranslationWrites = useCallback(
+    (writes: LocaleTextWrite[], serial: number, change: HistoryChange): TranslationLanding => {
+      const latest = artboardsRef.current;
+      if (canvasSerialRef.current !== serial) {
+        return { outcome: 'gone', artboards: latest, landed: [], changed: writes };
+      }
+      const landing = landLocaleTextWrites(latest, writes);
+      if (landing.artboards === latest) return { outcome: 'unchanged', ...landing };
+      return handleArtboardsUpdateRef.current(landing.artboards, change)
+        ? { outcome: 'saved', ...landing }
+        : { outcome: 'refused', ...landing };
+    },
+    []
   );
 
   /**
@@ -3259,14 +3397,16 @@ export function OpenScreenshotGeneratorLayout() {
 
   /**
    * One translation run into one language, shared by the switcher's "Update
-   * translations" and by the translation table's buttons. It never commits:
-   * the caller decides, because the table holds its result until Save.
+   * translations", the artboard and Properties translate buttons and the
+   * translation table's buttons. It never commits: the caller decides, because
+   * the table holds its result until Save. `serial` is the canvas the run began
+   * on, for commitTranslationWrites.
    */
   const runLocaleTranslation = useCallback(async (
     locale: string,
     only: 'empty' | 'stale' | 'all',
     scope?: { artboardIds?: string[]; elementIds?: string[]; includeManual?: boolean }
-  ): Promise<ArtboardState[] | null> => {
+  ): Promise<{ result: TranslateIntoLocaleResult; serial: number } | null> => {
     const controller = new AbortController();
     translateAbortRef.current = controller;
     setIsCancellingTranslate(false);
@@ -3290,6 +3430,7 @@ export function OpenScreenshotGeneratorLayout() {
         });
         return null;
       }
+      const serial = canvasSerialRef.current;
       const result = await translateIntoLocale(artboardsRef.current, locale, {
         engines,
         only,
@@ -3297,26 +3438,7 @@ export function OpenScreenshotGeneratorLayout() {
         signal: controller.signal,
         onProgress: showTranslateProgress,
       });
-      toast(
-        result.rateLimited
-          ? {
-              title: 'Translation stopped early',
-              description: `Translated ${result.translated}, ${result.failed} left. Wait a minute and run it again.`,
-              variant: 'destructive',
-            }
-          : {
-              title: `Translated ${result.translated} ${result.translated === 1 ? 'string' : 'strings'}`,
-              description:
-                [
-                  result.failed ? `${result.failed} did not come back` : '',
-                  result.failed && result.error ? result.error.replace(/\.$/, '') : '',
-                  result.skipped ? `${result.skipped} you edited were left alone` : '',
-                ]
-                  .filter(Boolean)
-                  .join('. ') || undefined,
-            }
-      );
-      return result.artboards;
+      return { result, serial };
     } catch (error) {
       // Cancelling is a choice, not a failure, so it does not get an error toast.
       if (controller.signal.aborted) return null;
@@ -3332,6 +3454,46 @@ export function OpenScreenshotGeneratorLayout() {
       setIsCancellingTranslate(false);
     }
   }, [showTranslateProgress, toast]);
+
+  /**
+   * What a one-language run came to, in one toast. `saved` is how many of its
+   * strings went in, and `changed` how many were left out because their layer
+   * or text changed while the engine worked.
+   */
+  const toastTranslated = useCallback((result: TranslateIntoLocaleResult, saved: number, changed: number) => {
+    toast(
+      result.rateLimited
+        ? {
+            title: 'Translation stopped early',
+            description: `Translated ${saved}, ${result.failed} left. Wait a minute and run it again.`,
+            variant: 'destructive',
+          }
+        : {
+            title: `Translated ${saved} ${saved === 1 ? 'string' : 'strings'}`,
+            description:
+              [
+                result.failed ? `${result.failed} did not come back` : '',
+                result.failed && result.error ? result.error.replace(/\.$/, '') : '',
+                result.skipped ? `${result.skipped} you edited were left alone` : '',
+                changed ? `${changed} changed during the translation and were left as they are` : '',
+              ]
+                .filter(Boolean)
+                .join('. ') || undefined,
+          }
+    );
+  }, [toast]);
+
+  /** A one-language run's strings saved as one step (commitTranslationWrites), and said so. */
+  const saveLocaleRun = useCallback((run: { result: TranslateIntoLocaleResult; serial: number }, change: HistoryChange) => {
+    const landing = commitTranslationWrites(run.result.writes, run.serial, change);
+    if (landing.outcome === 'gone') {
+      toast({ title: 'The translation was not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+    } else if (landing.outcome === 'refused') {
+      toastUnsavedResult('The translation was not saved');
+    } else {
+      toastTranslated(run.result, landing.landed.length, landing.changed.length);
+    }
+  }, [commitTranslationWrites, toast, toastTranslated, toastUnsavedResult]);
 
   /**
    * What the artboard toolbar's and the Properties panel's translate buttons do
@@ -3356,13 +3518,9 @@ export function OpenScreenshotGeneratorLayout() {
       });
       return;
     }
-    const next = await runLocaleTranslation(locale, 'all', { ...scope, includeManual: true });
-    if (next && next !== artboardsRef.current) {
-      if (!handleArtboardsUpdate(next, namedChange(label, 'translate', localeLabel(locale)))) {
-        toastUnsavedResult('The translation was not saved');
-      }
-    }
-  }, [handleArtboardsUpdate, runLocaleTranslation, toast, toastUnsavedResult]);
+    const run = await runLocaleTranslation(locale, 'all', { ...scope, includeManual: true });
+    if (run) saveLocaleRun(run, namedChange(label, 'translate', localeLabel(locale)));
+  }, [runLocaleTranslation, saveLocaleRun, toast]);
 
   /** Asks the running translation to stop. The dialog stays up until it has. */
   const handleCancelTranslation = useCallback(() => {
@@ -3381,59 +3539,84 @@ export function OpenScreenshotGeneratorLayout() {
     // Passing undefined strips `localization` off every board, which puts a
     // project whose last language was just removed back to being byte-identical
     // to one that never had any.
-    let boards = normalizeLocalization(
+    const boards = normalizeLocalization(
       setLocalization(artboardsRef.current, next.locales.length > 0 ? next : undefined)
     );
-    let missed: { strings: number; rateLimited: boolean; error?: string } | null = null;
-    if (opts.machineTranslate && opts.addedLocales.length > 0) {
-      const controller = new AbortController();
-      translateAbortRef.current = controller;
-      setIsCancellingTranslate(false);
-      setTranslateProgress({
-        localeLabel: opts.addedLocales.map(localeLabel).join(', '),
-        done: 0,
-        total: 0,
-        localesDone: 0,
-        localeCount: opts.addedLocales.length,
-        phase: 'starting',
-      });
-      try {
-        // Every language in one run: an AI of the user's own takes several at
-        // once, and our server still gets one request at a time. A language
-        // that fails never costs the user the languages themselves, since the
-        // config commits below either way.
-        const engines = await resolveEngines();
-        if (engines.length > 0 && !controller.signal.aborted) {
-          const run = await translateIntoLocales(boards, opts.addedLocales, {
-            engines,
-            only: 'empty',
-            signal: controller.signal,
-            onProgress: showTranslateProgress,
-          });
-          boards = run.artboards;
-          const failed = run.locales.reduce((sum, entry) => sum + entry.failed, 0);
-          const reason = run.locales.find((entry) => entry.error)?.error;
-          if (!controller.signal.aborted && (failed > 0 || reason)) {
-            missed = { strings: failed, rateLimited: run.locales.some((entry) => entry.rateLimited), error: reason };
-          }
-          for (const entry of run.locales) {
-            if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
-          }
-        }
-      } finally {
-        translateAbortRef.current = null;
-        setTranslateProgress(null);
-        setIsCancellingTranslate(false);
-      }
-    }
-    const landed = handleArtboardsUpdate(
-      boards,
-      namedChange('Add Languages', 'translate', `${next.locales.length} languages`)
-    );
-    if (!landed) {
+    // The languages go in at once, as a step of their own: they are what the
+    // person picked, and drafting them below can take a minute. Held back until
+    // the drafts came in, they were committed with the document as it was when
+    // the run began, which put back whatever was undone, deleted or edited
+    // meanwhile. A language that fails to draft never costs the language.
+    if (!handleArtboardsUpdate(boards, namedChange('Add Languages', 'translate', `${next.locales.length} languages`))) {
       toastUnsavedResult('The languages were not saved');
       return;
     }
+    // Viewing a language that was just removed would show a projection of a
+    // locale the project no longer has.
+    const viewing = activeLocaleRef.current;
+    if (viewing && !next.locales.some((entry) => entry.code === viewing)) {
+      handleSelectLocale(null);
+    }
+    if (!opts.machineTranslate || opts.addedLocales.length === 0) return;
+
+    // The drafts are the second step: read off the project with its new
+    // languages, saved onto the project as it is when the engine answers.
+    let missed: { strings: number; rateLimited: boolean; error?: string } | null = null;
+    let landing: TranslationLanding | null = null;
+    const controller = new AbortController();
+    translateAbortRef.current = controller;
+    setIsCancellingTranslate(false);
+    setTranslateProgress({
+      localeLabel: opts.addedLocales.map(localeLabel).join(', '),
+      done: 0,
+      total: 0,
+      localesDone: 0,
+      localeCount: opts.addedLocales.length,
+      phase: 'starting',
+    });
+    try {
+      // Every language in one run: an AI of the user's own takes several at
+      // once, and our server still gets one request at a time.
+      const engines = await resolveEngines();
+      if (engines.length > 0 && !controller.signal.aborted) {
+        const serial = canvasSerialRef.current;
+        const run = await translateIntoLocales(artboardsRef.current, opts.addedLocales, {
+          engines,
+          only: 'empty',
+          signal: controller.signal,
+          onProgress: showTranslateProgress,
+        });
+        const failed = run.locales.reduce((sum, entry) => sum + entry.failed, 0);
+        const reason = run.locales.find((entry) => entry.error)?.error;
+        if (!controller.signal.aborted && (failed > 0 || reason)) {
+          missed = { strings: failed, rateLimited: run.locales.some((entry) => entry.rateLimited), error: reason };
+        }
+        for (const entry of run.locales) {
+          if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
+        }
+        landing = commitTranslationWrites(
+          run.writes,
+          serial,
+          namedChange('Translate', 'translate', opts.addedLocales.map(localeLabel).join(', '))
+        );
+      }
+    } finally {
+      translateAbortRef.current = null;
+      setTranslateProgress(null);
+      setIsCancellingTranslate(false);
+    }
+    if (landing?.outcome === 'gone') {
+      toast({ title: 'The translations were not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+      return;
+    }
+    if (landing?.outcome === 'refused') {
+      toastUnsavedResult('The translations were not saved');
+      return;
+    }
+    const changed = landing?.changed.length ?? 0;
+    const alsoChanged = changed
+      ? ` ${changed} more changed during the translation and ${changed === 1 ? 'was' : 'were'} left as ${changed === 1 ? 'it is' : 'they are'}.`
+      : '';
     if (missed) {
       // The engine's own reason says what to do (sign in, wait, type them in),
       // so the table's button is only offered when there is none.
@@ -3443,21 +3626,25 @@ export function OpenScreenshotGeneratorLayout() {
           : missed.strings > 0
             ? `${missed.strings} ${missed.strings === 1 ? 'string was' : 'strings were'} not translated`
             : 'Some languages were not translated',
-        description: missed.rateLimited
-          ? 'Wait a minute, then use Translate empty in the translations table.'
-          : missed.error ?? 'Use Translate empty in the translations table to try again.',
+        description:
+          (missed.rateLimited
+            ? 'Wait a minute, then use Translate empty in the translations table.'
+            : missed.error ?? 'Use Translate empty in the translations table to try again.') + alsoChanged,
         variant: 'destructive',
       });
+    } else if (changed) {
+      toast({
+        title: `${changed} ${changed === 1 ? 'string was' : 'strings were'} left as ${changed === 1 ? 'it is' : 'they are'}`,
+        description: 'They changed during the translation. Use Translate empty in the translations table to draft them.',
+      });
     }
-    // Viewing a language that was just removed would show a projection of a
-    // locale the project no longer has.
-    const viewing = activeLocaleRef.current;
-    if (viewing && !next.locales.some((entry) => entry.code === viewing)) {
-      handleSelectLocale(null);
-    }
-  }, [handleArtboardsUpdate, handleSelectLocale, showTranslateProgress, toast, toastUnsavedResult]);
+  }, [commitTranslationWrites, handleArtboardsUpdate, handleSelectLocale, showTranslateProgress, toast, toastUnsavedResult]);
 
+  // The canvas the translations table opened on: its strings are saved only
+  // into that document (commitTranslationWrites).
+  const translationTableSerialRef = useRef(0);
   const handleOpenTranslations = useCallback((filter: 'all' | 'untranslated' = 'all') => {
+    translationTableSerialRef.current = canvasSerialRef.current;
     setTranslationTableLocale(activeLocaleRef.current);
     setTranslationTableFilter(filter);
     setIsTranslationTableOpen(true);
@@ -3474,21 +3661,42 @@ export function OpenScreenshotGeneratorLayout() {
       });
       return;
     }
-    const next = await runLocaleTranslation(locale, 'stale');
-    if (next && next !== artboardsRef.current) {
-      if (!handleArtboardsUpdate(next, namedChange('Update Translations', 'translate', localeLabel(locale)))) {
-        toastUnsavedResult('The translation was not saved');
-      }
-    }
-  }, [handleArtboardsUpdate, runLocaleTranslation, toast, toastUnsavedResult]);
+    const run = await runLocaleTranslation(locale, 'stale');
+    if (run) saveLocaleRun(run, namedChange('Update Translations', 'translate', localeLabel(locale)));
+  }, [runLocaleTranslation, saveLocaleRun, toast]);
+
+  // The translation table's buttons. Nothing is saved here: the table shows
+  // the run and keeps its strings, which go in with everything else on Save.
+  const runTableTranslation = useCallback(async (locale: string, only: 'empty' | 'stale') => {
+    const run = await runLocaleTranslation(locale, only);
+    if (!run) return null;
+    toastTranslated(run.result, run.result.translated, 0);
+    return { artboards: run.result.artboards, writes: run.result.writes };
+  }, [runLocaleTranslation, toastTranslated]);
 
   // One commit for a whole bulk-entry session, so undo restores all of it. The
-  // table closes on Save, so a commit turned down has to say so here.
-  const handleSaveTranslations = useCallback((next: ArtboardState[], editedCount: number) => {
-    if (!handleArtboardsUpdate(next, namedChange('Edit Translations', 'translate', `${editedCount} strings`))) {
+  // table holds its strings until Save, so they go into the project as it is
+  // then (commitTranslationWrites), and the table closes on Save, so what did
+  // not go in has to be said here.
+  const handleSaveTranslations = useCallback((writes: LocaleTextWrite[], editedCount: number) => {
+    const landing = commitTranslationWrites(
+      writes,
+      translationTableSerialRef.current,
+      namedChange('Edit Translations', 'translate', `${editedCount} strings`)
+    );
+    if (landing.outcome === 'gone') {
+      toast({ title: 'The translations were not saved', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+    } else if (landing.outcome === 'refused') {
       toastUnsavedResult('The translations were not saved');
+    } else if (landing.changed.length > 0) {
+      const count = landing.changed.length;
+      toast({
+        title: `${count} ${count === 1 ? 'string was' : 'strings were'} not saved`,
+        description: 'Their layer or text changed in the project while the table was open. Open the table again to see them as they are now.',
+        variant: 'destructive',
+      });
     }
-  }, [handleArtboardsUpdate, toastUnsavedResult]);
+  }, [commitTranslationWrites, toast, toastUnsavedResult]);
 
   /** Drops one override key, handing that row back to the base language. */
   const handleResetLocaleField = useCallback((
@@ -3507,12 +3715,14 @@ export function OpenScreenshotGeneratorLayout() {
       const override = forLocale?.[elementId];
       if (!forLocale || !override || override[field] === undefined) return board;
       changed = true;
-      const { [field]: _dropped, origin, sourceHash, ...rest } = override;
+      // A screenshot or recording goes back with what described it; a language
+      // that had none of its own keeps its own trim and sound.
+      const kept = withoutLanguageField(override, field);
       const nextForLocale = { ...forLocale };
       // Nothing localizable left means the element is fully inherited again, so
       // the row goes rather than lingering as an empty marker.
-      if (Object.keys(rest).length === 0) delete nextForLocale[elementId];
-      else nextForLocale[elementId] = { ...rest, origin, sourceHash };
+      if (!kept) delete nextForLocale[elementId];
+      else nextForLocale[elementId] = kept;
       const localized = { ...board.localized };
       if (Object.keys(nextForLocale).length > 0) localized[locale] = nextForLocale;
       else delete localized[locale];
@@ -4357,14 +4567,35 @@ export function OpenScreenshotGeneratorLayout() {
    * Screenshots dragged from the desktop straight onto the canvas.
    *
    * The in-editor door to the same idea as the start dialog: the files land in
-   * the empty device frames this project already has, in reading order, and
-   * anything left over becomes an image element where it was dropped.
+   * the device frames this project already has. The frame under the pointer
+   * comes first, whatever it shows, so dropping on a frame replaces its
+   * screenshot; then the free frames in reading order, a watch face taking
+   * only a watch screenshot. Each frame keeps the new picture's size. Anything
+   * left over becomes an image element where it was dropped.
    *
    * Deliberately NOT a useCallback: it is only ever called from an inline arrow
    * on CanvasArea, so a stable identity buys nothing, and a dependency array
    * here froze a stale `currentProjectName` into the closure. Dropping a file
    * right after renaming a project then wrote the OLD name back into the Dexie
    * row and broadcast it to every peer in a live session.
+   *
+   * Reading the files takes a moment, and anything can change meanwhile, so
+   * what the drop is for is noted at the drop itself: what lay under the
+   * pointer (`target`, read by CanvasArea; looked up after the read, a scroll
+   * had put another artboard there), the document on the canvas, the language
+   * on screen, and the drop's place in line. Once the files are read it works
+   * on the document as it is then (artboardsRef, the active artboard's ref,
+   * handleArtboardsUpdateRef), so an edit made meanwhile stays. Three rules
+   * follow from that:
+   * - A drop whose document has left the canvas places nothing. Placed anyway,
+   *   a picture dropped on one project's phone went into the first free phone
+   *   of the project opened while it was read.
+   * - In another language than the base one, the frames are picked by what they
+   *   show in that language, and a screenshot goes in as that language's, the
+   *   way a frame's own upload does (commitView). Written to the base, it
+   *   changed the English screenshot under the French one on screen.
+   * - A frame that a later drop has filled, in that language, keeps that drop's
+   *   picture. A slow first drop on a frame replaced the quicker second one.
    *
    * Three things here are load-bearing. Every file is stored once through
    * saveImageBlobAsset and referenced as `asset:<id>`, never inlined as base64,
@@ -4376,24 +4607,61 @@ export function OpenScreenshotGeneratorLayout() {
    * inset, matching DeviceFrameElement and the properties panel; insetting a
    * predefined frame reveals its black screen as a fake bezel.
    */
-  const handleCanvasImageDrop = async (files: File[], point: Point) => {
-    if (files.length === 0 || artboards.length === 0) return;
+  // How many canvas drops there have been, and for each frame in each language
+  // the number of the drop that last put a picture in it.
+  const canvasDropCountRef = useRef(0);
+  const canvasDropFilledRef = useRef(new Map<string, number>());
+  const handleCanvasImageDrop = async (listing: Promise<File[]>, target: CanvasDropTarget) => {
+    const serial = canvasSerialRef.current;
+    // The language the drop is made in: one added to the project and on
+    // screen, or null for the base one. Everything below uses this one value:
+    // read again later, a drop made in French while French had no screenshot of
+    // its own yet counted as a base-language drop.
+    const shown = activeLocaleRef.current;
+    const language = shown && getProjectLocales(artboardsRef.current).some((entry) => entry.code === shown) ? shown : null;
+    const autoDetach = !!language && localeEditScopeRef.current === 'local';
+    const dropNumber = ++canvasDropCountRef.current;
+    const files = await listing.catch(() => [] as File[]);
+    if (files.length === 0 || artboardsRef.current.length === 0) return;
     {
       const stored = await Promise.all(
         files.map(async (file) => {
           try {
             const asset = await saveImageBlobAsset(file, { name: file.name });
-            return asset.ref;
+            return { ref: asset.ref, width: asset.width ?? 0, height: asset.height ?? 0 };
           } catch {
             return null;
           }
         })
       );
-      const refs = stored.filter((ref: string | null): ref is string => !!ref);
-      if (refs.length === 0) {
+      const pictures = stored.filter(
+        (picture): picture is { ref: string; width: number; height: number } => !!picture
+      );
+      if (pictures.length === 0) {
         toast({ title: "Those images could not be read", variant: "destructive" });
         return;
       }
+      // Another document went on the canvas while the files were read: another
+      // project, or this one opened again. The drop was for the one before.
+      if (canvasSerialRef.current !== serial) {
+        toast({ title: 'The screenshots were not placed', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+        return;
+      }
+      // The document as it is now that the files are read, and as the language
+      // the drop was made in shows it.
+      const artboards = artboardsRef.current;
+      // That language was taken out of the project meanwhile. Projected in a
+      // language it no longer has, the board is the base one, and the drop
+      // replaced the English screenshot.
+      if (language && !getProjectLocales(artboards).some((entry) => entry.code === language)) {
+        toast({
+          title: 'The screenshots were not placed',
+          description: `${localeName(language)} was removed from the project while they were read.`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      const view = projectArtboards(artboards, language);
 
       // Which frames may be written to, in reading order, empty ones first.
       //
@@ -4402,36 +4670,74 @@ export function OpenScreenshotGeneratorLayout() {
       // started from a template has no empty frame at all and this gesture
       // would silently do nothing. A shipped placeholder is a public path
       // ("/data/projects/..."); anything the USER put there is an `asset:<id>`
-      // reference, a data URL or a blob URL. So placeholders are fair game and
-      // the user's own screenshots are never overwritten.
+      // reference, a data URL or a blob URL. So placeholders are fair game, and
+      // the user's own screenshot is replaced only in the frame it was dropped on.
       const isPlaceholder = (src: string | undefined): boolean =>
         !src || src.startsWith('/');
 
-      const targets: string[] = [];
-      const placeholders: string[] = [];
-      for (const board of artboards) {
+      // The frame that was under the pointer, the top one of the layers there
+      // that is a frame still: a caption or a card can lie over the phone, and
+      // a neighbour's frame that carries on across the seam counts as that frame.
+      const deviceIds = new Set<string>();
+      for (const board of view) {
+        for (const element of board.elements) if (element.type === 'device') deviceIds.add(element.id);
+      }
+      const pointedId = target.elementIds.find((id) => deviceIds.has(id)) ?? null;
+
+      // The frame under the pointer takes a picture whatever it shows, the
+      // user's own screenshot included: dropping on a frame is how its
+      // screenshot is replaced. Every other frame is filled only while it is
+      // empty or shows the template's demo screen.
+      let pointed: DeviceFrameElementProps | null = null;
+      const empty: DeviceFrameElementProps[] = [];
+      const placeholders: DeviceFrameElementProps[] = [];
+      for (const board of view) {
         for (const element of board.elements) {
           if (element.type !== 'device') continue;
           const device = element as DeviceFrameElementProps;
-          if (!device.screenshotSrc) targets.push(device.id);
-          else if (isPlaceholder(device.screenshotSrc)) placeholders.push(device.id);
+          if (device.id === pointedId) pointed = device;
+          else if (!isPlaceholder(device.screenshotSrc)) continue;
+          else if (!device.screenshotSrc) empty.push(device);
+          else placeholders.push(device);
         }
       }
-      const fillOrder = [...targets, ...placeholders].slice(0, refs.length);
-      const assignment = new Map(fillOrder.map((id, index) => [id, refs[index]]));
+      const order = [...(pointed ? [pointed] : []), ...empty, ...placeholders];
+      // Each picture takes the first free frame of its own kind: a watch face
+      // takes a watch screenshot only, and every other frame takes the rest.
+      const assignment = new Map<string, (typeof pictures)[number]>();
+      const leftover: string[] = [];
+      for (const picture of pictures) {
+        const frame = order.find(
+          (device) => !assignment.has(device.id) && frameTakesScreenshot(device.deviceType, picture.width, picture.height)
+        );
+        if (frame) assignment.set(frame.id, picture);
+        else leftover.push(picture.ref);
+      }
+      // A frame a later drop has filled in this language keeps that drop's
+      // picture. This one's goes nowhere else: it was meant for that frame.
+      const filledKey = (id: string) => `${language ?? ''}\n${id}`;
+      for (const id of [...assignment.keys()]) {
+        if ((canvasDropFilledRef.current.get(filledKey(id)) ?? 0) > dropNumber) assignment.delete(id);
+      }
       const filled = assignment.size;
 
-      const next = artboards.map((board) => {
+      const nextView = view.map((board) => {
         let changed = false;
         const elements = board.elements.map((element) => {
           if (element.type !== 'device') return element;
           const device = element as DeviceFrameElementProps;
-          const ref = assignment.get(device.id);
-          if (!ref) return element;
+          const picture = assignment.get(device.id);
+          if (!picture) return element;
           changed = true;
           return {
             ...device,
-            screenshotSrc: ref,
+            screenshotSrc: picture.ref,
+            // The new picture's size, as the frame's own upload stores it. The
+            // demo's size left in place told Every device a square picture
+            // was a phone's, and the iPad kept a phone frame. Unknown is
+            // unknown, never the size of what was there before.
+            naturalScreenshotWidth: picture.width > 0 ? picture.width : undefined,
+            naturalScreenshotHeight: picture.height > 0 ? picture.height : undefined,
             screenshotObjectFit: device.screenshotObjectFit ?? 'cover',
             // A predefined device gets the full screen area; only 'custom'
             // takes the 5% inset. Insetting a predefined frame reveals its
@@ -4445,32 +4751,25 @@ export function OpenScreenshotGeneratorLayout() {
         });
         return changed ? { ...board, elements } : board;
       });
+      // Into the document as an edit made in that language (unprojectArtboards
+      // returns the view itself in the base language).
+      const next = [...(filled > 0 ? unprojectArtboards(artboards, language, nextView, { autoDetach }) : artboards)];
 
       // Anything with no frame to go in becomes a plain image element on the
       // board under the pointer, which is what dropping a picture on a canvas
       // usually means.
       //
       // Built into the SAME array rather than through handleAddElementToArtboard,
-      // and this is the part that has to stay that way. That helper commits
-      // through handleCanvasStructuralChange, which rebuilds the whole document
-      // from `artboardsRef.current`, and that ref is only refreshed in the
-      // render body. Nothing re-renders inside this synchronous block, so each
-      // such call would rebuild from the PRE-DROP boards: the frame fills above
-      // would be silently reverted and every leftover but the last discarded.
+      // which commits once per element: a folder of twenty would be twenty
+      // commits and twenty undo entries, each a deep copy of the project.
       // One array, one commit, one undo entry.
-      const leftover = refs.slice(filled);
       let placedImages = 0;
       if (leftover.length > 0) {
-        const targetId =
-          document
-            .elementsFromPoint(point.x, point.y)
-            .map((el) => el.closest('[data-artboard-dom-id]'))
-            .find((el): el is Element => !!el)
-            ?.getAttribute('data-artboard-dom-id') ??
-          activeArtboardId ??
-          next[0]?.id ??
-          null;
-        const boardIndex = next.findIndex((board) => board.id === targetId);
+        // The artboard under the pointer, or, if it was deleted meanwhile, the active one.
+        const boardIndex =
+          [target.artboardId, activeArtboardIdRef.current, next[0]?.id]
+            .map((id) => (id ? next.findIndex((board) => board.id === id) : -1))
+            .find((index) => index >= 0) ?? -1;
         if (boardIndex >= 0) {
           const board = next[boardIndex];
           const stamp = Date.now();
@@ -4499,20 +4798,21 @@ export function OpenScreenshotGeneratorLayout() {
         }
       }
 
-      if (filled > 0 || placedImages > 0) {
-        const total = filled + placedImages;
-        const landed = handleArtboardsUpdate(
-          next,
-          namedChange(
-            total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`,
-            'add'
-          )
-        );
-        if (!landed) {
-          toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : 'The images were not added');
-          return;
-        }
+      // Every picture was for a frame a later drop has filled since.
+      if (filled === 0 && placedImages === 0) return;
+      const total = filled + placedImages;
+      const landed = handleArtboardsUpdateRef.current(
+        next,
+        namedChange(
+          total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`,
+          'add'
+        )
+      );
+      if (!landed) {
+        toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : 'The images were not added');
+        return;
       }
+      for (const id of assignment.keys()) canvasDropFilledRef.current.set(filledKey(id), dropNumber);
 
       toast({
         title: filled > 0 ? "Screenshots placed" : "Images added",
@@ -5059,13 +5359,13 @@ export function OpenScreenshotGeneratorLayout() {
   // than errors, so one bad id cannot lose a whole design. The
   // create_project_from_template and apply_template tools both fill through
   // here, so the two cannot drift apart.
-  const fillTemplateSlots = (
+  const fillTemplateSlots = async (
     boards: ArtboardState[],
     fills: {
       texts?: Array<{ elementId: string; content: string }>;
       screenshots?: Array<{ elementId: string; src: string }>;
     }
-  ): string[] => {
+  ): Promise<string[]> => {
     const warnings: string[] = [];
     const findElement = (elementId: string): ArtboardElement | null => {
       for (const ab of boards) {
@@ -5088,8 +5388,18 @@ export function OpenScreenshotGeneratorLayout() {
       if (el.type !== 'device') { warnings.push(`"${elementId}" is a ${el.type} element, not a device frame; skipped.`); continue; }
       el.screenshotSrc = src;
       // Match the device element's own upload handler; screenshotRect is left
-      // alone so the template author's crop survives.
+      // alone so the template author's crop survives. The size is the new
+      // screenshot's, never the sample's it replaces, and none when it cannot
+      // be told.
       el.screenshotObjectFit = el.screenshotObjectFit ?? 'cover';
+      const size = await pictureSize(src);
+      if (size) {
+        el.naturalScreenshotWidth = size.width;
+        el.naturalScreenshotHeight = size.height;
+      } else {
+        delete el.naturalScreenshotWidth;
+        delete el.naturalScreenshotHeight;
+      }
       filled.add(el.id);
     }
 
@@ -5140,7 +5450,7 @@ export function OpenScreenshotGeneratorLayout() {
     const updatedArtboards = calculateArtboardPositions(
       JSON.parse(JSON.stringify(template.projectData)) as ArtboardState[]
     );
-    const warnings = fillTemplateSlots(updatedArtboards, {
+    const warnings = await fillTemplateSlots(updatedArtboards, {
       texts: options?.texts,
       screenshots: options?.screenshots,
     });
@@ -6176,6 +6486,35 @@ export function OpenScreenshotGeneratorLayout() {
       // Cancellation lands between files: a half-written PNG helps nobody, and
       // each capture is short enough that finishing it is barely a wait.
       if (pngExportCancelRef.current) break;
+      // Template pictures can still be downloading (templatePictures.ts). The
+      // capture waits for them anyway; saying so here keeps the dialog from
+      // looking stuck, and Cancel still works while it waits.
+      const artboardNode = document.querySelector(`[data-artboard-dom-id="${artboard.id}"]`);
+      if (artboardNode && pendingTemplatePictures(artboardNode)) {
+        progress?.report({
+          fileIndex: progress.startIndex + index,
+          boardName: artboard.name,
+          formatLabel: progress.formatLabel,
+          localeLabel: progress.localeLabel,
+          phase: 'pictures',
+        });
+        let waiting = true;
+        const stopped = new Promise<null>((resolve) => {
+          const check = () => (!waiting || pngExportCancelRef.current ? resolve(null) : void setTimeout(check, 200));
+          check();
+        });
+        const missing = await Promise.race([waitForArtboardPictures(artboardNode), stopped]);
+        waiting = false;
+        if (pngExportCancelRef.current) break;
+        // Still missing after the wait: say so now. Capturing would only wait
+        // all over again, past any Cancel pressed meanwhile.
+        if (missing?.length) {
+          const error = new MissingPicturesError(missing);
+          console.error("Error exporting artboard:", artboard.name, error);
+          toast({ title: `"${artboard.name}" wasn't exported`, description: error.message, variant: "destructive" });
+          continue;
+        }
+      }
       progress?.report({
         fileIndex: progress.startIndex + index,
         boardName: artboard.name,
@@ -6186,6 +6525,8 @@ export function OpenScreenshotGeneratorLayout() {
       try {
         const imageDataUrl = await captureArtboardDataUrl(artboard);
         if (!imageDataUrl) continue; // board is not mounted, already reported
+        // Cancel pressed while this artboard was being captured: write nothing.
+        if (pngExportCancelRef.current) break;
 
         // Prefix with the canvas position (zero-padded so 10+ boards sort correctly)
         const canvasIndex = order?.indexById[artboard.id] ?? index + 1;
@@ -6237,8 +6578,8 @@ export function OpenScreenshotGeneratorLayout() {
       } catch (error) {
         console.error("Error exporting artboard:", artboard.name, error);
         toast({
-          title: "Export Error",
-          description: `Failed to export artboard "${artboard.name}". See console for details.`,
+          title: `"${artboard.name}" wasn't exported`,
+          description: error instanceof MissingPicturesError ? error.message : 'Try exporting it again.',
           variant: "destructive",
         });
       }
@@ -8449,17 +8790,26 @@ export function OpenScreenshotGeneratorLayout() {
       if (isTemplateSelectorOpenRef.current) return;
       // Skip if we're typing in an input, textarea, etc.
       if (
-        e.target instanceof HTMLInputElement || 
+        e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
         return;
       }
+      // Any other dialog in front owns the keyboard as well. Undo, Delete and
+      // Paste pressed under one changed a canvas nobody could see, and Cmd+C
+      // copied layers instead of the words selected in the dialog. Backspace
+      // still loses its default, as it does in the Agent panel below.
+      if (isDialogInFront()) {
+        if (e.key === 'Backspace') e.preventDefault();
+        return;
+      }
       // Undo and redo still reach the canvas from the Agent panel, since taking
-      // back what the agent just did is the obvious thing to want there. Every
-      // other shortcut acts on the canvas selection and stays out of the chat.
+      // back what the agent just did is the obvious thing to want there, and
+      // from a popover, menu or list beside the canvas. Every other shortcut
+      // acts on the canvas selection and stays out of them.
       const isUndoRedo = (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y');
-      if (isInAgentPanel(e.target) && !isUndoRedo) {
+      if ((isInAgentPanel(e.target) || isInOverlay(e.target)) && !isUndoRedo) {
         // Backspace still loses its default, as it does for the canvas below:
         // WebKit can take it as "go back a page", which reloads the editor.
         if (e.key === 'Backspace') e.preventDefault();
@@ -8647,6 +8997,9 @@ export function OpenScreenshotGeneratorLayout() {
       ) {
         return;
       }
+      // Focus can be on the page behind a dialog too, after a press on the
+      // backdrop of one that does not close that way.
+      if (isDialogInFront()) return;
       // Space scrolls the canvas down and re-fires a focused button, and it has
       // to be blocked on the auto-repeats too: holding the key streams keydowns
       // and every one of them that gets through pages the canvas to the bottom.
@@ -9023,85 +9376,71 @@ export function OpenScreenshotGeneratorLayout() {
       return;
     }
 
-    const newArtboards = [];
+    // One request per text, in order. Each answer is kept against the text it
+    // was asked for, and they all go in at the end the way the path above
+    // does it: onto the project as it is then (writeInPlace), as one step.
+    // The Translate dialog stays up through the run, and the keyboard still
+    // reaches the canvas behind it; written over the document the run began
+    // with, an undo, a deletion or a paste made meanwhile was put back. An
+    // artboard is stamped with the language only when all of its text made
+    // it across, or a half-translated one would poison the next run's source.
+    const translations: Array<string | null> = textElements.map(() => null);
     let successCount = 0;
     let failCount = 0;
     let rateLimitHit = false;
 
-    for (const ab of artboards) {
-      if (!modifiedIds.has(ab.id)) {
-        newArtboards.push(ab);
-        continue;
-      }
-
-      const updatedElements = [];
-      // Only stamp the artboard's language when every one of its text elements
-      // made it across, otherwise a half-translated artboard would lie about
-      // what language it is in and poison the next run's source.
-      let fullyTranslated = true;
-      for (const el of ab.elements) {
-        if (rateLimitHit) {
-          updatedElements.push(el);
-          fullyTranslated = false;
-          continue;
+    for (const [index, item] of textElements.entries()) {
+      if (rateLimitHit) break;
+      try {
+        const result = await translateText(item.content, targetLanguage, effectiveSource);
+        translations[index] = result.text;
+        successCount++;
+        // With source 'auto' the server tells us what it saw; reuse it for
+        // the remaining elements so one detection covers the whole run.
+        if (effectiveSource === AUTO_DETECT && result.detectedLanguage) {
+          effectiveSource = result.detectedLanguage;
         }
-
-        if (el.type === 'text') {
-          try {
-            const result = await translateText(el.content, targetLanguage, effectiveSource);
-            updatedElements.push({ 
-              ...el, 
-              content: result.text,
-              ...(targetFont ? { fontFamily: targetFont } : {})
-            });
-            successCount++;
-            // With source 'auto' the server tells us what it saw; reuse it for
-            // the remaining elements so one detection covers the whole run.
-            if (effectiveSource === AUTO_DETECT && result.detectedLanguage) {
-              effectiveSource = result.detectedLanguage;
-            }
-          } catch (e: any) {
-            console.error("Failed to translate element", el.id, e);
-            updatedElements.push(el);
-            fullyTranslated = false;
-            if (e.status === 429) {
-              rateLimitHit = true;
-            } else {
-              failCount++;
-            }
-          }
+      } catch (e: any) {
+        console.error("Failed to translate element", item.elementId, e);
+        if (e.status === 429) {
+          rateLimitHit = true;
         } else {
-          updatedElements.push(el);
+          failCount++;
         }
       }
-      newArtboards.push({
-        ...ab,
-        elements: updatedElements,
-        language: fullyTranslated ? targetLanguage : undefined,
-      });
     }
+    const { artboards: next, written } = writeInPlace(artboardsRef.current, textElements, translations, {
+      artboardIds: modifiedIds,
+      language: targetLanguage,
+      fontFamily: targetFont,
+    });
+    const changedMeanwhile = successCount - written;
+    const leftAlone = changedMeanwhile > 0 ? ` ${changedMeanwhile} changed during the translation and kept that change.` : '';
 
     if (rateLimitHit) {
-      if (
-        successCount > 0 &&
-        !handleArtboardsUpdate(newArtboards, namedChange('Translate', 'translate', `${successCount} text layers`))
-      ) {
+      if (written > 0 && !handleArtboardsUpdate(next, namedChange('Translate', 'translate', `${written} text layers`))) {
         toastUnsavedResult('The translation was not saved');
         return;
       }
       toast({
         title: "Rate limit exceeded",
-        description: `Successfully translated ${successCount} element(s) before hitting the rate limit. Please wait a minute before trying again.`,
+        description: `Translated ${written} element(s) before hitting the rate limit. Please wait a minute before trying again.${leftAlone}`,
         variant: "destructive"
       });
-    } else if (successCount > 0) {
-      if (!handleArtboardsUpdate(newArtboards, namedChange('Translate', 'translate', `${successCount} text layers`))) {
+    } else if (written > 0) {
+      if (!handleArtboardsUpdate(next, namedChange('Translate', 'translate', `${written} text layers`))) {
         toastUnsavedResult('The translation was not saved');
         return;
       }
       toast({
         title: "Translation complete",
-        description: `Successfully translated ${successCount} text element(s).${failCount > 0 ? ` Failed to translate ${failCount} element(s).` : ''}`
+        description: `Translated ${written} text element(s).${failCount > 0 ? ` Failed to translate ${failCount} element(s).` : ''}${leftAlone}`
+      });
+    } else if (successCount > 0) {
+      toast({
+        title: 'The text was not translated',
+        description: 'It changed during the translation, so it was left as it is.',
+        variant: 'destructive',
       });
     } else if (failCount > 0) {
       toast({
@@ -9198,7 +9537,18 @@ export function OpenScreenshotGeneratorLayout() {
       (el) => el.type === 'text' && el.id !== elementId
     );
 
-    // The project as it is now, since the translation took a while.
+    // The project as it is now, since the translation took a while, and only
+    // over the text that was sent: an edit or a deletion made meanwhile, by
+    // a key pressed behind the dialog or by a collaborator, keeps the change.
+    const sentTo = artboardsRef.current.find((ab) => ab.id === owner.id)?.elements.find((el) => el.id === elementId);
+    if (!sentTo || sentTo.type !== 'text' || sentTo.content !== element.content) {
+      toast({
+        title: 'The text was not translated',
+        description: 'It changed during the translation, so it was left as it is.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const landed = handleArtboardsUpdate(
       artboardsRef.current.map((ab) =>
         ab.id !== owner.id
@@ -10946,8 +11296,8 @@ const generateRandomProjectName = (): string => {
   // The Rust transport bridges each MCP request here; this object is the tool
   // implementation. Rebuilt every render so the bridge (which reads it per
   // request via the ref) always closes over the latest state and handlers.
-  const resolveBoardId = (artboardId?: string) =>
-    artboardId || activeArtboardId || (artboards[0]?.id ?? null);
+  const resolveBoardId = (artboardId?: string, boards: ArtboardState[] = artboards) =>
+    artboardId || activeArtboardId || (boards[0]?.id ?? null);
 
   // Summarise artboards that are not (yet) in React state — a project the tools
   // just created or opened, whose setArtboards has not re-rendered us. Those
@@ -10995,11 +11345,11 @@ const generateRandomProjectName = (): string => {
 
   /**
    * The MCP translate path: run the engines over one or more languages against
-   * a single snapshot and hand the boards back UNCOMMITTED, so the caller
-   * decides whether this was the whole tool (translate_locales) or one step of
-   * a bigger one (add_locales drafting the languages it just added). Every
-   * language lands in the same document, so one commit carries all of them and
-   * one undo takes all of them back.
+   * a single snapshot and hand the drafts back UNCOMMITTED, so the caller saves
+   * them (commitTranslationWrites) as the whole tool (translate_locales) or as
+   * one step of a bigger one (add_locales drafting the languages it just
+   * added). Every language goes into the same commit, so one undo takes all of
+   * them back. Null when no engine is set up.
    *
    * The progress dialog and the abort ref are the ones the app's own translate
    * buttons use: a run started from outside the app still shows the user what
@@ -11015,7 +11365,7 @@ const generateRandomProjectName = (): string => {
       artboardIds?: string[];
       elementIds?: string[];
     }
-  ): Promise<{ artboards: ArtboardState[]; result: McpTranslateRunResult }> => {
+  ): Promise<TranslateLocalesResult | null> => {
     const controller = new AbortController();
     translateAbortRef.current = controller;
     setIsCancellingTranslate(false);
@@ -11031,9 +11381,7 @@ const generateRandomProjectName = (): string => {
       const engines = await resolveEngines();
       // Not an error here. The tool turns "no engine" into the instruction that
       // actually helps a model: write the strings yourself and send them back.
-      if (engines.length === 0) {
-        return { artboards: boards, result: { engine: null, runs: [], completion: [] } };
-      }
+      if (engines.length === 0) return null;
       const run = await translateIntoLocales(boards, locales, {
         engines,
         only: options.only,
@@ -11044,30 +11392,49 @@ const generateRandomProjectName = (): string => {
         signal: controller.signal,
         onProgress: showTranslateProgress,
       });
-      const runs: McpTranslateRun[] = run.locales.map((entry) => {
+      for (const entry of run.locales) {
         if (entry.error) console.error('Could not translate into', entry.locale, entry.error);
-        return {
-          locale: entry.locale,
-          translated: entry.translated,
-          failed: entry.failed,
-          skipped: entry.skipped,
-          rateLimited: entry.rateLimited,
-          ...(entry.error ? { error: entry.error } : {}),
-        };
-      });
-      return {
-        artboards: run.artboards,
-        result: {
-          engine: run.engine,
-          runs,
-          completion: locales.map((locale) => ({ locale, ...localeCompletion(run.artboards, locale) })),
-        },
-      };
+      }
+      return run;
     } finally {
       translateAbortRef.current = null;
       setTranslateProgress(null);
       setIsCancellingTranslate(false);
     }
+  };
+
+  /**
+   * A run's figures as a design tool reports them, once its strings were saved
+   * (`landing`): each language's `translated` is what went in, `changed` what
+   * was left out because its layer or text changed during the run, and the
+   * completion is read off `boards`, the document saved. With `notSaved`, none
+   * of the run went in and every language says why.
+   */
+  const mcpTranslateResult = (
+    run: TranslateLocalesResult,
+    locales: string[],
+    boards: ArtboardState[],
+    landing: TranslationLanding | null,
+    notSaved?: string
+  ): McpTranslateRunResult => {
+    const count = (writes: LocaleTextWrite[], locale: string) => writes.filter((write) => write.locale === locale).length;
+    const runs: McpTranslateRun[] = run.locales.map((entry) => {
+      const error = notSaved ?? entry.error;
+      return {
+        locale: entry.locale,
+        translated: notSaved || !landing ? 0 : count(landing.landed, entry.locale),
+        changed: notSaved || !landing ? 0 : count(landing.changed, entry.locale),
+        failed: entry.failed,
+        skipped: entry.skipped,
+        rateLimited: entry.rateLimited,
+        ...(error ? { error } : {}),
+      };
+    });
+    return {
+      engine: run.engine,
+      runs,
+      completion: locales.map((locale) => ({ locale, ...localeCompletion(boards, locale) })),
+    };
   };
 
   // Two frames, which is how long the canvas takes to repaint after a state
@@ -11298,6 +11665,25 @@ const generateRandomProjectName = (): string => {
   ): void => {
     if (!commit(next, change)) throw toolCommitRefused();
   };
+
+  /**
+   * The document for a tool that writes after a wait of its own: add_element,
+   * add_elements, update_element and set_locale_override read the size of a
+   * new screenshot or recording before they write. The serial runner hands a
+   * call the api of the render it begins in, so this render's canvas is the one
+   * the call began on. While the canvas still holds it, the newest document is
+   * that project's, and building on it keeps an edit made during the wait.
+   * Built on this render's `artboards`, the commit put every board back the way
+   * it was and the edit was gone. Another document on the canvas stops the
+   * call. What is built is committed with commitNewest.
+   */
+  const newestToolDocument = (): ArtboardState[] => {
+    if (!canvasStillHolds(renderedCanvas, canvasSerialRef.current)) throw new Error(TOOL_COMMIT_REFUSALS.opening);
+    return artboardsRef.current;
+  };
+  /** commitForTool through the newest handleArtboardsUpdate, for boards built on newestToolDocument. */
+  const commitNewest = (next: ArtboardState[], change?: HistoryChange): void =>
+    commitForTool(next, change, handleArtboardsUpdateRef.current);
 
   // Every mutating tool below writes the BASE document and commits through
   // commitForTool. None of them may ever be switched to viewArtboards:
@@ -11553,21 +11939,23 @@ const generateRandomProjectName = (): string => {
       const board = artboards.find((ab) => ab.id === boardId);
       return board ? summarizePreviewTimeline(board) : null;
     },
+    // Called once the tool has read the new media's size (newestToolDocument).
     addElement: ({ artboardId, type, subType, props }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board) throw new Error('No artboard to add to. Create one first with create_artboard.');
       const element = buildMcpElement(type, subType, props ?? {}, board);
       if (!element) throw new Error(`Could not create a "${type}" element (shapes and devices need a subType).`);
-      commitForTool(
-        artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, element] } : ab))
-      );
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, element] } : ab)));
       setActiveArtboardId(boardId);
       return { id: element.id };
     },
+    // Called once the tool has read every entry's media (newestToolDocument).
     addElements: ({ artboardId, elements }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board) throw new Error('No artboard to add to. Create one first with create_artboard.');
       // Build every element before touching state: one bad entry aborts the
       // whole call, so a batch can never leave a half-populated board.
@@ -11580,15 +11968,15 @@ const generateRandomProjectName = (): string => {
         // batch would collide without the index.
         return { ...element, id: `${element.id}_${i}` } as ArtboardElement;
       });
-      commitForTool(
-        artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, ...built] } : ab))
-      );
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: [...ab.elements, ...built] } : ab)));
       setActiveArtboardId(boardId);
       return { ids: built.map((el) => el.id) };
     },
+    // Called once the tool has read the new media's size (newestToolDocument).
     updateElement: ({ artboardId, elementId, props }) => {
-      const boardId = resolveBoardId(artboardId);
-      const board = artboards.find((ab) => ab.id === boardId);
+      const boards = newestToolDocument();
+      const boardId = resolveBoardId(artboardId, boards);
+      const board = boards.find((ab) => ab.id === boardId);
       if (!board || !board.elements.some((el) => el.id === elementId)) return false;
       const newElements = board.elements.map((el) =>
         el.id === elementId
@@ -11603,7 +11991,7 @@ const generateRandomProjectName = (): string => {
             } as ArtboardElement)
           : el
       );
-      commitForTool(artboards.map((ab) => (ab.id === boardId ? { ...ab, elements: newElements } : ab)));
+      commitNewest(boards.map((ab) => (ab.id === boardId ? { ...ab, elements: newElements } : ab)));
       return true;
     },
     deleteElement: ({ artboardId, elementId }) => {
@@ -11991,7 +12379,7 @@ const generateRandomProjectName = (): string => {
       const copy = calculateArtboardPositions(
         JSON.parse(JSON.stringify(template.projectData)) as ArtboardState[]
       );
-      const warnings = fillTemplateSlots(copy, { texts, screenshots });
+      const warnings = await fillTemplateSlots(copy, { texts, screenshots });
       let boards = normalizeLocalization(
         ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(copy)))
       );
@@ -12150,29 +12538,52 @@ const generateRandomProjectName = (): string => {
 
     addLocales: async ({ locales, baseLocale, autoFont, autoFit, machineTranslate }) => {
       const added = addProjectLocales(artboards, locales, { autoFont, autoFit, baseLocale });
+      // The languages go in at once, as a step of their own, the way the
+      // language manager adds them. Held back until the drafts came in, they
+      // were committed with the document as it was when the call began, which
+      // put back whatever was undone, deleted or edited during the run.
+      if (added.artboards !== artboards) {
+        commitForTool(
+          added.artboards,
+          namedChange('Add Languages', 'translate', `${added.result.locales.length} languages`)
+        );
+      }
       let boards = added.artboards;
       let translation: McpTranslateRunResult | undefined;
       // Only the languages that were actually added get drafted. Re-running the
       // engine over a language that was already there would spend the whole
-      // rate-limit budget refreshing copy nobody asked about.
+      // rate-limit budget refreshing copy nobody asked about. The drafts are the
+      // second step, saved onto the project as it is when the engine answers.
       if (machineTranslate && added.result.added.length > 0) {
-        const run = await runMcpTranslation(boards, added.result.added, { only: 'empty' });
-        boards = run.artboards;
-        translation = run.result;
+        const serial = canvasSerialRef.current;
+        const run = await runMcpTranslation(artboardsRef.current, added.result.added, { only: 'empty' });
+        if (!run) {
+          translation = { engine: null, runs: [], completion: [] };
+        } else {
+          const landing = commitTranslationWrites(
+            run.writes,
+            serial,
+            namedChange('Translate', 'translate', added.result.added.map((code) => localeName(code)).join(', '))
+          );
+          if (landing.outcome === 'gone' || landing.outcome === 'refused') {
+            const exporting = landing.outcome === 'refused' && commitRefusalRef.current === 'exporting';
+            translation = mcpTranslateResult(
+              run,
+              added.result.added,
+              boards,
+              null,
+              exporting
+                ? 'An export ran while this language was drafted, so its drafts were not saved. The language itself was added. Call translate_locales once the export finishes.'
+                : 'Another project was opened while this language was drafted, so its drafts were not saved. The language itself was added.'
+            );
+          } else {
+            boards = landing.artboards;
+            translation = mcpTranslateResult(run, added.result.added, boards, landing);
+          }
+        }
       }
-      // Built from this render's document, so committed through this render's
-      // handleArtboardsUpdate (commitForTool's default). When another project
-      // went onto the canvas during the run, that turns the commit down and
-      // the call answers with an error. The newest handleArtboardsUpdate would
-      // take these boards as an edit of the project open now.
-      if (boards !== artboards) {
-        commitForTool(
-          boards,
-          namedChange('Add Languages', 'translate', `${added.result.locales.length} languages`)
-        );
-      }
-      // Recounted against the committed boards, so the completion figures
-      // include whatever the draft just wrote.
+      // Recounted against the saved boards, so the completion figures include
+      // whatever the draft just wrote.
       const result = { ...added.result, locales: localeConfigEntries(boards) };
       return translation ? { ...result, translation } : result;
     },
@@ -12213,21 +12624,25 @@ const generateRandomProjectName = (): string => {
       return applied.result;
     },
     translateLocales: async ({ locales, only, includeManual, guidance, artboardIds, elementIds }) => {
-      const run = await runMcpTranslation(artboards, locales, {
+      // Saved onto the project as it is when the engine answers, as one step
+      // (commitTranslationWrites), the way add_locales saves its drafts.
+      const serial = canvasSerialRef.current;
+      const run = await runMcpTranslation(artboardsRef.current, locales, {
         only: only ?? 'empty',
         includeManual,
         guidance,
         artboardIds,
         elementIds,
       });
-      // Committed the way add_locales commits its draft, for the same reason.
-      if (run.artboards !== artboards) {
-        commitForTool(
-          run.artboards,
-          namedChange('Translate', 'translate', locales.map((code) => localeName(code)).join(', '))
-        );
-      }
-      return run.result;
+      if (!run) return { engine: null, runs: [], completion: [] };
+      const landing = commitTranslationWrites(
+        run.writes,
+        serial,
+        namedChange('Translate', 'translate', locales.map((code) => localeName(code)).join(', '))
+      );
+      if (landing.outcome === 'gone') throw new Error(TOOL_COMMIT_REFUSALS.opening);
+      if (landing.outcome === 'refused') throw toolCommitRefused();
+      return mcpTranslateResult(run, locales, landing.artboards, landing);
     },
 
     exportTranslationsCsv: ({ locales }) => {
@@ -12258,14 +12673,22 @@ const generateRandomProjectName = (): string => {
       };
     },
 
+    // Called once the tool has read the new media's size (newestToolDocument).
     setLocaleOverride: (input) => {
-      const applied = applyLocaleOverride(artboards, {
+      const boards = newestToolDocument();
+      // Taken out of the project during that wait. Written anyway, the override
+      // would sit under a language the project no longer has, and come back if
+      // the language were added again.
+      if (!getProjectLocales(boards).some((entry) => entry.code === input.locale)) {
+        throw new Error(`${localeName(input.locale)} was removed from the project while this call ran, so nothing was changed.`);
+      }
+      const applied = applyLocaleOverride(boards, {
         ...input,
         artboardId: input.artboardId ?? undefined,
       });
       if ('error' in applied) throw new Error(applied.error);
-      if (applied.artboards !== artboards) {
-        commitForTool(
+      if (applied.artboards !== boards) {
+        commitNewest(
           applied.artboards,
           namedChange('Detach For Language', 'translate', localeLabel(input.locale))
         );
@@ -12790,7 +13213,7 @@ const generateRandomProjectName = (): string => {
                 onAddElementToArtboard={handleAddElementToArtboard}
                 onAddPreviewScene={handleAddPreviewScene}
                 onAddCreativeLook={handleAddCreativeLook}
-                onDropImageFiles={(files, point) => void handleCanvasImageDrop(files, point)}
+                onDropImageFiles={(listing, target) => void handleCanvasImageDrop(listing, target)}
                 activeArtboardId={activeArtboardId}
                 setActiveArtboardId={handleArtboardSelection}
                 selectedElementIdOnActiveArtboard={selectedElementIdOnActiveArtboard}
@@ -13522,9 +13945,9 @@ const generateRandomProjectName = (): string => {
             initialLocale={translationTableLocale}
             initialFilter={translationTableFilter}
             onSave={handleSaveTranslations}
-            // Deliberately does NOT commit: the dialog adopts the result as its
-            // new snapshot and it lands with everything else on Save.
-            onMachineTranslate={(locale, only) => runLocaleTranslation(locale, only)}
+            // Deliberately does NOT commit: the dialog shows the run and keeps
+            // its strings, and they go in with everything else on Save.
+            onMachineTranslate={runTableTranslation}
           />
 
           <SettingsDialog

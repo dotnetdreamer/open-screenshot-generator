@@ -1,0 +1,2970 @@
+{
+  "id": "template_snugmallow-meditation",
+  "name": "Snugmallow Meditation",
+  "description": "App Store & Play Store screenshots for a meditation, sleep, mindfulness or wellbeing app. Orange, yellow, blue and lilac artboards with rounded Fredoka headlines and a cast of soft marshmallow mascots: a big hug that carries on from one artboard to the next, characters peeking up from the bottom, and app chips and cards that pop out of the phone. The rating, press names and numbers are samples.",
+  "previewImage": "/data/projects/previews/snugmallow-meditation.jpg",
+  "timestamp": "2026-11-30T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "sn-board-1",
+      "name": "Meet Your Calm Crew",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF7A1F",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sn-b1-cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": -140,
+            "y": 1062.5
+          },
+          "size": {
+            "width": 560,
+            "height": 287.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F0640E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M-106.4 1350 A73.6 73.6 0 0 1 -106.4 1315.5 A76.12 76.12 0 0 1 16.8 1226.05 A89.7 89.7 0 0 1 140 1189 A77.74 77.74 0 0 1 263.2 1226.05 A76.12 76.12 0 0 1 386.4 1315.5 A73.6 73.6 0 0 1 386.4 1350 Z",
+          "specialProps": {
+            "viewBox": "-140 1062.5 560 287.5"
+          },
+          "groupId": "sn-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b1-cloud-big",
+          "type": "shape",
+          "name": "Cloud, big",
+          "position": {
+            "x": -220,
+            "y": 2070
+          },
+          "size": {
+            "width": 1000,
+            "height": 550
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F0640E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M-160 2620 A140.8 140.8 0 0 1 -160 2554 A137.28 137.28 0 0 1 16 2411.76 A171.6 171.6 0 0 1 192 2323.84 A171.6 171.6 0 0 1 368 2323.84 A137.28 137.28 0 0 1 544 2411.76 A114.4 114.4 0 0 1 720 2554 A140.8 140.8 0 0 1 720 2620 Z",
+          "specialProps": {
+            "viewBox": "-220 2070 1000 550"
+          },
+          "groupId": "sn-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b1-moon",
+          "type": "shape",
+          "name": "Moon",
+          "position": {
+            "x": 952,
+            "y": 168
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC93C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M48 52A26 26 0 0 1 24.5 9.4a27.5 27.5 0 1 0 37.4 36.7A25.6 25.6 0 0 1 48 52Z",
+          "specialProps": {
+            "viewBox": "0 0 70 70"
+          },
+          "groupId": "sn-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b1-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 870,
+            "y": 360
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.9,
+          "groupId": "sn-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b1-sparkle-2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1100,
+            "y": 520
+          },
+          "size": {
+            "width": 36,
+            "height": 36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC93C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b1-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 70,
+            "y": 4.5
+          },
+          "size": {
+            "width": 1000,
+            "height": 838.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "meet\nyour",
+          "fontSize": 99,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 0.92,
+          "letterSpacing": -1.2,
+          "groupId": "sn-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "sn-b1-laurel-left",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 62,
+            "y": 2236
+          },
+          "size": {
+            "width": 260,
+            "height": 260
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M57.27 99.57 L53.84 96.68 L50.62 93.55 L47.62 90.2 L44.88 86.65 L42.4 82.91 L40.18 79 L38.26 74.94 L36.63 70.76 L35.3 66.47 L34.27 62.1 L33.57 57.67 L33.18 53.19 L33.11 48.7 L33.37 44.22 L33.94 39.77 L34.83 35.36 L36.03 31.04 L37.53 26.81 L39.34 22.7 L41.43 18.72 L43.8 14.91 L46.43 11.27 L47.85 12.38 L45.29 15.91 L42.99 19.62 L40.96 23.48 L39.2 27.47 L37.74 31.58 L36.58 35.78 L35.71 40.06 L35.16 44.39 L34.91 48.74 L34.98 53.1 L35.36 57.45 L36.04 61.75 L37.03 66 L38.32 70.17 L39.91 74.23 L41.78 78.17 L43.93 81.97 L46.34 85.6 L49.01 89.05 L51.91 92.3 L55.04 95.34 L58.38 98.15 Z M54.56 96.12 Q57.42 89.38 53.21 83.39 Q50.34 90.13 54.56 96.12 Z M49.13 90.58 Q43.39 86.35 36.78 89.04 Q42.52 93.27 49.13 90.58 Z M44.43 84.41 Q48.68 78.93 46.17 72.46 Q41.92 77.94 44.43 84.41 Z M40.53 77.7 Q36.31 72.45 29.63 73.42 Q33.86 78.68 40.53 77.7 Z M37.51 70.56 Q42.71 66.59 41.88 60.09 Q36.67 64.07 37.51 70.56 Z M35.4 63.1 Q32.82 57.29 26.49 56.67 Q29.07 62.48 35.4 63.1 Z M34.24 55.43 Q39.93 53.07 40.63 46.94 Q34.93 49.31 34.24 55.43 Z M34.04 47.68 Q33.1 41.78 27.47 39.8 Q28.41 45.7 34.04 47.68 Z M34.82 39.96 Q40.55 39.2 42.55 33.78 Q36.81 34.54 34.82 39.96 Z M36.55 32.41 Q37.13 26.85 32.44 23.8 Q31.86 29.36 36.55 32.41 Z M39.21 25.12 Q44.56 25.82 47.57 21.34 Q42.22 20.64 39.21 25.12 Z M42.76 18.23 Q44.63 13.37 41.05 9.58 Q39.19 14.44 42.76 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-laurel-right",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 452,
+            "y": 2236
+          },
+          "size": {
+            "width": 260,
+            "height": 260
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M42.73 99.57 L46.16 96.68 L49.38 93.55 L52.38 90.2 L55.12 86.65 L57.6 82.91 L59.82 79 L61.74 74.94 L63.37 70.76 L64.7 66.47 L65.73 62.1 L66.43 57.67 L66.82 53.19 L66.89 48.7 L66.63 44.22 L66.06 39.77 L65.17 35.36 L63.97 31.04 L62.47 26.81 L60.66 22.7 L58.57 18.72 L56.2 14.91 L53.57 11.27 L52.15 12.38 L54.71 15.91 L57.01 19.62 L59.04 23.48 L60.8 27.47 L62.26 31.58 L63.42 35.78 L64.29 40.06 L64.84 44.39 L65.09 48.74 L65.02 53.1 L64.64 57.45 L63.96 61.75 L62.97 66 L61.68 70.17 L60.09 74.23 L58.22 78.17 L56.07 81.97 L53.66 85.6 L50.99 89.05 L48.09 92.3 L44.96 95.34 L41.62 98.15 Z M45.44 96.12 Q51.84 99.68 58.24 96.13 Q51.84 92.56 45.44 96.12 Z M50.87 90.58 Q54.24 84.3 50.63 78.15 Q47.26 84.43 50.87 90.58 Z M55.57 84.41 Q62.27 86.23 67.28 81.43 Q60.58 79.61 55.57 84.41 Z M59.47 77.7 Q61.13 71.17 56.34 66.42 Q54.68 72.95 59.47 77.7 Z M62.49 70.56 Q69.04 70.72 72.45 65.13 Q65.9 64.97 62.49 70.56 Z M64.6 63.1 Q64.65 56.74 59.14 53.57 Q59.09 59.93 64.6 63.1 Z M65.76 55.43 Q71.78 54.1 73.54 48.19 Q67.51 49.52 65.76 55.43 Z M65.96 47.68 Q64.58 41.87 58.81 40.32 Q60.19 46.13 65.96 47.68 Z M65.18 39.96 Q70.37 37.41 70.53 31.63 Q65.34 34.19 65.18 39.96 Z M63.45 32.41 Q60.91 27.43 55.32 27.42 Q57.86 32.4 63.45 32.41 Z M60.79 25.12 Q64.93 21.66 63.68 16.41 Q59.53 19.87 60.79 25.12 Z M57.24 18.23 Q53.85 14.28 48.82 15.62 Q52.21 19.57 57.24 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-rating",
+          "type": "text",
+          "name": "Rating",
+          "position": {
+            "x": 212,
+            "y": 2223
+          },
+          "size": {
+            "width": 350,
+            "height": 238
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "4.9",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 278,
+            "y": 2420
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 323,
+            "y": 2420
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 368,
+            "y": 2420
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 413,
+            "y": 2420
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 458,
+            "y": 2420
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "sn-b1-ratings-count",
+          "type": "text",
+          "name": "Ratings count",
+          "position": {
+            "x": 212,
+            "y": 2472.56
+          },
+          "size": {
+            "width": 350,
+            "height": 51.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "100K+ ratings",
+          "fontSize": 10.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "opacity": 0.9,
+          "groupId": "sn-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        }
+      ]
+    },
+    {
+      "id": "sn-board-2",
+      "name": "Meditation And Sleep Made Soft",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF7A1F",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sn-b2-cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": 760,
+            "y": 1185
+          },
+          "size": {
+            "width": 560,
+            "height": 275
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F0640E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M793.6 1460 A70.4 70.4 0 0 1 793.6 1427 A75 75 0 0 1 916.8 1341.44 A85.8 85.8 0 0 1 1040 1306 A74.36 74.36 0 0 1 1163.2 1341.44 A75 75 0 0 1 1286.4 1427 A70.4 70.4 0 0 1 1286.4 1460 Z",
+          "specialProps": {
+            "viewBox": "760 1185 560 275"
+          },
+          "groupId": "sn-b2-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b2-cloud-big",
+          "type": "shape",
+          "name": "Cloud, big",
+          "position": {
+            "x": 420,
+            "y": 2110
+          },
+          "size": {
+            "width": 980,
+            "height": 550
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#F0640E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M478.8 2660 A140.8 140.8 0 0 1 478.8 2594 A137.63 137.63 0 0 1 694.4 2422.88 A160.16 160.16 0 0 1 910 2352 A171.6 171.6 0 0 1 1125.6 2422.88 A137.63 137.63 0 0 1 1341.2 2594 A140.8 140.8 0 0 1 1341.2 2660 Z",
+          "specialProps": {
+            "viewBox": "420 2110 980 550"
+          },
+          "groupId": "sn-b2-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b2-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 96,
+            "y": 640
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.85,
+          "groupId": "sn-b2-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b2-calm-crew",
+          "type": "image",
+          "name": "Calm crew hugging",
+          "position": {
+            "x": -752,
+            "y": 742
+          },
+          "size": {
+            "width": 1504,
+            "height": 1470.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-mallow-hug.png",
+          "imageAlt": "Calm crew hugging",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 40,
+            "color": "rgba(60,20,0,0.18)"
+          },
+          "spanArtboards": true,
+          "groupId": "sn-b2-g-calm-crew",
+          "groupName": "Calm crew"
+        },
+        {
+          "id": "sn-b2-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 92.8
+          },
+          "size": {
+            "width": 1086,
+            "height": 306.88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Meditation & sleep,\nmade soft",
+          "fontSize": 33.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.02,
+          "letterSpacing": -0.45,
+          "groupId": "sn-b2-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "sn-b2-as-featured-in",
+          "type": "text",
+          "name": "As featured in",
+          "position": {
+            "x": 760,
+            "y": 584.56
+          },
+          "size": {
+            "width": 380,
+            "height": 51.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "As featured in",
+          "fontSize": 10.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1.2,
+          "opacity": 0.8,
+          "groupId": "sn-b2-g-press-sample",
+          "groupName": "Press (sample)"
+        },
+        {
+          "id": "sn-b2-quietfield-weekly",
+          "type": "text",
+          "name": "Quietfield Weekly",
+          "position": {
+            "x": 640,
+            "y": 653.6
+          },
+          "size": {
+            "width": 500,
+            "height": 108.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "QUIETFIELD WEEKLY",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Bebas Neue",
+          "fontWeight": "400",
+          "textAlign": "right",
+          "lineHeight": 1,
+          "letterSpacing": 0.45,
+          "opacity": 0.72,
+          "groupId": "sn-b2-g-press-sample",
+          "groupName": "Press (sample)"
+        },
+        {
+          "id": "sn-b2-brightwell-review",
+          "type": "text",
+          "name": "Brightwell Review",
+          "position": {
+            "x": 720,
+            "y": 792.96
+          },
+          "size": {
+            "width": 420,
+            "height": 62.48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Brightwell Review",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1.1,
+          "opacity": 0.72,
+          "groupId": "sn-b2-g-press-sample",
+          "groupName": "Press (sample)"
+        },
+        {
+          "id": "sn-b2-mellow-monthly",
+          "type": "text",
+          "name": "Mellow Monthly",
+          "position": {
+            "x": 720,
+            "y": 895.12
+          },
+          "size": {
+            "width": 420,
+            "height": 89.76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Mellow Monthly",
+          "fontSize": 20.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Instrument Serif",
+          "fontWeight": "400",
+          "textAlign": "right",
+          "lineHeight": 1,
+          "opacity": 0.72,
+          "groupId": "sn-b2-g-press-sample",
+          "groupName": "Press (sample)"
+        },
+        {
+          "id": "sn-b2-headline-end",
+          "type": "text",
+          "name": "Headline, end",
+          "position": {
+            "x": 120,
+            "y": 1772.5
+          },
+          "size": {
+            "width": 1016,
+            "height": 838.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "calm\ncrew",
+          "fontSize": 99,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 0.92,
+          "letterSpacing": -1.2,
+          "groupId": "sn-b2-g-headline-end",
+          "groupName": "Headline, end"
+        }
+      ]
+    },
+    {
+      "id": "sn-board-3",
+      "name": "Pick Your Kind Of Calm",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FFC93C",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sn-b3-corner-blob",
+          "type": "shape",
+          "name": "Corner blob",
+          "position": {
+            "x": -420,
+            "y": -460
+          },
+          "size": {
+            "width": 980,
+            "height": 980
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF7A1F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "sn-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b3-cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": 830,
+            "y": 427.5
+          },
+          "size": {
+            "width": 420,
+            "height": 212.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFDA6E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M855.2 640 A54.4 54.4 0 0 1 855.2 614.5 A56.81 56.81 0 0 1 947.6 548.39 A66.3 66.3 0 0 1 1040 521 A57.46 57.46 0 0 1 1132.4 548.39 A56.81 56.81 0 0 1 1224.8 614.5 A54.4 54.4 0 0 1 1224.8 640 Z",
+          "specialProps": {
+            "viewBox": "830 427.5 420 212.5"
+          },
+          "groupId": "sn-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b3-cloud-2",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": -120,
+            "y": 1482.5
+          },
+          "size": {
+            "width": 380,
+            "height": 187.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFDA6E",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M-97.2 1670 A48 48 0 0 1 -97.2 1647.5 A50.97 50.97 0 0 1 -13.6 1589.16 A58.5 58.5 0 0 1 70 1565 A50.7 50.7 0 0 1 153.6 1589.16 A50.97 50.97 0 0 1 237.2 1647.5 A48 48 0 0 1 237.2 1670 Z",
+          "specialProps": {
+            "viewBox": "-120 1482.5 380 187.5"
+          },
+          "groupId": "sn-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b3-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1040,
+            "y": 330
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b3-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b3-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 90.5
+          },
+          "size": {
+            "width": 1086,
+            "height": 442
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "pick your\nkind of calm",
+          "fontSize": 51,
+          "color": "#3A1F0B",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.95,
+          "letterSpacing": -0.75,
+          "groupId": "sn-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "sn-b3-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 560
+          },
+          "size": {
+            "width": 900,
+            "height": 1884.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#FFFFFF",
+          "screenshotSrc": "/data/projects/snugmallow-meditation-screen-explore.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 80,
+            "color": "rgba(80,40,0,0.22)"
+          },
+          "groupId": "sn-b3-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "sn-b3-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 127.71,
+            "y": 1112.36
+          },
+          "size": {
+            "width": 483.36,
+            "height": 144.45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FF7A1F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 50,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(60,30,0,0.18)"
+          },
+          "groupId": "sn-b3-g-meditate-chip",
+          "groupName": "Meditate chip"
+        },
+        {
+          "id": "sn-b3-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 177.16,
+            "y": 1164.59
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M1.7999999999999998 9A7.2 7.2 0 1 0 16.2 9A7.2 7.2 0 1 0 1.7999999999999998 9Z",
+          "specialProps": {
+            "viewBox": "1.8 1.8 14.4 14.4"
+          },
+          "groupId": "sn-b3-g-meditate-chip",
+          "groupName": "Meditate chip"
+        },
+        {
+          "id": "sn-b3-meditate",
+          "type": "text",
+          "name": "Meditate",
+          "position": {
+            "x": 247.94,
+            "y": 1139.73
+          },
+          "size": {
+            "width": 215.76,
+            "height": 89.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Meditate",
+          "fontSize": 14.17,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b3-g-meditate-chip",
+          "groupName": "Meditate chip"
+        },
+        {
+          "id": "sn-b3-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 594.93,
+            "y": 1250.84
+          },
+          "size": {
+            "width": 483.36,
+            "height": 144.45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#A98BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 50,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(60,30,0,0.18)"
+          },
+          "groupId": "sn-b3-g-focus-chip",
+          "groupName": "Focus chip"
+        },
+        {
+          "id": "sn-b3-icon-2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 644.38,
+            "y": 1302.51
+          },
+          "size": {
+            "width": 37.78,
+            "height": 41.71
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M15.4 1.6v10.2a2.8 2.8 0 1 1-1.8-2.6V5.3L7.4 6.6v7.2a2.8 2.8 0 1 1-1.8-2.6V3.4Z",
+          "specialProps": {
+            "viewBox": "1.8 1.6 13.6 15.02"
+          },
+          "groupId": "sn-b3-g-focus-chip",
+          "groupName": "Focus chip"
+        },
+        {
+          "id": "sn-b3-focus",
+          "type": "text",
+          "name": "Focus",
+          "position": {
+            "x": 715.16,
+            "y": 1278.2
+          },
+          "size": {
+            "width": 140.99,
+            "height": 89.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Focus",
+          "fontSize": 14.17,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b3-g-focus-chip",
+          "groupName": "Focus chip"
+        },
+        {
+          "id": "sn-b3-peek",
+          "type": "image",
+          "name": "Peeking mascot",
+          "position": {
+            "x": -47,
+            "y": 1797
+          },
+          "size": {
+            "width": 1300,
+            "height": 825
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-mallow-peek-orange.png",
+          "imageAlt": "Peeking mascot",
+          "objectFit": "contain",
+          "groupId": "sn-b3-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        },
+        {
+          "id": "sn-b3-caption",
+          "type": "text",
+          "name": "Caption",
+          "position": {
+            "x": 103,
+            "y": 2292.1
+          },
+          "size": {
+            "width": 1000,
+            "height": 211.64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Daily calm that\nfits your day",
+          "fontSize": 22.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.08,
+          "groupId": "sn-b3-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        }
+      ]
+    },
+    {
+      "id": "sn-board-4",
+      "name": "Fall Asleep Softly",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3B8CFF",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sn-b4-corner-blob",
+          "type": "shape",
+          "name": "Corner blob",
+          "position": {
+            "x": 760,
+            "y": -520
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#2C70E8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-moon",
+          "type": "shape",
+          "name": "Moon",
+          "position": {
+            "x": 1012,
+            "y": 160
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD45C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M48 52A26 26 0 0 1 24.5 9.4a27.5 27.5 0 1 0 37.4 36.7A25.6 25.6 0 0 1 48 52Z",
+          "specialProps": {
+            "viewBox": "0 0 70 70"
+          },
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 110,
+            "y": 520
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.9,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-sparkle-2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1080,
+            "y": 460
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.8,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-sparkle-3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 60,
+            "y": 1500
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.7,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 1110,
+            "y": 1240
+          },
+          "size": {
+            "width": 16,
+            "height": 16
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.7,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 70,
+            "y": 980
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.6,
+          "groupId": "sn-b4-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b4-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 90.5
+          },
+          "size": {
+            "width": 1086,
+            "height": 442
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "fall asleep\nsoftly",
+          "fontSize": 51,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.95,
+          "letterSpacing": -0.75,
+          "groupId": "sn-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "sn-b4-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 560
+          },
+          "size": {
+            "width": 900,
+            "height": 1884.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#FFFFFF",
+          "screenshotSrc": "/data/projects/snugmallow-meditation-screen-sleep.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 80,
+            "color": "rgba(10,30,90,0.35)"
+          },
+          "groupId": "sn-b4-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "sn-b4-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 725.85,
+            "y": 1413.73
+          },
+          "size": {
+            "width": 307.8,
+            "height": 155.39
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 77.7,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 44,
+            "color": "rgba(10,30,90,0.35)"
+          },
+          "groupId": "sn-b4-g-play-button",
+          "groupName": "Play button"
+        },
+        {
+          "id": "sn-b4-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 797.57,
+            "y": 1469.21
+          },
+          "size": {
+            "width": 35.78,
+            "height": 44.43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#3B8CFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M2 1.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L3.5.7A1 1 0 0 0 2 1.6Z",
+          "specialProps": {
+            "viewBox": "2 0.57 11.97 14.87"
+          },
+          "groupId": "sn-b4-g-play-button",
+          "groupName": "Play button"
+        },
+        {
+          "id": "sn-b4-play",
+          "type": "text",
+          "name": "Play",
+          "position": {
+            "x": 858.33,
+            "y": 1440.32
+          },
+          "size": {
+            "width": 124.19,
+            "height": 102.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Play",
+          "fontSize": 16.14,
+          "color": "#3B8CFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b4-g-play-button",
+          "groupName": "Play button"
+        },
+        {
+          "id": "sn-b4-peek",
+          "type": "image",
+          "name": "Peeking mascot",
+          "position": {
+            "x": -47,
+            "y": 1797
+          },
+          "size": {
+            "width": 1300,
+            "height": 825
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-mallow-peek-blue.png",
+          "imageAlt": "Peeking mascot",
+          "objectFit": "contain",
+          "groupId": "sn-b4-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        },
+        {
+          "id": "sn-b4-caption",
+          "type": "text",
+          "name": "Caption",
+          "position": {
+            "x": 103,
+            "y": 2292.1
+          },
+          "size": {
+            "width": 1000,
+            "height": 211.64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Bedtime stories\nthat really work",
+          "fontSize": 22.2,
+          "color": "#0F1D4A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.08,
+          "groupId": "sn-b4-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        },
+        {
+          "id": "sn-b4-z-big",
+          "type": "text",
+          "name": "Z, big",
+          "position": {
+            "x": 1068,
+            "y": 1606.4
+          },
+          "size": {
+            "width": 120,
+            "height": 163.2
+          },
+          "rotation": -12,
+          "scale": 1,
+          "content": "Z",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "groupId": "sn-b4-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        },
+        {
+          "id": "sn-b4-z-small",
+          "type": "text",
+          "name": "Z, small",
+          "position": {
+            "x": 1110,
+            "y": 1497.6
+          },
+          "size": {
+            "width": 90,
+            "height": 108.8
+          },
+          "rotation": -16,
+          "scale": 1,
+          "content": "Z",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "opacity": 0.85,
+          "groupId": "sn-b4-g-peeking-mascot",
+          "groupName": "Peeking mascot"
+        }
+      ]
+    },
+    {
+      "id": "sn-board-5",
+      "name": "Check In Feel Lighter",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#B79CFF",
+      "backgroundType": "solid",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sn-b5-cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": -140,
+            "y": 590
+          },
+          "size": {
+            "width": 520,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9B4FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M-108.8 840 A64 64 0 0 1 -108.8 810 A69.17 69.17 0 0 1 5.6 732.22 A78 78 0 0 1 120 700 A67.6 67.6 0 0 1 234.4 732.22 A69.17 69.17 0 0 1 348.8 810 A64 64 0 0 1 348.8 840 Z",
+          "specialProps": {
+            "viewBox": "-140 590 520 250"
+          },
+          "groupId": "sn-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b5-cloud-2",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": 860,
+            "y": 1495
+          },
+          "size": {
+            "width": 460,
+            "height": 225
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9B4FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M887.6 1720 A57.6 57.6 0 0 1 887.6 1693 A61.53 61.53 0 0 1 988.8 1623 A70.2 70.2 0 0 1 1090 1594 A60.84 60.84 0 0 1 1191.2 1623 A61.53 61.53 0 0 1 1292.4 1693 A57.6 57.6 0 0 1 1292.4 1720 Z",
+          "specialProps": {
+            "viewBox": "860 1495 460 225"
+          },
+          "groupId": "sn-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b5-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1060,
+            "y": 360
+          },
+          "size": {
+            "width": 52,
+            "height": 52
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b5-sparkle-2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 120,
+            "y": 1240
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC93C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 Q57 43 100 50 Q57 57 50 100 Q43 57 0 50 Q43 43 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "sn-b5-g-background",
+          "groupName": "Background"
+        },
+        {
+          "id": "sn-b5-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 90.5
+          },
+          "size": {
+            "width": 1086,
+            "height": 442
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "check in,\nfeel lighter",
+          "fontSize": 51,
+          "color": "#2B1760",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.95,
+          "letterSpacing": -0.75,
+          "groupId": "sn-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "sn-b5-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 560
+          },
+          "size": {
+            "width": 900,
+            "height": 1884.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#FFFFFF",
+          "screenshotSrc": "/data/projects/snugmallow-meditation-screen-checkin.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 80,
+            "color": "rgba(60,30,130,0.3)"
+          },
+          "groupId": "sn-b5-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "sn-b5-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 135.81,
+            "y": 921.32
+          },
+          "size": {
+            "width": 934.39,
+            "height": 378.81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 65.66,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(60,30,0,0.18)"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 198.94,
+            "y": 1012.23
+          },
+          "size": {
+            "width": 101.01,
+            "height": 90.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#7FB2FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M16 8H32A12 12 0 0 1 44 20V32A12 12 0 0 1 32 44H16A12 12 0 0 1 4 32V20A12 12 0 0 1 16 8Z",
+          "specialProps": {
+            "viewBox": "4 8 40 36"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 198.94,
+            "y": 1003.4
+          },
+          "size": {
+            "width": 101.01,
+            "height": 32.83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4 11A20 6.5 0 1 0 44 11A20 6.5 0 1 0 4 11Z",
+          "specialProps": {
+            "viewBox": "4 4.5 40 13"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-3",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 221.67,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M13 22 Q17 27 21 22",
+          "specialProps": {
+            "viewBox": "13 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-4",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 257.02,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M27 22 Q31 27 35 22",
+          "specialProps": {
+            "viewBox": "27 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-5",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 236.82,
+            "y": 1074.11
+          },
+          "size": {
+            "width": 25.25,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M19 35 Q24 30 29 35",
+          "specialProps": {
+            "viewBox": "19 32.5 10 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-low",
+          "type": "text",
+          "name": "Low",
+          "position": {
+            "x": 214.74,
+            "y": 1121.33
+          },
+          "size": {
+            "width": 78.66,
+            "height": 67.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Low",
+          "fontSize": 10.61,
+          "color": "#8A7F76",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-6",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 375.72,
+            "y": 1012.23
+          },
+          "size": {
+            "width": 101.01,
+            "height": 90.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9B6FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M16 8H32A12 12 0 0 1 44 20V32A12 12 0 0 1 32 44H16A12 12 0 0 1 4 32V20A12 12 0 0 1 16 8Z",
+          "specialProps": {
+            "viewBox": "4 8 40 36"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-7",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 375.72,
+            "y": 1003.4
+          },
+          "size": {
+            "width": 101.01,
+            "height": 32.83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4 11A20 6.5 0 1 0 44 11A20 6.5 0 1 0 4 11Z",
+          "specialProps": {
+            "viewBox": "4 4.5 40 13"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-8",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 398.44,
+            "y": 1048.85
+          },
+          "size": {
+            "width": 20.2,
+            "height": 2.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M13 23 L21 23",
+          "specialProps": {
+            "viewBox": "13 22.5 8 1",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-9",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 433.8,
+            "y": 1048.85
+          },
+          "size": {
+            "width": 20.2,
+            "height": 2.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M27 23 L35 23",
+          "specialProps": {
+            "viewBox": "27 22.5 8 1",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-10",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 416.12,
+            "y": 1074.11
+          },
+          "size": {
+            "width": 20.2,
+            "height": 2.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M20 33 L28 33",
+          "specialProps": {
+            "viewBox": "20 32.5 8 1",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-meh",
+          "type": "text",
+          "name": "Meh",
+          "position": {
+            "x": 390.53,
+            "y": 1121.33
+          },
+          "size": {
+            "width": 80.74,
+            "height": 67.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Meh",
+          "fontSize": 10.61,
+          "color": "#8A7F76",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-11",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 552.49,
+            "y": 1012.23
+          },
+          "size": {
+            "width": 101.01,
+            "height": 90.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#6FD9A2",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M16 8H32A12 12 0 0 1 44 20V32A12 12 0 0 1 32 44H16A12 12 0 0 1 4 32V20A12 12 0 0 1 16 8Z",
+          "specialProps": {
+            "viewBox": "4 8 40 36"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-12",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 552.49,
+            "y": 1003.4
+          },
+          "size": {
+            "width": 101.01,
+            "height": 32.83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4 11A20 6.5 0 1 0 44 11A20 6.5 0 1 0 4 11Z",
+          "specialProps": {
+            "viewBox": "4 4.5 40 13"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-13",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 575.22,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M13 22 Q17 27 21 22",
+          "specialProps": {
+            "viewBox": "13 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-14",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 610.58,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M27 22 Q31 27 35 22",
+          "specialProps": {
+            "viewBox": "27 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-15",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 590.37,
+            "y": 1070.32
+          },
+          "size": {
+            "width": 25.25,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M19 31 Q24 36 29 31",
+          "specialProps": {
+            "viewBox": "19 31 10 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-okay",
+          "type": "text",
+          "name": "Okay",
+          "position": {
+            "x": 560.32,
+            "y": 1121.33
+          },
+          "size": {
+            "width": 95.87,
+            "height": 67.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Okay",
+          "fontSize": 10.61,
+          "color": "#8A7F76",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-box",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 701.49,
+            "y": 976.88
+          },
+          "size": {
+            "width": 156.57,
+            "height": 242.44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFF1C9",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 50.51,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-16",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 729.27,
+            "y": 1012.23
+          },
+          "size": {
+            "width": 101.01,
+            "height": 90.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC93C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M16 8H32A12 12 0 0 1 44 20V32A12 12 0 0 1 32 44H16A12 12 0 0 1 4 32V20A12 12 0 0 1 16 8Z",
+          "specialProps": {
+            "viewBox": "4 8 40 36"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-17",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 729.27,
+            "y": 1003.4
+          },
+          "size": {
+            "width": 101.01,
+            "height": 32.83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4 11A20 6.5 0 1 0 44 11A20 6.5 0 1 0 4 11Z",
+          "specialProps": {
+            "viewBox": "4 4.5 40 13"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-18",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 752,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M13 22 Q17 27 21 22",
+          "specialProps": {
+            "viewBox": "13 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-19",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 787.35,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M27 22 Q31 27 35 22",
+          "specialProps": {
+            "viewBox": "27 22 8 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-20",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 767.15,
+            "y": 1070.32
+          },
+          "size": {
+            "width": 25.25,
+            "height": 6.31
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M19 31 Q24 36 29 31",
+          "specialProps": {
+            "viewBox": "19 31 10 2.5",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-calm",
+          "type": "text",
+          "name": "Calm",
+          "position": {
+            "x": 737.29,
+            "y": 1121.33
+          },
+          "size": {
+            "width": 95.45,
+            "height": 67.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Calm",
+          "fontSize": 10.61,
+          "color": "#2B1A10",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-21",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 906.04,
+            "y": 1012.23
+          },
+          "size": {
+            "width": 101.01,
+            "height": 90.91
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF9EC4",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M16 8H32A12 12 0 0 1 44 20V32A12 12 0 0 1 32 44H16A12 12 0 0 1 4 32V20A12 12 0 0 1 16 8Z",
+          "specialProps": {
+            "viewBox": "4 8 40 36"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-22",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 906.04,
+            "y": 1003.4
+          },
+          "size": {
+            "width": 101.01,
+            "height": 32.83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4 11A20 6.5 0 1 0 44 11A20 6.5 0 1 0 4 11Z",
+          "specialProps": {
+            "viewBox": "4 4.5 40 13"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-23",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 928.77,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 7.58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M13 25 Q17 19 21 25",
+          "specialProps": {
+            "viewBox": "13 22 8 3",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-24",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 964.13,
+            "y": 1047.59
+          },
+          "size": {
+            "width": 20.2,
+            "height": 7.58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "transparent",
+          "strokeWidth": 6.06,
+          "customPath": "M27 25 Q31 19 35 25",
+          "specialProps": {
+            "viewBox": "27 22 8 3",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-icon-25",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 941.4,
+            "y": 1067.79
+          },
+          "size": {
+            "width": 30.3,
+            "height": 11.36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#2B1A10",
+          "strokeColor": "#2B1A10",
+          "strokeWidth": 6.06,
+          "customPath": "M18 30 Q24 39 30 30 Z",
+          "specialProps": {
+            "viewBox": "18 30 12 4.5"
+          },
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-great",
+          "type": "text",
+          "name": "Great",
+          "position": {
+            "x": 908.23,
+            "y": 1121.33
+          },
+          "size": {
+            "width": 108.02,
+            "height": 67.17
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Great",
+          "fontSize": 10.61,
+          "color": "#8A7F76",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-mood-card",
+          "groupName": "Mood card"
+        },
+        {
+          "id": "sn-b5-card-2",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 205.17,
+            "y": 1291.2
+          },
+          "size": {
+            "width": 887.67,
+            "height": 316.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#A98BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 62.38,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(60,30,130,0.3)"
+          },
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-2",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 253.15,
+            "y": 1334.39
+          },
+          "size": {
+            "width": 124.75,
+            "height": 124.75
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 43.18,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-icon-26",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 305.45,
+            "y": 1386.69
+          },
+          "size": {
+            "width": 20.15,
+            "height": 20.15
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF7A1F",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M4.8 9A4.2 4.2 0 1 0 13.2 9A4.2 4.2 0 1 0 4.8 9Z",
+          "specialProps": {
+            "viewBox": "4.8 4.8 8.4 8.4"
+          },
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-icon-27",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 295.85,
+            "y": 1377.09
+          },
+          "size": {
+            "width": 39.35,
+            "height": 39.35
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FF7A1F",
+          "strokeColor": "transparent",
+          "strokeWidth": 4.32,
+          "customPath": "M9 0.8v2.4M9 14.8v2.4M0.8 9h2.4M14.8 9h2.4M3.2 3.2l1.7 1.7M13.1 13.1l1.7 1.7M3.2 14.8l1.7-1.7M13.1 4.9l1.7-1.7",
+          "specialProps": {
+            "viewBox": "0.8 0.8 16.4 16.4",
+            "strokeOnly": true
+          },
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-12-days",
+          "type": "text",
+          "name": "12 days",
+          "position": {
+            "x": 409.49,
+            "y": 1289.52
+          },
+          "size": {
+            "width": 314.35,
+            "height": 164.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "12 days",
+          "fontSize": 25.91,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-of-checking-in-your-longest",
+          "type": "text",
+          "name": "of checking in, your longest",
+          "position": {
+            "x": 414.29,
+            "y": 1425.84
+          },
+          "size": {
+            "width": 516.94,
+            "height": 47.41
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "of checking in, your longest yet",
+          "fontSize": 9.36,
+          "color": "#EDE6FF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-3",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 253.15,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-m",
+          "type": "text",
+          "name": "M",
+          "position": {
+            "x": 279.22,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 35.45,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "M",
+          "fontSize": 9.36,
+          "color": "#A98BFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-4",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 371.49,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-t",
+          "type": "text",
+          "name": "T",
+          "position": {
+            "x": 400.15,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 29.86,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "T",
+          "fontSize": 9.36,
+          "color": "#A98BFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-5",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 489.83,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.22)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-w",
+          "type": "text",
+          "name": "W",
+          "position": {
+            "x": 513.74,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 40.1,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "W",
+          "fontSize": 9.36,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-6",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 608.18,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.22)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-t-2",
+          "type": "text",
+          "name": "T",
+          "position": {
+            "x": 636.84,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 29.86,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "T",
+          "fontSize": 9.36,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-7",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 726.52,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.22)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-f",
+          "type": "text",
+          "name": "F",
+          "position": {
+            "x": 755.63,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 28.89,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "F",
+          "fontSize": 9.36,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-8",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 844.86,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.22)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-s",
+          "type": "text",
+          "name": "S",
+          "position": {
+            "x": 875.1,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 26.42,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "S",
+          "fontSize": 9.36,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-box-9",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 963.21,
+            "y": 1502.33
+          },
+          "size": {
+            "width": 81.57,
+            "height": 71.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.22)",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 28.79,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-s-2",
+          "type": "text",
+          "name": "S",
+          "position": {
+            "x": 993.45,
+            "y": 1508.68
+          },
+          "size": {
+            "width": 26.42,
+            "height": 59.26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "S",
+          "fontSize": 9.36,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "sn-b5-g-streak-card",
+          "groupName": "Streak card"
+        },
+        {
+          "id": "sn-b5-meditating-mascot",
+          "type": "image",
+          "name": "Meditating mascot",
+          "position": {
+            "x": -30,
+            "y": 1980
+          },
+          "size": {
+            "width": 560,
+            "height": 576.27
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-mallow-meditate.png",
+          "imageAlt": "Meditating mascot",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 40,
+            "color": "rgba(60,20,0,0.18)"
+          },
+          "groupId": "sn-b5-g-mascots",
+          "groupName": "Mascots"
+        },
+        {
+          "id": "sn-b5-waving-mascot",
+          "type": "image",
+          "name": "Waving mascot",
+          "position": {
+            "x": 640,
+            "y": 2050
+          },
+          "size": {
+            "width": 540,
+            "height": 496.97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-mallow-wave.png",
+          "imageAlt": "Waving mascot",
+          "objectFit": "contain",
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 40,
+            "color": "rgba(60,20,0,0.18)"
+          },
+          "groupId": "sn-b5-g-mascots",
+          "groupName": "Mascots"
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { DeviceType, Device3DPose, Device3DFrameColor } from '@/types/artboard';
-import { withBasePath } from '@/lib/basePath';
+import { loadDrawnPicture } from '@/lib/templatePictures';
 import { DEVICE_3D_POSE_ANGLES } from '@/lib/device3dPoseAngles';
 import { bezelOf, cornerRadiusOf, displayRadiiOf, flatFaceOf, measuredModelFor } from '@/lib/device3dModels';
 
@@ -319,7 +319,16 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     // instance registers in the live count only once construction succeeded;
     // registering first would permanently inflate the count and pin every
     // healthy device's pixel-ratio cap at the lowest tier.
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    } catch (error) {
+      // No WebGL here. Saying so keeps a capture from waiting for a device
+      // that can't be drawn (templatePictures.ts); then fail as before.
+      mount.setAttribute('data-renderer', 'unavailable');
+      throw error;
+    }
+    mount.setAttribute('data-renderer', 'ready');
     const instanceId = Symbol('device3d');
     liveInstances.add(instanceId);
     if (!warnedContextPressure && liveInstances.size > 12) {
@@ -962,23 +971,25 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     };
     window.addEventListener('artboard:export', handleExportPhase);
 
-    if (screenshotSrc) {
-      const img = new window.Image();
-      img.onload = () => {
-        if (disposed) return;
-        textureImage = img;
-        texture = new THREE.Texture(img);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        texture.needsUpdate = true;
-        updateShot();
-        render();
-      };
-      img.src = withBasePath(screenshotSrc);
-    }
+    // Through loadDrawnPicture, so a capture waits for this screen and a
+    // template picture that failed is asked for again (templatePictures.ts).
+    const stopPicture = screenshotSrc
+      ? loadDrawnPicture(mount, screenshotSrc, (img) => {
+          if (disposed) return;
+          textureImage = img;
+          texture = new THREE.Texture(img);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          texture.needsUpdate = true;
+          updateShot();
+          render();
+        })
+      : null;
 
     return () => {
       disposed = true;
+      stopPicture?.();
+      mount.removeAttribute('data-renderer');
       liveInstances.delete(instanceId);
       // Detach before forceContextLoss below fires 'webglcontextlost' on this
       // very canvas — a teardown loss must not schedule a rebuild.

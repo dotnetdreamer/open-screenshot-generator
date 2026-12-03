@@ -136,6 +136,20 @@ test('a screenshot for one language changes that language only', () => {
   assert.equal(artboards[1], base[1], 'an artboard nobody touched stays the same object');
 });
 
+test('a screenshot for one language keeps its own size when the base screenshot changes later', () => {
+  // German captures on a phone of another size, then English gets a square picture.
+  const english = phone('p1', { screenshotSrc: 'asset:en', naturalScreenshotWidth: 1320, naturalScreenshotHeight: 2868 });
+  const german = placeShots([board('a', [english])], [{ boardId: 'a', elementId: 'p1', locale: 'de-DE', ref: 'asset:de', width: 1179, height: 2556 }]);
+  assert.equal(german.missed, 0);
+  assert.deepEqual((projectArtboards(german.artboards, null)[0].elements[0] as DeviceFrameElementProps).naturalScreenshotWidth, 1320, 'English keeps its size');
+  const replaced = placeShots(german.artboards, [{ boardId: 'a', elementId: 'p1', locale: null, ref: 'asset:en2', width: 1440, height: 1440 }]);
+  const shown = (locale: string | null) => projectArtboards(replaced.artboards, locale)[0].elements[0] as DeviceFrameElementProps;
+  assert.deepEqual([shown('de-DE').screenshotSrc, shown('de-DE').naturalScreenshotWidth, shown('de-DE').naturalScreenshotHeight], ['asset:de', 1179, 2556]);
+  assert.deepEqual([shown(null).screenshotSrc, shown(null).naturalScreenshotWidth], ['asset:en2', 1440]);
+  // Japanese has no screenshot of its own, so it shows the English one at its size.
+  assert.deepEqual([shown('ja').screenshotSrc, shown('ja').naturalScreenshotWidth], ['asset:en2', 1440]);
+});
+
 test('a screenshot in the base language is written the way Upload Screenshot writes it', () => {
   const base = [board('a', [phone('p1')])];
   const { artboards } = placeShots(base, [

@@ -53,6 +53,7 @@ import {
 import { getLocaleDef, localeLabel, localeName } from '@/lib/i18n/locales';
 import {
   applyLocaleTextWrites,
+  landLocaleTextWrites,
   planCsvImport,
   toCsv,
   type CsvImportChange,
@@ -67,9 +68,17 @@ export interface TranslationTableDialogProps {
   translationAvailable: boolean;
   initialLocale?: string | null;
   initialFilter?: 'all' | 'untranslated';
-  /** ONE commit for the whole session: the next base document, and how many strings moved. */
-  onSave: (nextArtboards: ArtboardState[], editedCount: number) => void;
-  onMachineTranslate: (locale: string, only: 'empty' | 'stale') => Promise<ArtboardState[] | null>;
+  /**
+   * ONE commit for the whole session: every string the session wrote, each
+   * with the text it was written over, and how many strings moved. The strings
+   * go into the project as it is at Save, not into this session's snapshot.
+   */
+  onSave: (writes: LocaleTextWrite[], editedCount: number) => void;
+  /** A machine run: the project with its drafts in, to show, and the drafts themselves, to save. */
+  onMachineTranslate: (
+    locale: string,
+    only: 'empty' | 'stale'
+  ) => Promise<{ artboards: ArtboardState[]; writes: LocaleTextWrite[] } | null>;
 }
 
 type RowFilter = 'all' | 'untranslated' | 'stale';
@@ -157,14 +166,18 @@ export function TranslationTableDialog({
 }: TranslationTableDialogProps) {
   const { toast } = useToast();
 
-  // The document this session started from. Replaced only by a machine
-  // translate run, never by the prop: re-reading `artboards` mid-session would
-  // throw away everything typed so far.
+  // The document this session shows. Replaced only by a machine translate run,
+  // never by the prop: re-reading `artboards` mid-session would throw away
+  // everything typed so far. It is for showing: Save sends the strings below.
   const [source, setSource] = useState<ArtboardState[]>(artboards);
-  // The document as this session opened it. What a machine run has written
-  // since is unsaved work too, so it counts toward Save.
-  const [opened, setOpened] = useState<ArtboardState[]>(artboards);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  // For each cell typed or imported into, the base text and the language's
+  // text it replaced, read when it was first entered, so Save puts it in only
+  // where neither has changed in the project since.
+  const [typedOver, setTypedOver] = useState<Record<string, { source: string; destination: string }>>({});
+  // What machine runs drafted this session, by cell. Unsaved work too, so it
+  // counts toward Save; each draft carries the texts its run read.
+  const [drafts, setDrafts] = useState<Record<string, LocaleTextWrite>>({});
   const [filter, setFilter] = useState<RowFilter>('all');
   const [localeFilter, setLocaleFilter] = useState<string>('all');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -180,8 +193,9 @@ export function TranslationTableDialog({
   useEffect(() => {
     if (!open) return;
     setSource(artboards);
-    setOpened(artboards);
     setEdits({});
+    setTypedOver({});
+    setDrafts({});
     setCollapsed({});
     setReview(null);
     setFilter(initialFilter || 'all');
@@ -237,23 +251,50 @@ export function TranslationTableDialog({
     [edits]
   );
 
+  /** The base text a row shows. */
+  const baseTextOf = useCallback(
+    (artboardId: string, elementId: string) => {
+      const el = boardById.get(artboardId)?.elements.find((candidate) => candidate.id === elementId);
+      return el?.type === 'text' ? el.content : '';
+    },
+    [boardById]
+  );
+
   /** Drops writes that match what is already stored, so the count stays honest. */
   const mergeEdits = useCallback(
     (writes: LocaleTextWrite[]) => {
+      const kept = writes.filter(
+        (write) => write.value !== storedValue(write.artboardId, write.elementId, write.locale)
+      );
       setEdits((prev) => {
         const next = { ...prev };
         for (const write of writes) {
           const key = cellKey(write.artboardId, write.elementId, write.locale);
-          if (write.value === storedValue(write.artboardId, write.elementId, write.locale)) {
+          if (kept.includes(write)) next[key] = write.value;
+          else delete next[key];
+        }
+        return next;
+      });
+      // What a cell replaces is read the first time it is entered: what a
+      // draft in it was written over, or what it showed. A cell put back to
+      // what it showed forgets it, so the next entry reads it again.
+      setTypedOver((prev) => {
+        const next = { ...prev };
+        for (const write of writes) {
+          const key = cellKey(write.artboardId, write.elementId, write.locale);
+          if (!kept.includes(write)) {
             delete next[key];
-          } else {
-            next[key] = write.value;
+            continue;
           }
+          next[key] ??= drafts[key]?.wroteOver ?? {
+            source: baseTextOf(write.artboardId, write.elementId),
+            destination: storedValue(write.artboardId, write.elementId, write.locale),
+          };
         }
         return next;
       });
     },
-    [storedValue]
+    [baseTextOf, drafts, storedValue]
   );
 
   const editedCount = Object.keys(edits).length;
@@ -261,23 +302,13 @@ export function TranslationTableDialog({
   // Strings a machine run wrote this session and nobody has typed over since.
   // Without them a session that only ran Translate empty had nothing to save,
   // and closing the table threw the whole run away.
-  const machineCount = useMemo(() => {
-    if (source === opened) return 0;
-    const before = new Map(opened.map((board) => [board.id, board]));
-    let count = 0;
-    for (const board of source) {
-      const was = before.get(board.id);
-      for (const el of localizableTextElements(board)) {
-        for (const locale of allLocales) {
-          if (edits[cellKey(board.id, el.id, locale)] !== undefined) continue;
-          const prev = was?.localized?.[locale]?.[el.id]?.content ?? '';
-          const next = board.localized?.[locale]?.[el.id]?.content ?? '';
-          if (prev !== next) count++;
-        }
-      }
-    }
-    return count;
-  }, [opened, source, allLocales, edits]);
+  const machineCount = useMemo(
+    () =>
+      Object.entries(drafts).filter(
+        ([key, draft]) => edits[key] === undefined && draft.value !== draft.wroteOver?.destination
+      ).length,
+    [drafts, edits]
+  );
 
   const buildDraft = useCallback(() => {
     const writes: LocaleTextWrite[] = Object.entries(edits).map(([key, value]) => {
@@ -351,22 +382,39 @@ export function TranslationTableDialog({
     if (!machineLocale || busy) return;
     setBusy(only);
     try {
-      const next = await onMachineTranslate(machineLocale, only);
-      if (!next) return;
-      setSource(next);
-      // Anything typed by hand stays, and wins: it is re-applied over the
-      // machine's output when this session saves. Writes that the machine
-      // happened to land on exactly are dropped so the count stays honest.
-      setEdits((prev) => {
-        const kept: Record<string, string> = {};
-        const boards = new Map(next.map((board) => [board.id, board]));
-        for (const [key, value] of Object.entries(prev)) {
+      const run = await onMachineTranslate(machineLocale, only);
+      if (!run) return;
+      // Every run of the session is kept until Save, a later one taking over an
+      // earlier one's cell. The run read the project as it is now, which holds
+      // none of this session's unsaved strings, so the earlier runs' drafts are
+      // shown on it again; one whose layer or text has changed since would not
+      // be saved, so it goes. Shown by taking the run's document alone, a second
+      // language's run took the first one's drafts off the table and out of Save.
+      const fresh = new Set(run.writes.map((write) => cellKey(write.artboardId, write.elementId, write.locale)));
+      const earlier = Object.entries(drafts)
+        .filter(([key]) => !fresh.has(key))
+        .map(([, write]) => write);
+      const shown = landLocaleTextWrites(run.artboards, earlier);
+      const nextDrafts: Record<string, LocaleTextWrite> = {};
+      for (const write of [...shown.landed, ...run.writes]) {
+        nextDrafts[cellKey(write.artboardId, write.elementId, write.locale)] = write;
+      }
+      setDrafts(nextDrafts);
+      setSource(shown.artboards);
+      // Anything typed by hand stays, and wins: it goes in over the machine's
+      // output when this session saves. Writes that the machine happened to
+      // land on exactly are dropped so the count stays honest. Nothing can be
+      // typed while a run is under way (its progress dialog is in front), so
+      // the edits are the ones the run started with.
+      const boards = new Map(shown.artboards.map((board) => [board.id, board]));
+      const keptEdits = Object.fromEntries(
+        Object.entries(edits).filter(([key, value]) => {
           const [artboardId, elementId, locale] = key.split('\u0000');
-          const stored = boards.get(artboardId)?.localized?.[locale]?.[elementId]?.content ?? '';
-          if (value !== stored) kept[key] = value;
-        }
-        return kept;
-      });
+          return value !== (boards.get(artboardId)?.localized?.[locale]?.[elementId]?.content ?? '');
+        })
+      );
+      setEdits(keptEdits);
+      setTypedOver((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key in keptEdits)));
     } catch (error) {
       console.error('Machine translation failed', error);
       toast({
@@ -421,9 +469,17 @@ export function TranslationTableDialog({
     });
   };
 
+  // The session's strings, each with what it was written over: the drafts
+  // nobody typed over, then everything typed or imported.
   const handleSave = () => {
-    const { artboards: next, writes } = buildDraft();
-    onSave(next, writes.length + machineCount);
+    const writes: LocaleTextWrite[] = Object.entries(drafts)
+      .filter(([key]) => edits[key] === undefined)
+      .map(([, draft]) => draft);
+    for (const [key, value] of Object.entries(edits)) {
+      const [artboardId, elementId, locale] = key.split('\u0000');
+      writes.push({ artboardId, elementId, locale, value, origin: 'manual', wroteOver: typedOver[key] });
+    }
+    onSave(writes, editedCount + machineCount);
     onOpenChange(false);
   };
 

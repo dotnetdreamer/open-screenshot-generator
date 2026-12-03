@@ -55,6 +55,7 @@ import {
   deleteImageAsset,
   isAssetRef,
   listImageAssets,
+  pictureSize,
   validateAssetProps,
   saveImageAsset,
   type StoredAsset,
@@ -86,7 +87,9 @@ import {
 } from '@/lib/mcp/previewTools';
 import { ALL_FONTS } from '@/services/fontService';
 import { customFontFamilies } from '@/services/customFonts';
+import { getMediaAsset } from '@/lib/mediaStore';
 import type {
+  ArtboardElement,
   ArtboardState,
   ElementType,
   Point,
@@ -273,7 +276,14 @@ export interface McpLocaleState {
 /** What one machine translation run did to one language. */
 export interface McpTranslateRun {
   locale: string;
+  /** Saved into the project. */
   translated: number;
+  /**
+   * Translated but not saved, because its layer or text changed while the
+   * engine worked (an undo, a deletion, a collaborator's edit), and that change
+   * is kept.
+   */
+  changed: number;
   /** Asked for and did not come back. */
   failed: number;
   /** In scope and deliberately left alone, because a person wrote it. */
@@ -408,7 +418,12 @@ export interface McpDesignApi {
   }): { ok: true; timeline: McpPreviewTimeline } | { ok: false; message: string };
   /** The board read back as a timeline: every clip, plus what will bite. */
   getPreviewTimeline(input: { artboardId?: string }): McpPreviewTimeline | null;
-  /** Add an element; returns the new element id. */
+  /**
+   * Add an element; returns the new element id. This and the next two are
+   * called after the tool's own wait (withStoredMediaDetails), so each builds on
+   * the newest document, never the one the call began with, and refuses once
+   * another document has gone onto the canvas. setLocaleOverride does the same.
+   */
   addElement(input: {
     artboardId?: string;
     type: ElementType;
@@ -609,6 +624,8 @@ export interface McpDesignApi {
   /**
    * Give one element its own copy of a property in one language: its own
    * screenshot, its own typeface, its own position, or hide it there entirely.
+   * Built on the newest document, like addElement, and refused when the
+   * language left the project during the tool's wait.
    */
   setLocaleOverride(input: LocaleOverrideInput): McpLocaleOverrideResult;
   /** Hand a language's overrides back to the shared design, at any scope. */
@@ -1120,7 +1137,7 @@ async function buildElementSpec(
   // The library item's own size, with the width and height the call gave over
   // it. One left out, null, zero or negative keeps the item's own.
   const size = libraryProps.size ? { size: sizeWith(libraryProps.size as Size, own.size as Partial<Size> | undefined) } : {};
-  const props = await validateAssetProps({ ...libraryProps, ...own, ...size });
+  const props = await withStoredMediaDetails(await validateAssetProps({ ...libraryProps, ...own, ...size }));
   return { ok: true, spec: { type, subType, props } };
 }
 
@@ -1300,6 +1317,43 @@ function isOwnSitePath(value: string): boolean {
  */
 function siteServesImage(path: string): Promise<boolean> {
   return imageLoads(withBasePath(path));
+}
+
+/**
+ * A call's props with what describes the media it puts on an element read off
+ * the stored file, wherever the call did not say: a screenshot's size
+ * (pictureSize), a recording's size and length (its media row). A value that
+ * cannot be told is cleared, not left describing the media that was there
+ * before. With `current` (the element as it is now), a recording that replaces
+ * another starts with no trim; a language's trim is decided by
+ * applyLocaleOverride, so set_locale_override leaves it out.
+ */
+async function withStoredMediaDetails(
+  props: Record<string, unknown>,
+  current?: ArtboardElement | null
+): Promise<Record<string, unknown>> {
+  const out = { ...props };
+  const was = current as unknown as Record<string, unknown> | null | undefined;
+  if (
+    typeof props.screenshotSrc === 'string' &&
+    props.screenshotSrc !== was?.screenshotSrc &&
+    props.naturalScreenshotWidth === undefined &&
+    props.naturalScreenshotHeight === undefined
+  ) {
+    const size = await pictureSize(props.screenshotSrc);
+    out.naturalScreenshotWidth = size?.width;
+    out.naturalScreenshotHeight = size?.height;
+  }
+  if (typeof props.mediaId === 'string' && props.mediaId && props.mediaId !== was?.mediaId) {
+    const row = await getMediaAsset(props.mediaId);
+    const stored: Record<string, unknown> = { naturalVideoWidth: row?.width, naturalVideoHeight: row?.height, durationSeconds: row?.duration };
+    for (const [key, value] of Object.entries(stored)) if (props[key] === undefined) out[key] = value;
+    if (current) {
+      if (props.trimStart === undefined) out.trimStart = undefined;
+      if (props.trimEnd === undefined) out.trimEnd = undefined;
+    }
+  }
+  return out;
 }
 
 /**
@@ -1923,7 +1977,10 @@ const TOOLS: ToolDef[] = [
       const font = resolveFontFamily(props.fontFamily);
       if (font.error) return { ...textResult(font.error), isError: true };
       if (font.family) props.fontFamily = font.family;
-      const resolved = await validateAssetProps(props);
+      // The element as it is, to tell new media from what it shows already.
+      const putsMedia = typeof props.screenshotSrc === 'string' || typeof props.mediaId === 'string';
+      const current = putsMedia ? api.getArtboard(args.artboardId)?.elements?.find((el) => el.id === args.elementId) ?? null : null;
+      const resolved = await withStoredMediaDetails(await validateAssetProps(props), current);
       const ok = api.updateElement({ artboardId: args.artboardId, elementId: args.elementId, props: resolved });
       return ok ? textResult({ ok }) : { ...textResult('No such element.'), isError: true };
     },
@@ -2665,7 +2722,9 @@ const TOOLS: ToolDef[] = [
       }
       // asset:<id> references stay references (renderers resolve them), so a
       // localized screenshot is uploaded once and never expands into state.
-      const resolved = await validateAssetProps(props);
+      // What describes a new screenshot or recording comes off the stored file,
+      // and this language keeps it with the media (applyLocaleOverride).
+      const resolved = await withStoredMediaDetails(await validateAssetProps(props));
       return textResult(api.setLocaleOverride({ artboardId, elementId: String(elementId), locale, props: resolved }));
     },
   },

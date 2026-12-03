@@ -186,15 +186,22 @@ h3 {
   gap: 24px;
   align-items: center;
 }
-.github-link {
+.github-link,
+.reddit-link {
   display: grid;
   place-items: center;
   width: 30px;
   height: 38px;
   color: var(--muted);
 }
-.github-link:hover {
+.github-link:hover,
+.reddit-link:hover {
   color: var(--text);
+}
+/* The two icons read as one pair, so they sit closer together than the
+   button does */
+.github-link + .reddit-link {
+  margin-left: -10px;
 }
 .button {
   display: inline-flex;
@@ -1220,6 +1227,17 @@ h1 {
 .ownership-copy .text-link {
   margin-top: 24px;
 }
+/* The homepage puts its GitHub and Reddit links side by side. On a narrow
+   column the Reddit link moves to its own line */
+.ownership-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  margin-top: 24px;
+}
+.ownership-links .text-link {
+  margin-top: 0;
+}
 .ownership-price {
   border: 1px solid #476361;
   border-radius: 12px;
@@ -1404,6 +1422,13 @@ h1 {
   gap: 15px;
 }
 
+/* With both icons in, the homepage menu wrapped onto a second line at 901 to
+   903px and 1051 to 1073px, so from 1100px down only the GitHub icon stays */
+@media (max-width: 1100px) {
+  .site-header .reddit-link {
+    display: none;
+  }
+}
 @media (max-width: 1050px) {
   .site-nav {
     gap: 20px;
@@ -1447,8 +1472,9 @@ h1 {
   }
 }
 /* Just above the phone menu, the six links and the button only fit on one
-   line with tighter gaps and without the GitHub icon. The .site-header prefix
-   outranks hero.css, which loads later and sets the gap again. */
+   line with tighter gaps and without the GitHub and Reddit icons. The
+   .site-header prefix outranks hero.css, which loads later and sets the gap
+   again. */
 @media (max-width: 900px) {
   .site-header .site-nav {
     gap: 12px;
@@ -1456,7 +1482,8 @@ h1 {
   .site-header .site-nav a {
     white-space: nowrap;
   }
-  .site-header .github-link {
+  .site-header .github-link,
+  .site-header .reddit-link {
     display: none;
   }
   .site-header .button.small {
@@ -1472,7 +1499,8 @@ h1 {
     height: 72px;
   }
   .site-nav,
-  .github-link {
+  .github-link,
+  .reddit-link {
     display: none;
   }
   .menu-toggle {

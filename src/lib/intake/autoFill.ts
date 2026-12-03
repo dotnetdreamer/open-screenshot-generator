@@ -24,6 +24,7 @@ import {
   DEVICE_FORMAT_PRESETS,
   DEVICE_REGISTRY,
   getDeviceDescriptor,
+  isWatchScreenshotSize,
   swapDeviceInElements,
   type DeviceFormat,
   type DeviceFormatPreset,
@@ -38,7 +39,10 @@ export interface PlaceableShot {
   dataUrl: string;
   width: number;
   height: number;
-  /** Detected device, used only when `matchDeviceType` is on. */
+  /**
+   * Detected device, used only when `matchDeviceType` is on. Which frames a
+   * shot may go into is read off `width` and `height` (frameTakesScreenshot).
+   */
   device?: DeviceType;
 }
 
@@ -75,6 +79,24 @@ export interface FillResult {
 
 function deepCopy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** True for an Apple Watch frame. */
+function isWatchFrame(device: DeviceType): boolean {
+  return getDeviceDescriptor(device).category === 'watch';
+}
+
+/**
+ * The shots split into the ones for watch faces and the ones for every other
+ * frame, each in the order it was dropped. Read off the pixel size, not off
+ * the detected device: a nearly square picture can be guessed a watch at low
+ * confidence, and it would then vanish from a template that has no watch.
+ */
+function shotQueues<T extends { width: number; height: number }>(shots: T[]) {
+  return {
+    watch: { shots: shots.filter((shot) => isWatchScreenshotSize(shot.width, shot.height)), next: 0 },
+    other: { shots: shots.filter((shot) => !isWatchScreenshotSize(shot.width, shot.height)), next: 0 },
+  };
 }
 
 /** Device frames on a board, in the order they are drawn. */
@@ -212,9 +234,12 @@ export function fillTemplate(
   let placed = 0;
   let unfilled = 0;
   let swapped = 0;
-  let cursor = 0;
   const filledBoards = new Set<number>();
   const assigned = new Set<string>();
+  // A watch face takes watch screenshots only, and every other frame takes the
+  // rest (frameTakesScreenshot). Each kind keeps the order it was dropped in.
+  // With no watch on either side this is one queue, the upload as it came.
+  const queues = shotQueues(shots);
 
   // The device every frame should become, when the caller asked for that. Only
   // the majority device is used: a mixed upload set has no single answer, and
@@ -237,11 +262,12 @@ export function fillTemplate(
 
   boards.forEach((board, boardIndex) => {
     for (const device of deviceElements(board)) {
+      const queue = isWatchFrame(device.deviceType) ? queues.watch : queues.other;
       const shot =
-        cursor < shots.length
-          ? shots[cursor++]
-          : unusedBoards === 'repeat' && shots.length > 0
-            ? shots[cursor++ % shots.length]
+        queue.next < queue.shots.length
+          ? queue.shots[queue.next++]
+          : unusedBoards === 'repeat' && queue.shots.length > 0
+            ? queue.shots[queue.next++ % queue.shots.length]
             : null;
       if (!shot) {
         unfilled++;
@@ -295,7 +321,11 @@ export function fillTemplate(
     for (const board of boards) {
       for (const device of deviceElements(board)) {
         if (assigned.has(device.id)) continue;
+        // The demo screen's size goes with it, so nothing reads the empty
+        // frame as holding a picture of that shape.
         device.screenshotSrc = undefined;
+        device.naturalScreenshotWidth = undefined;
+        device.naturalScreenshotHeight = undefined;
         unfilled++;
       }
     }
@@ -337,25 +367,26 @@ export function fillTemplate(
 /**
  * Which uploaded shot ends up in which device frame.
  *
- * Derived by walking the SAME cursor `fillTemplate` walks, rather than guessing
+ * Derived by walking the SAME queues `fillTemplate` walks, rather than guessing
  * from board order, so the highlight can never disagree with the placement it
- * is describing. Keyed by device element id, valued with the 0-based index of
- * the shot that lands there.
+ * is describing: a watch face is lit only for a watch screenshot. Keyed by
+ * device element id, valued with the 0-based index of the shot that lands there.
  */
 export function slotOwners(
   template: Project,
-  shotCount: number,
+  shots: ReadonlyArray<{ width: number; height: number }>,
   unusedBoards: UnusedBoardPolicy = 'trim'
 ): Map<string, number> {
   const owners = new Map<string, number>();
-  if (shotCount <= 0) return owners;
-  let cursor = 0;
+  if (shots.length === 0) return owners;
+  const queues = shotQueues(shots.map((shot, index) => ({ width: shot.width, height: shot.height, index })));
   for (const board of template.projectData ?? []) {
     for (const device of deviceElements(board)) {
-      if (cursor < shotCount) {
-        owners.set(device.id, cursor++);
-      } else if (unusedBoards === 'repeat') {
-        owners.set(device.id, cursor++ % shotCount);
+      const queue = isWatchFrame(device.deviceType) ? queues.watch : queues.other;
+      if (queue.next < queue.shots.length) {
+        owners.set(device.id, queue.shots[queue.next++].index);
+      } else if (unusedBoards === 'repeat' && queue.shots.length > 0) {
+        owners.set(device.id, queue.shots[queue.next++ % queue.shots.length].index);
       }
     }
   }

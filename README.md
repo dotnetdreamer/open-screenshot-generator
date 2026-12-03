@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/github/license/dotnetdreamer/open-screenshot-generator)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/dotnetdreamer/open-screenshot-generator)](https://github.com/dotnetdreamer/open-screenshot-generator/releases/latest)
+[![Join r/openscrgen on Reddit](https://img.shields.io/badge/Reddit-Join%20r%2Fopenscrgen-FF4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/openscrgen)
 
 Make screenshots and preview videos for the App Store and Google Play. Start with a template, add screenshots of your app, change the text and colors, then export the finished files at store sizes.
 
@@ -32,6 +33,7 @@ https://github.com/user-attachments/assets/1b1d7ff4-5f89-4fc5-8e48-efbe89782562
 - Make your [app's icon](docs/APP-ICON.md) for every app store, and [remove the background](docs/REMOVE-BACKGROUND.md) from any photo.
 - Design your screenshots once and get them [for iPad, Android and Mac](docs/DEVICES.md) too, and [grab your app's screens](docs/CAPTURE.md) in every language.
 - See your [downloads and reviews](docs/GROWTH.md) in one place, and get a [free website](docs/WEBSITE.md) for your app, with [tips to show up on Google](docs/SEO.md).
+- Quick start [matches designs to your kind of app](docs/TEMPLATE-MATCHING.md): the designs made for apps like yours come first, from your screenshots and words in any language. The model runs on your computer.
 
 ### 14 October 2026: Codex joins Claude Code in the desktop app
 
@@ -88,6 +90,7 @@ Both versions use the same editor. The desktop app adds features that need acces
 | --- | --- | --- |
 | Templates, design tools, languages, store size PNG export | Yes | Yes |
 | Every device: your design laid out for iPad, Android and Mac sizes | Yes | Yes |
+| Quick start's matching to your kind of app, with a model on your computer (a 301 MB download in the background once the app opens; Settings turns it off) | In Chrome or Edge | On Windows |
 | App icon: one design, every size for iPhone, Android, Mac and the stores | Yes, as a zip | Yes, as a zip, a folder or straight into your app's folder |
 | Preview video export | In Chrome or Edge | Yes |
 | AI agent with your own API key | Yes | Yes |
@@ -166,6 +169,10 @@ Templates are JSON files in [public/data/projects/](public/data/projects/). To a
 - The web editor needs Chrome or Edge for MP4 export. PNG export works in other browsers.
 - `npm start` starts the development server. Use `npm run build` to make a production build.
 - Contributors should run `npm run typecheck` and the [end to end tests](tests/e2e/README.md). The build does not check types, and the lint script currently opens a setup prompt.
+
+## Community
+
+Join [r/openscrgen](https://www.reddit.com/r/openscrgen) on Reddit to ask questions, show the screenshots you made, and suggest what we should build next.
 
 ## Contributing
 

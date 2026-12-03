@@ -30,11 +30,48 @@ const DECK_BOARD_HEIGHT = 280;
  */
 const DECK_STRIP_WIDTH = 406;
 const BOARD_GAP = 8;
+/** A card's padding around its boards (p-3 on both sides). */
+const CARD_PADDING = 24;
+/** The space between two cards in the deck (gap-4). */
+const CARD_GAP = 16;
+/**
+ * The smallest a card's boards are drawn to keep three cards across. Smaller
+ * than this and the copy on a phone board stops reading, so the deck drops
+ * to two.
+ */
+const MIN_SCALE = 0.75;
 
 export interface DeckBoardBox {
   boardHeight: number;
   boardWidth: number;
   boardsShown: number;
+}
+
+/**
+ * How much smaller than full size the cards are drawn so that three fit
+ * across a deck this wide, then two, then one; never larger than full size.
+ *
+ * Full size assumes the 1400px start dialog, and the dialog is narrower in
+ * most windows: in the desktop app's own 1440px window the deck is about
+ * 1310px wide, a few pixels short of three full cards, and it showed two a
+ * row.
+ *
+ * Only the boards shrink; the gaps between them and the card's padding keep
+ * their size. So the widest a card can be at a scale is its strip less two
+ * board gaps, scaled, plus those gaps and the padding: 430px at full size,
+ * which a three-board phone card (428px) and a one-board Mac card (430px)
+ * both stay within. Two pixels are kept spare, so a card's fractional width
+ * never wraps the third one onto the next row.
+ */
+export function deckScale(deckWidth: number): number {
+  if (!(deckWidth > 0)) return 1;
+  const fixed = 2 * BOARD_GAP + CARD_PADDING;
+  const scaled = DECK_STRIP_WIDTH - 2 * BOARD_GAP;
+  for (const columns of [3, 2, 1]) {
+    const scale = (deckWidth - 2 - CARD_GAP * (columns - 1) - fixed * columns) / (scaled * columns);
+    if (scale >= MIN_SCALE || columns === 1) return Math.max(0.1, Math.min(1, scale));
+  }
+  return 1;
 }
 
 /**
@@ -49,8 +86,12 @@ export interface DeckBoardBox {
  * (0.461) gives 138 by 300 and three boards, a Mac (1.6) gives 430 by 269 and
  * one, a watch (0.821) gives 246 by 300 and one, a feature graphic (2.048)
  * gives 430 by 210 and one.
+ *
+ * `scale` (from deckScale) shrinks the boards, not how many there are: the
+ * count is worked out at full size, so a narrower deck shows the same three
+ * phone boards, smaller.
  */
-export function deckBoardBox(canvas: Size): DeckBoardBox {
+export function deckBoardBox(canvas: Size, scale = 1): DeckBoardBox {
   const aspect = canvas.height > 0 ? canvas.width / canvas.height : 0.4614;
   let boardHeight = DECK_BOARD_HEIGHT;
   let boardWidth = boardHeight * aspect;
@@ -62,7 +103,7 @@ export function deckBoardBox(canvas: Size): DeckBoardBox {
     1,
     Math.min(3, Math.floor((DECK_STRIP_WIDTH + BOARD_GAP) / (boardWidth + BOARD_GAP)))
   );
-  return { boardHeight, boardWidth, boardsShown };
+  return { boardHeight: boardHeight * scale, boardWidth: boardWidth * scale, boardsShown };
 }
 
 /**

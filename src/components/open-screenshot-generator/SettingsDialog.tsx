@@ -27,6 +27,8 @@ import { Switch } from '@/components/ui/switch';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { ThemePreference } from '@/lib/theme';
 import { useEditorPreference } from '@/lib/editorPreferences';
+import { megabytes } from '@/lib/cutout/models';
+import { MODEL_BYTES, disableMatching, enableMatching, matchingBytesStored, removeMatchingModel } from '@/lib/intake/semanticMatching';
 import { isDiscoverConfigured } from '@/lib/discover/session';
 import { autoCheckHint, showsUpdateSettings, statusLine } from '@/lib/updates/describe';
 import { useUpdateSnapshot } from '@/lib/updates/store';
@@ -200,6 +202,71 @@ interface SettingsDialogProps {
   onOpenTips: () => void;
 }
 
+/**
+ * Quick start's matching with the on-device model: the same switch Quick start
+ * shows, and the model's files, which stay after the switch goes off until
+ * they are removed here.
+ */
+function MatchingSection({ open }: { open: boolean }) {
+  const [matching] = useEditorPreference('templateMatching');
+  const [stored, setStored] = useState(0);
+  const [removing, setRemoving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void matchingBytesStored().then((bytes) => live && setStored(bytes));
+    return () => {
+      live = false;
+    };
+  }, [open, matching]);
+
+  return (
+    <SettingsSection title="Quick start">
+      <SettingsRow
+        label="Match designs to your kind of app"
+        description={
+          stored >= MODEL_BYTES
+            ? 'Puts designs made for apps like yours first, with a model that runs on this device'
+            : `Puts designs made for apps like yours first. Downloads a ${megabytes(MODEL_BYTES)} model in the background and runs it on this device`
+        }
+        htmlFor="settings-template-matching"
+        control={
+          <Switch
+            id="settings-template-matching"
+            checked={matching}
+            onCheckedChange={(on) => (on ? enableMatching() : disableMatching())}
+          />
+        }
+      />
+      {stored > 0 && (
+        <SettingsRow
+          label="Downloaded model"
+          description={`${megabytes(stored)} on this device. Removing it turns matching off`}
+          control={
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={removing}
+              onClick={async () => {
+                setRemoving(true);
+                try {
+                  await removeMatchingModel();
+                  setStored(await matchingBytesStored());
+                } finally {
+                  setRemoving(false);
+                }
+              }}
+            >
+              Remove
+            </Button>
+          }
+        />
+      )}
+    </SettingsSection>
+  );
+}
+
 export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialogProps) {
   const { theme, resolvedTheme } = useTheme();
   const [tipsOnStartup, setTipsOnStartup] = useState(true);
@@ -291,6 +358,8 @@ export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialo
               control={<Switch id="settings-app-icon-guides" checked={appIconGuides} onCheckedChange={setAppIconGuides} />}
             />
           </SettingsSection>
+
+          <MatchingSection open={open} />
 
           <SettingsSection title="Tabs">
             <SettingsRow

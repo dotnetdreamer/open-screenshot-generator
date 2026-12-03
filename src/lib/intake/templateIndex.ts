@@ -19,7 +19,7 @@ import type {
   Size,
   TextElementProps,
 } from '@/types/artboard';
-import { DEVICE_REGISTRY, type DeviceCategory, type DevicePlatform } from '@/lib/deviceRegistry';
+import { DEVICE_REGISTRY, isWatchScreenshotSize, type DeviceCategory, type DevicePlatform } from '@/lib/deviceRegistry';
 import { isDevice3dStyle } from '@/lib/devicePerspective';
 import { normalizeGradient } from '@/lib/artboardBackground';
 import { DEFAULT_CANVAS_SIZE } from '@/lib/sizePresets';
@@ -221,9 +221,37 @@ export function buildTemplateIndex(projects: Project[]): Map<string, TemplateInd
   return index;
 }
 
+const indexes = new WeakMap<Project[], Map<string, TemplateIndexEntry>>();
+
+/**
+ * buildTemplateIndex, once per list of designs. The app reads it at startup
+ * for matching's check before the model downloads, and Quick start reads it
+ * again to rank, both from the same loaded list.
+ */
+export function templateIndexOf(projects: Project[]): Map<string, TemplateIndexEntry> {
+  let index = indexes.get(projects);
+  if (!index) {
+    index = buildTemplateIndex(projects);
+    indexes.set(projects, index);
+  }
+  return index;
+}
+
 /** What the user actually uploaded, reduced to the facts that drive ranking. */
 export interface IntakeProfile {
   count: number;
+  /**
+   * Whether `count` screenshots were really uploaded. With none, it stands in
+   * for a typical set, and a design that holds none of that set is still worth
+   * showing. Absent counts as uploaded.
+   */
+  uploaded?: boolean;
+  /**
+   * How many of the shots are Apple Watch screenshots, by their size
+   * (isWatchScreenshotSize). Those go into watch faces only, and the rest into
+   * every other frame, so capacity is counted per kind. Absent counts as none.
+   */
+  watchCount?: number;
   /** The device most of the shots came from. */
   device: DeviceType;
   category: DeviceCategory;
@@ -291,6 +319,55 @@ function searchTerms(text: string): string[] {
 }
 
 /**
+ * Whether a search asks for a Play feature graphic: the words that lift the
+ * banner demotion in scoreTemplate. Matching by meaning (templateSemantics.ts)
+ * asks the same question before it nudges a banner up.
+ */
+export function asksForFeatureGraphic(query?: string): boolean {
+  const terms = searchTerms(query ?? '');
+  return FEATURE_GRAPHIC_WORDS.some((word) => terms.includes(word));
+}
+
+/** Every word of a name or a search, lower case, short words and stop words included. */
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean);
+}
+
+/** Whether a template uses a word in its name or description, plurals and endings included as termScore counts them. */
+function mentions(entry: TemplateIndexEntry, word: string): boolean {
+  return entry.keywords.some((key) => key === word || (word.length >= 4 && key.startsWith(word) && key.length - word.length <= 3));
+}
+
+/**
+ * The templates a search names, by id. A search names a template when it
+ * spells out the whole name in any order ("Endless Podcasts", "trading app").
+ * Failing that, it names the templates whose name starts with one of its
+ * words when no other template uses that word in its name or description:
+ * "Postbox" names Postbox Mail and "Endless" both Endless designs, while
+ * "wallet", "food" and "podcasts" stay searches for a kind of app. Matching
+ * by meaning never ranks a named template lower than the plain score did
+ * (templateSemantics.ts).
+ */
+export function namedTemplates(query: string | undefined, entries: TemplateIndexEntry[]): Set<string> {
+  const named = new Set<string>();
+  const words = new Set(wordsOf(query ?? ''));
+  if (words.size === 0) return named;
+  for (const entry of entries) {
+    const name = wordsOf(entry.name);
+    if (name.length > 0 && name.every((word) => words.has(word))) named.add(entry.id);
+  }
+  if (named.size > 0) return named;
+  for (const word of words) {
+    if (word.length < 3 || STOP_WORDS.has(word)) continue;
+    const brand = entries.filter((entry) => wordsOf(entry.name)[0] === word);
+    if (brand.length === 0) continue;
+    if (entries.some((entry) => !brand.includes(entry) && mentions(entry, word))) continue;
+    for (const entry of brand) named.add(entry.id);
+  }
+  return named;
+}
+
+/**
  * How well one term matches a template, 0 to 2.
  *
  * The match is on whole words, not substrings, and that is the whole point of
@@ -327,6 +404,12 @@ export interface TemplateScore {
   reasons: string[];
   /** How many of the user's screenshots this template can actually hold. */
   fits: number;
+  /**
+   * How many frames this upload can go into: watch faces for watch
+   * screenshots, every other frame for the rest. A frame of the other kind
+   * keeps its demo screen, so it is not room.
+   */
+  room: number;
 }
 
 /**
@@ -340,25 +423,32 @@ export interface TemplateScore {
 export function scoreTemplate(entry: TemplateIndexEntry, profile: IntakeProfile): TemplateScore {
   const reasons: string[] = [];
   const slotCount = entry.slots.length;
-  const fits = Math.min(slotCount, profile.count);
+  // Watch faces take watch screenshots and every other frame takes the rest,
+  // the way fillTemplate places them, so each kind is counted against its own.
+  const watchSlots = entry.slots.filter((slot) => DEVICE_REGISTRY[slot.deviceType]?.category === 'watch').length;
+  const otherSlots = slotCount - watchSlots;
+  const watchShots = Math.min(profile.count, Math.max(0, profile.watchCount ?? 0));
+  const otherShots = profile.count - watchShots;
+  const fits = Math.min(otherSlots, otherShots) + Math.min(watchSlots, watchShots);
+  const room = profile.count === 0 ? slotCount : (otherShots > 0 ? otherSlots : 0) + (watchShots > 0 ? watchSlots : 0);
 
   // 1. Capacity, worth up to 45. A template with no device frames at all cannot
   //    take a screenshot, so it scores zero and never reaches the results grid.
   if (slotCount === 0) {
-    return { entry, score: 0, reasons: [], fits: 0 };
+    return { entry, score: 0, reasons: [], fits: 0, room: 0 };
   }
   let score = 0;
-  const surplus = slotCount - profile.count;
-  if (surplus === 0) {
+  const surplus = room - profile.count;
+  if (fits === profile.count && surplus === 0) {
     score += 45;
     reasons.push(`Holds all ${profile.count}`);
-  } else if (surplus > 0) {
+  } else if (fits === profile.count) {
     score += Math.max(18, 45 - surplus * 7);
-    if (surplus <= 2) reasons.push(`Room for ${slotCount}`);
+    if (surplus <= 2) reasons.push(`Room for ${room}`);
   } else {
     // Too small: the leftovers would be dropped, so this is the harsher penalty.
-    score += Math.max(6, 45 + surplus * 11);
-    reasons.push(`Fits ${slotCount} of ${profile.count}`);
+    score += Math.max(6, 45 - (profile.count - fits) * 11);
+    reasons.push(`Fits ${fits} of ${profile.count}`);
   }
 
   // 2. Device match, worth up to 30, scaled by how sure the detection was.
@@ -474,11 +564,16 @@ export function scoreTemplate(entry: TemplateIndexEntry, profile: IntakeProfile)
     score -= 22;
   }
 
-  return { entry, score: Math.max(0, score), reasons: reasons.slice(0, 3), fits };
+  return { entry, score: Math.max(0, score), reasons: reasons.slice(0, 3), fits, room };
 }
 
 /**
- * Every template that can hold at least one screenshot, best first.
+ * Every template that can hold at least one of the uploaded screenshots, best
+ * first; with nothing uploaded yet, every template with a frame.
+ *
+ * "At least one" is counted per kind (`fits`): a phone design holds no watch
+ * screenshot. Ranked on its other merits, such a design came first for a search
+ * that named it, and Use opened its demo screens with the upload left out.
  *
  * Ties break on the shorter template, so the tightest fit wins a coin toss, and
  * then on the id, so a genuine tie is at least the same order every render.
@@ -491,9 +586,10 @@ export function rankTemplates(
   profile: IntakeProfile
 ): TemplateScore[] {
   const entries = Array.isArray(index) ? index : [...index.values()];
+  const uploaded = profile.uploaded ?? true;
   return entries
     .map((entry) => scoreTemplate(entry, profile))
-    .filter((scored) => scored.score > 0)
+    .filter((scored) => scored.score > 0 && (scored.fits > 0 || !uploaded))
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -512,6 +608,9 @@ export function rankTemplates(
  */
 export function buildIntakeProfile(
   shots: Array<{
+    /** Pixel size, which says whether the shot is for a watch face. */
+    width?: number;
+    height?: number;
     analysis: {
       device: DeviceType;
       isDark: boolean;
@@ -576,6 +675,8 @@ export function buildIntakeProfile(
     // most people came for. Five is what the catalog is built around: 72 of its
     // 101 designs have exactly five boards.
     count: shots.length > 0 ? shots.length : (options.fallbackCount ?? 5),
+    uploaded: shots.length > 0,
+    watchCount: shots.filter((shot) => isWatchScreenshotSize(shot.width ?? 0, shot.height ?? 0)).length,
     device,
     category: descriptor?.category ?? 'phone',
     platform: descriptor?.platform ?? 'neutral',

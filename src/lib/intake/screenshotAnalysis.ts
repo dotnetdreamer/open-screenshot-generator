@@ -13,7 +13,7 @@
  */
 
 import type { DeviceType } from '@/types/artboard';
-import { getDeviceDescriptor } from '@/lib/deviceRegistry';
+import { getDeviceDescriptor, isWatchScreenshotSize } from '@/lib/deviceRegistry';
 
 /**
  * A module-scope alias for the registry accessor, and it has to stay one.
@@ -30,6 +30,8 @@ import { getDeviceDescriptor } from '@/lib/deviceRegistry';
  * below then refers to a genuinely local name that no transform can drop.
  */
 const descriptorOf = getDeviceDescriptor;
+/** Bound here for the same reason as `descriptorOf`. */
+const watchSized = isWatchScreenshotSize;
 
 export interface ShotAnalysis {
   /** width / height of the source image. */
@@ -68,8 +70,9 @@ export interface ShotAnalysis {
 
 /**
  * Exact pixel sizes the stores and the common simulators produce, mapped to the
- * frame that matches them. Checked before any aspect-ratio guessing, and both
- * orientations are accepted so a landscape capture still resolves.
+ * frame that matches them. Checked before any aspect-ratio guessing. A phone's
+ * or a tablet's size is also accepted on its side, so a landscape capture still
+ * resolves; a computer's and a watch's are not (see detectDevice).
  *
  * Sizes are grouped by what they are, not by how many there are: an entry here
  * is worth more than a hundred lines of ratio tolerance, because a 1290 x 2796
@@ -165,9 +168,10 @@ export function detectDevice(width: number, height: number): { device: DeviceTyp
     // Phones and tablets are genuinely held both ways, so a landscape capture
     // of one is a real thing. A monitor or a laptop is not: accepting the
     // reversed match there turns a portrait 1440 x 2560 Android capture into a
-    // rotated 2560 x 1440 desktop.
+    // rotated 2560 x 1440 desktop. Nor is a watch, whose screen never turns: a
+    // 502 x 410 picture is no watch screenshot, and no watch face takes one.
     const category = descriptorOf(size.device).category;
-    if (category === 'desktop') continue;
+    if (category === 'desktop' || category === 'watch') continue;
     return { device: size.device, confidence: 0.9 };
   }
 
@@ -183,15 +187,24 @@ export function detectDevice(width: number, height: number): { device: DeviceTyp
   // capture in the tablet family, which then ranks phone layouts below tablet
   // ones for a phone app. There is real space between the two families; the
   // boundary belongs in it.
+  //
+  // A watch screenshot is asked first, by the rule the frames take one by
+  // (isWatchScreenshotSize), so detection and placement never disagree: the
+  // tablet band below starts under a watch's 5:6, and once caught a 390 x 498
+  // picture there that a watch face takes.
   let family: DeviceType[];
-  if (!portrait && aspect < 0.72) {
+  if (watchSized(width, height)) {
+    family = ['apple-watch'];
+  } else if (!portrait && aspect < 0.72) {
     family = ['macbook', 'desktop', 'imac'];
   } else if (aspect < 0.59) {
     family = ['iphone-17-pro-max', 'iphone-15', 'android-punch-hole', 'android-bar'];
   } else if (aspect < 0.79) {
     family = ['ipad-pro-13', 'ipad-11', 'tablet-10', 'tablet-7'];
   } else {
-    family = ['apple-watch', 'tablet'];
+    // Nearly square and no watch screenshot (bigger than one, or on its
+    // side): a tablet's shape at best, and never routed into a watch face.
+    family = ['tablet', 'ipad-pro-13', 'ipad-11'];
   }
 
   let best: DeviceType = family[0];

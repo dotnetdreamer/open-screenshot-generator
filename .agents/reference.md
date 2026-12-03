@@ -79,12 +79,13 @@ Three localStorage keys carry the `open-screenshot-generator.` prefix (`.account
 
 ## Template system
 
-Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (130 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
+Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (137 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
 
 ### Where things live
 
 - [public/data/projects/](../public/data/projects/) `<slug>.json` template files, plus loose per-template art PNGs (no enforced naming: `calora-macros-screen-1.png`, `cvcraft-screen-home.png`, `breathora-bottom-fade.png` all coexist)
-- [public/data/projects/previews/](../public/data/projects/previews/) card thumbnails, always `<slug>.png`, one per template
+- [public/data/projects/previews/](../public/data/projects/previews/) contains one `<slug>.jpg` gallery thumbnail per template. The app-screenshots skill's gen-previews.js makes 1400 px previews. Feature Graphic previews are 1024×683 and are generated separately. The 130 `<slug>.png` files beside them are the originals from before the JPEGs: nothing points at them, but older desktop builds and published CLIs download them by name and check their SHA-256, so they stay unchanged (AGENTS.md rule 89).
+- [The Pages deploy](../.github/workflows/deploy.yml) also serves the original PNGs from a pinned commit. Older CLI and desktop builds request those URLs and check their bytes against their manifests.
 - `app-screens/`, `watch-screens/`, `mac-screens/`, `fg-screens/` reusable skeleton UI screens baked into device mockups
 - [templateCategories.ts](../src/lib/templateCategories.ts) the registry: `TEMPLATE_CATEGORIES: TemplateCategory[]` and `ALL_TEMPLATE_FILES`
 - [projectService.ts](../src/services/projectService.ts) `loadProjectTemplates()` fetches `${BASE_PATH}/data/projects/<file>` for every catalog entry in parallel and tags each `Project` with `category`
@@ -104,7 +105,7 @@ Minimal real example, one board of [watch-lavender.json](../public/data/projects
 {
   "id": "template_watch_lavender", "name": "Lavender",
   "description": "App Store Apple Watch screenshots on a soft lavender gradient...",
-  "previewImage": "/data/projects/previews/watch-lavender.png",
+  "previewImage": "/data/projects/previews/watch-lavender.jpg",
   "timestamp": "2026-07-07T00:00:00.000Z",
   "projectData": [{
     "id": "tpl_watch_lavender_0", "name": "Move",
@@ -138,7 +139,7 @@ Each `TemplateCategory` is one tab. `defaultSize` is what "Start blank" produces
 
 | id | Tab label | Filename prefix | defaultSize | Files |
 |---|---|---|---|---|
-| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 91 |
+| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 98 |
 | `apple-watch` | Apple Watch | `watch-*` | 422 x 514 | 6 |
 | `mac` | Mac | `mac-*` | 2560 x 1600 | 12 |
 | `app-preview` | App Preview Videos | `pv-*` | 886 x 1920 | 6 |
@@ -151,7 +152,7 @@ Canvas-size presets shown in the toolbar's Canvas Size dialog are a separate cat
 1. Author `public/data/projects/<slug>.json` with the prefix for its tab. Include a `"previewImage"` key (step 4 rewrites it in place, but only if the key already exists). Description convention: app-screenshot templates start `"App Store & Play Store screenshots for ..."` (the picker searches name + description, so "App Store" alone made "play store" searches miss).
 2. Register the filename in the matching `TEMPLATE_CATEGORIES[].files` array in [templateCategories.ts](../src/lib/templateCategories.ts). This is the only step that makes it appear.
 3. Add `{ slug, card, boards, tab? }` to `TEMPLATES` in [export-templates.js](../.claude/skills/app-screenshots/scripts/export-templates.js) if you want the headless export QA loop (`node export-templates.js <outRoot> [slug ...]` with `npm run dev` on :9002), then review the exported PNGs. `card` is the card's visible title text, `tab` the tab label to click first.
-4. Add the slug to `SLUGS` (and `SLUG_TAB` for non-first tabs) in [gen-previews.js](../.claude/skills/app-screenshots/scripts/gen-previews.js), run it, and it writes `previews/<slug>.png` (a 3000x1000 phone-carousel strip) and rewrites `previewImage` in the JSON for you. This script does **not** cover the Feature Graphic tab: `fg-*` previews are 1024x683, the 1024x500 board letterboxed onto a blurred fill with ffmpeg, and must be produced separately.
+4. Add the slug to `SLUGS` (and `SLUG_TAB` for non-first tabs) in [gen-previews.js](../.claude/skills/app-screenshots/scripts/gen-previews.js). The script writes the 1400 px `previews/<slug>.jpg` and updates `previewImage` in the JSON. For Feature Graphics, use ffmpeg to letterbox the 1024×500 artboard onto a blurred fill and save a 1024×683 JPEG.
 5. Run `npm run gen:ai-catalog` to refresh `public/data/ai/catalog.txt`.
 
 ### Coordinate and sizing rules
@@ -402,7 +403,7 @@ Every element-shaped tool shares `ELEMENT_PROP_SCHEMA` (flat `x`, `y`, `width`, 
 - **A request that waited in line to within 1s of its budget is refused, not run.** The transport has already answered the client with a timeout or is about to, so running it would be a ghost write. The watchdog budget also counts from arrival (`receivedAt`), queue time included. A call the watchdog abandons frees the line while its own work may still be running: that is what keeps the line from wedging behind a promise that never settles.
 - **The two timeout tables must stay in sync.** Ordinary calls get `RESPONSE_TIMEOUT` 12s, `SLOW_TOOLS` get 180s; the frontend watchdog is deliberately just under (10s / 170s) so the error names the hung tool. The short default is not conservatism: MCP clients keep one HTTP connection and `tiny_http` will not read the next request until the current one is answered, so a single unanswered call stalls everything behind it, `initialize` included.
 - **`x`/`y` and `width`/`height` are not symmetric.** `collectElementProps` writes `position` if *either* `x` or `y` is present and fills the missing one with `0`, so `update_element` with only `x` also slams the element to y=0. It writes `size` only when *both* `width` and `height` are present (`buildMcpElement`'s `sizeOr` likewise), so a lone `width` is dropped with no error. Always pass the pairs together.
-- **Never byte-slice a `&str` in a Tauri command.** `abs_mcp_write_png` guards its `.png` strip with `is_char_boundary`; `[profile.release] panic = "abort"` means one non-ASCII artboard name would otherwise kill the app.
+- **Check character boundaries before slicing a `&str` by byte offset in a Tauri command.** `abs_mcp_write_png` uses `is_char_boundary` when stripping `.png` so a non-ASCII artboard name can be exported.
 - `export_png` / `export_all` / `measure_element` read the live DOM (`[data-artboard-dom-id]`, `[data-element-id]`), so they fail when the project is not open on screen. `open_project` waits two `requestAnimationFrame`s before returning for exactly this reason, through `mcpNextPaint`, which gives up on the frames after a second because a minimized or fully covered window stops firing them.
 - Exports write through the `abs_mcp_write_png` Rust command, defaulting to `Downloads/Open Screenshot Generator`, because the JS `fs` plugin scope only unlocks dialog-picked paths and MCP exports are unattended. The command first checks the directory (`mcp_export_problem`, then `export_directory_problem` in [code_folders.rs](../src-tauri/src/code_folders.rs)). A blank or missing one is the default folder and passes. A relative one, or one with a `.` or `..` component, is refused whether or not a folder is live ("directory must be a full folder path without . or .. in it. Leave it out to use the default folder"). While a code folder is live, any share or device path is refused too, as written and again once resolved, because a share reaches local folders by another name and a mapped drive or a link to `\\localhost\c$` resolves to one ("Exports cannot be saved to a network folder while the agent is reading a code folder. Leave directory out to use the default folder"). So is a directory whose deepest existing ancestor canonicalizes to a place inside a live folder, or, on macOS and Linux, one that is a live folder or sits below one by device and inode, which catches a bind mount and the `/System/Volumes/Data` firmlink that canonicalizing leaves alone ("Exports cannot be saved inside the code folder the agent is reading. Leave directory out to use the default folder"). The body is `write_png`, which `abs_write_export_png` (the user's own Export dialog) calls without that guard.
 - `delete_artboard` refuses the last board: zero artboards leaves `CanvasArea` stuck in `isLoading` and Dexie already persisted `projectData: []`. No door opens a document with none either (`canOpenAsProject` in [projectCanvas.ts](../src/lib/projectCanvas.ts)): `loadProjectFromData`, and so the headless bridge's `loadProject`, returns false before it stores anything, the loader effect treats such a row like a missing one, `open_project` says so, the .json import refuses the file in `bundleFromJson`, and `handleArtboardsUpdate` refuses a commit that leaves none, which keeps that state off the undo stack. The CLI checks the same rule before it opens a project file, to say why.

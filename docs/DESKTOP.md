@@ -84,6 +84,57 @@ Mac App Store build signs with its own identity (`APPLE_SIGNING_IDENTITY`
 overrides the config) and keeps hardened runtime on in
 `tauri.appstore.conf.json`.
 
+### Template pictures come from the web
+
+The desktop build carries everything the web editor has except the template
+pictures, the pictures under `public/data/projects`, which are most of its
+size. `scripts/desktop-files.mjs` copies `out/` to `out-desktop/` without them
+and lists them in `web-files.json`, and Tauri builds the app from
+`out-desktop/`. When the page asks for one of those pictures, the same way the
+web editor asks its server, `src-tauri/src/web_files.rs` answers with the copy
+kept in the app's local data folder (`web-files/` in
+`~/Library/Application Support/<identifier>` on a Mac,
+`%LOCALAPPDATA%\<identifier>` on Windows), or downloads it from
+editor.openscrgen.app first. Overlapping requests share a download and its
+failure. If the app cannot write to its cache, it can still serve the picture,
+but another request has to download it again. The build
+records each picture's sha256 in `web-files.json`, and a download or a kept
+copy counts only when it is exactly those bytes, so a damaged file is
+downloaded again. The downloads run on Tauri's background threads, never the
+window's.
+
+Offline, a picture that was never downloaded is missing, as it is on the web.
+Three things keep that from spoiling an export (`src/lib/templatePictures.ts`):
+
+- Every capture waits for the artboard's pictures, so a phone screen that is
+  still downloading isn't saved empty. That includes the lazy pictures of an
+  artboard off screen, which it asks for, and each 3D device, whose renderer
+  has to start first. The app waits up to 60 seconds. If a template picture
+  fails or a 3D device never starts, it skips that artboard and asks the user
+  to check the connection. In a batch PNG export, the other artboards can
+  still finish. Video export also checks the artboard's background.
+- A picture that failed is asked for again when the app is back online or
+  comes to the front, and before every capture, so reconnecting fixes the
+  canvas and the export without a reload. The html-to-image patch also lets
+  the rasterizer retry a failed fetch on the next export. When it copies a
+  3D device's `<canvas>`, a timer lets the capture finish even if a covered
+  or minimized window receives no animation frames. Installation, `npm run dev` and
+  `npm run build` all apply the patches and check the installed files against
+  the Git hashes in the patches. If a file differs, `npm ci` restores it.
+  `scripts/patches-cache.mjs` clears `.next/cache/webpack` when those files
+  change.
+- Once per launch, about ten seconds after start, the app downloads the
+  template pictures that saved projects use. A project made in a version that
+  carried every picture therefore keeps working offline after the update, as
+  long as the updated app has been opened online once. Opened offline before
+  that, its template pictures are missing until it goes online.
+
+Set `OSG_WEB_FILES_URL` to point a build at another copy of the site, such as
+a local server over `out/`. A template picture that has shipped is never
+renamed, deleted or edited in place, because older versions of the app still
+ask for it by name and a kept copy is never refreshed (`.agents/AGENTS.md`,
+rule 89).
+
 Do NOT set `NEXT_PUBLIC_BASE_PATH` when building for desktop. That variable is
 only for the GitHub Pages deploy; with it set, every asset in the bundle 404s.
 

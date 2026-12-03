@@ -729,15 +729,19 @@ test.describe('a Claude Code run', () => {
     const agentTab = page.getByRole('tab', { name: 'Agent', exact: true });
     await expect(agentTab).toBeVisible();
     await expect(app.dockTab('Properties')).toHaveAttribute('aria-selected', 'true');
-    // Claude Code is looked for when the tab shows, not at every launch.
-    expect(await tauri.callsTo('abs_claude_detect')).toHaveLength(0);
+    // The tab looks for Claude Code when it shows, not at every launch. What
+    // does look a few seconds after the editor opens is translation's one look
+    // for the engines it can use, which asks Codex in the same breath; the
+    // hidden tab adds nothing to it.
+    await tauri.waitForCall('abs_codex_detect');
+    expect(await tauri.callsTo('abs_claude_detect')).toHaveLength(1);
 
     await agentTab.click();
     await expect(agentTab).toHaveAttribute('aria-selected', 'true');
     const panel = app.activeDockPanel;
     await expect(panel.getByText('Talk to the agent')).toBeVisible();
     await expect(panel.getByText('Uses your Claude Max plan')).toBeVisible();
-    await tauri.waitForCall('abs_claude_detect');
+    await expect.poll(async () => (await tauri.callsTo('abs_claude_detect')).length).toBe(2);
     expect(await tauri.callsTo('abs_claude_start')).toHaveLength(0);
 
     // The tab stays: its menu has no way to hide it.

@@ -29,6 +29,7 @@ import { deviceSetTarget } from '@/lib/deviceSets/targets';
 import { convertArtboardsToFormat, DEVICE_FORMAT_PRESETS, getDeviceDescriptor, type DeviceFormat } from '@/lib/deviceRegistry';
 import { elementVisualBounds, type Bounds } from '@/lib/elementGeometry';
 import { collectMediaIds } from '@/lib/account/projectBundle';
+import { projectArtboards } from '@/lib/i18n/project';
 
 const IPHONE = { width: 1206, height: 2622 };
 
@@ -250,6 +251,343 @@ test('a Mac screenshot turns the frame into a MacBook, under the text', () => {
   const mac = boardOnDevice(source, plan!, source, 'mac', null, fakeMeasure);
   const laptop = boxOf(placed(mac, 'phone'));
   assert.ok(bottomOf(boxOf(placed(mac, 'sub'))) <= laptop.y + 1);
+});
+
+test('a phone cut off at the bottom becomes a MacBook that sits on the bottom edge, base and all', () => {
+  // The phone leaves through the bottom of the design, as a hero phone often does.
+  const design = board([
+    text('title', 'Never forget anything', 80, 150, 1046, 300, 36),
+    phone('phone', 150, 1210, 840, 1760),
+  ]);
+  const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac');
+  const laptop = placed(mac, 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.ok(bottomOf(boxOf(laptop)) <= 1600 + 1, `the MacBook ends at ${bottomOf(boxOf(laptop))}, below the artboard`);
+  assert.ok(boxOf(laptop).y >= -1);
+  // An iPad in the same place still runs off the bottom, the way the phone did.
+  const ipad = onDevice(withOwnShot(design, 'ipad-pro-13', 2064, 2752), 'ipad-pro-13');
+  assert.equal((placed(ipad, 'phone') as DeviceFrameElementProps).deviceType, 'ipad-pro-13');
+  assert.ok(bottomOf(boxOf(placed(ipad, 'phone'))) > 2752 + 10);
+  // A phone the design hung off a side edge keeps that side: the MacBook still
+  // comes whole from top to bottom.
+  const leaning = board([text('title', 'Never forget anything', 80, 150, 1046, 300, 36), phone('phone', -380, 900, 840, 1760)]);
+  const side = boxOf(placed(onDevice(withOwnShot(leaning, 'mac', 2560, 1600), 'mac'), 'phone'));
+  assert.ok(side.y >= -1 && bottomOf(side) <= 1601, `the MacBook is at ${JSON.stringify(side)}`);
+});
+
+test('a phone that comes down from the top becomes a MacBook that hangs from the top the same way, keyboard in view', () => {
+  // Cut off at the top, a MacBook keeps the keyboard that makes it one. Made
+  // smaller to fit the part of a phone that peeked in from the top, it came
+  // out the size of an icon.
+  const design = board([
+    phone('phone', 182, -769, 841, 1688),
+    text('caption', 'Personalized workouts', 182, 1210, 841, 338, 36),
+  ]);
+  const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac');
+  const laptop = placed(mac, 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  const box = boxOf(laptop);
+  assert.ok(box.y < -1, `the MacBook starts at ${Math.round(box.y)}, on the artboard`);
+  assert.ok(bottomOf(box) > 1 && bottomOf(box) <= 1601, `its keyboard ends at ${Math.round(bottomOf(box))}`);
+  assert.ok(box.width >= 1000, `the MacBook is ${Math.round(box.width)} wide`);
+});
+
+test('a phone that rises out of a ground of its own becomes a MacBook that rises out of it too', () => {
+  // The ground, in the phone's group and drawn over it, hides the phone's foot
+  // by design. Made smaller to bring its keyboard onto the artboard, the
+  // MacBook took the ground line and the footnote on the ground up onto its
+  // screen, while the ground stayed where it was.
+  const design = board([
+    text('title', 'Up to 12% yearly growth', 20, 132, 1166, 475, 40),
+    phone('phone', 112, 890, 978, 2047, { groupId: 'phone-g' }),
+    rect('ground', 0, 2378, 1206, 244, { groupId: 'phone-g', fillColor: '#e2e8f0' }),
+    rect('line', 82, 2373, 1042, 10, { groupId: 'phone-g', fillColor: '#111111' }),
+    text('footnote', 'Sample figures. Past returns do not guarantee future results', 100, 2440, 1006, 115, 12),
+  ]);
+  const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac');
+  const laptop = placed(mac, 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.ok(bottomOf(boxOf(laptop)) > 1601, 'the MacBook still rises out of the ground, its base under it');
+  const ground = boxOf(placed(mac, 'ground'));
+  const footnote = boxOf(placed(mac, 'footnote'));
+  assert.ok(footnote.y >= ground.y - 1, `the footnote starts at ${Math.round(footnote.y)}, above the ground at ${Math.round(ground.y)}`);
+});
+
+test('a MacBook made smaller to fit keeps the layout the board gets without that', () => {
+  // A headline over a tilted phone that runs off the bottom, on a swoosh: on
+  // the Mac the text goes beside the devices. Read off the smaller MacBook,
+  // the devices looked wider than tall and the board was stacked, with the
+  // MacBook a quarter of the size in a corner.
+  const design = board([
+    rect('swoosh', -280, 985, 1776, 1219, { rotation: -10 }),
+    text('title', 'Streetwear', 89, 113, 1028, 178, 43),
+    text('starts', 'starts here', 215, 281, 776, 169, 39),
+    rect('sparkle', 510, 600, 187, 188),
+    text('on', 'on Kicksy', 290, 853, 795, 169, 41),
+    phone('phone', 262, 1388, 841, 1688, { rotation: -20 }),
+  ]);
+  const plan = planFor(withOwnShot(design, 'mac', 2560, 1600), 'mac', {});
+  assert.equal(plan?.frames.get('phone'), 'macbook');
+  assert.equal(plan?.layout, 'beside');
+  // Verda Eco's artboard 1: two isometric phones, only the lower one running
+  // off the bottom. Made smaller, it alone changed the picture's shape, and
+  // read that way the board was stacked.
+  const iso = (id: string, x: number, y: number, scale: number) =>
+    phone(id, x, y, 841.4, 450.13, { deviceType: 'iphone-17-pro-max', styleType: '3d-left', pose3d: 'isometric', rotation: 13, scale });
+  const two = board([
+    text('headline', 'Eco-\nfriendly', 86, 141, 1047, 441, 56.09),
+    text('sub', 'Make conscious\ndecisions.', 90, 600, 916, 216, 21.5),
+    iso('low', -86.95, 1598.12, 2.49),
+    iso('high', -127.46, 772.89, 2.906),
+  ]);
+  let sources = [two];
+  for (const id of ['low', 'high']) {
+    sources = withBoardSet(sources, two.id, 'mac', (set) =>
+      withScreen(set, id, null, { screenshotSrc: 'asset:own', naturalScreenshotWidth: 2560, naturalScreenshotHeight: 1600 })
+    );
+  }
+  assert.equal(planFor(sources[0], 'mac', {})?.layout, 'beside');
+});
+
+test('a glow that only lay near the phone stays put when the MacBook is made smaller', () => {
+  // The phone runs off the right and the bottom into the next screenshot, a
+  // glow runs off the left, and a big number sits on the glow. The MacBook's
+  // box is wider than the phone's: read off it, the glow rode along onto the
+  // artboard, was taken for the picture the board is about, number and all,
+  // and the number came out a third of its size.
+  const design = board([
+    rect('glow', -300, 1500, 1100, 1100, { spanArtboards: true }),
+    text('title', 'Record every call', 92, 60, 900, 711, 52),
+    phone('phone', 705, 747, 1757, 2417, { deviceType: 'iphone-17-pro', spanArtboards: true }),
+    text('number', '2M+', 86, 1986, 800, 450, 70),
+    text('caption', 'people record with Echoline', 96, 2338, 760, 220, 22),
+  ]);
+  // Set by the text's own boxes: with the stand-in measure the title is read
+  // as taller and the board shrinks to fit whole instead.
+  const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac', null);
+  assert.equal((placed(mac, 'phone') as DeviceFrameElementProps).deviceType, 'macbook');
+  const glow = boxOf(placed(mac, 'glow'));
+  assert.ok(glow.x < 0, `the glow is at ${JSON.stringify(glow)}, inside the left edge`);
+  const number = boxOf(placed(mac, 'number'));
+  assert.ok(number.width >= 800 * 0.8, `the number is ${Math.round(number.width)} wide`);
+});
+
+test('a card on a phone keeps its text in place and in proportion when the MacBook is made smaller', () => {
+  // The same phone and card twice: cut off at the bottom, where the MacBook is
+  // made smaller to bring its base onto the artboard, and whole, where it is
+  // not. Moved with the MacBook but left at their sizes, the card's layers
+  // crowded in by as much as it shrank (Parsnap's card titles ran into their
+  // bars), and the label's type stayed the size it was.
+  const scene = (up: number) =>
+    board([
+      text('title', 'Never forget anything', 80, up === 0 ? 150 : 2150, 1046, 300, 36),
+      phone('phone', 150, 1210 - up, 840, 1760),
+      rect('card', 230, 1700 - up, 680, 300, { fillColor: '#ffffff' }),
+      text('label', 'Water the plants', 260, 1720 - up, 620, 80, 20),
+      rect('bar', 260, 1880 - up, 620, 60, { fillColor: '#16a34a' }),
+    ]);
+  const onMac = (design: ArtboardState) => {
+    // Without a measure, so nothing fits the type to its box afterwards.
+    const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac', null);
+    const card = boxOf(placed(mac, 'card'));
+    return {
+      laptop: boxOf(placed(mac, 'phone')),
+      label: (boxOf(placed(mac, 'label')).y - card.y) / card.height,
+      bar: (boxOf(placed(mac, 'bar')).y - card.y) / card.height,
+      type: (placed(mac, 'label') as TextElementProps).fontSize / card.width,
+    };
+  };
+  const cut = onMac(scene(0));
+  const whole = onMac(scene(1000));
+  assert.ok(bottomOf(cut.laptop) <= 1601, `the MacBook ends at ${Math.round(bottomOf(cut.laptop))}`);
+  const near = (a: number, b: number, what: string) =>
+    assert.ok(Math.abs(a - b) < 0.02, `${what} is ${a.toFixed(3)} of the card, and ${b.toFixed(3)} where nothing shrank`);
+  near(cut.label, whole.label, 'the label');
+  near(cut.bar, whole.bar, 'the bar');
+  assert.ok(Math.abs(cut.type / whole.type - 1) < 0.03, `the type is ${(cut.type / whole.type).toFixed(3)} of its size where nothing shrank`);
+});
+
+test('a card behind two phones stays in proportion to them when both MacBooks are made smaller', () => {
+  // The card and both phones are one picture, made smaller as one. Made
+  // smaller once for each MacBook it lay on, Postie's stamp card came out at
+  // two thirds of its size behind them.
+  const scene = (up: number) =>
+    board([
+      text('title', 'Send cards to everyone', 80, up === 0 ? 100 : 2250, 1046, 250, 36),
+      rect('card', 150, 1500 - up, 900, 800),
+      phone('left', 60, 1600 - up, 560, 1180),
+      phone('right', 600, 1700 - up, 560, 1180),
+    ]);
+  const cardToLaptop = (design: ArtboardState) => {
+    let sources = [design];
+    for (const id of ['left', 'right']) {
+      sources = withBoardSet(sources, design.id, 'mac', (set) =>
+        withScreen(set, id, null, { screenshotSrc: 'asset:own', naturalScreenshotWidth: 2560, naturalScreenshotHeight: 1600 })
+      );
+    }
+    const mac = onDevice(sources[0], 'mac', null);
+    return boxOf(placed(mac, 'card')).width / boxOf(placed(mac, 'left')).width;
+  };
+  const cut = cardToLaptop(scene(0));
+  const whole = cardToLaptop(scene(1000));
+  assert.ok(cut >= whole * 0.99, `the card is ${cut.toFixed(3)} of a MacBook's width, and ${whole.toFixed(3)} where nothing shrank`);
+});
+
+/**
+ * Blogio Articles artboard 3: a phone turned 60 degrees comes in from the
+ * artboard before, over a headline and a caption, and a second phone stands
+ * under them. The turned phone's upright box covers most of the artboard.
+ */
+function blogioThree(): ArtboardState {
+  return board([
+    rect('ring', 888, 2063, 654, 656, { shapeType: 'circle' }),
+    phone('turned', -1589.62, -79.1, 729.21, 853.37, {
+      deviceType: 'iphone-17-pro-max',
+      styleType: '3d-right',
+      pose3d: 'leaning',
+      rotation: 60,
+      scale: 2.6757,
+    }),
+    rect('dot', 112, 600, 41, 41, { shapeType: 'circle' }),
+    text('title', 'Achieve Your Goals\nOne Step at a Time', 28, 159, 1150, 281, 32.72),
+    text('caption', 'Save the stories that move you', 28, 488, 1150, 113, 20.57),
+    phone('phone', 168.28, 693.95, 560.93, 1125.32, { scale: 1.55 }),
+  ]);
+}
+
+/** A Mac screenshot added to those frames, as the Every device view adds one. */
+function withMacShot(design: ArtboardState, frames: string[]): ArtboardState {
+  let sources = [design];
+  for (const id of frames) {
+    sources = withBoardSet(sources, design.id, 'mac', (set) =>
+      withScreen(set, id, null, { screenshotSrc: 'asset:own', naturalScreenshotWidth: 2560, naturalScreenshotHeight: 1600 })
+    );
+  }
+  return sources[0];
+}
+
+/** The artboard on the Mac in the layout picked for it. */
+function onMacAs(source: ArtboardState, layout: 'auto' | 'stacked'): ArtboardState {
+  const plan = planFor(source, 'mac', { layout, measure: fakeMeasure });
+  assert.ok(plan, 'no plan');
+  return boardOnDevice(source, plan, source, 'mac', null, fakeMeasure);
+}
+
+const MAC_BOARD: Bounds = { x: 0, y: 0, width: 2560, height: 1600 };
+const shownOn = (box: Bounds, frame: Bounds) => overlaps(box, frame) / Math.max(1, box.width * box.height);
+
+test('a caption under a turned phone stays clear of the phone below it when both become MacBooks', () => {
+  // With a Mac screenshot both become MacBooks, and the turned one is made
+  // smaller to bring its base onto the artboard. Who rode which frame was
+  // read again once that one was smaller: the caption rode the second as well
+  // and was carried onto its screen, behind the MacBook.
+  const mac = onDevice(withMacShot(blogioThree(), ['turned', 'phone']), 'mac');
+  assert.equal((placed(mac, 'turned') as DeviceFrameElementProps).deviceType, 'macbook');
+  assert.equal((placed(mac, 'phone') as DeviceFrameElementProps).deviceType, 'macbook');
+  const caption = boxOf(placed(mac, 'caption'));
+  const laptop = boxOf(placed(mac, 'phone'));
+  assert.equal(overlaps(caption, laptop), 0, `the caption at ${JSON.stringify(caption)} runs into the MacBook at ${JSON.stringify(laptop)}`);
+  assert.ok(caption.x >= 0 && caption.y >= 0 && caption.x + caption.width <= 2560 && bottomOf(caption) <= 1600, 'the caption is on the artboard');
+});
+
+test('one Mac screenshot on the turned phone leaves the caption clear of the phone beside it', () => {
+  // The screenshot added to the turned phone only: it becomes a MacBook made
+  // smaller, and the other stays a phone. The caption counted as on the turned
+  // phone by that phone's upright box, so it was made smaller with the
+  // MacBook and carried down under the phone, which kept its size.
+  const mac = onDevice(withMacShot(blogioThree(), ['turned']), 'mac');
+  const laptop = placed(mac, 'turned') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.notEqual((placed(mac, 'phone') as DeviceFrameElementProps).deviceType, 'macbook');
+  assert.ok(bottomOf(boxOf(laptop)) <= 1601, `the MacBook ends at ${Math.round(bottomOf(boxOf(laptop)))}, below the artboard`);
+  const caption = boxOf(placed(mac, 'caption'));
+  const phoneBox = boxOf(placed(mac, 'phone'));
+  assert.equal(overlaps(caption, phoneBox), 0, `the caption at ${JSON.stringify(caption)} lies under the phone at ${JSON.stringify(phoneBox)}`);
+  assert.ok(shownOn(caption, MAC_BOARD) > 0.999, `the caption at ${JSON.stringify(caption)} is cut off`);
+});
+
+test('with Stacked picked, both MacBooks and the caption stay on the artboard', () => {
+  // Stacked keeps the turned MacBook off the left edge as the phone was, and
+  // the caption with it. That is turned down for the scaled layout, since the
+  // caption showed whole in the design. Judged after the MacBook was made
+  // smaller, the caption already started off the artboard there, the check
+  // passed it, and the caption and both MacBooks came out cut at the left.
+  const mac = onMacAs(withMacShot(blogioThree(), ['turned', 'phone']), 'stacked');
+  const caption = boxOf(placed(mac, 'caption'));
+  assert.ok(shownOn(caption, MAC_BOARD) > 0.999, `the caption at ${JSON.stringify(caption)} is cut off`);
+  const laptop = boxOf(placed(mac, 'phone'));
+  assert.ok(shownOn(laptop, MAC_BOARD) > 0.98, `the MacBook at ${JSON.stringify(laptop)} is cut off`);
+  assert.ok(shownOn(boxOf(placed(mac, 'turned')), MAC_BOARD) > 0.5, 'the turned MacBook is mostly off the artboard');
+});
+
+test('a phone apart from the MacBook keeps its place when the MacBook is made smaller', () => {
+  // Droply's artboard 5: a phone hanging from the top, the headline, and a
+  // phone rising from the bottom, which alone gets a Mac screenshot. Made
+  // smaller with the whole hero, the MacBook pulled the upper phone down
+  // across the headline between the two.
+  const design = board([
+    phone('top', 182.3, -1078.43, 560.93, 1125.32, { scale: 1.5 }),
+    phone('bottom', 182.3, 1500.43, 560.93, 1125.32, { scale: 1.5 }),
+    text('headline', 'TRACKING\nMADE SIMPLE', 56.09, 858.06, 1093.81, 393.86, 43),
+  ]);
+  for (const layout of ['auto', 'stacked'] as const) {
+    const mac = onMacAs(withMacShot(design, ['bottom']), layout);
+    const laptop = placed(mac, 'bottom') as DeviceFrameElementProps;
+    assert.equal(laptop.deviceType, 'macbook');
+    assert.ok(bottomOf(boxOf(laptop)) <= 1601, `${layout}: the MacBook ends at ${Math.round(bottomOf(boxOf(laptop)))}`);
+    const headline = boxOf(placed(mac, 'headline'));
+    for (const id of ['top', 'bottom']) {
+      const device = boxOf(placed(mac, id));
+      assert.equal(overlaps(headline, device), 0, `${layout}: the headline at ${JSON.stringify(headline)} runs into ${id} at ${JSON.stringify(device)}`);
+    }
+  }
+});
+
+test('a gesture on a phone that runs onto the next artboard is made smaller once with the MacBook', () => {
+  // readBoard puts every gesture in the hero, and one that continues onto the
+  // next artboard is among what crosses as well. Listed in both, it took the
+  // MacBook's shrink twice. The tile beside it crosses the same way and is in
+  // the hero's picture only once, so the two come out in the same proportion.
+  const gesture = {
+    id: 'gesture',
+    type: 'gesture',
+    gestureType: 'tap',
+    color: '#ffffff',
+    position: { x: 800, y: 1500 },
+    size: { width: 500, height: 400 },
+    rotation: 0,
+    scale: 1,
+    spanArtboards: true,
+  } as ArtboardElement;
+  const design = board([
+    text('title', 'Never forget anything', 80, 150, 1046, 300, 36),
+    phone('phone', 150, 1210, 840, 1760),
+    gesture,
+    rect('tile', 850, 2000, 500, 300, { spanArtboards: true }),
+  ]);
+  const mac = onDevice(withOwnShot(design, 'mac', 2560, 1600), 'mac', null);
+  const laptop = placed(mac, 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.ok(bottomOf(boxOf(laptop)) <= 1601, `the MacBook ends at ${Math.round(bottomOf(boxOf(laptop)))}`);
+  const gestureShare = boxOf(placed(mac, 'gesture')).width / 500;
+  const tileShare = boxOf(placed(mac, 'tile')).width / 500;
+  assert.ok(Math.abs(gestureShare / tileShare - 1) < 0.01, `the gesture is ${gestureShare.toFixed(3)} of its size, the tile ${tileShare.toFixed(3)}`);
+});
+
+test('a MacBook wider than the artboard is not pinned to one side when it is made smaller', () => {
+  // Inboxly's artboard 1: the phone hangs off the bottom and a little off the
+  // right. The MacBook in its place is wider than the artboard. Made smaller
+  // about its middle, it crossed the right edge only, and Stacked pinned it
+  // there, cut off. Which sides it hangs off is read before it shrank.
+  const design = board([
+    rect('icon', 88.81, 103.15, 149.58, 150.04),
+    text('headline', 'Get the\nbest results\nwith US', 88.81, 337.6, 981.63, 600.17, 41.13),
+    phone('phone', 523.53, 1200.34, 560.93, 1125.32, { scale: 1.5 }),
+  ]);
+  const mac = onMacAs(withMacShot(design, ['phone']), 'stacked');
+  const laptop = boxOf(placed(mac, 'phone'));
+  assert.ok(laptop.x >= -1 && laptop.x + laptop.width <= 2561, `the MacBook at ${JSON.stringify(laptop)} is cut off at a side`);
+  assert.ok(bottomOf(laptop) <= 1601, `the MacBook ends at ${Math.round(bottomOf(laptop))}`);
 });
 
 test('the Mac puts the text beside an iPhone screenshot, inside the artboard', () => {
@@ -655,6 +993,13 @@ test('header art, Watch artboards and feature graphics are not laid out for devi
   // Such an artboard is scaled to the size with one factor, so an export of the set still has it.
   const [out] = boardsOnDevice([watch], [watch], 'ipad-pro-13', null);
   assert.deepEqual(out.size, { width: 2064, height: 2752 });
+  // A phone screenshot that shows the app's watch screens is laid out like any phone screenshot.
+  const wrist = board([
+    text('t', 'On your wrist', 60, 120, 1086, 160),
+    { ...phone('w1', 430, 430, 600, 1300), deviceType: 'apple-watch' },
+    { ...phone('w2', 70, 640, 560, 1240), deviceType: 'apple-watch' },
+  ], { width: 1206, height: 2622 });
+  assert.equal(takesPart(wrist), true);
 });
 
 test('every bundled template lays out on every device without text leaving the artboard', async () => {
@@ -824,6 +1169,56 @@ test('converting a translated project lays every language out for the device', a
   assert.equal(converted.deviceSets?.['ipad-pro-13'], undefined);
   assert.equal(converted.deviceSets?.mac?.layout, 'stacked');
   assert.deepEqual(converted.deviceSetFormats, ['mac']);
+});
+
+test('converting a translated project moves each language screenshot with its own size', () => {
+  // French and German put in phone screenshots of their own, each holding its
+  // size (withLanguageMedia); Japanese has one stored the older way, without.
+  const phoneShot = (src: string) => ({
+    screenshotSrc: src,
+    detached: ['naturalScreenshotWidth', 'naturalScreenshotHeight'],
+    naturalScreenshotWidth: 1179,
+    naturalScreenshotHeight: 2556,
+  });
+  let source = headlineAndPhone([], { screenshotSrc: 'asset:asset_phone_en', naturalScreenshotWidth: 1206, naturalScreenshotHeight: 2622 });
+  source = {
+    ...source,
+    localization: { baseLocale: 'en-US', locales: [{ code: 'fr-FR' }, { code: 'de-DE' }, { code: 'ja' }] },
+    localized: {
+      'fr-FR': { phone: phoneShot('asset:asset_phone_fr') },
+      'de-DE': { phone: phoneShot('asset:asset_phone_de'), title: { content: 'Jede Gewohnheit an einem Ort' } },
+      ja: { phone: { screenshotSrc: 'asset:asset_phone_ja' } },
+    },
+  };
+  // An iPad screenshot for every language, and German's own of another size.
+  source = withBoardSet([source], 'b1', 'ipad-pro-13', (set) =>
+    withScreen(withScreen(set, 'phone', null, { screenshotSrc: 'asset:asset_ipad_en', naturalScreenshotWidth: 2064, naturalScreenshotHeight: 2752 }), 'phone', 'de-DE', {
+      screenshotSrc: 'asset:asset_ipad_de',
+      naturalScreenshotWidth: 2048,
+      naturalScreenshotHeight: 2732,
+    })
+  )[0];
+  const converted = projectForDevice([source], 'ipad-pro-13', fakeMeasure);
+  const frameIn = (locale: string | null) => projectArtboards(converted, locale)[0].elements.find((el) => el.id === 'phone') as DeviceFrameElementProps;
+  const shotOf = (el: DeviceFrameElementProps) => [el.deviceType, el.screenshotSrc, el.naturalScreenshotWidth, el.naturalScreenshotHeight];
+  assert.deepEqual(shotOf(frameIn(null)), ['ipad-pro-13', 'asset:asset_ipad_en', 2064, 2752]);
+  // No iPad screenshot of their own: the English one, at its size.
+  assert.deepEqual(shotOf(frameIn('fr-FR')), ['ipad-pro-13', 'asset:asset_ipad_en', 2064, 2752]);
+  assert.deepEqual(shotOf(frameIn('ja')), ['ipad-pro-13', 'asset:asset_ipad_en', 2064, 2752]);
+  assert.equal(converted[0].localized?.['fr-FR'], undefined, 'nothing is left for French');
+  // Its own: at its own size, held with it, so a new English one leaves it alone.
+  assert.deepEqual(shotOf(frameIn('de-DE')), ['ipad-pro-13', 'asset:asset_ipad_de', 2048, 2732]);
+  assert.equal(converted[0].localized?.['de-DE']?.title?.content, 'Jede Gewohnheit an einem Ort');
+  const replaced = converted.map((board) => ({
+    ...board,
+    elements: board.elements.map((el) => (el.id === 'phone' ? { ...el, naturalScreenshotWidth: 2752, naturalScreenshotHeight: 2064 } : el)),
+  }));
+  assert.deepEqual(shotOf(projectArtboards(replaced, 'de-DE')[0].elements.find((el) => el.id === 'phone') as DeviceFrameElementProps), [
+    'ipad-pro-13',
+    'asset:asset_ipad_de',
+    2048,
+    2732,
+  ]);
 });
 
 test('a background spanned across the artboards is sliced on the device the way the export slices it', async () => {

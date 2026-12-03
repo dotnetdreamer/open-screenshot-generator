@@ -1,0 +1,3230 @@
+{
+  "id": "template_lullquilt-sleep",
+  "name": "Lullquilt Sleep Tracker",
+  "description": "App Store & Play Store screenshots for a sleep tracker, smart alarm or sleep sounds app. Deep violet to purple artboards, bold Plus Jakarta Sans headlines with a lavender serif line, a 3D clay sleeper tucked under a moon-print quilt across the first two artboards, glass stat cards, a sleep score ring, a 3D watch and cards that pop out of the phone.",
+  "previewImage": "/data/projects/previews/lullquilt-sleep.jpg",
+  "timestamp": "2026-11-30T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "lq-board-1",
+      "name": "Sleep Tight All Night",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3A178F",
+      "backgroundType": "gradient",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lq-b1-glow-lavender",
+          "type": "shape",
+          "name": "Glow, lavender",
+          "position": {
+            "x": 500,
+            "y": -380
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#9C6BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.42,
+          "groupId": "lq-b1-g-background",
+          "groupName": "Background",
+          "blur": 220
+        },
+        {
+          "id": "lq-b1-glow-pink",
+          "type": "shape",
+          "name": "Glow, pink",
+          "position": {
+            "x": 50,
+            "y": 1700
+          },
+          "size": {
+            "width": 1300,
+            "height": 1300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#E85FA8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.42,
+          "groupId": "lq-b1-g-background",
+          "groupName": "Background",
+          "blur": 230
+        },
+        {
+          "id": "lq-b1-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 930,
+            "y": 150
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.85,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1080,
+            "y": 380
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.6,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 880,
+            "y": 560
+          },
+          "size": {
+            "width": 18,
+            "height": 18
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 640,
+            "y": 1010
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.55,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 120,
+            "y": 1520
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.45,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-star-6",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1110,
+            "y": 820
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.7,
+          "groupId": "lq-b1-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b1-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 84,
+            "y": 92
+          },
+          "size": {
+            "width": 900,
+            "height": 560
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Sleep\ntight,",
+          "fontSize": 75,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 0.96,
+          "letterSpacing": -1.8,
+          "groupId": "lq-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b1-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 80,
+            "y": 549.5
+          },
+          "size": {
+            "width": 1080,
+            "height": 375
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "all night",
+          "fontSize": 75,
+          "color": "#C9A7FF",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.2,
+          "groupId": "lq-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b1-subtitle",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 88,
+            "y": 869.76
+          },
+          "size": {
+            "width": 900,
+            "height": 97.28
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "We track the rest.",
+          "fontSize": 19.2,
+          "color": "rgba(255,255,255,0.86)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b1-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b1-laurel-left",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 56,
+            "y": 1092
+          },
+          "size": {
+            "width": 230,
+            "height": 230
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M57.27 99.57 L53.84 96.68 L50.62 93.55 L47.62 90.2 L44.88 86.65 L42.4 82.91 L40.18 79 L38.26 74.94 L36.63 70.76 L35.3 66.47 L34.27 62.1 L33.57 57.67 L33.18 53.19 L33.11 48.7 L33.37 44.22 L33.94 39.77 L34.83 35.36 L36.03 31.04 L37.53 26.81 L39.34 22.7 L41.43 18.72 L43.8 14.91 L46.43 11.27 L47.85 12.38 L45.29 15.91 L42.99 19.62 L40.96 23.48 L39.2 27.47 L37.74 31.58 L36.58 35.78 L35.71 40.06 L35.16 44.39 L34.91 48.74 L34.98 53.1 L35.36 57.45 L36.04 61.75 L37.03 66 L38.32 70.17 L39.91 74.23 L41.78 78.17 L43.93 81.97 L46.34 85.6 L49.01 89.05 L51.91 92.3 L55.04 95.34 L58.38 98.15 Z M54.56 96.12 Q57.42 89.38 53.21 83.39 Q50.34 90.13 54.56 96.12 Z M49.13 90.58 Q43.39 86.35 36.78 89.04 Q42.52 93.27 49.13 90.58 Z M44.43 84.41 Q48.68 78.93 46.17 72.46 Q41.92 77.94 44.43 84.41 Z M40.53 77.7 Q36.31 72.45 29.63 73.42 Q33.86 78.68 40.53 77.7 Z M37.51 70.56 Q42.71 66.59 41.88 60.09 Q36.67 64.07 37.51 70.56 Z M35.4 63.1 Q32.82 57.29 26.49 56.67 Q29.07 62.48 35.4 63.1 Z M34.24 55.43 Q39.93 53.07 40.63 46.94 Q34.93 49.31 34.24 55.43 Z M34.04 47.68 Q33.1 41.78 27.47 39.8 Q28.41 45.7 34.04 47.68 Z M34.82 39.96 Q40.55 39.2 42.55 33.78 Q36.81 34.54 34.82 39.96 Z M36.55 32.41 Q37.13 26.85 32.44 23.8 Q31.86 29.36 36.55 32.41 Z M39.21 25.12 Q44.56 25.82 47.57 21.34 Q42.22 20.64 39.21 25.12 Z M42.76 18.23 Q44.63 13.37 41.05 9.58 Q39.19 14.44 42.76 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-laurel-right",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 334,
+            "y": 1092
+          },
+          "size": {
+            "width": 230,
+            "height": 230
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M42.73 99.57 L46.16 96.68 L49.38 93.55 L52.38 90.2 L55.12 86.65 L57.6 82.91 L59.82 79 L61.74 74.94 L63.37 70.76 L64.7 66.47 L65.73 62.1 L66.43 57.67 L66.82 53.19 L66.89 48.7 L66.63 44.22 L66.06 39.77 L65.17 35.36 L63.97 31.04 L62.47 26.81 L60.66 22.7 L58.57 18.72 L56.2 14.91 L53.57 11.27 L52.15 12.38 L54.71 15.91 L57.01 19.62 L59.04 23.48 L60.8 27.47 L62.26 31.58 L63.42 35.78 L64.29 40.06 L64.84 44.39 L65.09 48.74 L65.02 53.1 L64.64 57.45 L63.96 61.75 L62.97 66 L61.68 70.17 L60.09 74.23 L58.22 78.17 L56.07 81.97 L53.66 85.6 L50.99 89.05 L48.09 92.3 L44.96 95.34 L41.62 98.15 Z M45.44 96.12 Q51.84 99.68 58.24 96.13 Q51.84 92.56 45.44 96.12 Z M50.87 90.58 Q54.24 84.3 50.63 78.15 Q47.26 84.43 50.87 90.58 Z M55.57 84.41 Q62.27 86.23 67.28 81.43 Q60.58 79.61 55.57 84.41 Z M59.47 77.7 Q61.13 71.17 56.34 66.42 Q54.68 72.95 59.47 77.7 Z M62.49 70.56 Q69.04 70.72 72.45 65.13 Q65.9 64.97 62.49 70.56 Z M64.6 63.1 Q64.65 56.74 59.14 53.57 Q59.09 59.93 64.6 63.1 Z M65.76 55.43 Q71.78 54.1 73.54 48.19 Q67.51 49.52 65.76 55.43 Z M65.96 47.68 Q64.58 41.87 58.81 40.32 Q60.19 46.13 65.96 47.68 Z M65.18 39.96 Q70.37 37.41 70.53 31.63 Q65.34 34.19 65.18 39.96 Z M63.45 32.41 Q60.91 27.43 55.32 27.42 Q57.86 32.4 63.45 32.41 Z M60.79 25.12 Q64.93 21.66 63.68 16.41 Q59.53 19.87 60.79 25.12 Z M57.24 18.23 Q53.85 14.28 48.82 15.62 Q52.21 19.57 57.24 18.23 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-rating",
+          "type": "text",
+          "name": "Rating",
+          "position": {
+            "x": 190,
+            "y": 1100.08
+          },
+          "size": {
+            "width": 240,
+            "height": 170.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "4.8",
+          "fontSize": 33.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.9,
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-star-7",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 223,
+            "y": 1258
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD877",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-star-8",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 259,
+            "y": 1258
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD877",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-star-9",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 295,
+            "y": 1258
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD877",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-star-10",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 331,
+            "y": 1258
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD877",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-star-11",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 367,
+            "y": 1258
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD877",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L62.34 35.01 L97.55 36.55 L69.97 58.49 L79.39 92.45 L50 73 L20.61 92.45 L30.03 58.49 L2.45 36.55 L37.66 35.01 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-rating-note",
+          "type": "text",
+          "name": "Rating note",
+          "position": {
+            "x": 120,
+            "y": 1329.92
+          },
+          "size": {
+            "width": 380,
+            "height": 57.76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Loved by sleepers",
+          "fontSize": 11.4,
+          "color": "rgba(255,255,255,0.75)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "lq-b1-g-rating-sample",
+          "groupName": "Rating (sample)"
+        },
+        {
+          "id": "lq-b1-z",
+          "type": "text",
+          "name": "z",
+          "position": {
+            "x": 860,
+            "y": 1348.8
+          },
+          "size": {
+            "width": 120,
+            "height": 106.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "z",
+          "fontSize": 21,
+          "color": "#C9A7FF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "opacity": 0.55,
+          "groupId": "lq-b1-g-zz",
+          "groupName": "Zz"
+        },
+        {
+          "id": "lq-b1-z-2",
+          "type": "text",
+          "name": "Z",
+          "position": {
+            "x": 770,
+            "y": 1219.36
+          },
+          "size": {
+            "width": 140,
+            "height": 158.08
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "Z",
+          "fontSize": 31.2,
+          "color": "#C9A7FF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "opacity": 0.75,
+          "groupId": "lq-b1-g-zz",
+          "groupName": "Zz"
+        },
+        {
+          "id": "lq-b1-z-large",
+          "type": "text",
+          "name": "z, large",
+          "position": {
+            "x": 860,
+            "y": 1088.88
+          },
+          "size": {
+            "width": 160,
+            "height": 200.64
+          },
+          "rotation": -10,
+          "scale": 1,
+          "content": "z",
+          "fontSize": 39.6,
+          "color": "#E7D6FF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "opacity": 0.9,
+          "groupId": "lq-b1-g-zz",
+          "groupName": "Zz"
+        },
+        {
+          "id": "lq-b1-sleeper",
+          "type": "image",
+          "name": "Sleeper in bed",
+          "position": {
+            "x": -117,
+            "y": 1447
+          },
+          "size": {
+            "width": 2200,
+            "height": 1195
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-sleeper-in-bed.png",
+          "imageAlt": "Sleeper in bed",
+          "objectFit": "contain",
+          "spanArtboards": true,
+          "groupId": "lq-b1-g-sleeper",
+          "groupName": "Sleeper"
+        }
+      ],
+      "backgroundGradient": {
+        "color1": "#3A178F",
+        "color2": "#6C2CC0",
+        "angle": 180
+      }
+    },
+    {
+      "id": "lq-board-2",
+      "name": "Sleep Score",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3A178F",
+      "backgroundType": "gradient",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lq-b2-glow-lavender",
+          "type": "shape",
+          "name": "Glow, lavender",
+          "position": {
+            "x": 53,
+            "y": 50
+          },
+          "size": {
+            "width": 1100,
+            "height": 1100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#A77BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.38,
+          "groupId": "lq-b2-g-background",
+          "groupName": "Background",
+          "blur": 240
+        },
+        {
+          "id": "lq-b2-glow-pink",
+          "type": "shape",
+          "name": "Glow, pink",
+          "position": {
+            "x": 800,
+            "y": 1150
+          },
+          "size": {
+            "width": 700,
+            "height": 700
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#E85FA8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.3,
+          "groupId": "lq-b2-g-background",
+          "groupName": "Background",
+          "blur": 200
+        },
+        {
+          "id": "lq-b2-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 90,
+            "y": 140
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.7,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1080,
+            "y": 120
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.55,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 120,
+            "y": 1060
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1100,
+            "y": 1060
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.75,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 980,
+            "y": 1720
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.55,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-6",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1110,
+            "y": 2200
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.6,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-star-7",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 930,
+            "y": 2460
+          },
+          "size": {
+            "width": 20,
+            "height": 20
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.45,
+          "groupId": "lq-b2-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b2-track",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 183,
+            "y": 180
+          },
+          "size": {
+            "width": 840,
+            "height": 840
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.13,
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring",
+          "innerRadius": 74
+        },
+        {
+          "id": "lq-b2-score-arc",
+          "type": "shape",
+          "name": "Score arc",
+          "position": {
+            "x": 183,
+            "y": 180
+          },
+          "size": {
+            "width": 840,
+            "height": 840
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 98.28,
+          "customPath": "M420 54.6 A365.4 365.4 0 1 1 138.45 187.09",
+          "specialProps": {
+            "viewBox": "0 0 840 840",
+            "strokeOnly": true
+          },
+          "fillGradient": {
+            "color1": "#F0E4FF",
+            "color2": "#FF8FCB",
+            "angle": 135
+          },
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-knob",
+          "type": "shape",
+          "name": "Knob",
+          "position": {
+            "x": 257.45,
+            "y": 303.09
+          },
+          "size": {
+            "width": 128,
+            "height": 128
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 30,
+            "color": "rgba(20,0,60,0.3)"
+          },
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-knob-moon",
+          "type": "shape",
+          "name": "Knob moon",
+          "position": {
+            "x": 291.45,
+            "y": 337.09
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#6C2CC0",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M64 6 A46 46 0 1 0 94 70 A38 38 0 1 1 64 6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-score",
+          "type": "text",
+          "name": "Score",
+          "position": {
+            "x": 303,
+            "y": 322
+          },
+          "size": {
+            "width": 600,
+            "height": 456
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "86",
+          "fontSize": 90,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "letterSpacing": -3,
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-score-label",
+          "type": "text",
+          "name": "Score label",
+          "position": {
+            "x": 303,
+            "y": 660.08
+          },
+          "size": {
+            "width": 600,
+            "height": 94.24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Sleep score",
+          "fontSize": 18.6,
+          "color": "rgba(255,255,255,0.75)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-tag",
+          "type": "shape",
+          "name": "Tag",
+          "position": {
+            "x": 433,
+            "y": 770
+          },
+          "size": {
+            "width": 340,
+            "height": 78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 39,
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-tag-text",
+          "type": "text",
+          "name": "Tag text",
+          "position": {
+            "x": 433,
+            "y": 780.24
+          },
+          "size": {
+            "width": 340,
+            "height": 54.72
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Best this week",
+          "fontSize": 10.8,
+          "color": "#1B0B45",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "groupId": "lq-b2-g-sleep-score-ring",
+          "groupName": "Sleep score ring"
+        },
+        {
+          "id": "lq-b2-glass",
+          "type": "shape",
+          "name": "Glass",
+          "position": {
+            "x": -236,
+            "y": 1110
+          },
+          "size": {
+            "width": 836,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "rgba(255,255,255,0.42)",
+          "strokeWidth": 3,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "rgba(255,255,255,0.26)",
+            "color2": "rgba(255,255,255,0.1)",
+            "angle": 160
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(20,0,60,0.28)"
+          },
+          "spanArtboards": true,
+          "groupId": "lq-b2-g-time-asleep-card",
+          "groupName": "Time asleep card"
+        },
+        {
+          "id": "lq-b2-icon-disc",
+          "type": "shape",
+          "name": "Icon disc",
+          "position": {
+            "x": -200,
+            "y": 1145
+          },
+          "size": {
+            "width": 180,
+            "height": 180
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(20,0,60,0.25)"
+          },
+          "groupId": "lq-b2-g-time-asleep-card",
+          "groupName": "Time asleep card",
+          "spanArtboards": true
+        },
+        {
+          "id": "lq-b2-zz",
+          "type": "text",
+          "name": "Zz",
+          "position": {
+            "x": -200,
+            "y": 1178.76
+          },
+          "size": {
+            "width": 180,
+            "height": 112.48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "zZ",
+          "fontSize": 22.2,
+          "color": "#6C2CC0",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.6,
+          "groupId": "lq-b2-g-time-asleep-card",
+          "groupName": "Time asleep card",
+          "spanArtboards": true
+        },
+        {
+          "id": "lq-b2-label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 14,
+            "y": 1146
+          },
+          "size": {
+            "width": 566,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Time asleep",
+          "fontSize": 15,
+          "color": "rgba(255,255,255,0.8)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b2-g-time-asleep-card",
+          "groupName": "Time asleep card"
+        },
+        {
+          "id": "lq-b2-value",
+          "type": "text",
+          "name": "Value",
+          "position": {
+            "x": 10,
+            "y": 1198.64
+          },
+          "size": {
+            "width": 566,
+            "height": 145.92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "8h 46m",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.75,
+          "groupId": "lq-b2-g-time-asleep-card",
+          "groupName": "Time asleep card"
+        },
+        {
+          "id": "lq-b2-glass-2",
+          "type": "shape",
+          "name": "Glass",
+          "position": {
+            "x": 566,
+            "y": 1300
+          },
+          "size": {
+            "width": 600,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "rgba(255,255,255,0.42)",
+          "strokeWidth": 3,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "rgba(255,255,255,0.26)",
+            "color2": "rgba(255,255,255,0.1)",
+            "angle": 160
+          },
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(20,0,60,0.28)"
+          },
+          "groupId": "lq-b2-g-sleep-quality-card",
+          "groupName": "Sleep quality card"
+        },
+        {
+          "id": "lq-b2-icon-disc-2",
+          "type": "shape",
+          "name": "Icon disc",
+          "position": {
+            "x": 602,
+            "y": 1335
+          },
+          "size": {
+            "width": 180,
+            "height": 180
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(20,0,60,0.25)"
+          },
+          "groupId": "lq-b2-g-sleep-quality-card",
+          "groupName": "Sleep quality card"
+        },
+        {
+          "id": "lq-b2-sparkle",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 645.2,
+            "y": 1378.2
+          },
+          "size": {
+            "width": 93.6,
+            "height": 93.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#6C2CC0",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "groupId": "lq-b2-g-sleep-quality-card",
+          "groupName": "Sleep quality card"
+        },
+        {
+          "id": "lq-b2-label-2",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 816,
+            "y": 1336
+          },
+          "size": {
+            "width": 330,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Quality",
+          "fontSize": 15,
+          "color": "rgba(255,255,255,0.8)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b2-g-sleep-quality-card",
+          "groupName": "Sleep quality card"
+        },
+        {
+          "id": "lq-b2-value-2",
+          "type": "text",
+          "name": "Value",
+          "position": {
+            "x": 812,
+            "y": 1388.64
+          },
+          "size": {
+            "width": 330,
+            "height": 145.92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "84%",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.75,
+          "groupId": "lq-b2-g-sleep-quality-card",
+          "groupName": "Sleep quality card"
+        }
+      ],
+      "backgroundGradient": {
+        "color1": "#4A1BA3",
+        "color2": "#6A2ABC",
+        "angle": 180
+      }
+    },
+    {
+      "id": "lq-board-3",
+      "name": "Track Every Sleep Stage",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3A178F",
+      "backgroundType": "gradient",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lq-b3-glow-lavender",
+          "type": "shape",
+          "name": "Glow, lavender",
+          "position": {
+            "x": -70,
+            "y": -190
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#A77BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.42,
+          "groupId": "lq-b3-g-background",
+          "groupName": "Background",
+          "blur": 220
+        },
+        {
+          "id": "lq-b3-glow-pink",
+          "type": "shape",
+          "name": "Glow, pink",
+          "position": {
+            "x": 400,
+            "y": 1200
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#E85FA8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.28,
+          "groupId": "lq-b3-g-background",
+          "groupName": "Background",
+          "blur": 230
+        },
+        {
+          "id": "lq-b3-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1100,
+            "y": 560
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.6,
+          "groupId": "lq-b3-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b3-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 80,
+            "y": 760
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b3-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b3-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1110,
+            "y": 1230
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.45,
+          "groupId": "lq-b3-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b3-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 70,
+            "y": 1880
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.6,
+          "groupId": "lq-b3-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b3-watch",
+          "type": "device",
+          "name": "Watch",
+          "position": {
+            "x": 90,
+            "y": -360
+          },
+          "size": {
+            "width": 560,
+            "height": 1159
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "apple-watch",
+          "styleType": "3d-right",
+          "pose3d": "front",
+          "frameColor3d": "black",
+          "screenshotSrc": "/data/projects/lullquilt-sleep-screen-watch.jpg",
+          "naturalScreenshotWidth": 960,
+          "naturalScreenshotHeight": 1176,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "groupId": "lq-b3-g-watch",
+          "groupName": "Watch"
+        },
+        {
+          "id": "lq-b3-new-tag",
+          "type": "shape",
+          "name": "New tag",
+          "position": {
+            "x": 690,
+            "y": 150
+          },
+          "size": {
+            "width": 150,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FF6FB5",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 32,
+          "groupId": "lq-b3-g-watch-note",
+          "groupName": "Watch note"
+        },
+        {
+          "id": "lq-b3-new",
+          "type": "text",
+          "name": "New",
+          "position": {
+            "x": 690,
+            "y": 158.56
+          },
+          "size": {
+            "width": 150,
+            "height": 51.68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "NEW",
+          "fontSize": 10.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.2,
+          "letterSpacing": 0.45,
+          "groupId": "lq-b3-g-watch-note",
+          "groupName": "Watch note"
+        },
+        {
+          "id": "lq-b3-watch-line",
+          "type": "text",
+          "name": "Watch line",
+          "position": {
+            "x": 690,
+            "y": 239.76
+          },
+          "size": {
+            "width": 500,
+            "height": 163.84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Tracks from\nyour wrist too",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.12,
+          "groupId": "lq-b3-g-watch-note",
+          "groupName": "Watch note"
+        },
+        {
+          "id": "lq-b3-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 243,
+            "y": 700
+          },
+          "size": {
+            "width": 720,
+            "height": 1507.45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#120A2E",
+          "screenshotSrc": "/data/projects/lullquilt-sleep-screen-tonight.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 50,
+            "blur": 100,
+            "color": "rgba(10,0,40,0.45)"
+          },
+          "groupId": "lq-b3-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "lq-b3-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 235.47,
+            "y": 1302.81
+          },
+          "size": {
+            "width": 735.05,
+            "height": 190.72
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3A2370",
+          "strokeColor": "rgba(255,255,255,0.18)",
+          "strokeWidth": 3,
+          "borderRadius": 43.71,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(15,0,50,0.38)"
+          },
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-84",
+          "type": "text",
+          "name": "84%",
+          "position": {
+            "x": 275.04,
+            "y": 1337.97
+          },
+          "size": {
+            "width": 156.38,
+            "height": 90.59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "84%",
+          "fontSize": 17.88,
+          "color": "#C9A7FF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.36,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-quality",
+          "type": "text",
+          "name": "Quality",
+          "position": {
+            "x": 303.69,
+            "y": 1418.55
+          },
+          "size": {
+            "width": 94.46,
+            "height": 34.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Quality",
+          "fontSize": 6.85,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-box",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 493.61,
+            "y": 1352.47
+          },
+          "size": {
+            "width": 1.99,
+            "height": 91.38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card",
+          "fillOpacity": 0.12
+        },
+        {
+          "id": "lq-b3-icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 584.13,
+            "y": 1351.48
+          },
+          "size": {
+            "width": 59.6,
+            "height": 59.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFA24C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M2 17A15 15 0 1 0 32 17A15 15 0 1 0 2 17Z",
+          "specialProps": {
+            "viewBox": "2 2 30 30"
+          },
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-icon-2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 601.01,
+            "y": 1375.62
+          },
+          "size": {
+            "width": 25.83,
+            "height": 2.09
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#5A2A00",
+          "strokeColor": "transparent",
+          "strokeWidth": 3.58,
+          "customPath": "M10.5 15.2c1.2-1.4 3-1.4 4.2 0M19.3 15.2c1.2-1.4 3-1.4 4.2 0",
+          "specialProps": {
+            "viewBox": "10.5 14.15 13 1.05",
+            "strokeOnly": true
+          },
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-icon-3",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 603,
+            "y": 1388.23
+          },
+          "size": {
+            "width": 21.85,
+            "height": 4.77
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#5A2A00",
+          "strokeColor": "transparent",
+          "strokeWidth": 3.77,
+          "customPath": "M11.5 20.5c2.8 3.2 8.2 3.2 11 0",
+          "specialProps": {
+            "viewBox": "11.5 20.5 11 2.4",
+            "strokeOnly": true
+          },
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-rested",
+          "type": "text",
+          "name": "Rested",
+          "position": {
+            "x": 572.78,
+            "y": 1416.56
+          },
+          "size": {
+            "width": 92.55,
+            "height": 34.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Rested",
+          "fontSize": 6.85,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-box-2",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 732.25,
+            "y": 1352.47
+          },
+          "size": {
+            "width": 1.99,
+            "height": 91.38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card",
+          "fillOpacity": 0.12
+        },
+        {
+          "id": "lq-b3-2",
+          "type": "text",
+          "name": "2",
+          "position": {
+            "x": 851.94,
+            "y": 1337.97
+          },
+          "size": {
+            "width": 45.08,
+            "height": 90.59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "2",
+          "fontSize": 17.88,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "letterSpacing": -0.36,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-wake-ups",
+          "type": "text",
+          "name": "Wake-ups",
+          "position": {
+            "x": 811.43,
+            "y": 1418.55
+          },
+          "size": {
+            "width": 132.61,
+            "height": 34.73
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Wake-ups",
+          "fontSize": 6.85,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b3-g-stats-card",
+          "groupName": "Stats card"
+        },
+        {
+          "id": "lq-b3-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 2239.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 184.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Track every",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9,
+          "groupId": "lq-b3-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b3-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 60,
+            "y": 2367
+          },
+          "size": {
+            "width": 1086,
+            "height": 210
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "sleep stage",
+          "fontSize": 42,
+          "color": "#C9A7FF",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6,
+          "groupId": "lq-b3-g-headline",
+          "groupName": "Headline"
+        }
+      ],
+      "backgroundGradient": {
+        "color1": "#5A22B5",
+        "color2": "#3A178F",
+        "angle": 180
+      }
+    },
+    {
+      "id": "lq-board-4",
+      "name": "Wake Up To Your Sleep Story",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3A178F",
+      "backgroundType": "gradient",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lq-b4-glow-lavender",
+          "type": "shape",
+          "name": "Glow, lavender",
+          "position": {
+            "x": 3,
+            "y": 700
+          },
+          "size": {
+            "width": 1200,
+            "height": 1200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#A77BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.36,
+          "groupId": "lq-b4-g-background",
+          "groupName": "Background",
+          "blur": 240
+        },
+        {
+          "id": "lq-b4-glow-pink",
+          "type": "shape",
+          "name": "Glow, pink",
+          "position": {
+            "x": -280,
+            "y": 1900
+          },
+          "size": {
+            "width": 800,
+            "height": 800
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#E85FA8",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.3,
+          "groupId": "lq-b4-g-background",
+          "groupName": "Background",
+          "blur": 200
+        },
+        {
+          "id": "lq-b4-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 90,
+            "y": 120
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.6,
+          "groupId": "lq-b4-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b4-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1090,
+            "y": 150
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.75,
+          "groupId": "lq-b4-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b4-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1040,
+            "y": 560
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b4-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b4-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 110,
+            "y": 640
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b4-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b4-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 127.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 184.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Wake up to",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9,
+          "groupId": "lq-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b4-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 60,
+            "y": 255
+          },
+          "size": {
+            "width": 1086,
+            "height": 210
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "your sleep story",
+          "fontSize": 42,
+          "color": "#C9A7FF",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6,
+          "groupId": "lq-b4-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b4-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 123,
+            "y": 700
+          },
+          "size": {
+            "width": 960,
+            "height": 2009.93
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#120A2E",
+          "screenshotSrc": "/data/projects/lullquilt-sleep-screen-report.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 50,
+            "blur": 100,
+            "color": "rgba(10,0,40,0.45)"
+          },
+          "groupId": "lq-b4-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "lq-b4-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 104.66,
+            "y": 974.52
+          },
+          "size": {
+            "width": 996.68,
+            "height": 280.15
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 59.26,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(15,0,50,0.38)"
+          },
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-your-night-in-stages",
+          "type": "text",
+          "name": "Your night in stages",
+          "position": {
+            "x": 145.76,
+            "y": 1013.25
+          },
+          "size": {
+            "width": 337.47,
+            "height": 49.13
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Your night in stages",
+          "fontSize": 9.7,
+          "color": "#1B0B45",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-box",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 147.76,
+            "y": 1084.96
+          },
+          "size": {
+            "width": 35.44,
+            "height": 48.49
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFA24C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-box-2",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 191.28,
+            "y": 1084.96
+          },
+          "size": {
+            "width": 194.96,
+            "height": 48.49
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FF6FB5",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-box-3",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 394.32,
+            "y": 1084.96
+          },
+          "size": {
+            "width": 452,
+            "height": 48.49
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#59C3FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-box-4",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 854.4,
+            "y": 1084.96
+          },
+          "size": {
+            "width": 203.84,
+            "height": 48.49
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#3DDBA0",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 147.76,
+            "y": 1173.85
+          },
+          "size": {
+            "width": 18.86,
+            "height": 18.86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFA24C",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-awake",
+          "type": "text",
+          "name": "Awake",
+          "position": {
+            "x": 178.08,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 113.78,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Awake",
+          "fontSize": 8.89,
+          "color": "#4A3A73",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-4",
+          "type": "text",
+          "name": "4%",
+          "position": {
+            "x": 289.5,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 61.41,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "4%",
+          "fontSize": 8.89,
+          "color": "#9A8CC0",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 398.74,
+            "y": 1173.85
+          },
+          "size": {
+            "width": 18.86,
+            "height": 18.86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FF6FB5",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-rem",
+          "type": "text",
+          "name": "REM",
+          "position": {
+            "x": 429.06,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 76.78,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "REM",
+          "fontSize": 8.89,
+          "color": "#4A3A73",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-22",
+          "type": "text",
+          "name": "22%",
+          "position": {
+            "x": 506.21,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 79,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "22%",
+          "fontSize": 8.89,
+          "color": "#9A8CC0",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-dot-3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 631.75,
+            "y": 1173.85
+          },
+          "size": {
+            "width": 18.86,
+            "height": 18.86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#59C3FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-light",
+          "type": "text",
+          "name": "Light",
+          "position": {
+            "x": 662.07,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 86.5,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Light",
+          "fontSize": 8.89,
+          "color": "#4A3A73",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-51",
+          "type": "text",
+          "name": "51%",
+          "position": {
+            "x": 748.23,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 72.96,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "51%",
+          "fontSize": 8.89,
+          "color": "#9A8CC0",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-dot-4",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 868.16,
+            "y": 1173.85
+          },
+          "size": {
+            "width": 18.86,
+            "height": 18.86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#3DDBA0",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-deep",
+          "type": "text",
+          "name": "Deep",
+          "position": {
+            "x": 898.49,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 92.37,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Deep",
+          "fontSize": 8.89,
+          "color": "#4A3A73",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        },
+        {
+          "id": "lq-b4-23",
+          "type": "text",
+          "name": "23%",
+          "position": {
+            "x": 990.08,
+            "y": 1160.76
+          },
+          "size": {
+            "width": 79.41,
+            "height": 45.04
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "23%",
+          "fontSize": 8.89,
+          "color": "#9A8CC0",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b4-g-stages-card",
+          "groupName": "Stages card"
+        }
+      ],
+      "backgroundGradient": {
+        "color1": "#3A178F",
+        "color2": "#5A22B5",
+        "angle": 180
+      }
+    },
+    {
+      "id": "lq-board-5",
+      "name": "Wake Gently Right On Time",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3A178F",
+      "backgroundType": "gradient",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lq-b5-glow-sunrise",
+          "type": "shape",
+          "name": "Glow, sunrise",
+          "position": {
+            "x": 250,
+            "y": 1700
+          },
+          "size": {
+            "width": 1500,
+            "height": 1500
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFB27A",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.75,
+          "groupId": "lq-b5-g-background",
+          "groupName": "Background",
+          "blur": 280
+        },
+        {
+          "id": "lq-b5-glow-lavender",
+          "type": "shape",
+          "name": "Glow, lavender",
+          "position": {
+            "x": -250,
+            "y": -150
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#9C6BFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "opacity": 0.35,
+          "groupId": "lq-b5-g-background",
+          "groupName": "Background",
+          "blur": 220
+        },
+        {
+          "id": "lq-b5-star",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 1080,
+            "y": 110
+          },
+          "size": {
+            "width": 36,
+            "height": 36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.75,
+          "groupId": "lq-b5-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b5-star-2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 120,
+            "y": 160
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.55,
+          "groupId": "lq-b5-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b5-star-3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 990,
+            "y": 610
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.5,
+          "groupId": "lq-b5-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b5-star-4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 60,
+            "y": 760
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "customPath": "M50 0 C53 33 67 47 100 50 C67 53 53 67 50 100 C47 67 33 53 0 50 C33 47 47 33 50 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "opacity": 0.55,
+          "groupId": "lq-b5-g-stars",
+          "groupName": "Stars"
+        },
+        {
+          "id": "lq-b5-headline",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 60,
+            "y": 127.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 184.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Wake gently,",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9,
+          "groupId": "lq-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b5-headline-accent",
+          "type": "text",
+          "name": "Headline, accent",
+          "position": {
+            "x": 60,
+            "y": 255
+          },
+          "size": {
+            "width": 1086,
+            "height": 210
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "right on time",
+          "fontSize": 42,
+          "color": "#C9A7FF",
+          "fontFamily": "Playfair Display",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6,
+          "groupId": "lq-b5-g-headline",
+          "groupName": "Headline"
+        },
+        {
+          "id": "lq-b5-phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 143,
+            "y": 740
+          },
+          "size": {
+            "width": 920,
+            "height": 1926.19
+          },
+          "rotation": 0,
+          "scale": 1,
+          "deviceType": "iphone-15-pro",
+          "styleType": "normal",
+          "frameColor": "#120A2E",
+          "screenshotSrc": "/data/projects/lullquilt-sleep-screen-alarm.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "shadow": {
+            "x": 0,
+            "y": 50,
+            "blur": 100,
+            "color": "rgba(10,0,40,0.45)"
+          },
+          "groupId": "lq-b5-g-phone",
+          "groupName": "Phone"
+        },
+        {
+          "id": "lq-b5-card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 199.3,
+            "y": 1502.04
+          },
+          "size": {
+            "width": 907.39,
+            "height": 436.53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#2C1366",
+          "strokeColor": "rgba(255,255,255,0.18)",
+          "strokeWidth": 3,
+          "borderRadius": 53.95,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(15,0,50,0.38)"
+          },
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-wake-in-light-sleep",
+          "type": "text",
+          "name": "Wake in light sleep",
+          "position": {
+            "x": 243.9,
+            "y": 1537.26
+          },
+          "size": {
+            "width": 342.47,
+            "height": 52.19
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Wake in light sleep",
+          "fontSize": 10.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-up-to-30-min-before-your-ala",
+          "type": "text",
+          "name": "Up to 30 min before your ala",
+          "position": {
+            "x": 243.9,
+            "y": 1582.38
+          },
+          "size": {
+            "width": 455.37,
+            "height": 42.87
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Up to 30 min before your alarm",
+          "fontSize": 8.46,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-box",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 947.29,
+            "y": 1547.41
+          },
+          "size": {
+            "width": 112.81,
+            "height": 68.67
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 34.33,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-dot",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 998.79,
+            "y": 1554.77
+          },
+          "size": {
+            "width": 53.95,
+            "height": 53.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#1B0B45",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-sunrise-sound",
+          "type": "text",
+          "name": "Sunrise sound",
+          "position": {
+            "x": 243.9,
+            "y": 1674.59
+          },
+          "size": {
+            "width": 261.44,
+            "height": 52.19
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Sunrise sound",
+          "fontSize": 10.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-birdsong-that-slowly-gets-lo",
+          "type": "text",
+          "name": "Birdsong that slowly gets lo",
+          "position": {
+            "x": 243.9,
+            "y": 1719.71
+          },
+          "size": {
+            "width": 477.59,
+            "height": 42.87
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Birdsong that slowly gets louder",
+          "fontSize": 8.46,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-box-2",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 947.29,
+            "y": 1684.74
+          },
+          "size": {
+            "width": 112.81,
+            "height": 68.67
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#C9A7FF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 34.33,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-dot-2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 998.79,
+            "y": 1692.1
+          },
+          "size": {
+            "width": 53.95,
+            "height": 53.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#1B0B45",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-snooze",
+          "type": "text",
+          "name": "Snooze",
+          "position": {
+            "x": 243.9,
+            "y": 1813.15
+          },
+          "size": {
+            "width": 143.41,
+            "height": 52.19
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Snooze",
+          "fontSize": 10.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-off-on-weekdays",
+          "type": "text",
+          "name": "Off on weekdays",
+          "position": {
+            "x": 243.9,
+            "y": 1858.28
+          },
+          "size": {
+            "width": 258.25,
+            "height": 42.87
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Off on weekdays",
+          "fontSize": 8.46,
+          "color": "rgba(255,255,255,0.62)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-box-3",
+          "type": "shape",
+          "name": "Box",
+          "position": {
+            "x": 947.29,
+            "y": 1823.31
+          },
+          "size": {
+            "width": 112.81,
+            "height": 68.67
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "borderRadius": 34.33,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card",
+          "fillOpacity": 0.18
+        },
+        {
+          "id": "lq-b5-dot-3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 954.65,
+            "y": 1830.66
+          },
+          "size": {
+            "width": 53.95,
+            "height": 53.95
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "transparent",
+          "strokeWidth": 0,
+          "groupId": "lq-b5-g-smart-wake-card",
+          "groupName": "Smart wake card"
+        },
+        {
+          "id": "lq-b5-moon",
+          "type": "image",
+          "name": "Sleepy moon",
+          "position": {
+            "x": -170,
+            "y": 2130
+          },
+          "size": {
+            "width": 600,
+            "height": 536.18
+          },
+          "rotation": -16,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-sleepy-moon.png",
+          "imageAlt": "Sleepy moon",
+          "objectFit": "contain",
+          "groupId": "lq-b5-g-moon",
+          "groupName": "Moon"
+        }
+      ],
+      "backgroundGradient": {
+        "color1": "#3B1890",
+        "color2": "#C2508F",
+        "angle": 180
+      }
+    }
+  ]
+}

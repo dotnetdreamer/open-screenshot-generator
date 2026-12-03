@@ -890,7 +890,8 @@ test.describe('the headless bridge', () => {
     await expect(editor.artboards).toHaveCount(1);
   });
 
-  test('publish, for osg upload: reads the Play listing and plans an upload, with Google answered where the CLI lends its socket', async ({ page }) => {
+  test('publish, for osg upload: reads the Play listing and plans an upload, with Google answered where the CLI lends its socket', async ({ page, isDesktop }) => {
+    test.skip(isDesktop, 'osg drives the web build; the desktop app reaches Google through Rust, which the test runtime does not answer');
     await openHeadless(page);
     const privateKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
     const serviceAccountJson = JSON.stringify({

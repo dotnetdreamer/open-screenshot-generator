@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "open-screenshot-generator"
-version = "1.0.14"
+version = "1.0.16"
 dependencies = [
  "base64 0.22.1",
  "block2",
@@ -2635,8 +2635,10 @@ dependencies = [
  "objc2-core-video",
  "objc2-foundation",
  "objc2-vision",
+ "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -2646,6 +2648,7 @@ dependencies = [
  "tauri-plugin-updater",
  "time",
  "tiny_http",
+ "tokio",
  "webview2-com",
  "windows 0.62.2",
 ]

@@ -83,11 +83,15 @@ async function installBootScripts(
 ): Promise<void> {
   // The tips carousel opens over the editor on a first run and swallows every
   // click behind it. Suppressing it is the app's own documented preference
-  // (SettingsDialog writes the same key), not a test-only backdoor.
+  // (SettingsDialog writes the same key), not a test-only backdoor. Matching
+  // designs with the on-device model is on by default and downloads 300 MB
+  // the first time Quick start opens, so it is turned off the same way, with
+  // the Settings switch's own key; template-matching.spec.ts turns it back on.
   await context.addInitScript(() => {
     try {
       window.localStorage.setItem('open-screenshot-generator.show-startup-tips', '0');
       window.localStorage.setItem('open-screenshot-generator.local-font-notice-dismissed', '1');
+      window.localStorage.setItem('open-screenshot-generator.template-matching', '0');
     } catch {
       // A context with storage disabled still runs the rest of the suite.
     }

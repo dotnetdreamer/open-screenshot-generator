@@ -4,6 +4,11 @@
  * previewFit 'contain'). Screens sit as rounded, shadowed cards on the
  * template's own background, App-Store-listing style.
  *
+ * The output's extension picks the result. A .jpg is the gallery's card
+ * thumbnail: 1400 px wide at JPEG quality 85, about twice the widest the card
+ * is drawn (647 CSS px), so it stays sharp on a Retina screen. A .png is the
+ * full 3000×1000 strip, for places that show it large, like the website.
+ *
  * CLI:  node compose-preview.js <artboardDir> <bgCss> <outFile> [maxScreens]
  * Lib:  renderOnPage(page, dir, bgCss, outFile, max)  // reuse one browser page
  */
@@ -14,6 +19,7 @@ const fs = require('fs');
 // Whichever Chromium this machine has. lib.js does the per-platform lookup.
 const { EDGE } = require('./lib');
 const CW = 1500, CH = 500, PAD = 46, GAP = 26, RATIO = 1290 / 2796;
+const CARD_WIDTH = 1400, CARD_QUALITY = 85;
 
 // `ratio` is the artboard aspect (width/height): phones ~0.46, Apple Watch
 // ~0.82. It sets how tall the cards can be before N of them overflow the strip
@@ -33,11 +39,14 @@ function buildHTML(dir, bg, max, ratio = RATIO) {
 }
 
 async function renderOnPage(page, dir, bg, out, max = 6, ratio = RATIO) {
+  const card = /\.jpe?g$/i.test(out);
+  await page.setViewport({ width: CW, height: CH, deviceScaleFactor: card ? CARD_WIDTH / CW : 2 });
   const { html, n } = buildHTML(dir, bg, max, ratio);
   await page.setContent(html);
   await page.evaluate(() => Promise.all(Array.from(document.images).map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  await page.screenshot({ path: out, clip: { x: 0, y: 0, width: CW, height: CH } });
+  const clip = { x: 0, y: 0, width: CW, height: CH };
+  await page.screenshot(card ? { path: out, clip, type: 'jpeg', quality: CARD_QUALITY } : { path: out, clip, type: 'png' });
   return n;
 }
 

@@ -38,7 +38,12 @@ export type EditorPreference =
   /** Desktop: look for a new version of the app in the background. */
   | 'updatesAutoCheck'
   /** Desktop: take beta versions of the app as well as stable ones. */
-  | 'updatesBeta';
+  | 'updatesBeta'
+  /**
+   * Quick start: rank designs with an on-device model as well, by what the
+   * screenshots and the search are about (src/lib/intake/semanticMatching.ts).
+   */
+  | 'templateMatching';
 
 const KEYS: Record<EditorPreference, string> = {
   cloudAutoSave: 'open-screenshot-generator.cloud-auto-save',
@@ -49,6 +54,7 @@ const KEYS: Record<EditorPreference, string> = {
   confirmTabClose: 'open-screenshot-generator.confirm-tab-close',
   updatesAutoCheck: 'open-screenshot-generator.updates-auto-check',
   updatesBeta: 'open-screenshot-generator.updates-beta',
+  templateMatching: 'open-screenshot-generator.template-matching',
 };
 
 /**
@@ -77,6 +83,10 @@ const KEYS: Record<EditorPreference, string> = {
  * to look for it is one most people never get. It only ever downloads; the
  * restart is still the user's to choose. Beta versions are off, because they
  * are the ones that have not been through everybody's hands yet.
+ *
+ * Matching with the on-device model is on: designs made for apps like yours
+ * are the point of Quick start, so the model downloads (about 300 MB) the
+ * first time Quick start is open, and Settings turns it off.
  */
 const DEFAULTS: Record<EditorPreference, boolean> = {
   cloudAutoSave: true,
@@ -87,6 +97,7 @@ const DEFAULTS: Record<EditorPreference, boolean> = {
   confirmTabClose: true,
   updatesAutoCheck: true,
   updatesBeta: false,
+  templateMatching: true,
 };
 
 const cache = new Map<EditorPreference, boolean>();

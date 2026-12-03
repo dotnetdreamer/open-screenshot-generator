@@ -1,6 +1,6 @@
 [package]
 name = "open-screenshot-generator"
-version = "1.0.14"
+version = "1.0.16"
 description = "Open Screenshot Generator, a device mockup and app screenshot design studio"
 authors = ["dotnetdreamer <dotnetdreamer@users.noreply.github.com>"]
 license = "MIT"
@@ -35,6 +35,16 @@ serde_json = "1"
 # (on Windows) the assistant-window screenshots. Cross-platform because
 # `export_png { save: true }` writes files on every desktop platform.
 base64 = "0.22"
+
+# The template pictures the build leaves out are downloaded when the page first
+# asks for one (web_files.rs): reqwest fetches them, and tokio lets a download
+# wait without holding one of Tauri's runtime threads. Both are in the build
+# already, through tauri-plugin-http and tauri, with these same features.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+# Each downloaded picture must be exactly the bytes the build listed (its
+# sha256 in web-files.json). Also in the build already.
+sha2 = "0.10"
 
 # Minimal blocking HTTP server for the opt-in local MCP server (mcp_server.rs).
 # Localhost only, one accept thread + a thread per request; no async runtime, and
@@ -104,7 +114,9 @@ windows = { version = "0.62", features = [
 tauri = { version = "2.12", features = ["devtools"] }
 
 [profile.release]
-panic = "abort"
+# Wry catches the Objective-C exception WebKit raises when a URL request is
+# cancelled during delivery. Unwinding lets that exception reach its handler.
+panic = "unwind"
 codegen-units = 1
 lto = true
 opt-level = "s"

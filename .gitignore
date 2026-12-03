@@ -25,6 +25,7 @@ node_modules/
 # next.js
 /.next/
 /out/
+/out-desktop/
 
 # production
 /build
@@ -103,3 +104,6 @@ AuthKey_*.p8
 
 # background remover worker and runtime (npm run build:cutout)
 /public/cutout/
+
+# Quick start's matching worker and model runtime (npm run build:template-matching)
+/public/template-matching/

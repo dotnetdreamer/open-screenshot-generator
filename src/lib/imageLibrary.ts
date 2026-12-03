@@ -5,11 +5,11 @@
  * project owner's Adobe account and background-removed; filenames embed the
  * Stock asset ID (<group>-as<ID>.png). Badges: official vendor marketing
  * badges from each store's badge program. Mascots, 3D objects, stickers,
- * comic stickers, products, cards, album covers, drawings, line art, cartoon
- * people and flat people: illustrations drawn for this project's templates,
- * which also use them, so a template and the palette share one file. Three
- * cards build on library photos, and every sketch is a pencil or painted
- * version of one (see the license record). Emoji are Noto
+ * comic stickers, pixel art, products, cards, album covers, drawings, line art,
+ * cartoon people and flat people: illustrations drawn for this project's
+ * templates, which also use them, so a template and the palette share one
+ * file. Three cards build on library photos, and every sketch is a pencil or
+ * painted version of one (see the license record). Emoji are Noto
  * Color Emoji saved as pictures. Full license record:
  * docs/image-asset-licenses.md.
  *
@@ -166,6 +166,35 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'food-drink-as348511870', label: 'Flying sandwich', src: '/elements/images/food-drink/food-drink-as348511870.png', defaultSize: { width: 166, height: 430 } },
       { id: 'food-drink-as376289112', label: 'Tasty burger', src: '/elements/images/food-drink/food-drink-as376289112.png', defaultSize: { width: 430, height: 280 } },
       { id: 'food-drink-as565185576', label: 'Chicken burger', src: '/elements/images/food-drink/food-drink-as565185576.png', defaultSize: { width: 430, height: 267 } },
+      { id: 'food-drink-as208931948', label: 'Salad bowl with prawns', src: '/elements/images/food-drink/food-drink-as208931948.png', defaultSize: { width: 430, height: 255 } },
+      { id: 'food-drink-as834740214', label: 'Chicken and salad plate', src: '/elements/images/food-drink/food-drink-as834740214.png', defaultSize: { width: 430, height: 429 } },
+      { id: 'food-drink-as180087870', label: 'Oatmeal with berries', src: '/data/projects/calora-as180087870.png', defaultSize: { width: 430, height: 310 } },
+      { id: 'food-drink-as564036246-whole', label: 'Tomato', src: '/elements/images/food-drink/food-drink-as564036246-whole.png', defaultSize: { width: 427, height: 430 } },
+      { id: 'food-drink-as564036246-wedge', label: 'Tomato wedge', src: '/elements/images/food-drink/food-drink-as564036246-wedge.png', defaultSize: { width: 367, height: 430 } },
+      { id: 'food-drink-as564036246-slice', label: 'Tomato slice', src: '/elements/images/food-drink/food-drink-as564036246-slice.png', defaultSize: { width: 430, height: 370 } },
+      { id: 'food-drink-as964112254', label: 'Mandarin segments', src: '/elements/images/food-drink/food-drink-as964112254.png', defaultSize: { width: 430, height: 283 } },
+      { id: 'food-drink-as375635271', label: 'Prawn', src: '/elements/images/food-drink/food-drink-as375635271.png', defaultSize: { width: 321, height: 430 } },
+      { id: 'food-drink-as522536425', label: 'Lettuce leaf', src: '/elements/images/food-drink/food-drink-as522536425.png', defaultSize: { width: 430, height: 420 } },
+      { id: 'food-drink-as299431825', label: 'Spinach leaves', src: '/elements/images/food-drink/food-drink-as299431825.png', defaultSize: { width: 430, height: 357 } },
+      { id: 'food-drink-as598694052', label: 'Avocado halves', src: '/elements/images/food-drink/food-drink-as598694052.png', defaultSize: { width: 430, height: 318 } },
+      { id: 'food-drink-as377891922', label: 'Cucumber slices', src: '/elements/images/food-drink/food-drink-as377891922.png', defaultSize: { width: 430, height: 242 } },
+    ],
+  },
+  {
+    id: 'fitness',
+    label: 'Fitness',
+    items: [
+      { id: 'fitness-as540623979', label: 'Dumbbells', src: '/elements/images/fitness/fitness-as540623979.png', defaultSize: { width: 430, height: 388 } },
+      { id: 'fitness-as617557791', label: 'Smart scale', src: '/elements/images/fitness/fitness-as617557791.png', defaultSize: { width: 429, height: 430 } },
+      { id: 'fitness-as710579480', label: 'Kettlebell', src: '/data/projects/calora-as710579480.png', defaultSize: { width: 283, height: 430 } },
+      { id: 'fitness-as177966215', label: 'Protein shaker', src: '/data/projects/calora-as177966215.png', defaultSize: { width: 430, height: 408 } },
+    ],
+  },
+  {
+    id: 'sports',
+    label: 'Sports',
+    items: [
+      { id: 'sports-as365116757', label: 'Basketball player, mint kit', src: '/elements/images/sports/sports-as365116757.png', defaultSize: { width: 171, height: 430 } },
     ],
   },
   {
@@ -198,6 +227,13 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'mascot-daruma-goal', label: 'Daruma, one eye', src: '/elements/images/mascots/mascot-daruma-goal.png', defaultSize: { width: 430, height: 424 } },
       { id: 'mascot-gloss-bot', label: 'Glossy robot, waving', src: '/elements/images/mascots/mascot-gloss-bot.png', defaultSize: { width: 327, height: 430 } },
       { id: 'mascot-gloss-bot-head', label: 'Glossy robot head', src: '/elements/images/mascots/mascot-gloss-bot-head.png', defaultSize: { width: 430, height: 406 } },
+      { id: 'mascot-mallow-hug', label: 'Marshmallow hug', src: '/elements/images/mascots/mascot-mallow-hug.png', defaultSize: { width: 430, height: 420 } },
+      { id: 'mascot-mallow-wave', label: 'Marshmallow, waving', src: '/elements/images/mascots/mascot-mallow-wave.png', defaultSize: { width: 430, height: 396 } },
+      { id: 'mascot-mallow-meditate', label: 'Marshmallow, meditating', src: '/elements/images/mascots/mascot-mallow-meditate.png', defaultSize: { width: 418, height: 430 } },
+      { id: 'mascot-mallow-cloud', label: 'Marshmallow asleep on a cloud', src: '/elements/images/mascots/mascot-mallow-cloud.png', defaultSize: { width: 430, height: 347 } },
+      { id: 'mascot-mallow-peek-blue', label: 'Marshmallow peeking, sleepy', src: '/elements/images/mascots/mascot-mallow-peek-blue.png', defaultSize: { width: 430, height: 273 } },
+      { id: 'mascot-mallow-peek-orange', label: 'Marshmallow peeking, happy', src: '/elements/images/mascots/mascot-mallow-peek-orange.png', defaultSize: { width: 430, height: 273 } },
+      { id: 'mascot-sleeper-in-bed', label: 'Sleeper in bed', src: '/elements/images/mascots/mascot-sleeper-in-bed.png', defaultSize: { width: 430, height: 234 } },
     ],
   },
   {
@@ -288,6 +324,16 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-gloss-ring', label: 'Glossy ring', src: '/elements/images/objects/object-gloss-ring.png', defaultSize: { width: 430, height: 303 } },
       { id: 'object-gloss-ribbon', label: 'Glossy ribbon', src: '/elements/images/objects/object-gloss-ribbon.png', defaultSize: { width: 430, height: 211 } },
       { id: 'object-gloss-orb', label: 'Glossy green ball', src: '/elements/images/objects/object-gloss-orb.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'object-bell-gold', label: 'Gold bell', src: '/elements/images/objects/object-bell-gold.png', defaultSize: { width: 338, height: 430 } },
+      { id: 'object-bell-gold-swing', label: 'Gold bell, swinging', src: '/elements/images/objects/object-bell-gold-swing.png', defaultSize: { width: 376, height: 430 } },
+      { id: 'object-chrome-repeat', label: 'Chrome repeat arrows', src: '/elements/images/objects/object-chrome-repeat.png', defaultSize: { width: 430, height: 336 } },
+      { id: 'object-sneaker', label: 'Running shoe', src: '/elements/images/objects/object-sneaker.png', defaultSize: { width: 430, height: 263 } },
+      { id: 'object-sleepy-moon', label: 'Sleepy moon', src: '/elements/images/objects/object-sleepy-moon.png', defaultSize: { width: 430, height: 384 } },
+      { id: 'object-calculator-cream', label: 'Calculator, cream', src: '/elements/images/objects/object-calculator-cream.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-calculator-midnight', label: 'Calculator, midnight', src: '/elements/images/objects/object-calculator-midnight.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-calculator-sage', label: 'Calculator, sage', src: '/elements/images/objects/object-calculator-sage.png', defaultSize: { width: 430, height: 331 } },
+      { id: 'object-keycap-orange', label: 'Calculator key, orange', src: '/elements/images/objects/object-keycap-orange.png', defaultSize: { width: 430, height: 344 } },
+      { id: 'object-keycap-cream', label: 'Calculator key, cream', src: '/elements/images/objects/object-keycap-cream.png', defaultSize: { width: 430, height: 344 } },
     ],
   },
   {
@@ -332,6 +378,26 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'sticker-avatar-boy', label: 'Avatar, boy', src: '/elements/images/stickers/sticker-avatar-boy.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-avatar-girl', label: 'Avatar, girl', src: '/elements/images/stickers/sticker-avatar-girl.png', defaultSize: { width: 430, height: 430 } },
       { id: 'sticker-avatar-grandma', label: 'Avatar, grandma', src: '/elements/images/stickers/sticker-avatar-grandma.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-sneaker', label: 'Running shoe', src: '/elements/images/stickers/sticker-sneaker.png', defaultSize: { width: 430, height: 271 } },
+      { id: 'sticker-basketball', label: 'Basketball', src: '/elements/images/stickers/sticker-basketball.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-american-football', label: 'American football', src: '/elements/images/stickers/sticker-american-football.png', defaultSize: { width: 430, height: 332 } },
+      { id: 'sticker-baseball', label: 'Baseball', src: '/elements/images/stickers/sticker-baseball.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'sticker-hockey-puck', label: 'Hockey puck', src: '/elements/images/stickers/sticker-hockey-puck.png', defaultSize: { width: 430, height: 291 } },
+    ],
+  },
+  {
+    id: 'pixel-art',
+    label: 'Pixel art',
+    items: [
+      { id: 'pixel-cloud-1', label: 'Pixel cloud, big', src: '/elements/images/pixel/pixel-cloud-1.png', defaultSize: { width: 430, height: 212 } },
+      { id: 'pixel-cloud-2', label: 'Pixel cloud', src: '/elements/images/pixel/pixel-cloud-2.png', defaultSize: { width: 430, height: 219 } },
+      { id: 'pixel-cloud-3', label: 'Pixel cloud, small', src: '/elements/images/pixel/pixel-cloud-3.png', defaultSize: { width: 430, height: 248 } },
+      { id: 'pixel-cloud-bank', label: 'Pixel cloud bank', src: '/elements/images/pixel/pixel-cloud-bank.png', defaultSize: { width: 430, height: 90 } },
+      { id: 'pixel-tree-round', label: 'Pixel tree', src: '/elements/images/pixel/pixel-tree-round.png', defaultSize: { width: 281, height: 430 } },
+      { id: 'pixel-tree-tall', label: 'Pixel tree, tall', src: '/elements/images/pixel/pixel-tree-tall.png', defaultSize: { width: 195, height: 430 } },
+      { id: 'pixel-hedge', label: 'Pixel hedge', src: '/elements/images/pixel/pixel-hedge.png', defaultSize: { width: 430, height: 93 } },
+      { id: 'pixel-house', label: 'Pixel house', src: '/elements/images/pixel/pixel-house.png', defaultSize: { width: 430, height: 365 } },
+      { id: 'pixel-dove', label: 'Pixel dove', src: '/elements/images/pixel/pixel-dove.png', defaultSize: { width: 430, height: 303 } },
     ],
   },
   {
@@ -485,6 +551,12 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'line-art-scarf', label: 'Wrapped in a scarf', src: '/elements/images/line-art/line-art-scarf.png', defaultSize: { width: 430, height: 362 } },
       { id: 'line-art-grater', label: 'Grating cash', src: '/elements/images/line-art/line-art-grater.png', defaultSize: { width: 430, height: 329 } },
       { id: 'line-art-meditate', label: 'Meditating', src: '/elements/images/line-art/line-art-meditate.png', defaultSize: { width: 430, height: 351 } },
+      { id: 'line-art-kettlebell-swing', label: 'Kettlebell swing', src: '/elements/images/line-art/line-art-kettlebell-swing.png', defaultSize: { width: 284, height: 430 } },
+      { id: 'line-art-overhead-press', label: 'Overhead press', src: '/elements/images/line-art/line-art-overhead-press.png', defaultSize: { width: 184, height: 430 } },
+      { id: 'line-art-flex', label: 'Flexing with a medal', src: '/elements/images/line-art/line-art-flex.png', defaultSize: { width: 208, height: 430 } },
+      { id: 'line-art-kettlebell', label: 'Kettlebell', src: '/elements/images/line-art/line-art-kettlebell.png', defaultSize: { width: 367, height: 430 } },
+      { id: 'line-art-dumbbell', label: 'Dumbbell', src: '/elements/images/line-art/line-art-dumbbell.png', defaultSize: { width: 430, height: 277 } },
+      { id: 'line-art-key-switch', label: 'Calculator key, taken apart', src: '/elements/images/line-art/line-art-key-switch.png', defaultSize: { width: 148, height: 430 } },
     ],
   },
   {

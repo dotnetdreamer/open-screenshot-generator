@@ -135,6 +135,56 @@ Head and shoulders, all licensed 2026-11-25.
 | food-drink-as376289112.png | 376289112 | fresh tasty burger |
 | food-drink-as565185576.png | 565185576 | Chicken Burger with Lettuce |
 
+Added for the Repwell Fitness template, licensed on **2026-11-30** the same
+way. Backgrounds were removed with Adobe's "select subject" cutout and the
+soft edges cleaned of leftover white; the salad bowl is at most 1600 px, the
+chicken plate 900 px and the other pieces 720 px. The three tomato files are
+the separate pieces of one photo of falling tomatoes.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| food-drink-as208931948.png | 208931948 | Bowl of tasty salad with ripe avocado on white background |
+| food-drink-as834740214.png | 834740214 | Plate of healthy food chicken fillet, avocado and salad. |
+| food-drink-as564036246-whole.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as564036246-wedge.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as564036246-slice.png | 564036246 | Whole and slice tomato falling in the air isolated on transparent background. |
+| food-drink-as964112254.png | 964112254 | Mandarin, tangerine, orange slice isolated on transparent background |
+| food-drink-as375635271.png | 375635271 | shrimp isolated on a white background. |
+| food-drink-as522536425.png | 522536425 | Salad leaf. |
+| food-drink-as299431825.png | 299431825 | Spinach salad leaf isolated on white background. |
+| food-drink-as598694052.png | 598694052 | Halved hass avocado isolated on white |
+| food-drink-as377891922.png | 377891922 | Sliced cucumber isolated on a white background. |
+
+The palette's "Oatmeal with berries" tile (id food-drink-as180087870) shows
+the Calora template's existing file, `public/data/projects/calora-as180087870.png`
+(Stock 180087870, licensed 2026-07-20, see section 4), rather than a copy.
+
+### Fitness
+
+Licensed on **2026-11-30** for the Repwell Fitness template, processed like
+the food above, at most 900 px. The Kettlebell and Protein shaker tiles show
+the Calora template's existing files in `public/data/projects/` (licensed
+2026-07-20, see section 4), rather than copies.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| fitness-as540623979.png | 540623979 | dumbbells |
+| fitness-as617557791.png | 617557791 | Smart weight scale isolated on white background |
+| (tile fitness-as710579480) calora-as710579480.png | 710579480 | kettlebell gym equipment on white background |
+| (tile fitness-as177966215) calora-as177966215.png | 177966215 | Bottle with protein shake and powder on white background |
+
+### Sports
+
+Licensed on **2026-11-30** for the Propfern Player Props template. The
+background was removed with Adobe's "select subject" cutout, and the yellow
+kit was recoloured to mint and its blue trim and number to deep green,
+keeping the cloth's shading (the standard license allows modification). The
+kit and sneakers carry no logos. At most 2200 px.
+
+| File | Stock ID | Title |
+| ---- | -------- | ----- |
+| sports-as365116757.png | 365116757 | Young African-American basketball player on white background |
+
 ### Licensed, pending install (Adobe connector needs re-authentication)
 
 These are already licensed to the account (originals saved) and will be
@@ -231,8 +281,20 @@ in editable templates, not standalone downloads.
 | plumfolio-invest-screen-quiz.png | 303512281, 168466766, 133944415, 244803340, 555020605, 342057151, 488338515 | App screen with small round head crops of those portraits beside the answers (section 1) | plumfolio-invest.json |
 | ringnote-calls-screen-call.png, echoline-recorder-screen-call.png | 244803340 | App screens with a round head crop of portrait-as244803340 as the caller (section 1) | ringnote-calls.json, echoline-recorder.json |
 | loopmate-gigs-expert.png | 572592392 | The same cutout as portraits/portrait-as572592392.png at a larger size, for the one artboard where it fills the width (section 1) | loopmate-gigs.json |
+| expertly-woman.png | 568605361 | Crop of the library photo girls-as568605361.png (section 1) | none now: kept for projects made with Expertly AI, a template since removed |
+| expertly-avatar-1.png | 622285813 | Head crop of girls-as622285813.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-2.png | 488088494 | Head crop of guys-as488088494.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-3.png | 176708273 | Head crop of guys-as176708273.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-4.png | 299117684 | Head crop of guys-as299117684.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-5.png | 405130341 | Head crop of education-as405130341.png (section 1) | none now: kept for projects made with Expertly AI |
+| expertly-avatar-6.png | 625425247 | Head crop of guys-as625425247.png (section 1) | none now: kept for projects made with Expertly AI |
 | loopmate-gigs-face-1.png to loopmate-gigs-face-5.png | 133944415, 244803340, 168466766, 342057151, 488338515 | Round head crops of those portrait cutouts, still cut out, one per file in that order; the colour under each face is its own shape layer (section 1) | loopmate-gigs.json |
 | loopmate-gigs-screen-online.png | 203786863 | App screen with a small round head crop of portrait-as203786863 as the profile picture (section 1) | loopmate-gigs.json |
+| peakready-training-screen-today.png | 303512281 | App screen with a small round head crop of portrait-as303512281 as the profile picture (section 1) | peakready-training.json |
+| repwell-fitness-screen-today.jpg | 180087870, 540623979, 617557791 | App screen with calora-as180087870, fitness-as540623979 and fitness-as617557791 as small task pictures (sections 1 and 4) | repwell-fitness.json |
+| repwell-fitness-screen-meals.jpg | 565185576, 180087870 | App screen with food-drink-as565185576 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
+| repwell-fitness-screen-macros.jpg | 565185576, 208931948, 180087870 | App screen with food-drink-as565185576, food-drink-as208931948 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
+| dingly-reminders-screen-family.png | 244803340, 488338515, 171305309, 303512281 | App screen with small round head crops of those portraits beside the shared list's people and tasks (section 1) | dingly-reminders.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
@@ -241,18 +303,31 @@ askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
 stood, the setting is filled in from its own colours either side.
 
-## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
+## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
 The Mascots, 3D objects, Stickers, Products, Cards, Drawings and Line art
 groups are original artwork drawn for this project (SVG and HTML written for
 the Hoppi, Expertly (a template since removed; its robot and dollar sign stay
 in the palette), Roamo, Formpal, Sunup, Wishmint, Lavish, Postie, Hummi,
-Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom
-and Kanapon templates, rendered to PNG and trimmed, and 3D scenes written for
-the Owedly template).
-The Signsy signer, the people in Line art, the Gabwise heads and the Kinloom
+Signsy, Traceberry, Paylark, Umdo, Parsnap, Tenpost, Askadeck, Gabwise, Kinloom,
+Kanapon, Repwell, Snugmallow, Propfern and Clacksum templates, rendered to PNG
+and trimmed, and 3D scenes written for the Owedly, Lullquilt and Clacksum
+templates). The
+Repwell line art (line-art-kettlebell-swing, line-art-overhead-press,
+line-art-flex, line-art-kettlebell and line-art-dumbbell) is drawn path by path
+in SVG, not traced, as are the Snugmallow marshmallows (mascot-mallow-*), the
+Propfern ball stickers (sticker-basketball, sticker-american-football,
+sticker-baseball and sticker-hockey-puck) and the Clacksum key taken apart
+(line-art-key-switch). The Lullquilt sleeper in bed
+(mascot-sleeper-in-bed) and sleepy moon (object-sleepy-moon) are 3D scenes
+built in code and rendered with three.js (MIT License) in headless Chrome; the
+quilt's print is drawn in code. The Clacksum calculators
+(object-calculator-cream, object-calculator-midnight, object-calculator-sage)
+and keys (object-keycap-orange, object-keycap-cream) are made the same way;
+their key legends are set in Space Grotesk (SIL Open Font License).
+The Signsy signer, the people in Line art, the Lullquilt sleeper, the Gabwise heads and the Kinloom
 avatars are invented cartoon people, not likenesses of anyone. The Umdo box
-robot, the Gabwise chat bubbles and the Kanapon daruma are invented characters;
+robot, the Gabwise chat bubbles, the Snugmallow marshmallows and the Kanapon daruma are invented characters;
 the daruma is drawn after the traditional Japanese doll of that name. None of
 it is stock or traced. The Owedly coins, coin pile, scales, money bag, receipt,
 party popper and flying cash (object-coin-claim to object-coin-emerald-edge,
@@ -274,7 +349,15 @@ object-gloss-arrow, object-gloss-ring, object-gloss-ribbon and
 object-gloss-orb) and the glossy robot (mascot-gloss-bot and
 mascot-gloss-bot-head) are built and rendered the same way for the Loopmate
 template. That dollar sign is drawn from two arcs and two bars, and the robot
-is an invented character. The pictures on the Hushwave screens (the marbled
+is an invented character. The gold bells (object-bell-gold and
+object-bell-gold-swing), the chrome repeat arrows (object-chrome-repeat) and
+the running shoe (object-sneaker, and sticker-sneaker, the same render on a
+white die-cut edge grown from its own outline) are built and rendered the
+same way for the Dingly and Peakready templates. The bell is turned from a
+hand-written outline, and the shoe is an invented design with no maker's
+marks. The Pixel art group (pixel-cloud-1 to pixel-cloud-3,
+pixel-cloud-bank, pixel-tree-round, pixel-tree-tall, pixel-hedge, pixel-house
+and pixel-dove) is drawn cell by cell in code for the Dingly template. The pictures on the Hushwave screens (the marbled
 colour, the ocean, the ridges, the sunflower head and the spiral of coloured
 marks) are generated in code, with no photo in them. The app icons in 3D objects
 are invented designs, not the icons of real apps. Three cards build on library

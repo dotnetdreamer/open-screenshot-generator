@@ -10,6 +10,11 @@ CSS and JavaScript, with no build step or bundler
   hero preview and film dialog
 - `css/main.css` serves the other landing and legal pages. The homepage no longer
   loads `js/main.js` or `js/film.js`
+- The Reddit icon in the header of the homepage, the compare page and the
+  ratings page is `brand-reddit` from [Tabler Icons](https://tabler.io/icons)
+  3.54 (MIT license), drawn at the GitHub icon's stroke width. The project
+  column of the page footers and the support page link to
+  [r/openscrgen](https://www.reddit.com/r/openscrgen) too
 - `app-ratings-and-reviews.html` is the page for Growth's ratings and reviews in
   the desktop app. It uses the homepage's `css/home.css`, `css/hero.css` and
   `js/home.js`, plus `css/ratings-reviews.css` for its screenshot frames and
@@ -117,9 +122,11 @@ Vercel redeploys on every push to `main` once the project is linked
 All page imagery comes from the app. The homepage's `product-editor.png`,
 `product-video.png`, `product-export.png` and `product-listing.png` are copies
 of the corresponding screenshots in `docs/`. Its three `showcase-*.png` files
-copy the Kassa, Scrappi and Pixara exports from `public/data/projects/previews/`;
-`example-finance-screen.png` comes from the Kassa template's app screens in
-`public/data/projects/`
+are 3000×1000 strips of the Kassa, Scrappi and Pixara templates. For a new
+showcase strip, run the app-screenshots skill's `compose-preview.js` with a
+`.png` output to render it at full size. The gallery JPEGs are up to 1400 px
+wide. `example-finance-screen.png` comes from the Kassa template's app screens
+in `public/data/projects/`.
 
 The ratings and reviews page uses `reviews-*.webp` and `og-ratings-reviews.png`.
 They are captures of Growth in the desktop build (WebKit, dark theme, with the

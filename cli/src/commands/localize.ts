@@ -65,7 +65,8 @@ interface TranslateResult {
    * set up in this editor.
    */
   engine: 'claude' | 'codex' | 'ai' | 'libre' | null;
-  runs: { locale: string; translated: number; failed: number; skipped: number; rateLimited: boolean; error?: string }[];
+  /** `changed`: translated, but its layer or text changed in the editor during the run, which wins. Older editors leave it out. */
+  runs: { locale: string; translated: number; changed?: number; failed: number; skipped: number; rateLimited: boolean; error?: string }[];
   completion: { locale: string; translated: number; total: number }[];
 }
 
@@ -414,7 +415,7 @@ export async function run(ctx: CommandContext): Promise<number> {
     for (const entry of run.runs) {
       if (entry.error) warn(`${entry.locale}: ${entry.error}`);
       else if (entry.rateLimited) warn(`${entry.locale}: the engine stopped answering, ${entry.failed} strings never went`);
-      else ok(`${entry.locale}: ${entry.translated} translated, ${entry.skipped} left alone`);
+      else ok(`${entry.locale}: ${entry.translated} translated, ${entry.skipped} left alone${entry.changed ? `, ${entry.changed} changed in the editor meanwhile and kept that change` : ''}`);
     }
     info(dim('machine copy is a draft, read it before you ship it'));
   }

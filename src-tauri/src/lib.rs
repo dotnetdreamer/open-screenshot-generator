@@ -16,6 +16,7 @@ mod settings;
 mod splash;
 mod updater;
 mod store_package;
+mod web_files;
 mod web_session;
 mod webview_crash;
 
@@ -30,6 +31,9 @@ pub fn run() {
     if packaged {
         context.config_mut().identifier = store_package::STORE_IDENTIFIER.to_string();
     }
+    // The template pictures the build leaves out come from the web editor the
+    // first time the page asks for one, and are kept (web_files.rs).
+    web_files::wrap(&mut context);
 
     // Before Tauri resolves any path or opens the webview profile: the bundle
     // identifier changed with the rename to Open Screenshot Generator, and
@@ -134,6 +138,7 @@ pub fn run() {
             updater::abs_update_check,
             updater::abs_update_install,
             updater::abs_update_flushed,
+            web_files::abs_web_files_missing,
             device_capture::abs_capture_devices,
             cutout::abs_cutout_vision_available,
             cutout::abs_cutout_vision,

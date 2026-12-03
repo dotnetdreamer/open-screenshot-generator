@@ -346,6 +346,10 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
         // Inherit DraggableElement's cursor so a selected device shows the grab
         // hand it is actually offering, instead of a plain arrow.
         style={{ cursor: 'inherit', position: 'relative' }}
+        // The renderer's code loads on its own, and until it has started the
+        // device isn't drawn at all, so a capture waits for it: this marks
+        // the device and names the picture it will draw (templatePictures.ts).
+        data-device3d={screenshot || ''}
       >
         {studioFinish ? (
           <DeviceStudioRenderer

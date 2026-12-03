@@ -117,6 +117,39 @@ export function applyCanvasStructuralChange(board: ArtboardState, change: Canvas
   return dropElementOverrides({ ...board, elements }, change.removedIds);
 }
 
+/**
+ * What lay under the pointer when files were dropped on the canvas, read at
+ * the drop itself. The files take a moment to read, and a scroll in the
+ * meantime puts another artboard under the same point.
+ */
+export interface CanvasDropTarget {
+  /**
+   * Every layer under the point, top first. The copy of a layer that carries
+   * on across an artboard edge counts as that layer.
+   */
+  elementIds: string[];
+  /** The artboard under the point, or null between artboards. */
+  artboardId: string | null;
+}
+
+/**
+ * Everything under a point, not only the top layer: a caption or a card can
+ * lie over the phone a picture was dropped on.
+ */
+export function canvasDropTargetAt(x: number, y: number): CanvasDropTarget {
+  const under = document.elementsFromPoint(x, y);
+  const elementIds: string[] = [];
+  for (const node of under) {
+    const id =
+      node.closest('[data-span-of]')?.getAttribute('data-span-of') ??
+      node.closest('[data-element-id]')?.getAttribute('data-element-id') ??
+      null;
+    if (id && !elementIds.includes(id)) elementIds.push(id);
+  }
+  const board = under.map((node) => node.closest('[data-artboard-dom-id]')).find((node): node is Element => !!node);
+  return { elementIds, artboardId: board?.getAttribute('data-artboard-dom-id') ?? null };
+}
+
 interface CanvasAreaProps {
   /**
    * What the active language shows. Board count, board order and board ids are
@@ -149,9 +182,13 @@ interface CanvasAreaProps {
    * Image files dragged onto the canvas from the desktop. Answered before any
    * palette drag type is read, because an OS file drag carries none of them.
    * Mouse only by nature: an OS file drag has no touch equivalent, which is why
-   * the toolbar button and the start dialog exist alongside it.
+   * the toolbar button and the start dialog exist alongside it. Called at the
+   * drop itself, before any file is read: `files` settles once they are listed
+   * (a dropped folder's included), and `target` is what lay under the pointer
+   * (canvasDropTargetAt). So the handler can note everything else the drop is
+   * for, such as the project on the canvas, before anything can change.
    */
-  onDropImageFiles?: (files: File[], point: Point) => void;
+  onDropImageFiles?: (files: Promise<File[]>, target: CanvasDropTarget) => void;
   activeArtboardId: string | null;
   setActiveArtboardId: (id: string | null) => void;
   selectedElementIdOnActiveArtboard: string | null;
@@ -738,10 +775,11 @@ export function CanvasArea({
       // simulator's export folder onto the canvas does nothing and says
       // nothing. The entry list is read synchronously inside, before the await,
       // because dataTransfer is neutered at the end of the event turn.
-      const point = { x: e.clientX, y: e.clientY };
-      void collectDroppedFiles(e.dataTransfer).then((files) => {
-        if (files.length > 0) onDropImageFiles(files, point);
-      });
+      // What is under the pointer is read now too. Looked up once the files
+      // were read, a scroll in the meantime had put another artboard under the
+      // same point, and the picture landed in that artboard's frame.
+      const target = canvasDropTargetAt(e.clientX, e.clientY);
+      onDropImageFiles(collectDroppedFiles(e.dataTransfer), target);
       return;
     }
 

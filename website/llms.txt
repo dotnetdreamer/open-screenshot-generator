@@ -46,6 +46,7 @@ Key facts
 
 - [The editor](https://editor.openscrgen.app/): the application
 - [GitHub repository](https://github.com/dotnetdreamer/open-screenshot-generator): source code, issues and releases
+- [Reddit community](https://www.reddit.com/r/openscrgen): r/openscrgen, where people who use the editor ask questions, share designs and suggest features
 - [Desktop downloads](https://github.com/dotnetdreamer/open-screenshot-generator/releases/latest): installers for Windows, macOS and Linux
 - [Mac App Store](https://apps.apple.com/app/id6822657542): the desktop app for macOS, kept up to date by the App Store
 - [Microsoft Store](https://apps.microsoft.com/detail/9nt28z42qkcd): the desktop app for Windows, kept up to date by the Store

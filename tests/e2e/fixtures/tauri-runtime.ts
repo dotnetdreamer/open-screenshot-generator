@@ -509,6 +509,11 @@ export function tauriInitScript(config: TauriMockConfig): string {
         return { show_assistant_window: false, mcp_server_enabled: false, devtools_open: false };
       case 'abs_webview_crash_info':
         return null;
+      // Ten seconds after start the editor asks which template pictures its
+      // saved projects use are not on this computer (web_files.rs). Here the
+      // dev server serves every picture itself, so none is missing.
+      case 'abs_web_files_missing':
+        return [];
       case 'abs_mcp_status':
         return { running: false, port: null, url: null };
       case 'abs_mcp_respond':

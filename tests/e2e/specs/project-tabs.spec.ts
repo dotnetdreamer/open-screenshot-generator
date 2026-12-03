@@ -1747,6 +1747,11 @@ test.describe('tabs across windows', () => {
     try {
       // Signed in, the Account button is named after the account.
       await page.getByRole('button', { name: /E2E Tester$/ }).first().click();
+      const account = page.getByRole('dialog').filter({ hasText: 'Your account' });
+      await expect(account).toBeVisible();
+      // A build with a backend opens on its Cloud list. The copy is in GitHub's.
+      const github = account.getByRole('tab', { name: 'GitHub', exact: true });
+      if (await github.isVisible()) await github.click();
       await page.getByTitle('Open this project').click();
       await expect(page.getByText('Saving media 1 of 1').first()).toBeVisible({ timeout: 30_000 });
       // Beta moves to a window of its own meanwhile, and opens there.

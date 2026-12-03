@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Device3DLight, Device3DOrientation, DeviceType } from '@/types/artboard';
-import { withBasePath } from '@/lib/basePath';
+import { loadDrawnPicture } from '@/lib/templatePictures';
 import {
   STUDIO_CAMERA_LIFT,
   clampLens,
@@ -1539,7 +1539,16 @@ export function DeviceStudioRenderer({
     const model = studioModelFor(deviceType);
     if (!mount || !model) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    } catch (error) {
+      // No WebGL here. Saying so keeps a capture from waiting for a device
+      // that can't be drawn (templatePictures.ts); then fail as before.
+      mount.setAttribute('data-renderer', 'unavailable');
+      throw error;
+    }
+    mount.setAttribute('data-renderer', 'ready');
     const instanceId = Symbol('device-studio');
     liveInstances.add(instanceId);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1876,25 +1885,27 @@ export function DeviceStudioRenderer({
     };
     window.addEventListener('artboard:export', handleExportPhase);
 
-    if (screenshotSrc) {
-      const img = new window.Image();
-      img.onload = () => {
-        if (disposed) return;
-        textureImage = img;
-        texture = new THREE.Texture(img);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        texture.wrapS = THREE.ClampToEdgeWrapping;
-        texture.wrapT = THREE.ClampToEdgeWrapping;
-        texture.needsUpdate = true;
-        updateShot();
-        refresh();
-      };
-      img.src = withBasePath(screenshotSrc);
-    }
+    // Through loadDrawnPicture, so a capture waits for this screen and a
+    // template picture that failed is asked for again (templatePictures.ts).
+    const stopPicture = screenshotSrc
+      ? loadDrawnPicture(mount, screenshotSrc, (img) => {
+          if (disposed) return;
+          textureImage = img;
+          texture = new THREE.Texture(img);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          texture.wrapS = THREE.ClampToEdgeWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.needsUpdate = true;
+          updateShot();
+          refresh();
+        })
+      : null;
 
     return () => {
       disposed = true;
+      stopPicture?.();
+      mount.removeAttribute('data-renderer');
       refreshRef.current = null;
       liveInstances.delete(instanceId);
       unsubscribeLive();

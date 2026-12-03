@@ -33,6 +33,8 @@ interface TemplateMatchCardProps {
   selected?: boolean;
   onSelect: () => void;
   onUse: () => void;
+  /** How much smaller than full size the boards are drawn, so three cards fit across (deckScale). */
+  scale?: number;
 }
 
 /**
@@ -63,11 +65,12 @@ export function TemplateMatchCard({
   selected,
   onSelect,
   onUse,
+  scale = 1,
 }: TemplateMatchCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
-  const box = useMemo(() => deckBoardBox(scored.entry.canvas), [scored.entry.canvas]);
+  const box = useMemo(() => deckBoardBox(scored.entry.canvas, scale), [scored.entry.canvas, scale]);
 
   // Mount the live boards only once the card has been scrolled to. With ninety
   // candidates in the deck, building every board up front is both a long task
@@ -117,14 +120,14 @@ export function TemplateMatchCard({
     return null;
   };
 
+  // Counted the way the screenshots are placed: a watch face only takes a
+  // watch screenshot, so a phone set does not count it as room.
   const badge =
     shots.length === 0
       ? `${scored.entry.slots.length} ${scored.entry.slots.length === 1 ? 'slot' : 'slots'}`
       : scored.fits === shots.length
         ? `Holds all ${shots.length}`
-        : scored.entry.slots.length < shots.length
-          ? `Fits ${scored.entry.slots.length} of ${shots.length}`
-          : `Room for ${scored.entry.slots.length}`;
+        : `Fits ${scored.fits} of ${shots.length}`;
 
   return (
     <div
@@ -141,7 +144,8 @@ export function TemplateMatchCard({
       }}
       // Width follows the boards, because the deck mixes canvas shapes that
       // differ by more than 4x and a fixed grid column would letterbox most of
-      // them. flex-wrap in the parent absorbs the variation.
+      // them. flex-wrap in the parent absorbs the variation, and the deck's
+      // scale keeps three cards across.
       style={{ width: box.boardWidth * columns + 8 * (columns - 1) + 24 }}
       className={cn(
         'group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-card text-left transition-all',
