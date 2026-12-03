@@ -43,22 +43,52 @@ export function inChrome(element: Element, kept = true): boolean {
   return false;
 }
 
+/** A link to the site's home page, as a site's menu has (its logo, its Home). */
+function linksHome(scope: Element): boolean {
+  return all<HTMLAnchorElement>(scope, 'a[href]').some((anchor) => {
+    const href = anchor.getAttribute('href') ?? '';
+    if (href === '/') return true;
+    try {
+      const url = new URL(href, location.href);
+      return url.origin === location.origin && url.pathname === '/';
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The page's own menu around `element`: the bar kept on screen (fixed or
+ * sticky, outside the page's main content) that holds it, when that bar also
+ * links to the site's home page, as a site's menu does. null for anything
+ * else: a column of suggested accounts kept on screen is a list of other
+ * people, not the menu.
+ */
+export function menuOf(element: Element): Element | null {
+  if (element.closest('main, [role="main"], article, [role="article"], [role="dialog"], [role="feed"]')) return null;
+  for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+    const position = getComputedStyle(node).position;
+    if (position === 'fixed' || position === 'sticky') return linksHome(node) ? node : null;
+  }
+  return null;
+}
+
 /**
  * The signed-in account's handle, from the profile links in the page's own
- * menus (inChrome): the one handle they agree on, preferring the menu down the
- * left side when another bar names others (a list of suggested accounts). ''
- * when no menu links to a profile, or the links can't be told apart: a handle
- * read from a feed would name whoever wrote a post, not who is signed in.
- * `kept: false` for links the site itself marks as its menu's, which then
- * needn't sit in a bar kept on screen.
+ * menu (menuOf): the one handle they agree on. '' when the menu links to no
+ * profile, or the links can't be told apart. A profile link anywhere else
+ * names someone the page lists: whoever wrote a post in a feed, or an
+ * account a column suggests. `kept: false` for links the site itself marks as
+ * its menu's, which then needn't sit in a bar kept on screen.
  */
 export function chromeHandle(anchors: HTMLAnchorElement[], handleOf: (href: string) => string, kept = true): string {
-  const candidates = anchors.filter((anchor) => visible(anchor) && inChrome(anchor, kept)).map((anchor) => ({ handle: handleOf(anchor.getAttribute('href') ?? '').toLowerCase(), left: anchor.getBoundingClientRect().left }));
-  const one = (list: typeof candidates) => {
-    const handles = new Set(list.map((entry) => entry.handle).filter(Boolean));
-    return handles.size === 1 ? [...handles][0] : '';
-  };
-  return one(candidates) || one(candidates.filter((entry) => entry.left < 260));
+  const handles = new Set(
+    anchors
+      .filter((anchor) => visible(anchor) && (kept ? !!menuOf(anchor) : inChrome(anchor, false)))
+      .map((anchor) => handleOf(anchor.getAttribute('href') ?? '').toLowerCase())
+      .filter(Boolean)
+  );
+  return handles.size === 1 ? [...handles][0] : '';
 }
 
 /** Words as a person reads them, with emoji drawn as pictures read back from their alt text, and a line break as a new line. */

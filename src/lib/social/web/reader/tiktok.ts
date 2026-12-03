@@ -124,8 +124,70 @@ export function box(target: BoxTarget): Box {
   }
 }
 
-/** The videos on a profile or in TikTok Studio's list of posts, by their own links. */
+/**
+ * On a video's own page, the block TikTok draws that video in. The page lists
+ * more videos under it, each in a block of its own with the same markers, so
+ * the block is found by its player, which TikTok names after the video's id
+ * (xgwrapper-0-<id>, as of 2026).
+ */
+function videoBlock(id: string): Element | null {
+  const named = all(document, `[id$="-${id}"]`);
+  const player = named.find((element) => element.id.startsWith('xgwrapper-')) ?? named[0];
+  return player?.closest('[data-e2e="recommend-list-item-container"], article') ?? null;
+}
+
+/**
+ * A caption as it was written: TikTok shows a mention by the person's name
+ * ("@NBC's The Voice") linking to their handle, which is what was typed
+ * (@nbcthevoice), so a mention is read back from its link.
+ */
+function captionText(node: Node): string {
+  let out = '';
+  node.childNodes.forEach((child) => {
+    if (child.nodeType === Node.TEXT_NODE) out += child.textContent ?? '';
+    else if (child.nodeName === 'BR') out += '\n';
+    else if (child.nodeName === 'IMG') out += (child as HTMLImageElement).alt ?? '';
+    else if (child.nodeType === Node.ELEMENT_NODE) {
+      const mention = child.nodeName === 'A' ? /^\/@([A-Za-z0-9._]{1,30})\/?$/.exec((child as HTMLAnchorElement).getAttribute('href') ?? '') : null;
+      out += mention ? `@${mention[1]}` : captionText(child);
+    }
+  });
+  return out;
+}
+
+/**
+ * The videos on a profile or in TikTok Studio's list of posts, by their own
+ * links; each one's text there is its picture's alt text (cut short, or with
+ * "created by" and the sound added), or the words beside it. On a video's own
+ * page, that video too, with the caption its own block shows (`drawn` once the
+ * block shows who posted it), in place of any tile that links to it.
+ */
 export function articles(): PageArticle[] {
+  const seen = tiles();
+  const own = videoOf(location.pathname);
+  if (own) {
+    const block = videoBlock(own);
+    const caption = block ? one(block, '[data-e2e="video-desc"]') : null;
+    const author = block ? one(block, '[data-e2e="video-author-avatar"]') : null;
+    seen.set(own, {
+      id: own,
+      handle: /^\/@([^/]+)\//.exec(location.pathname)?.[1] ?? '',
+      text: caption ? captionText(caption).replace(/[ \t]+\n/g, '\n').trim() : '',
+      links: [],
+      postedAt: timeOfVideo(own),
+      replies: 0,
+      reposts: 0,
+      likes: 0,
+      reposted: false,
+      pinned: false,
+      url: location.href.split(/[?#]/)[0],
+      drawn: !!author && shown(author),
+    });
+  }
+  return [...seen.values()];
+}
+
+function tiles(): Map<string, PageArticle> {
   const seen = new Map<string, PageArticle>();
   all<HTMLAnchorElement>(document, 'a[href*="/video/"], a[href*="/photo/"]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? '';
@@ -150,7 +212,7 @@ export function articles(): PageArticle[] {
       url: href.startsWith('http') ? href : `https://www.tiktok.com${href}`,
     });
   });
-  return [...seen.values()];
+  return seen;
 }
 
 export function profile(): PageProfile {

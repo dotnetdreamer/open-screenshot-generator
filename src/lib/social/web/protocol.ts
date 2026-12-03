@@ -148,6 +148,8 @@ export interface PageArticle {
   place?: string;
   /** On a post's own page: the page has drawn the post, so words it shows none of are none, not words still loading. */
   drawn?: boolean;
+  /** On a post's own page, for a site whose posts have a title apart from their words (a Pin): its title. */
+  title?: string;
 }
 
 export interface PageProfile {

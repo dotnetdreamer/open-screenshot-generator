@@ -16,8 +16,9 @@ import { findInWindow as findOnFacebook, publishInWindow as postToFacebook } fro
 import { findInWindow as findOnYouTube, publishInWindow as postToYouTube } from '@/lib/social/web/youtube';
 import { findInWindow as findOnInstagram, publishInWindow as postToInstagram } from '@/lib/social/web/instagram';
 import { publishInWindow as postToLinkedIn } from '@/lib/social/web/linkedin';
-import { publishInWindow as postToPinterest } from '@/lib/social/web/pinterest';
+import { findInWindow as findOnPinterest, publishInWindow as postToPinterest } from '@/lib/social/web/pinterest';
 import { findInWindow as findOnThreads, publishInWindow as postToThreads } from '@/lib/social/web/threads';
+import { findInWindow as findOnTikTok } from '@/lib/social/web/tiktok';
 import { connectXInWindow, publishInWindow as postToX } from '@/lib/social/web/x';
 import { checkAgainBlocker, validatePost, type MediaInfo } from '@/lib/social/validate';
 import { refusesPictures, sayingPictureRefusals } from '@/lib/ai/translateStrings';
@@ -154,8 +155,12 @@ class StandIn {
     return { found, x, y, width: 40, height: 20, inView: true, clear: true };
   }
 
+  /** Until when (by the test's clock) the page answers nothing: busy, or between two documents. */
+  silentUntil = 0;
+
   read(query: ReadQuery): unknown {
     this.calls.push(`read:${query.q}`);
+    if (Date.now() < this.silentUntil) return null;
     switch (query.q) {
       case 'state':
         return this.state();
@@ -373,19 +378,26 @@ test("a match beside a post of the account's own made since whose words weren't 
   assert.equal(lookIn([{ ...blank, handle: 'someone' }, match, older], 'Launch day', pressed, own), match);
 });
 
-test('the posts made since a list was taken are the ones above the last post it had, or between its posts, never below them', () => {
+test('a post made since a list was taken is above the posts it had, or under one the page marks as kept on top; any other place between them is "can\'t tell", and below them is older', () => {
   const earlier = { listed: ['words:pinned', 'words:b', 'words:c'] };
-  // A new post under a pinned one, above the rest.
-  assert.deepEqual(madeSinceIn(['words:pinned', 'id:new', 'words:b', 'words:c'], earlier), [1]);
-  // An older post that loaded late is below them: never one made since.
-  assert.deepEqual(madeSinceIn(['words:pinned', 'words:b', 'words:c', 'id:late'], earlier), []);
-  assert.deepEqual(madeSinceIn(['id:new', 'words:pinned', 'words:b', 'words:c', 'id:late'], earlier), [0]);
+  // Above them all.
+  assert.deepEqual(madeSinceIn(['id:new', 'words:pinned', 'words:b', 'words:c', 'id:late'], earlier), { since: [0], between: [] });
+  // Under the first of them: a new post under a pinned one when the page marks it so...
+  const pinned = (index: number) => index === 0;
+  assert.deepEqual(madeSinceIn(['words:pinned', 'id:new', 'words:b', 'words:c'], earlier, pinned), { since: [1], between: [] });
+  // ...and otherwise as likely an older post that loaded late, which can sit anywhere between them.
+  assert.deepEqual(madeSinceIn(['words:pinned', 'id:new', 'words:b', 'words:c'], earlier), { since: [], between: [1] });
+  assert.deepEqual(madeSinceIn(['words:pinned', 'words:b', 'id:old', 'words:c'], earlier, pinned), { since: [], between: [2] });
+  // Below them: an older post that loaded late, never one made since.
+  assert.deepEqual(madeSinceIn(['words:pinned', 'words:b', 'words:c', 'id:late'], earlier), { since: [], between: [] });
+  // Every one of them kept on top: a new post would show below them, where an older one can too.
+  assert.deepEqual(madeSinceIn(['words:p1', 'words:p2', 'id:new'], { listed: ['words:p1', 'words:p2'] }, () => true), { since: [], between: [2] });
   // One of them gone, or not loaded that far: nothing can be said.
   assert.equal(madeSinceIn(['id:new', 'words:pinned', 'words:b'], earlier), null);
   assert.equal(madeSinceIn(['words:pinned', 'words:c'], earlier), null);
   // Placed two ways (a post made since with the same words as one from before): nothing can be said.
   assert.equal(madeSinceIn(['words:b', 'id:new', 'words:b'], { listed: ['words:b'] }), null);
-  assert.deepEqual(madeSinceIn(['words:x', 'words:b', 'words:y'], { listed: ['words:b', 'words:y'] }), [0]);
+  assert.deepEqual(madeSinceIn(['words:x', 'words:b', 'words:y'], { listed: ['words:b', 'words:y'] }), { since: [0], between: [] });
   // Nothing read before: nothing to place by.
   assert.equal(madeSinceIn(['id:new'], { listed: [] }), null);
   // A post that gave no id then or now matches nothing.
@@ -401,6 +413,8 @@ interface FacebookPost {
   text: string;
   /** Its own address, which Facebook fills in once the pointer passes over its date; none when it never does. */
   permalink?: string;
+  /** Marked by the page as kept on top. */
+  pinned?: boolean;
 }
 
 /** Facebook's profile and home page: posts whose links fill in on hover, and a post window that closes on Post. */
@@ -422,8 +436,8 @@ function facebookPage(posts: FacebookPost[], onPost: (posts: FacebookPost[]) => 
       new URL(url).pathname.startsWith('/pine.studio')
         ? posts.map((post) =>
             filled.has(post.place) && post.permalink
-              ? article({ id: post.permalink, text: post.text, url: `https://www.facebook.com/pine.studio/posts/${post.permalink}`, place: post.place })
-              : article({ id: `#${post.place}`, text: post.text, place: post.place })
+              ? article({ id: post.permalink, text: post.text, url: `https://www.facebook.com/pine.studio/posts/${post.permalink}`, place: post.place, pinned: !!post.pinned })
+              : article({ id: `#${post.place}`, text: post.text, place: post.place, pinned: !!post.pinned })
           )
         : [],
     has: (target, key) => (target === 'permalink' ? posts.some((post) => post.place === key) : target === 'editor' || target === 'post' ? composer : false),
@@ -510,23 +524,51 @@ test('Facebook: an older post with the same words that loads only after the list
     return error.unsure;
   });
   assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), kept)), 'unknown');
-  // A pinned post stays on top, so the new one shows under it.
-  facebookPage(
-    [
-      { place: '1', text: 'Pinned: how the studio started', permalink: 'pfbidPINNED' },
-      { place: '2', text: 'A quiet Tuesday at the studio', permalink: 'pfbidTUESDAY' },
-      { place: '3', text: 'Coffee is ready', permalink: 'pfbidCOFFEE' },
-      { place: '4', text: 'Launch day is here', permalink: 'pfbidOLD2019' },
-    ],
-    (posts) => {
-      posts.splice(1, 0, { place: '', text: 'Launch day is here', permalink: 'pfbidNEW' });
-      posts.forEach((post, index) => (post.place = String(index + 1)));
-    }
-  );
+  // A pinned post stays on top, so the new one shows under it: taken when the page marks the pinned one, and
+  // otherwise "can't tell", as an older post can load there too.
+  const pinnedProfile = (marked: boolean) =>
+    facebookPage(
+      [
+        { place: '1', text: 'Pinned: how the studio started', permalink: 'pfbidPINNED', pinned: marked },
+        { place: '2', text: 'A quiet Tuesday at the studio', permalink: 'pfbidTUESDAY' },
+        { place: '3', text: 'Coffee is ready', permalink: 'pfbidCOFFEE' },
+        { place: '4', text: 'Launch day is here', permalink: 'pfbidOLD2019' },
+      ],
+      (posts) => {
+        posts.splice(1, 0, { place: '', text: 'Launch day is here', permalink: 'pfbidNEW' });
+        posts.forEach((post, index) => (post.place = String(index + 1)));
+      }
+    );
+  pinnedProfile(true);
   assert.deepEqual(await finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())), {
     remoteId: 'pfbidNEW',
     url: 'https://www.facebook.com/pine.studio/posts/pfbidNEW',
   });
+  pinnedProfile(false);
+  await assert.rejects(finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())), (error: SocialSendError) => error.unsure);
+});
+
+test('Facebook: Post that made nothing, then an older post with the same words loading between the ones read before, is unsure, never posted', async () => {
+  facebookPage(
+    [
+      { place: '1', text: 'A quiet Tuesday at the studio', permalink: 'pfbidTUESDAY' },
+      { place: '2', text: 'Coffee is ready', permalink: 'pfbidCOFFEE' },
+      { place: '3', text: 'Lunch with the team', permalink: 'pfbidLUNCH' },
+    ],
+    (posts) => {
+      // Nothing new: Facebook shows an older post with these words between two of the posts from before.
+      posts.splice(1, 0, { place: '', text: 'Launch day is here', permalink: 'pfbidOLD2019' });
+      posts.forEach((post, index) => (post.place = String(index + 1)));
+    }
+  );
+  let kept = '';
+  await assert.rejects(finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())), (error: SocialSendError) => {
+    kept = error.ref ?? '';
+    // Said as it is: a post with these words is there, and which one it is can't be told.
+    return error.unsure && /couldn't tell the new post apart from the profile's earlier ones/.test(error.message);
+  });
+  // Check again on the same profile: still "can't tell", never the older post.
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), kept)), 'unknown');
 });
 
 // --- YouTube: posted only once Studio says so --------------------------------------------
@@ -739,10 +781,16 @@ test("Instagram, Check again: a post with a caption is never taken for one sent 
   assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, '', shared, context())), null);
   // A match beside a new post whose caption never shows: the other could be it, so it can't be told.
   const match = article({ id: shortcode(shared + 60_000), handle: 'pine', text: 'Launch day is here', postedAt: shared + 60_000 });
-  page.script = { articles: instagramPages(() => [walk, match, old], {}) };
+  page.script = { articles: instagramPages(() => [walk, match, old], { [match.id]: 'Launch day is here' }) };
   assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), 'unknown');
-  page.script = { articles: instagramPages(() => [walk, match, old], { [walk.id]: 'Sunset walk by the river' }) };
+  page.script = { articles: instagramPages(() => [walk, match, old], { [walk.id]: 'Sunset walk by the river', [match.id]: 'Launch day is here' }) };
   assert.deepEqual(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), { remoteId: match.id, url: `https://www.instagram.com/p/${match.id}/` });
+  // A tile whose picture's alt text has the words, on a post whose own caption is another: never taken for it.
+  page.script = { articles: instagramPages(() => [match, old], { [match.id]: 'Sunset walk by the river' }) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), null);
+  // And when that post's own page never says, the alt text doesn't answer for it.
+  page.script = { articles: instagramPages(() => [match, old], {}) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), 'unknown');
   // Only a new post that isn't it, and nothing older on the grid: the grid didn't reach back to Share.
   page.script = { articles: instagramPages(() => [walk], { [walk.id]: 'Sunset walk by the river' }) };
   assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), 'unknown');
@@ -750,6 +798,74 @@ test("Instagram, Check again: a post with a caption is never taken for one sent 
   page.script = { articles: instagramPages(() => [walk, old], { [walk.id]: 'Sunset walk by the river' }) };
   assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), null);
   assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', Date.now() - 5 * 60_000, context())), 'unknown');
+});
+
+// --- TikTok and Pinterest: a post's own page, never its tile's alt text --------------------
+
+/** A TikTok video id made at `at`: its top 32 bits are the second it was posted. */
+const tiktokId = (at: number) => ((BigInt(Math.floor(at / 1000)) << BigInt(32)) + BigInt(777)).toString();
+
+/**
+ * TikTok's profile, and each video's own page: drawn with its caption ('' for
+ * none) beside a tile for another video, or, for one missing from `captions`,
+ * never drawn.
+ */
+function tiktokPages(grid: () => PageArticle[], captions: Record<string, string>): Script['articles'] {
+  return (url) => {
+    const path = new URL(url).pathname;
+    if (path === '/@pine') return grid();
+    const id = /^\/@pine\/video\/(\d+)$/.exec(path)?.[1];
+    if (!id || !(id in captions)) return [];
+    return [article({ id, handle: 'pine', text: captions[id], drawn: true }), article({ id: tiktokId(clock - 9 * 86_400_000), handle: 'someone', text: 'Recommended for you' })];
+  };
+}
+
+test("TikTok, Check again: a video is the one sent by the caption its own page shows, never by its tile's alt text", async () => {
+  const tiktok = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  page.session = true;
+  page.userId = '5';
+  const sent = Date.now() - 30 * 60_000;
+  const tile = (at: number, alt: string) => article({ id: tiktokId(at), handle: 'pine', text: alt, postedAt: Math.floor(at / 1000) * 1000, url: `https://www.tiktok.com/@pine/video/${tiktokId(at)}` });
+  const old = tile(sent - 7 * 86_400_000, 'An older video');
+  // The tile's alt text adds who made it and the sound; the video's own page shows the caption as sent.
+  const posted = tile(sent + 60_000, "Launch day is here created by Pine with Pine's original sound");
+  page.script = { articles: tiktokPages(() => [posted, old], { [posted.id]: 'Launch day is here' }) };
+  assert.deepEqual(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: posted.id, url: `https://www.tiktok.com/@pine/video/${posted.id}` });
+  // A tile whose alt text has the words, on a video whose own caption is another: never taken for it.
+  const lookalike = tile(sent + 60_000, 'Launch day is here');
+  page.script = { articles: tiktokPages(() => [lookalike, old], { [lookalike.id]: 'Sunset walk by the river' }) };
+  assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), null);
+  // A new video whose own page never shows its caption: it could be the one.
+  page.script = { articles: tiktokPages(() => [lookalike, old], {}) };
+  assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+});
+
+/** A Pinterest profile's Created Pins, and each Pin's own page with its title and words, or, for one missing from `pages`, never drawn. */
+function pinterestPages(created: () => PageArticle[], pages: Record<string, { title: string; text: string }>): Script['articles'] {
+  return (url) => {
+    const path = new URL(url).pathname;
+    if (path === '/pine/_created/') return created();
+    const id = /^\/pin\/(\d+)\/$/.exec(path)?.[1];
+    return id && id in pages ? [article({ id, title: pages[id].title, text: pages[id].text, drawn: true })] : [];
+  };
+}
+
+test("Pinterest, Check again: the new Pin is above the Pins noted before the send, by its own page; one alike only by its picture's alt text, or between those Pins, is \"can't tell\"", async () => {
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  page.session = true;
+  const ref = earlierRef({ listed: [idKey('100001'), idKey('100002'), idKey('100003')] });
+  const pin = (id: string, alt: string) => article({ id, text: alt, url: `https://www.pinterest.com/pin/${id}/` });
+  const before = [pin('100001', 'Coffee is ready'), pin('100002', 'A quiet Tuesday'), pin('100003', 'Lunch with the team')];
+  const look = () => finish(findOnPinterest(pinterest, { profile: PROFILE }, 'Launch day is here', clock, context(), undefined, ref));
+  // Alike only by its picture's alt text: its own page has other words.
+  page.script = { articles: pinterestPages(() => [pin('200001', 'Launch day is here'), ...before], { '200001': { title: 'Sunset', text: 'Sunset walk by the river' } }) };
+  assert.equal(await look(), 'unknown');
+  // An older Pin with the words that loaded between the ones noted before.
+  page.script = { articles: pinterestPages(() => [before[0], pin('900001', 'Launch day is here'), before[1], before[2]], { '900001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.equal(await look(), 'unknown');
+  // A new Pin above them whose own page has the words: it, whatever its picture's alt text says.
+  page.script = { articles: pinterestPages(() => [pin('200001', 'This may contain: a phone on a desk'), ...before], { '200001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.deepEqual(await look(), { remoteId: '200001', url: 'https://www.pinterest.com/pin/200001/' });
 });
 
 // --- whose window it is -------------------------------------------------------------------
@@ -827,6 +943,31 @@ test("a window still showing the page from before while the one asked for loads 
   const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
   await assert.rejects(finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), (error: SocialSendError) => error.signIn && /signed in to another account/.test(error.message));
   assert.deepEqual(typedOrPressed(), []);
+});
+
+test("a window whose page won't say when it began is never read after a navigation: the work stops before the post box opens", async () => {
+  // On screen at the account's public profile, but signed in as someone else, and busy: nothing answers for 20
+  // seconds, longer than the app waits. The page that answers after that could still be this one.
+  page.open = true;
+  page.visible = true;
+  page.url = 'https://www.linkedin.com/in/pine-studio/';
+  page.lag = 4;
+  page.silentUntil = Date.now() + 20_000;
+  page.script = { go: (url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/someone-else/' : url) };
+  const linkedIn = { handle: 'pine-studio', remoteId: 'pine-studio', details: { auth: 'browser' } } as unknown as SocialAccount;
+  await assert.rejects(finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), (error: SocialSendError) => error.retry && /^LinkedIn's page didn't answer/.test(error.message));
+  assert.ok(!page.calls.some((call) => call.includes('shareActive')), 'the share box never opened');
+  assert.deepEqual(page.calls.filter((call) => call.startsWith('act:')), []);
+  // Busy for a few seconds only: the page it shows is known by then, and the one /in/me/ loads says whose window it is.
+  page = new StandIn();
+  page.open = true;
+  page.visible = true;
+  page.url = 'https://www.linkedin.com/in/pine-studio/';
+  page.lag = 4;
+  page.silentUntil = Date.now() + 3000;
+  page.script = { go: (url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/someone-else/' : url) };
+  await assert.rejects(finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), (error: SocialSendError) => error.signIn && /signed in to another account/.test(error.message));
+  assert.ok(!page.calls.some((call) => call.includes('shareActive')), 'the share box never opened');
 });
 
 test('Check again reads the page loaded for it, never the one the window showed before at the same address', async () => {

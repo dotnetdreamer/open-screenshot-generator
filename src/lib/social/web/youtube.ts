@@ -63,7 +63,7 @@ const channelId = (account: Account) => account.details.channelId || account.rem
 async function isAccount(profile: string, account: Account, signal?: AbortSignal): Promise<boolean> {
   const wanted = channelId(account);
   // The page loaded for this, not the Studio page before it, which may be at this very channel.
-  const before = await pageNow(profile);
+  const before = await pageNow(SITE, profile, signal);
   await openWindow(profile, 'youtube', `https://studio.youtube.com/channel/${wanted}`, { show: false, title: 'Checking YouTube' });
   const loaded = await waitFor(profile, async () => {
     const state = await pageState(profile);

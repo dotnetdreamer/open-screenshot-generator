@@ -121,7 +121,17 @@ export function boards(): Array<{ id: string; name: string }> {
   return [...names].map((name) => ({ id: name, name }));
 }
 
-/** The Pins a profile or a board shows, by their own links. */
+/** A Pin's own page: the picture or video it shows, which Pinterest draws before or with the words around it. */
+const CLOSEUP = ['[data-test-id="pin-closeup-image"]', '[data-test-id="closeup-image"]', '[data-test-id="closeup-body"]', '[data-test-id="visual-content-container"]', '[data-test-id="pin"] [data-test-id="closeup-video"]'];
+const PIN_TITLE = ['[data-test-id="pinTitle"] h1', '[data-test-id="closeup-title"] h1', '[data-test-id="closeup-title"]', 'h1'];
+const PIN_WORDS = ['[data-test-id="truncated-description"]', '[data-test-id="pin-description"]', '[data-test-id="description-content-container"]', '[data-test-id="closeup-description"]'];
+
+/**
+ * The Pins a profile or a board shows, by their own links; each one's text
+ * there is its picture's alt text. On a Pin's own page, that Pin too, with
+ * its title and its words as the page shows them (`drawn` once the page shows
+ * the Pin itself), in place of any tile that links to it.
+ */
 export function articles(): PageArticle[] {
   const seen = new Map<string, PageArticle>();
   all<HTMLAnchorElement>(document, 'a[href*="/pin/"]').forEach((anchor) => {
@@ -130,6 +140,27 @@ export function articles(): PageArticle[] {
     const picture = one<HTMLImageElement>(anchor, 'img');
     seen.set(id, { id, handle: '', text: picture?.alt || anchor.getAttribute('aria-label') || '', links: [], postedAt: 0, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined, url: `https://www.pinterest.com/pin/${id}/` });
   });
+  const own = pinOf(location.pathname);
+  if (own) {
+    const closeup = first(document, CLOSEUP);
+    const title = first(document, PIN_TITLE);
+    const description = first(document, PIN_WORDS);
+    seen.set(own, {
+      id: own,
+      handle: '',
+      title: title && !title.closest('a[href*="/pin/"]') ? words(title) : '',
+      text: description ? (description as HTMLElement).innerText || words(description) : '',
+      links: [],
+      postedAt: 0,
+      replies: 0,
+      reposts: 0,
+      likes: 0,
+      reposted: false,
+      pinned: false,
+      url: `https://www.pinterest.com/pin/${own}/`,
+      drawn: !!closeup && shown(closeup),
+    });
+  }
   return [...seen.values()];
 }
 

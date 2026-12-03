@@ -731,6 +731,21 @@ test("a page of the timeline that takes seconds to show is waited for: two secon
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });
 
+test("a timeline X is still loading when the wait runs out proves nothing: a reply that shows a second later is never \"not there\"", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  page.timeline = [made('2122239362004078965', 'An older post', sentAt - 86_400_000)];
+  page.repliesPages = [
+    [made('2122239362004078970', 'The thread it answers', sentAt - 2 * 86_400_000)],
+    [made('2128079454455144690', 'Part two of the thread', sentAt + 5_000), made('2120000000000000000', 'An older reply', sentAt - 3 * 86_400_000)],
+  ];
+  // Thirteen seconds for the page a scroll brings, with X's loading box below the list all along: one more than the
+  // app waits.
+  page.pageDelay = 13_000;
+  page.spinner = true;
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Part two of the thread', sentAt, context()), 'unknown');
+});
+
 test('Check again never takes a post whose whole words are only the start of the ones sent, nor a match beside a new post of its own it couldn\'t read', async () => {
   const sentAt = Date.now() - 10 * 60_000;
   const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });

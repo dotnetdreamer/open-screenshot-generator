@@ -167,6 +167,8 @@ function sortVisionFirst(models: FreeModel[]): FreeModel[] {
 export interface FreeProviderStatus {
   running: boolean;
   models: FreeModel[];
+  /** The models are the ones the provider listed just now, not the app's own list for when it couldn't be read. */
+  listed?: boolean;
 }
 
 /**
@@ -218,7 +220,7 @@ export async function detectFreeProvider(
   if (models.length === 0 && provider === 'pollinations') {
     return { running: true, models: POLLINATIONS_FALLBACK_MODELS };
   }
-  return { running: models.length > 0, models };
+  return { running: models.length > 0, models, listed: models.length > 0 };
 }
 
 const visionOf = new Map<string, boolean | undefined>();
@@ -226,9 +228,10 @@ const visionOf = new Map<string, boolean | undefined>();
 /**
  * Whether a free provider's model can look at pictures, from the provider's
  * own list of models: true or false where the list says, undefined where it
- * can't tell (a local runtime's list only names its models) or can't be read.
- * Asked once per model while the app is open; a list that couldn't be read is
- * asked again next time.
+ * can't tell (a local runtime's list only names its models). Kept for as long
+ * as the app is open only when the provider's own list answered; when it
+ * couldn't be read, the answer comes from the app's own list for that case
+ * (or is undefined) and the provider is asked again next time.
  */
 export async function freeModelVision(provider: FreeProviderId, model: string, signal?: AbortSignal): Promise<boolean | undefined> {
   const key = `${provider}\n${model}`;
@@ -236,7 +239,7 @@ export async function freeModelVision(provider: FreeProviderId, model: string, s
   const status = await detectFreeProvider(provider, signal).catch(() => null);
   if (!status?.running) return undefined;
   const vision = status.models.find((entry) => entry.id === model)?.vision;
-  visionOf.set(key, vision);
+  if (status.listed) visionOf.set(key, vision);
   return vision;
 }
 

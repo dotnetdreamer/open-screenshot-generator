@@ -216,21 +216,24 @@ async function earlierOnProfile(profile: string, account: Account, text: string,
 }
 
 /**
- * Finds the new post on the profile: alike in words, with an address, among
- * the posts made since the list `earlier` was taken (madeSinceIn). 'unknown'
- * when that can't be told: the posts from before don't show as they were, a
- * post that may be it gave no address, or two new ones would do. null when
- * none made since is alike, and the list from before reaches below the posts
- * a profile keeps on top (KEPT_ON_TOP), under which a new one would show.
+ * Finds the new post on the profile: alike in words, with an address, above
+ * the posts read before it was sent (madeSinceIn). 'unknown' when that can't
+ * be told: the posts from before don't show as they were, a post alike sits
+ * between them (an older one that loaded late, or a new one under a pinned
+ * post), a post that may be it gave no address, or two new ones would do.
+ * null when none of that holds, none above is alike, and the list from before
+ * reaches below the posts a profile keeps on top (KEPT_ON_TOP), under which a
+ * new one would show.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, earlier: Earlier, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   // The posts from before, and a few made since.
   const listed = await profilePosts(profile, account, signal, earlier.listed.length + 3);
   const keys = await keysOf(profile, listed, text, NO_ID_NOW);
-  const since = madeSinceIn(keys.map((entry) => entry.key), earlier);
-  if (!since) return 'unknown';
+  const placed = madeSinceIn(keys.map((entry) => entry.key), earlier, (index) => listed[index].pinned);
+  if (!placed) return 'unknown';
+  if (placed.between.some((place) => alike(listed[place], text))) return 'unknown';
   const fresh: Published[] = [];
-  for (const index of since.filter((place) => alike(listed[place], text))) {
+  for (const index of placed.since.filter((place) => alike(listed[place], text))) {
     const found = keys[index].found;
     if (!found) return 'unknown';
     fresh.push(found);

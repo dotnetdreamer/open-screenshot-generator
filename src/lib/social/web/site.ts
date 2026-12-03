@@ -216,12 +216,37 @@ export function lookIn<T extends { text: string; postedAt: number; pinned: boole
 }
 
 /**
+ * Which of `fresh` (the posts made since a send, newest first) is the one it
+ * made, by what each one's own page shows as its caption (`captionOf`: the
+ * words, '' for none, null when the page didn't say): the one with the
+ * post's words and links, or for a post without words, the one with none. A
+ * grid's picture text is alt text, which may be anyone's words, so only the
+ * post's own page counts. 'two' when more than one would do; 'unread' when a
+ * caption couldn't be read (that one could be it) or there are more than
+ * `most`.
+ */
+export async function byOwnPage<T>(fresh: T[], text: string, captionOf: (post: T) => Promise<string | null>, most: number): Promise<T | 'two' | 'unread' | null> {
+  const wordless = !plainWords(text);
+  const matches: T[] = [];
+  let unread = fresh.length > most;
+  for (const post of fresh.slice(0, most)) {
+    const caption = await captionOf(post);
+    if (caption === null) unread = true;
+    else if (wordless ? !plainWords(caption) : samePost(caption, text)) matches.push(post);
+  }
+  if (matches.length > 1) return 'two';
+  // A post whose caption couldn't be read may be the one, even beside one that matches.
+  if (unread) return 'unread';
+  return matches[0] ?? null;
+}
+
+/**
  * What a send keeps for Check again on a site whose posts carry no time
  * (Facebook, Pinterest): the posts the account's page listed before the
- * send, newest first, each by what tells it apart there (idKey, wordsKey). A post
- * made since shows above the last of them (or between them, under a pinned
- * post), and an older post that loaded late shows below them, so only those
- * places are looked at later (madeSinceIn). Empty when none was read.
+ * send, newest first, each by what tells it apart there (idKey, wordsKey). A
+ * post made since shows above them (or under a pinned one), and an older post
+ * that loaded late shows anywhere below the first of them, so only the places
+ * above it say a post is new (madeSinceIn). Empty when none was read.
  */
 export interface Earlier {
   listed: string[];
@@ -252,15 +277,19 @@ export function earlierOf(ref: string | undefined): Earlier | null {
 }
 
 /**
- * The places in a page's list (`keys`, newest first) of the posts made since
- * the list `earlier` was taken: the posts from before must all show, in their
- * order, and in one way only (others may sit between them); the places not
- * theirs, above the last of them, are the posts made since. null when the
- * posts from before don't all show (one was deleted, the list didn't load
- * that far) or could be placed more than one way: then nothing listed can be
- * said to be new.
+ * Where a page's list (`keys`, newest first) can hold the posts made since
+ * the list `earlier` was taken. The posts from before must all show, in their
+ * order, and in one way only. A post made since shows above them, or under
+ * the ones the page marks as kept on top (`kept`: a pinned post): those
+ * places are `since`. Any other place between them is `between`: an older
+ * post that loaded late, or a new one under a post kept on top that the page
+ * doesn't mark, which can't be told apart. Below the last of them sit older
+ * posts only, unless every one of them is kept on top (then `between` too).
+ * null when the posts from before don't all show (one was deleted, the list
+ * didn't load that far) or could be placed more than one way: then nothing
+ * listed can be said to be new.
  */
-export function madeSinceIn(keys: string[], earlier: Earlier): number[] | null {
+export function madeSinceIn(keys: string[], earlier: Earlier, kept: (index: number) => boolean = () => false): { since: number[]; between: number[] } | null {
   const wanted = earlier.listed;
   if (wanted.length === 0) return null;
   // ways[i][j]: the ways the posts from wanted[i] on can sit among keys[j] on, counted to 2.
@@ -276,8 +305,18 @@ export function madeSinceIn(keys: string[], earlier: Earlier): number[] | null {
     while (!(keys[j] === wanted[i] && ways[i + 1][j + 1] > 0)) j += 1;
     theirs.add(j);
   }
-  const last = Math.max(...theirs);
-  return keys.map((_, index) => index).filter((index) => index < last && !theirs.has(index));
+  const places = [...theirs].sort((a, b) => a - b);
+  const last = places[places.length - 1];
+  // The first post from before that isn't kept on top: a post made since is newer, so it shows above it.
+  const regular = places.find((index) => !kept(index));
+  const since: number[] = [];
+  const between: number[] = [];
+  keys.forEach((_, index) => {
+    if (theirs.has(index)) return;
+    if (index < (regular ?? places[0])) since.push(index);
+    else if (regular === undefined || index < last) between.push(index);
+  });
+  return { since, between };
 }
 
 /**
@@ -363,16 +402,28 @@ export function samePath(current: string, wanted: string): boolean {
   return pathOf(current) === pathOf(wanted);
 }
 
+/** How long a window's page may stay silent before a navigation (between two documents, or busy) before the work stops. */
+const SILENT_AT_MOST = 15_000;
+
 /**
  * The document a profile's window shows now (its PageState.since), to tell a
- * page loaded after a navigation from the one before it. null when the window
- * isn't open: then whatever it shows next is new.
+ * page loaded after a navigation from the one before it. null only when the
+ * window isn't open: then whatever it shows next is new. An open window whose
+ * page doesn't say when it began stops the work (to be tried again): the page
+ * that answers later could be that same one, a profile read a moment ago.
  */
-export async function pageNow(profile: string): Promise<number | null> {
+export async function pageNow(site: SiteFlow, profile: string, signal?: AbortSignal): Promise<number | null> {
   if (!(await windowInfo(profile).catch(() => ({ open: false }))).open) return null;
   // Between two documents nothing answers for a moment: wait for one.
-  const state = await waitFor(profile, async () => (await pageState(profile)) ?? null, { timeout: 5000, every: 250, late: 'none' }).catch(() => null);
-  return state?.since ?? null;
+  const state = await waitFor(
+    profile,
+    async () => {
+      const found = await pageState(profile);
+      return found && typeof found.since === 'number' ? found : null;
+    },
+    { timeout: SILENT_AT_MOST, every: 250, signal, late: `${possessive(site.name)} page didn't answer. The app tries again in a few minutes`, retry: true }
+  );
+  return state.since as number;
 }
 
 /** Whether `state` is a document that began after `before` (pageNow), not the page that was there when a navigation was asked for. */
@@ -390,7 +441,7 @@ export function loadedSince(state: PageState | null | undefined, before: number 
  * before.
  */
 export async function goTo(site: SiteFlow, profile: string, url: string, title: string, signal?: AbortSignal): Promise<void> {
-  const before = await pageNow(profile);
+  const before = await pageNow(site, profile, signal);
   await openWindow(profile, site.network, url, { show: false, title });
   const same = site.samePage ?? samePath;
   await waitFor(
@@ -412,7 +463,7 @@ export async function goTo(site: SiteFlow, profile: string, url: string, title: 
  * (linkedin.com/in/me, facebook.com/me, x.com/i/user/<id>).
  */
 export async function addressAfter<T>(site: SiteFlow, profile: string, url: string, title: string, wanted: (url: string) => T | null | undefined | '', timeout: number, signal: AbortSignal | undefined, late: string): Promise<T> {
-  const before = await pageNow(profile);
+  const before = await pageNow(site, profile, signal);
   await openWindow(profile, site.network, url, { show: false, title });
   return addressOf(profile, wanted, timeout, signal, late, before);
 }
@@ -422,7 +473,7 @@ export async function addressAfter<T>(site: SiteFlow, profile: string, url: stri
  * `wanted` from its state (the handle a site's menu shows, say).
  */
 export async function stateAfter<T>(site: SiteFlow, profile: string, url: string, title: string, wanted: (state: PageState) => T | null | undefined | '', options: { timeout: number; signal?: AbortSignal; late: string; retry?: boolean }): Promise<T> {
-  const before = await pageNow(profile);
+  const before = await pageNow(site, profile, options.signal);
   await openWindow(profile, site.network, url, { show: false, title });
   return waitFor(
     profile,

@@ -113,8 +113,9 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
       // Loaded afresh each time, so a post just made shows.
       await goTo(profile, `https://x.com/${account.handle}${tab}`, 'Checking X', signal);
       const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
-      for (const [id, post] of listed) seen.set(id, post);
-      if (!reachesBack([...listed.values()], after, mine)) reachedBack = false;
+      for (const [id, post] of listed.posts) seen.set(id, post);
+      // A tab still loading when the wait ran out may show the post a moment later: it proves nothing.
+      if (!listed.settled || !reachesBack([...listed.posts.values()], after, mine)) reachedBack = false;
     }
     // Both tabs together for the post itself; "not there" only when each reached back on its own.
     const found = lookIn([...seen.values()], text, after, mine);
@@ -258,12 +259,15 @@ const QUIET_AT_MOST = 12_000;
  * after each scroll, the list is read until it has shown nothing new for
  * QUIET with X's spinner gone (loadingMore), as X fills a page in over a few
  * seconds. Once `enough` holds, one more page is read: a page can end on a
- * post the account answered, with its reply still below.
+ * post the account answered, with its reply still below. `settled` is false
+ * when a read ran out of time (QUIET_AT_MOST) with X still loading or posts
+ * still coming: then what the timeline shows may not be all it has.
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<Map<string, PageArticle>> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new Map<string, PageArticle>();
+  let settled = true;
   const collect = async () => {
     const before = seen.size;
     for (const post of await articlesOf(profile)) seen.set(post.id, post);
@@ -273,7 +277,12 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
   const settle = async () => {
     let added = 0;
     const end = Date.now() + QUIET_AT_MOST;
-    for (let lastNew = Date.now(); Date.now() - lastNew < QUIET && Date.now() < end; ) {
+    let lastNew = Date.now();
+    while (Date.now() - lastNew < QUIET) {
+      if (Date.now() >= end) {
+        settled = false;
+        break;
+      }
       await sleep(500, signal);
       const now = await collect();
       added += now;
@@ -304,7 +313,7 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       still = 0;
     }
   }
-  return seen;
+  return { posts: seen, settled };
 }
 
 function own(post: PageArticle, account: Account): boolean {
@@ -329,7 +338,7 @@ function remoteOf(post: PageArticle, handle: string): RemotePost {
 export async function recentInWindow(account: Account, secrets: Record<string, string>, since: number, context: ConnectorContext): Promise<RemotePost[]> {
   const profile = profileOf(secrets);
   return inWindow(profile, 'Reading X', `https://x.com/${account.handle}`, async () => {
-    const seen = await readTimeline(profile, account, (posts) => posts.some((post) => !post.pinned && post.postedAt < since), 12, context.signal);
+    const { posts: seen } = await readTimeline(profile, account, (posts) => posts.some((post) => !post.pinned && post.postedAt < since), 12, context.signal);
     return [...seen.values()].filter((post) => own(post, account) && post.postedAt >= since).map((post) => remoteOf(post, account.handle));
   });
 }
@@ -344,10 +353,10 @@ export async function statsInWindow(account: Account, secrets: Record<string, st
   const ids = [...new Set(posts.map((post) => post.remoteId).filter((id) => /^\d{1,19}$/.test(id)))];
   if (ids.length === 0) return [];
   return inWindow(profile, 'Reading X', `https://x.com/${account.handle}`, async () => {
-    const seen = await readTimeline(profile, account, (found) => ids.every((id) => found.some((post) => post.id === id)), 4, context.signal);
+    const { posts: seen } = await readTimeline(profile, account, (found) => ids.every((id) => found.some((post) => post.id === id)), 4, context.signal);
     if (!ids.every((id) => seen.has(id))) {
       await goTo(profile, `https://x.com/${account.handle}/with_replies`, 'Reading X', context.signal);
-      for (const [id, post] of await readTimeline(profile, account, (found) => ids.every((wanted) => seen.has(wanted) || found.some((post) => post.id === wanted)), 4, context.signal)) seen.set(id, post);
+      for (const [id, post] of (await readTimeline(profile, account, (found) => ids.every((wanted) => seen.has(wanted) || found.some((post) => post.id === wanted)), 4, context.signal)).posts) seen.set(id, post);
     }
     const out = ids.flatMap((id) => {
       const post = seen.get(id);

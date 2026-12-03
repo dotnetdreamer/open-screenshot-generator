@@ -25,13 +25,12 @@ import type { PageArticle, PageProfile } from './protocol';
 import { timeOfVideo } from './reader/tiktok';
 import {
   boxOf,
+  byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
-  comparableWords,
   connectInWindow,
   goTo,
   inWindow,
-  madeSince,
   pageReady,
   pageState,
   press,
@@ -70,11 +69,37 @@ export function notOnTheUploadPage(settings: Partial<TikTokSettings> | undefined
   return asks;
 }
 
+/** How many of the profile's videos made since the send are opened to read their captions; more than that can't be told apart. */
+const CAPTIONS_READ = 6;
+
+/**
+ * A video's caption, from its own page: its words; '' once the page has
+ * drawn the video and shows none; null when the page didn't say either way
+ * in time.
+ */
+async function captionOf(profile: string, video: PageArticle, account: Account, signal?: AbortSignal): Promise<string | null> {
+  await goTo(SITE, profile, video.url ?? videoUrl(account.handle, video.id), 'Checking TikTok', signal);
+  // The page's own video, not a tile linking to it (reader/tiktok.ts marks its own with `drawn`).
+  const own = async () => ((await read<PageArticle[]>(profile, { q: 'articles' })) ?? []).find((entry) => entry.id === video.id && entry.drawn !== undefined);
+  const page = await waitFor(profile, async () => {
+    const found = await own();
+    return found && (!!found.text || found.drawn) ? found : null;
+  }, { timeout: 15_000, signal, late: 'no caption' }).catch(() => null);
+  if (!page) return null;
+  if (page.text) return page.text;
+  // Drawn without a caption: a moment more, for a caption that comes in after the rest.
+  await sleep(1500, signal);
+  const again = await own();
+  return again ? again.text : null;
+}
+
 /**
  * Looks for the video on the profile: the account's own, made since `after`
- * (its id says when), with its words. A tile without words is it when it's
- * the only video made since. 'unknown' when two would do, or when the
- * account's own videos listed don't reach back that far.
+ * (its id says when), whose own page shows its words (a tile's picture text
+ * is alt text, never taken for the caption), or for a video without words,
+ * the one whose page shows none. 'unknown' when two would do, when a new
+ * video's caption couldn't be read, or when the account's own videos listed
+ * don't reach back that far.
  */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.tiktok.com/@${account.handle}`, 'Checking TikTok', signal);
@@ -85,12 +110,9 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
   const mine = (video: PageArticle) => !video.handle || video.handle.toLowerCase() === account.handle.toLowerCase();
   const fresh = videos.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
-  // A video's words aren't always on its tile: the one video since the send is it then.
-  const match = madeSince(fresh, text, after, () => true) ?? (fresh.length === 1 && !fresh[0].text ? fresh[0] : null);
-  if (match === 'two') return 'unknown';
+  const match = await byOwnPage(fresh, text, (video) => captionOf(profile, video, account, signal), CAPTIONS_READ);
+  if (match === 'two' || match === 'unread') return 'unknown';
   if (match) return { remoteId: match.id, url: videoUrl(account.handle, match.id) };
-  // A video made since whose tile shows no words may be the one: "not there" would invite a second copy.
-  if (fresh.some((video) => !comparableWords(video.text))) return 'unknown';
   return reachesBack(videos, after, mine) ? null : 'unknown';
 }
 

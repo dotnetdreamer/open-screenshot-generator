@@ -35,7 +35,7 @@ async function readerAt(page: Page, url: string, body: string): Promise<void> {
 }
 
 const stateOf = (page: Page) => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string }): { handle: string; since?: number } } }).osgReader.read({ q: 'state' }));
-const articlesOf = (page: Page) => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string }): Array<{ id: string; text: string; drawn?: boolean }> } }).osgReader.read({ q: 'articles' }));
+const articlesOf = (page: Page) => page.evaluate(() => (window as unknown as { osgReader: { read(query: { q: string }): Array<{ id: string; text: string; title?: string; drawn?: boolean }> } }).osgReader.read({ q: 'articles' }));
 
 /** A feed post by `handle`, its author's picture and name linking to their profile, as Threads draws one. */
 const threadsPost = (handle: string) => `<div style="display:flex;gap:8px;padding:8px"><a href="/@${handle}"><img alt="" width="36" height="36"></a><div><a href="/@${handle}">${handle}</a><p>A post by ${handle}</p></div></div>`;
@@ -70,6 +70,28 @@ test.describe("Social's reader: who a window is signed in as", () => {
          <a href="/">Home</a><a href="/explore/">Explore</a><a href="/pine.studio/"><img alt="pine.studio's profile picture" width="24" height="24"></a>
        </div>`
     );
+    expect((await stateOf(page)).handle).toBe('pine.studio');
+  });
+
+  test("a column of suggested accounts kept on screen is never the menu: Threads and Instagram name no one from it, on either side", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    const threadsMenu = (profile: string) => `<nav style="position:fixed;left:0;top:0;bottom:0;width:72px;background:#fff"><a href="/">Home</a><a href="/search">Search</a>${profile}</nav>`;
+    const threadsSuggested = (side: string) =>
+      `<aside style="position:fixed;${side}:0;top:0;width:240px;background:#fff"><h2>Suggested for you</h2><div><a href="/@suggested.one"><img alt="" width="32" height="32"></a> <a href="/@suggested.one">suggested.one</a> <button>Follow</button></div></aside>`;
+    for (const side of ['right', 'left']) {
+      // The menu hasn't drawn its profile link (or draws it some other way): the column's one account is not who is signed in.
+      await readerAt(page, 'https://www.threads.com/', `<div style="margin:0 260px">${threadsPost('someone.else')}</div>${threadsMenu('')}${threadsSuggested(side)}`);
+      expect((await stateOf(page)).handle, `Threads, column on the ${side}`).toBe('');
+    }
+    // With the menu's own profile link, the menu says.
+    await readerAt(page, 'https://www.threads.com/', `<div style="margin:0 260px">${threadsPost('someone.else')}</div>${threadsMenu('<a href="/@pine.studio">Profile</a>')}${threadsSuggested('right')}`);
+    expect((await stateOf(page)).handle).toBe('pine.studio');
+    // Instagram: the same, with the column's account shown by its picture as Instagram shows the menu's.
+    const instagramSuggested = `<div style="position:fixed;right:0;top:0;width:300px;background:#fff">Suggested for you <a href="/suggested.one/"><img alt="suggested.one's profile picture" width="32" height="32"></a> <a href="/suggested.one/">suggested.one</a> <button>Follow</button></div>`;
+    const instagramMenu = (profile: string) => `<div style="position:fixed;left:0;top:0;bottom:0;width:72px;background:#fff"><a href="/">Home</a><a href="/explore/">Explore</a>${profile}</div>`;
+    await readerAt(page, 'https://www.instagram.com/', `<main style="margin:0 320px"><p>Feed</p></main>${instagramMenu('')}${instagramSuggested}`);
+    expect((await stateOf(page)).handle).toBe('');
+    await readerAt(page, 'https://www.instagram.com/', `<main style="margin:0 320px"><p>Feed</p></main>${instagramMenu('<a href="/pine.studio/"><img alt="pine.studio\'s profile picture" width="24" height="24"></a>')}${instagramSuggested}`);
     expect((await stateOf(page)).handle).toBe('pine.studio');
   });
 
@@ -120,13 +142,80 @@ test.describe("Social's reader: who a window is signed in as", () => {
     expect(await loading(page)).toBe(false);
   });
 
-  test("Instagram, a post's own page: its caption once drawn, none once drawn without one, and not drawn before its date shows", async ({ page }) => {
-    const [caption, none, loading] = ['DgdlGlbgABN', 'DgdlGlbgABO', 'DgdlGlbgABP'];
-    await readerAt(page, `https://www.instagram.com/p/${caption}/`, `<main><article><time datetime="2026-12-02T12:00:00.000Z">2h</time><h1>Sunset walk by the river</h1></article></main>`);
-    expect((await articlesOf(page)).find((post) => post.id === caption)).toMatchObject({ text: 'Sunset walk by the river', drawn: true });
-    await readerAt(page, `https://www.instagram.com/p/${none}/`, `<main><article><time datetime="2026-12-02T12:00:00.000Z">2h</time></article></main>`);
-    expect((await articlesOf(page)).find((post) => post.id === none)).toMatchObject({ text: '', drawn: true });
-    await readerAt(page, `https://www.instagram.com/p/${loading}/`, '<main><div role="progressbar"></div></main>');
-    expect((await articlesOf(page)).find((post) => post.id === loading)).toMatchObject({ text: '', drawn: false });
+  test("Instagram, a post's own page: the caption beside the author's untimed-link block, never a comment; none only when the page itself says so", async ({ page }) => {
+    const code = 'DgdlGlbgABN';
+    const url = `https://www.instagram.com/p/${code}/`;
+    // As instagram.com drew a post's page in 2026: the author over the post, then the caption as the first block (the
+    // author and a time that isn't a link), then comments, each with a time linking to the comment and a Reply.
+    const said = (title: string) => `<meta property="og:title" content='${title}'>`;
+    // A picture with an account tagged in it, whose link isn't drawn until the picture is tapped, then the author.
+    const header = `<div role="button"><img alt="" width="300" height="300"><a href="/tagged.friend/" style="position:absolute;width:0;height:0;overflow:hidden">tagged.friend</a></div>
+      <div><a href="/pine.studio/"><img alt="" width="32" height="32"></a><a href="/pine.studio/">pine.studio</a> <div role="button">Follow</div></div>`;
+    const captionBlock = `<span dir="auto"><div><div><a href="/pine.studio/">pine.studio</a>&nbsp;<span><time datetime="2026-12-02T12:00:00.000Z">2h</time></span></div>
+      <span>Sunset walk by the river<br><br><a href="/explore/tags/sunset/">#sunset</a> with <a href="/friend.studio/">@friend.studio</a></span></div></span>`;
+    const comment = `<div><div><a href="/someone.else/">someone.else</a> <a href="/p/${code}/c/18365756806247348/"><time datetime="2026-12-03T08:00:00.000Z">5m</time></a></div><span>What a view</span><div role="button">Reply</div></div>`;
+    const dateLine = `<a href="/p/${code}/"><time datetime="2026-12-02T12:00:01.000Z">2 hours ago</time></a>`;
+    await readerAt(page, url, `${said('Pine Studio on Instagram: "Sunset walk by the river #sunset with @friend.studio"')}<main>${header}${captionBlock}${comment}${dateLine}</main>`);
+    expect((await articlesOf(page)).find((post) => post.id === code)).toMatchObject({ text: 'Sunset walk by the river\n\n#sunset with @friend.studio', drawn: true });
+    // No caption, and the page says so: the first block is a comment, never taken for the caption.
+    await readerAt(page, url, `${said('Pine Studio on Instagram')}<main>${header}${comment}${dateLine}</main>`);
+    expect((await articlesOf(page)).find((post) => post.id === code)).toMatchObject({ text: '', drawn: true });
+    // The page says there is a caption but it isn't where the reader looks, or the page says nothing either way: can't tell.
+    await readerAt(page, url, `${said('Pine Studio on Instagram: "Sunset walk by the river"')}<main>${header}${comment}${dateLine}</main>`);
+    expect((await articlesOf(page)).find((post) => post.id === code)).toMatchObject({ text: '', drawn: false });
+    await readerAt(page, url, `<main>${header}${comment}${dateLine}</main>`);
+    expect((await articlesOf(page)).find((post) => post.id === code)).toMatchObject({ text: '', drawn: false });
+    // Still loading.
+    await readerAt(page, url, `${said('Pine Studio on Instagram')}<main><div role="progressbar"></div></main>`);
+    expect((await articlesOf(page)).find((post) => post.id === code)).toMatchObject({ text: '', drawn: false });
+  });
+
+  test("TikTok, a video's own page: the caption its own block shows, mentions as typed, never the next video's or a tile's alt text", async ({ page }) => {
+    const [own, next, other] = ['7444444444444444444', '7333333333333333333', '7222222222222222222'];
+    // As tiktok.com drew a video's page in 2026: the video in a block of its own, its player named after its id, and
+    // more videos listed under it the same way; a column of others beside it, each a tile with alt text.
+    const block = (id: string, index: number, author: string, desc: string, drawn = true) => `
+      <article id="one-column-item-${index}" data-e2e="recommend-list-item-container">
+        <section data-e2e="feed-video"><div id="xgwrapper-0-${id}"><video width="300" height="500"></video></div>
+          <a href="/@${author}">${author}</a> · 2h ago
+          <div data-e2e="multiline-text-content"><div data-e2e="video-desc">${desc}</div></div>
+        </section>
+        ${drawn ? `<a data-e2e="video-author-avatar" href="/@${author}"><img alt="" width="48" height="48"></a>` : ''}
+      </article>`;
+    const caption = `<span data-e2e="desc-span-0_-1">Launch day with </span><a data-e2e="search-common-link" href="/@friend.studio"><p>@Friend Studio</p></a><span data-e2e="desc-span-0_1"> is here</span><br><a data-e2e="search-common-link" href="/tag/launch"><strong>#launch</strong></a>`;
+    const tiles = `<div data-e2e="video-detail-related-video"><a href="/@pine.studio/video/${other}"><img alt="An older video created by Pine Studio with Pine Studio's original sound" width="100" height="140"></a></div>`;
+    await readerAt(
+      page,
+      `https://www.tiktok.com/@pine.studio/video/${own}`,
+      `<div id="main-content-video_detail">${block(own, 0, 'pine.studio', caption)}${block(next, 1, 'someone.else', '<span>Another video under it</span>')}</div>${tiles}`
+    );
+    const read = await articlesOf(page);
+    expect(read.find((video) => video.id === own)).toMatchObject({ text: 'Launch day with @friend.studio is here\n#launch', drawn: true });
+    expect(read.find((video) => video.id === other)).toMatchObject({ text: "An older video created by Pine Studio with Pine Studio's original sound" });
+    expect(read.find((video) => video.id === other)?.drawn).toBeUndefined();
+    // Before the block shows who posted it, the video isn't drawn yet, whatever the video under it shows.
+    await readerAt(page, `https://www.tiktok.com/@pine.studio/video/${own}`, `<div id="main-content-video_detail">${block(own, 0, 'pine.studio', '', false)}${block(next, 1, 'someone.else', '<span>Another video under it</span>')}</div>`);
+    expect((await articlesOf(page)).find((video) => video.id === own)).toMatchObject({ text: '', drawn: false });
+    // A page that hasn't drawn the video's block at all can't say.
+    await readerAt(page, `https://www.tiktok.com/@pine.studio/video/${own}`, `<div id="main-content-video_detail">${block(next, 1, 'someone.else', '<span>Another video under it</span>')}</div>`);
+    expect((await articlesOf(page)).find((video) => video.id === own)).toMatchObject({ text: '', drawn: false });
+  });
+
+  test("Pinterest, a Pin's own page: its title and words once the Pin shows, in place of a tile that links to it", async ({ page }) => {
+    const [own, other] = ['870000000000000001', '870000000000000002'];
+    const more = `<div data-test-id="more-ideas"><a href="/pin/${own}/"><img alt="This may contain: a phone on a desk" width="100" height="100"></a><a href="/pin/${other}/"><img alt="Launch day is here" width="100" height="100"></a></div>`;
+    await readerAt(
+      page,
+      `https://www.pinterest.com/pin/${own}/`,
+      `<div data-test-id="pin-closeup-image"><img alt="This may contain: a phone on a desk" width="300" height="400"></div>
+       <div data-test-id="pinTitle"><h1>Launch</h1></div>
+       <div data-test-id="truncated-description"><div>Launch day is here</div></div>${more}`
+    );
+    const read = await articlesOf(page);
+    expect(read.find((pin) => pin.id === own)).toMatchObject({ title: 'Launch', text: 'Launch day is here', drawn: true });
+    expect(read.find((pin) => pin.id === other)).toMatchObject({ text: 'Launch day is here' });
+    expect(read.find((pin) => pin.id === other)?.drawn).toBeUndefined();
+    await readerAt(page, `https://www.pinterest.com/pin/${own}/`, `<div role="progressbar"></div>${more}`);
+    expect((await articlesOf(page)).find((pin) => pin.id === own)).toMatchObject({ drawn: false });
   });
 });

@@ -13,7 +13,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, rightmost, shortCount, shown, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, richText, rightmost, shortCount, shown, visible, words } from './common';
 
 type Host = 'instagram' | 'threads';
 
@@ -189,6 +189,47 @@ export function state(host: Host): PageState {
   };
 }
 
+/**
+ * On an Instagram post's own page, its caption as Instagram drew it in 2026:
+ * the first block under the post that names the post's author beside a time
+ * that isn't a link (each comment's time links to the comment, and the date
+ * under the post to the post), with the caption's words next to that. null
+ * when the page shows no such block.
+ */
+function captionOnPage(): { text: string; time: string } | null {
+  const main = one(document, 'main') ?? document.body;
+  // The post's author: the first link to a profile the page draws, in the post's header. Accounts tagged in a
+  // picture link from it too, but aren't drawn until someone taps the picture.
+  const owner = all<HTMLAnchorElement>(main, 'a[href]')
+    .filter(shown)
+    .map((anchor) => /^\/([A-Za-z0-9._]{1,30})\/$/.exec(anchor.getAttribute('href') ?? '')?.[1] ?? '')
+    .find((handle) => !!handle);
+  const time = all(main, 'time[datetime]').find((element) => !element.closest('a[href]'));
+  if (!owner || !time) return null;
+  let header: Element | null = time;
+  for (let depth = 0; depth < 5 && header && header !== main; depth += 1) {
+    const beside: Element | null = header.nextElementSibling;
+    if (beside && !beside.querySelector('time') && words(beside)) {
+      const byAuthor = all<HTMLAnchorElement>(header, 'a[href]').some((anchor) => anchor.getAttribute('href') === `/${owner}/`);
+      return byAuthor ? { text: richText(beside).trim(), time: time.getAttribute('datetime') ?? '' } : null;
+    }
+    header = header.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Whether the page itself says the post has a caption, from the title it
+ * gives for link previews ('Pine on Instagram: "Launch day"'): true or false,
+ * or null when it gives none or says it in a way that can't be read.
+ */
+function captionSaid(): boolean | null {
+  const title = one(document, 'meta[property="og:title"]')?.getAttribute('content') ?? '';
+  if (!title) return null;
+  if (/:\s*["“„«][\s\S]*["”“»]\s*$/.test(title)) return true;
+  return / on Instagram$/.test(title.trim()) ? false : null;
+}
+
 /** The posts the page shows, by their own links. */
 export function posts(host: Host): PageArticle[] {
   const seen = new Map<string, PageArticle>();
@@ -201,13 +242,28 @@ export function posts(host: Host): PageArticle[] {
       const picture = one<HTMLImageElement>(anchor, 'img');
       seen.set(code, { id: code, handle: /^\/([A-Za-z0-9._]{1,30})\/(?:p|reel)\//.exec(href)?.[1] ?? '', text: picture?.alt ?? '', links: [], postedAt: timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined });
     });
-    // A post's own page: its caption is the page's heading. Once the page shows the post's date it has drawn the
-    // post, so no heading then means no caption, not one still on its way.
+    // A post's own page: its caption, read where Instagram draws it (captionOnPage). Said to be drawn only when the
+    // caption was found, or when the page has drawn the post's comments or date and says itself that the post has no
+    // caption (captionSaid). Otherwise it isn't drawn, so the post is "can't tell": a page that says it has a caption
+    // the reader can't find, or says nothing either way, never reads as a post without one.
     const code = codeOf(location.pathname);
     if (code) {
-      const caption = first(document, ['main h1', 'article h1', 'h1']);
-      const time = one(document, 'main time[datetime], article time[datetime]')?.getAttribute('datetime');
-      seen.set(code, { id: code, handle: '', text: caption ? caption.innerText || words(caption) : '', links: [], postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, drawn: !!time });
+      const caption = captionOnPage();
+      const said = captionSaid();
+      const shownTimes = all(document, 'main time[datetime]').length > 0;
+      seen.set(code, {
+        id: code,
+        handle: '',
+        text: caption?.text ?? '',
+        links: [],
+        postedAt: (caption?.time ? Date.parse(caption.time) : 0) || timeOfCode(code),
+        replies: 0,
+        reposts: 0,
+        likes: 0,
+        reposted: false,
+        pinned: false,
+        drawn: caption ? true : said === false && shownTimes,
+      });
     }
     return [...seen.values()];
   }

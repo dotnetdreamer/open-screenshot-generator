@@ -20,6 +20,7 @@ import type { PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
   boxOf,
+  byOwnPage,
   checkSignIn,
   CLOCK_ALLOWANCE,
   connectInWindow,
@@ -33,7 +34,6 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   reachesBack,
-  samePost,
   showSiteWindow,
   stageMedia,
   stateAfter,
@@ -113,9 +113,10 @@ async function captionOf(profile: string, code: string, signal?: AbortSignal): P
 
 /**
  * Finds the post a send made on the profile's grid: made since `after` (its
- * shortcode says when), with these words and links; a post without words is
- * the one post made within CAPTIONLESS_WITHIN of `after` whose own page shows
- * no caption. 'unknown' when two would do, when a new post's caption couldn't
+ * shortcode says when), whose own page shows these words and links as its
+ * caption (a tile's picture text is alt text, never taken for the caption); a
+ * post without words is the one post made within CAPTIONLESS_WITHIN of
+ * `after` whose own page shows no caption. 'unknown' when two would do, when a new post's caption couldn't
  * be read (it could be the one, even beside one that matches), or when there
  * are more new posts than are read. "Not there" only when every new post was
  * read and none is it, the grid reaches back past `after` (reachesBack), and
@@ -132,22 +133,10 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
   const wordless = !plainWords(text);
   // Without words, only a post made soon after Share can be the one; with them, any made since.
   const fresh = tiles.filter((tile) => tile.postedAt >= after - CLOCK_ALLOWANCE && (!wordless || tile.postedAt <= after + CAPTIONLESS_WITHIN));
-  const matches: PageArticle[] = [];
-  let unread = fresh.length > CAPTIONS_READ;
-  for (const tile of fresh.slice(0, CAPTIONS_READ)) {
-    if (!wordless && samePost(tile.text, text)) {
-      matches.push(tile);
-      continue;
-    }
-    // The grid's picture text isn't always the caption, and says nothing of a post without one: its own page has it.
-    const caption = await captionOf(profile, tile.id, signal);
-    if (caption === null) unread = true;
-    else if (wordless ? !plainWords(caption) : samePost(caption, text)) matches.push(tile);
-  }
-  if (matches.length > 1) return 'unknown';
-  // A new post whose caption couldn't be read may be the one, even beside one that matches.
-  if (unread) return 'unknown';
-  if (matches.length === 1) return { remoteId: matches[0].id, url: postUrl(matches[0].id) };
+  // The grid's picture text is alt text: each new post's caption is read on its own page.
+  const match = await byOwnPage(fresh, text, (tile) => captionOf(profile, tile.id, signal), CAPTIONS_READ);
+  if (match === 'two' || match === 'unread') return 'unknown';
+  if (match) return { remoteId: match.id, url: postUrl(match.id) };
   if (Date.now() - after < CAPTIONLESS_WITHIN) return 'unknown';
   return reachesBack(tiles, after, mine) ? null : 'unknown';
 }

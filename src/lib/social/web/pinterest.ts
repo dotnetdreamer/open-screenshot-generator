@@ -60,8 +60,48 @@ async function isAccount(profile: string, account: Account, signal?: AbortSignal
   return handle.toLowerCase() === account.handle.toLowerCase();
 }
 
-/** A Pin a new one could be taken for: its title, or its words and links. */
-const alike = (pin: PageArticle, text: string, title: string) => (!!title && sameWords(pin.text, title)) || (!!plainWords(text) && samePost(pin.text, text));
+/**
+ * A Pin a new one could be taken for, by what its own page shows: its title,
+ * or its words and links. A profile's tile shows only the picture's alt text,
+ * which may be anyone's words, so it's never taken for either.
+ */
+const alike = (pin: { title: string; text: string }, text: string, title: string) => (!!title && sameWords(pin.title, title)) || (!!plainWords(text) && samePost(pin.text, text));
+
+/** How many Pins that may be the new one are opened to read; more than that can't be told apart. */
+const PAGES_READ = 6;
+
+/** A Pin's title and words, from its own page; null when the page didn't show the Pin in time. */
+async function pinPage(profile: string, id: string, signal?: AbortSignal): Promise<{ title: string; text: string } | null> {
+  await goTo(SITE, profile, pinUrl(id), 'Checking Pinterest', signal);
+  // The page's own Pin, not a tile linking to it (reader/pinterest.ts marks its own with `drawn`).
+  const own = async () => ((await read<PageArticle[]>(profile, { q: 'articles' })) ?? []).find((pin) => pin.id === id && pin.drawn);
+  const page = await waitFor(profile, async () => (await own()) ?? null, { timeout: 15_000, signal, late: 'no pin' }).catch(() => null);
+  if (!page) return null;
+  // Its words can come in a moment after the picture.
+  await sleep(1500, signal);
+  const again = (await own()) ?? page;
+  return { title: again.title ?? '', text: again.text };
+}
+
+/**
+ * The new Pin among `candidates` (the Pins made since the send noted the ones
+ * it had, and any that sit between those), by each one's own page. 'unknown'
+ * when a Pin between the ones from before is alike (an older one that loaded
+ * late can't be told from a new one under a Pin kept on top), when a page
+ * couldn't be read, when there are more than PAGES_READ, or when two would do.
+ */
+async function onlyPinAlike(profile: string, candidates: PageArticle[], between: string[], text: string, title: string, signal?: AbortSignal): Promise<Published | 'unknown'> {
+  if (candidates.length > PAGES_READ) return 'unknown';
+  const found: PageArticle[] = [];
+  for (const pin of candidates) {
+    const page = await pinPage(profile, pin.id, signal);
+    if (!page) return 'unknown';
+    if (!alike(page, text, title)) continue;
+    if (between.includes(pin.id)) return 'unknown';
+    found.push(pin);
+  }
+  return found.length === 1 ? { remoteId: found[0].id, url: pinUrl(found[0].id) } : 'unknown';
+}
 
 /**
  * The account's newest Pins, from its Created page, newest first: scrolling
@@ -202,9 +242,10 @@ export async function findInWindow(account: Account, secrets: Record<string, str
     await checkSignIn(SITE, profile, account);
     // The Pins from before the send, and a few made since: only one made since can be the new Pin.
     const listed = await newestPins(profile, account, context.signal, earlier.listed.length + 3);
-    const since = madeSinceIn(listed.map((pin) => idKey(pin.id)), earlier);
-    const pins = (since ?? []).map((index) => listed[index]).filter((pin) => alike(pin, text, title));
-    return since && pins.length === 1 ? { remoteId: pins[0].id, url: pinUrl(pins[0].id) } : 'unknown';
+    const placed = madeSinceIn(listed.map((pin) => idKey(pin.id)), earlier);
+    if (!placed) return 'unknown';
+    // A Pin between the ones from before is an older one that loaded late, unless the profile keeps one on top.
+    return onlyPinAlike(profile, [...placed.since, ...placed.between].map((index) => listed[index]), placed.between.map((index) => listed[index].id), text, title, context.signal);
   });
 }
 

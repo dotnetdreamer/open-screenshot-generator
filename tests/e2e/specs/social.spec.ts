@@ -546,6 +546,106 @@ test.describe('Social', () => {
     await expect.poll(async () => (await socialRows<{ status: string }>(page, 'deliveries'))[0]?.status).toBe('posted');
   });
 
+  /**
+   * Starts a send of `caption` (which names @friend.bsky.social) and holds it at its last call before the post: the
+   * mention's look-up, made after the send has claimed its record. Answers with what lets it go on.
+   */
+  async function sendHeldBeforePost(page: import('@playwright/test').Page, caption: string): Promise<() => void> {
+    const [account] = await socialRows<{ id: string; workspaceId: string }>(page, 'accounts');
+    let asked = () => {};
+    const lookup = new Promise<void>((resolve) => (asked = resolve));
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      asked();
+      await answered;
+      await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ did: 'did:plc:friende2e' }) });
+    });
+    const at = Date.now() - 60_000;
+    await putSocialRows(page, 'posts', [{ id: 'post_unkept', caption, workspaceId: account.workspaceId, state: 'scheduled', at, timeZone: 'UTC', timing: 'set', kind: 'post', accountIds: [account.id], media: [], networks: {}, followUps: [], repeat: null, createdAt: at, updatedAt: at }]);
+    await wakeSender(page);
+    await lookup;
+    const [held] = await socialRows<{ status: string; pressedAt?: number }>(page, 'deliveries');
+    expect(held.status).toBe('sending');
+    expect(held.pressedAt).toBeUndefined();
+    return answer;
+  }
+
+  test("when the moment Post was pressed can't go into the record (the record is gone), nothing goes", async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, "The browser's own fetch lets the test hold a call before the post; the sender is the same in both");
+    const bluesky = await serveBluesky(page, isDesktop);
+    const view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const go = await sendHeldBeforePost(page, 'Thanks @friend.bsky.social for the help');
+    // Meanwhile the record goes (deleted elsewhere): the moment Post is pressed has nowhere to be kept.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('OpenScreenshotGeneratorSocial');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('deliveries', 'readwrite');
+            tx.objectStore('deliveries').clear();
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
+          };
+        })
+    );
+    go();
+    // The send stops before the post: nothing reaches Bluesky, and the record says why and when it tries again.
+    type Row = { status: string; error?: string; pressedAt?: number };
+    await expect.poll(async () => (await socialRows<Row>(page, 'deliveries'))[0]?.status, { timeout: 20_000 }).toBe('retrying');
+    const [row] = await socialRows<Row>(page, 'deliveries');
+    expect(row.error).toBe("The app couldn't save its note of this post before sending it, so nothing went out. The app tries again in a few minutes");
+    expect(row.pressedAt).toBeUndefined();
+    expect(await bluesky.records()).toEqual([]);
+  });
+
+  test("when the moment Post was pressed can't go into the record (the database refuses the write), nothing goes", async ({ page, app, isDesktop }) => {
+    test.skip(isDesktop, "The browser's own fetch lets the test hold a call before the post; the sender is the same in both");
+    const bluesky = await serveBluesky(page, isDesktop);
+    const view = await openSocial(page, app);
+    await connectBluesky(page, view);
+    const failures: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /could not be kept/.test(message.text())) failures.push(message.text());
+    });
+    const go = await sendHeldBeforePost(page, 'Thanks @friend.bsky.social for the help');
+    // Another connection upgrades the database, as a newer copy of the app opened in another tab does: the app's own
+    // connection closes, and every write it tries after that is refused.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const look = indexedDB.open('OpenScreenshotGeneratorSocial');
+          look.onerror = () => reject(look.error);
+          look.onsuccess = () => {
+            const version = look.result.version;
+            look.result.close();
+            const upgrade = indexedDB.open('OpenScreenshotGeneratorSocial', version + 10);
+            upgrade.onerror = () => reject(upgrade.error);
+            upgrade.onsuccess = () => {
+              upgrade.result.close();
+              resolve();
+            };
+          };
+        })
+    );
+    go();
+    await expect.poll(() => failures.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    // A post that went on would reach Bluesky within moments of that: none does.
+    await page.waitForTimeout(3000);
+    expect(await bluesky.records()).toEqual([]);
+    // Nothing was written after the claim: the record still says the post is on its way, with no moment Post was pressed.
+    const [row] = await socialRows<{ status: string; pressedAt?: number }>(page, 'deliveries');
+    expect(row.status).toBe('sending');
+    expect(row.pressedAt).toBeUndefined();
+  });
+
   test('a one-off post found eight days late gets its record, a notice and Post now', async ({ page, app, isDesktop }) => {
     let bluesky = await serveBluesky(page, isDesktop);
     const view = await openSocial(page, app);
@@ -1046,7 +1146,8 @@ test.describe('Social', () => {
           abs_social_web_show: null,
           abs_social_web_signed_in: { signedIn: true, userId: '2' },
           abs_social_web_info: { open: true, visible: false, url: 'https://x.com/bee' },
-          abs_social_web_read: JSON.stringify({ found: true, name: 'Bee' }),
+          // A page of the window says when it began (its `since`), as every page the app reads does.
+          abs_social_web_read: JSON.stringify({ found: true, name: 'Bee', since: 1 }),
         },
       },
     });
@@ -1073,6 +1174,12 @@ test.describe('Social', () => {
       await view.getByRole('button', { name: 'Sign in again to keep posting' }).click();
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('button', { name: 'Sign in to X', exact: true }).click();
+      // The app sends the window to the account's own address (x.com/i/user/<id>); only a page that began after
+      // that says whose window it is, so the window now answers with a later one.
+      await expect
+        .poll(async () => (await tauri.callsTo('abs_social_web_open')).some((call) => /^https:\/\/x\.com\/i\/user\//.test((call.args as { url: string }).url)))
+        .toBe(true);
+      await tauri.setResponse('abs_social_web_read', JSON.stringify({ found: true, name: 'Bee', since: 2 }));
       await expect(dialog.getByText('The window for @ant is signed in as @bee')).toBeVisible();
       // It looked in @ant's own window, and changed nothing: @bee isn't added, and @ant keeps its window.
       expect(new Set((await tauri.callsTo('abs_social_web_open')).map((call) => (call.args as { profile: string }).profile))).toEqual(new Set([own]));

@@ -1013,6 +1013,28 @@ test("whether a free model can look at pictures comes from its provider's own li
   }
 });
 
+test("a model list the provider answered with an error for keeps nothing: once it lists the model as words-only, no picture goes to it", async () => {
+  const root = globalThis as unknown as { window?: unknown };
+  let failing = true;
+  root.window = {
+    fetch: async () =>
+      failing
+        ? new Response('Service Unavailable', { status: 503 })
+        : new Response(JSON.stringify([{ name: 'mistral-r4', vision: false, tier: 'anonymous' }, { name: 'openai-fast', vision: true, tier: 'anonymous' }]), { status: 200 }),
+  };
+  try {
+    // The list couldn't be read: the app's own list answers for the model it knows, and nothing is kept.
+    assert.equal(await freeModelVision('pollinations', 'mistral-r4'), undefined);
+    assert.equal(await freeModelVision('pollinations', 'openai-fast'), false);
+    failing = false;
+    // Read again once the provider answers: its own list says.
+    assert.equal(await freeModelVision('pollinations', 'mistral-r4'), false);
+    assert.equal(await freeModelVision('pollinations', 'openai-fast'), true);
+  } finally {
+    delete root.window;
+  }
+});
+
 test('a sales sync names the first day it read without a gap', () => {
   assert.equal(readSince({}), undefined);
   assert.equal(readSince({ '2026-11-10': 'report', '2026-11-11': 'empty', '2026-11-12': 'report' }), '2026-11-10');

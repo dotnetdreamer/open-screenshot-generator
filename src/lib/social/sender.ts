@@ -281,12 +281,18 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
       {
         ...contextFor(db, account, record),
         createSending: async () => {
-          createSent = true;
           if (pressedAt !== undefined) return;
-          pressedAt = Date.now();
+          const at = Date.now();
           // Written before the request or the press it comes just before (the connector waits for it): if the app
-          // closes before the send ends, Check again still knows when Post was pressed.
-          await db.deliveries.update(record.id, { pressedAt }).catch((error) => console.error('Social: the time Post was pressed could not be kept', error));
+          // closes before the send ends, Check again still knows when Post was pressed. A write that fails, or
+          // finds the record gone, stops the send before anything goes out.
+          const kept = await db.deliveries.update(record.id, { pressedAt: at }).catch((error) => {
+            console.error('Social: the time Post was pressed could not be kept', error);
+            return 0;
+          });
+          if (!kept) throw new SocialSendError("The app couldn't save its note of this post before sending it, so nothing went out. The app tries again in a few minutes", { retry: true });
+          pressedAt = at;
+          createSent = true;
         },
       }
     );
