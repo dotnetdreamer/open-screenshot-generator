@@ -92,6 +92,7 @@ Templates are plain JSON project files under [public/data/projects/](../public/d
 - [OpenScreenshotGeneratorLayout.tsx](../src/components/open-screenshot-generator/OpenScreenshotGeneratorLayout.tsx) owns the picker: `TemplateGallery` (~line 229), the Radix tabs (~line 2340), and `createProjectFromTemplateData` (~line 1001)
 - [templateCatalog.ts](../src/lib/ai/templateCatalog.ts) compresses templates into the AI agent's index; [hostedCatalog.ts](../src/lib/ai/hostedCatalog.ts) assembles the published file and its token; [gen-ai-catalog.mjs](../scripts/gen-ai-catalog.mjs) writes `public/data/ai/catalog.txt`
 - Authoring/verification scripts live in [.claude/skills/app-screenshots/scripts/](../.claude/skills/app-screenshots/scripts/): `export-templates.js`, `gen-previews.js`, `compose-preview.js`, `gen-app-skeletons.js`, `gen-watch-skeletons.js`, `gen-mac-skeletons.js`, `wire-app-skeletons.js`
+- [.claude/skills/template-art/](../.claude/skills/template-art/) draws template art in code (cartoon people with avatars, comic stickers, flat people, album covers), the demo app screens and the template JSON, and checks app names in the stores. Strutly, Voxlark and Mellowtape are built with it
 
 ### Template JSON shape
 

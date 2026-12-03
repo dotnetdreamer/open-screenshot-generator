@@ -393,7 +393,7 @@ rendered to PNG in Chromium and trimmed. The walkers, their round avatars and
 the flat people are invented cartoon people, not likenesses of anyone. The
 sneaker, crown, trophy and the other comic stickers are invented designs with
 no brand marks. The album covers are abstract and landscape designs with no
-photo in them. The demo screens of those templates
+photo in them. The code that draws them is in `.claude/skills/template-art/`. The demo screens of those templates
 (`public/data/projects/strutly-screen-*.png`, `voxlark-screen-*.png` and
 `mellowtape-screen-*.png`) are HTML written for this project, set in Google
 Fonts under the SIL Open Font License (Lilita One, Baloo 2, Inter Tight, Plus

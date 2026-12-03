@@ -1,0 +1,55 @@
+// Checks a template before it ships:
+//   ids are unique, every picture it points at exists, no layer lies wholly off its board,
+//   fonts are ones the editor knows, copy has no en or em dashes, every layer has a name,
+//   the preview is the slug's own JPEG, and no <slug>-* picture in public/data/projects
+//   goes unused. Text with digits that is not marked "(sample)" is listed for a second look.
+//   node validate-template.mjs <slug> [slug ...]
+import fs from 'fs';
+import path from 'path';
+import { createRequire } from 'module';
+const { ROOT } = createRequire(import.meta.url)('../paths.js');
+const projects = path.join(ROOT, 'public', 'data', 'projects');
+const fonts = fs.readFileSync(path.join(ROOT, 'src', 'services', 'fontService.ts'), 'utf8');
+
+let failed = false;
+for (const slug of process.argv.slice(2)) {
+  const t = JSON.parse(fs.readFileSync(path.join(projects, slug + '.json'), 'utf8'));
+  const problems = [];
+  const notes = [];
+  const ids = new Set();
+  const used = new Set();
+  for (const b of t.projectData) {
+    if (ids.has(b.id)) problems.push('duplicate board id ' + b.id);
+    ids.add(b.id);
+    for (const e of b.elements) {
+      if (ids.has(e.id)) problems.push('duplicate id ' + e.id);
+      ids.add(e.id);
+      if (!e.name) problems.push(`${e.id}: no name`);
+      for (const key of ['imageSrc', 'screenshotSrc']) {
+        if (!e[key]) continue;
+        used.add(e[key]);
+        if (!fs.existsSync(path.join(ROOT, 'public', e[key]))) problems.push(`${e.id}: missing ${e[key]}`);
+      }
+      const x0 = e.position.x, y0 = e.position.y;
+      const x1 = x0 + e.size.width * e.scale, y1 = y0 + e.size.height * e.scale;
+      if (x1 <= 0 || y1 <= 0 || x0 >= b.size.width || y0 >= b.size.height) problems.push(`${e.id}: wholly off board "${b.name}"`);
+      if (e.type === 'text') {
+        if (!fonts.includes(`family: '${e.fontFamily}'`)) problems.push(`${e.id}: unknown font ${e.fontFamily}`);
+        if (/[\u2013\u2014]/.test(e.content)) problems.push(`${e.id}: en or em dash in copy`);
+        if (/\d/.test(e.content) && !/\(sample\)/.test(e.name)) notes.push(`${e.id} "${e.content.replace(/\n/g, ' ')}": digits, not marked (sample)`);
+      }
+    }
+  }
+  if (/[\u2013\u2014]/.test(t.name + t.description)) problems.push('en or em dash in the name or description');
+  if (t.previewImage !== `/data/projects/previews/${slug}.jpg`) problems.push(`previewImage should be /data/projects/previews/${slug}.jpg`);
+  if (!fs.existsSync(path.join(projects, 'previews', slug + '.jpg'))) notes.push('no previews/' + slug + '.jpg yet (gen-previews.js makes it)');
+  for (const f of fs.readdirSync(projects)) {
+    if (f.startsWith(slug + '-') && /\.(png|jpe?g|webp)$/i.test(f) && !used.has('/data/projects/' + f)) problems.push(`unused picture ${f}`);
+  }
+  const count = t.projectData.reduce((a, b) => a + b.elements.length, 0);
+  console.log(`${slug}: ${t.projectData.length} boards, ${count} layers, ${problems.length ? problems.length + ' problem(s)' : 'OK'}`);
+  for (const p of problems) console.log('  problem: ' + p);
+  for (const n of notes) console.log('  look: ' + n);
+  if (problems.length) failed = true;
+}
+process.exit(failed ? 1 : 0);
