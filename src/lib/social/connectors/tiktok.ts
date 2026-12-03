@@ -632,10 +632,16 @@ async function videosSince(request: AccountRequest & { since: number }, context:
     const body: Record<string, number> = { max_count: 20 };
     if (cursor !== undefined) body.cursor = cursor;
     const data = await authorized(auth, context, (token) =>
-      api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean }>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
+      api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean } | null>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
     );
+    // A list as TikTok sends one has its videos in `videos` ([] for none) and says whether more follow (`has_more`):
+    // an answer without both says nothing of where the list ends.
+    if (!data || !Array.isArray(data.videos) || typeof data.has_more !== 'boolean') {
+      console.error('Social: TikTok answered the video list with something that is not a list', data);
+      return { items, whole: false };
+    }
     let older = false;
-    for (const video of data.videos ?? []) {
+    for (const video of data.videos) {
       const made = madeAt(video);
       if (made !== null && made < request.since) {
         older = true;

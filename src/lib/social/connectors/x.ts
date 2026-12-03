@@ -428,6 +428,19 @@ interface XPage {
   errors?: Array<{ title?: string; detail?: string; type?: string }>;
 }
 
+/**
+ * Whether an answer is a page of X's post list as X sends one: an object
+ * with its meta (an empty list is `{"meta":{"result_count":0}}`), its posts a
+ * list when it has any, and its next page's token a string when there is one.
+ */
+function isPage(body: unknown): body is XPage & { meta: { next_token?: string } } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  const page = body as XPage;
+  if (!page.meta || typeof page.meta !== 'object' || Array.isArray(page.meta)) return false;
+  if (page.data !== undefined && !Array.isArray(page.data)) return false;
+  return page.meta.next_token === undefined || typeof page.meta.next_token === 'string';
+}
+
 function toRemotes(page: XPage | null, handle: string): RemotePost[] {
   const thumbs = new Map((page?.includes?.media ?? []).map((item) => [item.media_key, item.preview_image_url ?? item.url]));
   return (page?.data ?? []).map((post) => {
@@ -645,13 +658,18 @@ export const x: Connector = {
       if (token) params.pagination_token = token;
       const body = await call<XPage | null>(context, session, `/2/users/${session.userId}/tweets`, { query: params });
       // X can answer a success that says some of it went wrong (its partial errors): such a page may be missing
-      // posts, so neither "posted" nor "not there" can come from it.
+      // posts, so neither "posted" nor "not there" can come from it. Nor can an answer that isn't a page of X's at
+      // all (no answer, an empty one): only a page with its meta says the list ends there.
       if (body?.errors?.length) {
         console.error('Social: X answered the post list with errors', body.errors);
         return 'unknown';
       }
-      items.push(...(body?.data ?? []));
-      token = body?.meta?.next_token;
+      if (!isPage(body)) {
+        console.error('Social: X answered the post list with something that is not a page of posts', body);
+        return 'unknown';
+      }
+      items.push(...(body.data ?? []));
+      token = body.meta.next_token;
       whole = !token;
     }
     const found = onlyMatch({ items, whole }, wanted, request.after, {

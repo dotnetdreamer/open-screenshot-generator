@@ -223,8 +223,14 @@ export async function listSince<T>(context: ConnectorContext, network: string, u
   let next = url;
   for (let page = 0; page < 10; page += 1) {
     const list: GraphList<T> | null = await graphCall<GraphList<T> | null>(context, network, next, init, { explain });
+    // A list as Graph sends one has its items in `data`, [] for none: an answer without them (none at all, an
+    // empty one) says nothing of where the list ends.
+    if (!Array.isArray(list?.data)) {
+      console.error(`Social: ${network} answered the post list with something that is not a list`, list);
+      return { items, whole: false };
+    }
     let ended = false;
-    for (const item of list?.data ?? []) {
+    for (const item of list.data) {
       const made = madeAt(item);
       if (made !== null && made < since) ended = true;
       else items.push(item);

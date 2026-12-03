@@ -276,10 +276,14 @@ export function articles(): PageArticle[] {
   return found;
 }
 
-/** Repost in the menu the repost button opens: older pages mark it, new ones list it first. */
+/**
+ * Repost in the menu the repost button opens: older pages mark it, new ones
+ * list it first. A menu older pages mark as Undo repost's has none.
+ */
 function repostConfirm(): Element | null {
   const legacy = one(document, '[data-testid="retweetConfirm"]');
   if (legacy) return legacy;
+  if (one(document, '[data-testid="unretweetConfirm"]')) return null;
   const menus = all(document, '[role="menu"]').filter(shown);
   const menu = menus[menus.length - 1];
   return menu ? (all(menu, '[role="menuitem"]').find(shown) ?? null) : null;

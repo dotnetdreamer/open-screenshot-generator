@@ -819,6 +819,10 @@ test("Instagram: a post with no caption is the one new post on the grid since Sh
   const weekAgo = shortcode(clock - 7 * 86_400_000);
   let step = 'none';
   let shared = '';
+  // When the shared post was made: the same in every read of the grid, as a real post's time is.
+  let sharedAt = 0;
+  // The files the window shows once they are in (round 8: Share asks for exactly the post's).
+  let files = 0;
   page.session = true;
   page.userId = '9';
   page.script = {
@@ -829,11 +833,12 @@ test("Instagram: a post with no caption is the one new post on the grid since Sh
       inDialog: step !== 'none',
       step,
       nextButton: step === 'media' || step === 'caption' ? 'enabled' : null,
+      attached: step === 'media' || step === 'caption' ? files : 0,
       url,
     }),
     articles: (url, since) =>
       instagramPages(
-        () => [...(shared ? [article({ id: shared, handle: 'pine', postedAt: Date.now() })] : []), article({ id: weekAgo, handle: 'pine', text: 'Photo by Pine on a Monday', postedAt: clock - 7 * 86_400_000 })],
+        () => [...(shared ? [article({ id: shared, handle: 'pine', postedAt: sharedAt })] : []), article({ id: weekAgo, handle: 'pine', text: 'Photo by Pine on a Monday', postedAt: clock - 7 * 86_400_000 })],
         shared ? { [shared]: '' } : {}
       )!(url, since),
     has: (target) => (target === 'start' ? step === 'none' : target === 'next' ? step === 'media' : target === 'post' ? step === 'caption' : false),
@@ -843,13 +848,17 @@ test("Instagram: a post with no caption is the one new post on the grid since Sh
       else if (target === 'post') {
         step = 'none';
         shared = shortcode(Date.now() + 2000);
+        sharedAt = Date.now();
       }
     },
   };
   const act = page.act.bind(page);
   page.act = (action: WebAction) => {
     act(action);
-    if (action.do === 'files') step = 'media';
+    if (action.do === 'files') {
+      step = 'media';
+      files = action.paths.length;
+    }
   };
   const account = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
   const posted = await finish(postToInstagram({ account, secrets: { profile: PROFILE }, text: '', media: [picture] }, context()));
@@ -1444,15 +1453,16 @@ test("words a site puts in the post box while the app notes that Post is about t
 });
 
 test("a caption Instagram or TikTok changes while the app notes the press stops the post, and TikTok's \"Continue to post?\" is answered only with the caption still the post's", async () => {
-  // Instagram's caption step, Share on.
+  // Instagram's caption step, Share on, with the post's file.
   let step = 'none';
   let caption = '';
   let sharedWith: string | null = null;
+  let files = 0;
   page.session = true;
   page.userId = '9';
   page.script = {
     go: (url) => url,
-    state: (url) => ({ signedIn: true, composer: step === 'caption', inDialog: step !== 'none', step, text: caption, nextButton: step === 'media' || step === 'caption' ? 'enabled' : null, url }),
+    state: (url) => ({ signedIn: true, composer: step === 'caption', inDialog: step !== 'none', step, text: caption, nextButton: step === 'media' || step === 'caption' ? 'enabled' : null, attached: step === 'media' || step === 'caption' ? files : 0, url }),
     has: (target) => (target === 'start' ? step === 'none' : target === 'next' ? step === 'media' : target === 'post' || target === 'editor' ? step === 'caption' : false),
     press: (target) => {
       if (target === 'start') step = 'pick';
@@ -1469,7 +1479,10 @@ test("a caption Instagram or TikTok changes while the app notes the press stops 
   const act = page.act.bind(page);
   page.act = (action: WebAction) => {
     act(action);
-    if (action.do === 'files') step = 'media';
+    if (action.do === 'files') {
+      step = 'media';
+      files = action.paths.length;
+    }
   };
   const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
   const onInstagram = changingWhileNoted(() => (caption = 'A caption Instagram put back'));
@@ -2060,7 +2073,8 @@ function instagramSteps() {
   page.session = true;
   page.userId = '9';
   const steps = ['Crop', 'Edit', 'Create new post'];
-  const window = { at: -1, caption: '', pending: 0, shares: [] as string[], nexts: 0, code: '' };
+  // `files`: how many the window shows once they are in.
+  const window = { at: -1, caption: '', pending: 0, shares: [] as string[], nexts: 0, code: '', files: 0 };
   const advance = () => {
     window.pending = 0;
     window.at = Math.min(window.at + 1, 2);
@@ -2071,9 +2085,9 @@ function instagramSteps() {
     state: (url) => {
       if (window.pending && Date.now() - window.pending >= 3000) advance();
       const step = window.at < 0 ? (window.at === -2 ? 'none' : 'pick') : window.at < 2 ? 'media' : 'caption';
-      return { signedIn: true, composer: step === 'caption', inDialog: window.at > -2, step, stepKey: window.at >= 0 ? steps[window.at] : '', text: window.caption, nextButton: step === 'media' || step === 'caption' ? 'enabled' : null, url };
+      return { signedIn: true, composer: step === 'caption', inDialog: window.at > -2, step, stepKey: window.at >= 0 ? steps[window.at] : '', text: window.caption, nextButton: step === 'media' || step === 'caption' ? 'enabled' : null, attached: window.at >= 0 ? window.files : 0, url };
     },
-    articles: instagramPages(() => [...(window.code ? [article({ id: window.code, handle: 'pine', postedAt: Date.now() })] : []), old], {}),
+    articles: instagramPages(() => [...(window.code ? [article({ id: window.code, handle: 'pine', postedAt: clock })] : []), old], {}),
     has: (target) => (target === 'start' ? window.at === -1 : target === 'next' || target === 'post' ? window.at >= 0 : target === 'editor' ? window.at === 2 : false),
     press: (target) => {
       if (target === 'next') {
@@ -2095,7 +2109,10 @@ function instagramSteps() {
   const act = page.act.bind(page);
   page.act = (action: WebAction) => {
     act(action);
-    if (action.do === 'files') window.at = 0;
+    if (action.do === 'files') {
+      window.at = 0;
+      window.files = action.paths.length;
+    }
   };
   return window;
 }
@@ -2118,33 +2135,43 @@ test("Threads, LinkedIn and Pinterest: a toast already up before the click (an e
   const threads = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
   const linkedIn = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
   // An earlier post's toast shows while the press is noted, and the click makes nothing: the window keeps the words
-  // with Post on, so the site said no. For a post made two minutes before the press, and for one made five seconds
-  // before, which only the look before the click can tell from the new one.
+  // with Post on. For a post made two minutes before the press, and for one made five seconds before, which only the
+  // look before the click can tell from the new one. A window that only keeps the words says nothing (round 8): the
+  // post is unsure, never taken for the earlier one. With the site's own words of refusal after the click (`said`),
+  // the site didn't post it.
   for (const ago of [2 * 60_000, 5_000]) {
-    const at = Date.now() - ago;
-    // Threads' "Posted. View".
-    page = new StandIn();
-    page.userId = '5';
-    const threadsBox = composerPage();
-    let threadsToast: PageState['toast'] = null;
-    const threadsState = page.script.state!;
-    page.script.state = (url) => ({ ...threadsState(url), toast: threadsToast });
-    const code = shortcode(at);
-    const onThreads = changingWhileNoted(() => (threadsToast = earlierToast(code, `/@pine/post/${code}`)));
-    const threadsOutcome = await finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onThreads)).catch((error: SocialSendError) => error);
-    assert.ok(threadsOutcome instanceof SocialSendError && !threadsOutcome.unsure && /^Threads didn't post it/.test(threadsOutcome.message), `Threads, a post from ${ago / 1000} s before: never posted as it`);
-    assert.equal(threadsBox.pressedWith, 'Launch day');
-    // LinkedIn's "Post successful. View post".
-    page = new StandIn();
-    const linkedInBox = composerPage((url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url));
-    let linkedInToast: PageState['toast'] = null;
-    const linkedInState = page.script.state!;
-    page.script.state = (url) => ({ ...linkedInState(url), toast: linkedInToast });
-    const made = (BigInt(at) << BigInt(22)).toString();
-    const onLinkedIn = changingWhileNoted(() => (linkedInToast = earlierToast(made, `/feed/update/urn:li:activity:${made}/`)));
-    const linkedInOutcome = await finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onLinkedIn)).catch((error: SocialSendError) => error);
-    assert.ok(linkedInOutcome instanceof SocialSendError && !linkedInOutcome.unsure && /^LinkedIn didn't post it/.test(linkedInOutcome.message), `LinkedIn, a post from ${ago / 1000} s before: never posted as it`);
-    assert.equal(linkedInBox.pressedWith, 'Launch day');
+    for (const said of ['', 'Something went wrong. Try again.']) {
+      const at = Date.now() - ago;
+      // Threads' "Posted. View".
+      page = new StandIn();
+      page.userId = '5';
+      const threadsBox = composerPage();
+      let threadsToast: PageState['toast'] = null;
+      const threadsState = page.script.state!;
+      page.script.state = (url) => ({ ...threadsState(url), toast: threadsToast, alerts: threadsBox.pressedWith && said ? [said] : [] });
+      const code = shortcode(at);
+      const onThreads = changingWhileNoted(() => (threadsToast = earlierToast(code, `/@pine/post/${code}`)));
+      const threadsOutcome = await finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onThreads)).catch((error: SocialSendError) => error);
+      assert.ok(
+        threadsOutcome instanceof SocialSendError && (said ? !threadsOutcome.unsure && threadsOutcome.message === `Threads didn't post it: ${said}` : threadsOutcome.unsure === true),
+        `Threads, a post from ${ago / 1000} s before, ${said ? 'refused' : 'silent'}: never posted as it`
+      );
+      assert.equal(threadsBox.pressedWith, 'Launch day');
+      // LinkedIn's "Post successful. View post".
+      page = new StandIn();
+      const linkedInBox = composerPage((url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url));
+      let linkedInToast: PageState['toast'] = null;
+      const linkedInState = page.script.state!;
+      page.script.state = (url) => ({ ...linkedInState(url), toast: linkedInToast, alerts: linkedInBox.pressedWith && said ? [said] : [] });
+      const made = (BigInt(at) << BigInt(22)).toString();
+      const onLinkedIn = changingWhileNoted(() => (linkedInToast = earlierToast(made, `/feed/update/urn:li:activity:${made}/`)));
+      const linkedInOutcome = await finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, onLinkedIn)).catch((error: SocialSendError) => error);
+      assert.ok(
+        linkedInOutcome instanceof SocialSendError && (said ? !linkedInOutcome.unsure && linkedInOutcome.message === `LinkedIn didn't post it: ${said}` : linkedInOutcome.unsure === true),
+        `LinkedIn, a post from ${ago / 1000} s before, ${said ? 'refused' : 'silent'}: never posted as it`
+      );
+      assert.equal(linkedInBox.pressedWith, 'Launch day');
+    }
   }
   const activity = (BigInt(twoMinutesAgo) << BigInt(22)).toString();
   // A toast that shows only after the click, for a post made before the press: not the new one either.
@@ -2361,4 +2388,252 @@ test("TikTok: a question that closes on its own between two looks is left alone,
   const posted = await finish(postToTikTok({ account: tiktokAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context()));
   assert.equal(posted.remoteId, upload.video);
   assert.equal(upload.confirmedWith, null, 'nothing pressed on a question that went');
+});
+
+// --- round 8: nothing pressed but what the flow knows, exactly the post's files, silence is no refusal --------------
+
+const instagramAccount = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+
+/**
+ * Instagram's post window, Next taking it from the crop step to the caption,
+ * where Share is. `shows`: how many files the window shows for those put in;
+ * `blocked`: whether something of Instagram's the flow doesn't know shows in
+ * front of the window (PageState.blocked).
+ */
+function instagramWindow(options: { shows?: (files: number) => number; blocked?: () => boolean } = {}) {
+  page = new StandIn();
+  page.session = true;
+  page.userId = '9';
+  const window = { step: 'none', files: 0, caption: '', nexts: 0, shares: [] as string[] };
+  page.script = {
+    go: (url) => url,
+    state: (url) => ({
+      signedIn: true,
+      composer: window.step === 'caption',
+      inDialog: window.step !== 'none',
+      step: window.step,
+      stepKey: window.step === 'media' ? 'Crop' : window.step === 'caption' ? 'Create new post' : '',
+      text: window.caption,
+      nextButton: window.step === 'media' || window.step === 'caption' ? 'enabled' : null,
+      attached: window.step === 'media' || window.step === 'caption' ? (options.shows ?? ((files: number) => files))(window.files) : 0,
+      blocked: options.blocked?.() ?? false,
+      url,
+    }),
+    has: (target) => (target === 'start' ? window.step === 'none' : target === 'next' ? window.step === 'media' : target === 'post' || target === 'editor' ? window.step === 'caption' : false),
+    press: (target) => {
+      if (target === 'start') window.step = 'pick';
+      else if (target === 'next' && window.step === 'media') {
+        window.nexts += 1;
+        window.step = 'caption';
+      } else if (target === 'post' && window.step === 'caption') {
+        // Shared: the window closes.
+        window.shares.push(window.caption);
+        window.step = 'none';
+      }
+    },
+    typed: (words) => {
+      window.caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') window.caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') {
+      window.step = 'media';
+      window.files = action.paths.length;
+    }
+  };
+  return window;
+}
+
+test("Instagram: a dialog in front of the post window that isn't Instagram's own notice is never answered, and nothing under it is pressed: the post stops, to be tried again (round 8)", async () => {
+  // The audit's case: a dialog with one button that does something (Remove video), in front for as long as it stays.
+  const window = instagramWindow({ blocked: () => true });
+  await assert.rejects(
+    finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())),
+    (error: SocialSendError) => error.retry === true && !error.unsure && /shows in front of its post window/.test(error.message)
+  );
+  assert.equal(window.nexts, 0, 'nothing pressed under it');
+  assert.deepEqual(window.shares, []);
+  // Shown only once the caption is in, by Share: Share isn't pressed under it either.
+  let late: { caption: string } | null = null;
+  const typed = instagramWindow({ blocked: () => !!late?.caption });
+  late = typed;
+  await assert.rejects(
+    finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())),
+    (error: SocialSendError) => error.retry === true && !error.unsure
+  );
+  assert.equal(typed.nexts, 1);
+  assert.deepEqual(typed.shares, [], 'Share never pressed under it');
+  // In front for a moment only (on its way out): the post goes on once it has gone.
+  let until = 0;
+  const brief = instagramWindow({ blocked: () => (until ||= Date.now() + 2000) > Date.now() });
+  await finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())).catch(() => undefined);
+  assert.equal(brief.nexts, 1);
+  assert.deepEqual(brief.shares, ['Launch day']);
+});
+
+test("Instagram: Share goes only with exactly the post's pictures in the window: one dropped, none, or one more stops it (round 8)", async () => {
+  // The audit's case, two pictures asked for and none in the window, and the others like it.
+  for (const [label, shows] of [
+    ['none', () => 0],
+    ['one dropped', (files: number) => files - 1],
+    ['one more than the post has', (files: number) => files + 1],
+  ] as const) {
+    const window = instagramWindow({ shows });
+    await assert.rejects(
+      finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture, picture] }, context())),
+      (error: SocialSendError) => error.retry === true && !error.unsure,
+      label
+    );
+    assert.deepEqual(window.shares, [], `${label}: Share never pressed`);
+  }
+  // Exactly the post's two: Share.
+  const window = instagramWindow();
+  await finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture, picture] }, context())).catch(() => undefined);
+  assert.deepEqual(window.shares, ['Launch day']);
+});
+
+test("Facebook: a post window that keeps the words without a word of refusal says nothing, so the post is unsure, never \"didn't post it\"; Facebook's own words after the click are (round 8)", async () => {
+  for (const said of ['', 'This post goes against our Community Standards']) {
+    facebookPage([{ place: '1', text: 'Coffee is ready', permalink: 'pfbidCOFFEE' }]);
+    let pressed = 0;
+    const state = page.script.state!;
+    const press = page.script.press!;
+    // Post makes nothing: the window stays, with the words and Post on.
+    page.script.press = (target, key) => {
+      if (target === 'post') pressed += 1;
+      else press(target, key);
+    };
+    page.script.state = (url) => ({ ...state(url), alerts: pressed && said ? [said] : [] });
+    const outcome = await finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())).catch((error: SocialSendError) => error);
+    assert.equal(pressed, 1);
+    if (said) assert.ok(outcome instanceof SocialSendError && !outcome.unsure && outcome.message === `Facebook didn't post it: ${said}`, 'refused');
+    else assert.ok(outcome instanceof SocialSendError && outcome.unsure === true && /stayed open without saying why/.test(outcome.message), 'silent');
+  }
+});
+
+test("LinkedIn, Threads and Facebook: an alert already up before the click is never the site's answer to the post: a window kept as it was under it is unsure (round 8)", async () => {
+  const before = 'Your draft was saved';
+  // Threads.
+  page = new StandIn();
+  page.userId = '5';
+  const threadsBox = composerPage();
+  const threadsState = page.script.state!;
+  page.script.state = (url) => ({ ...threadsState(url), alerts: [before] });
+  const threads = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const threadsOutcome = await finish(postToThreads({ account: threads, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error: SocialSendError) => error);
+  assert.ok(threadsOutcome instanceof SocialSendError && threadsOutcome.unsure === true, 'Threads');
+  assert.equal(threadsBox.pressedWith, 'Launch day');
+  // LinkedIn.
+  page = new StandIn();
+  const linkedInBox = composerPage((url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url));
+  const linkedInState = page.script.state!;
+  page.script.state = (url) => ({ ...linkedInState(url), alerts: [before] });
+  const linkedIn = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  const linkedInOutcome = await finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error: SocialSendError) => error);
+  assert.ok(linkedInOutcome instanceof SocialSendError && linkedInOutcome.unsure === true, 'LinkedIn');
+  assert.equal(linkedInBox.pressedWith, 'Launch day');
+  // Facebook.
+  page = new StandIn();
+  facebookPage([{ place: '1', text: 'Coffee is ready', permalink: 'pfbidCOFFEE' }]);
+  let pressed = 0;
+  const facebookState = page.script.state!;
+  const press = page.script.press!;
+  page.script.press = (target, key) => {
+    if (target === 'post') pressed += 1;
+    else press(target, key);
+  };
+  page.script.state = (url) => ({ ...facebookState(url), alerts: [before] });
+  const facebookOutcome = await finish(postToFacebook({ account: facebookAccount, secrets: { profile: PROFILE }, text: 'Launch day is here', media: [] }, context())).catch((error: SocialSendError) => error);
+  assert.ok(facebookOutcome instanceof SocialSendError && facebookOutcome.unsure === true, 'Facebook');
+  assert.equal(pressed, 1);
+});
+
+test("TikTok: \"Continue to post?\" is answered once, and a question still showing after Post now is left as it is, never pressed again (round 8)", async () => {
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let step = 'pick';
+  let caption = '';
+  let asking = false;
+  let answers = 0;
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: step === 'details', step, text: caption, postButton: step === 'details' ? 'enabled' : null, attached: step === 'details' ? 1 : 0, uploading: false, asking }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post' || target === 'next') && step === 'details',
+    press: (target) => {
+      if (target === 'post') asking = true;
+      // The audit's case: TikTok keeps its question up after Post now, poll after poll.
+      if (target === 'next' && asking) answers += 1;
+    },
+    typed: (words) => {
+      caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') {
+      step = 'details';
+      caption = '1-video';
+    }
+  };
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  await assert.rejects(finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())), (error: SocialSendError) => error.unsure === true);
+  assert.equal(answers, 1, 'Post now pressed once');
+});
+
+test("LinkedIn: a post of two pictures never goes with one in the box, a draft's or one of its own: the box must show both (round 8)", async () => {
+  const linkedIn = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  const box = composerPage((url) => (new URL(url).pathname === '/in/me/' ? 'https://www.linkedin.com/in/pine/' : url));
+  const state = page.script.state!;
+  // The audit's case: the box shows one picture (an earlier draft's), whatever goes in.
+  page.script.state = (url) => ({ ...state(url), attached: 1 });
+  await assert.rejects(finish(postToLinkedIn({ account: linkedIn, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture, picture] }, context())), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(box.pressedWith, null, 'Post never pressed');
+});
+
+test("Threads, Check again: a list whose posts' words are still changing hasn't settled, so a post with the words beside one still changing is never taken for the only one (round 8)", async () => {
+  page.session = true;
+  page.userId = 'pine-id';
+  const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: 'pine-id' } } as unknown as SocialAccount;
+  const sent = Date.now() - 60 * 60_000;
+  const older = article({ id: 'DPOST0', handle: 'pine', text: 'An older post', postedAt: sent - 86_400_000 });
+  const earlier = article({ id: 'DPOST1', handle: 'pine', text: 'Launch day is here', postedAt: sent + 60_000 });
+  // The audit's case: a newer post whose words Threads fills in over several seconds, under the same id.
+  let began = 0;
+  page.script = {
+    articles: (url) => {
+      if (new URL(url).pathname !== '/@pine') return [];
+      began ||= Date.now();
+      const words = ['Launch', 'Launch day', 'Launch day is', 'Launch day is here'][Math.min(3, Math.floor((Date.now() - began) / 1500))];
+      return [article({ id: 'DPOST2', handle: 'pine', text: words, postedAt: sent + 5 * 60_000 }), earlier, older];
+    },
+  };
+  // Read until it stops changing: both have the words, so which one the send made can't be told.
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Still changing when the wait runs out: can't tell either.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  let tick = 0;
+  page.script = {
+    articles: (url) => (new URL(url).pathname === '/@pine' ? [article({ id: 'DPOST2', handle: 'pine', text: `Loading ${(tick += 1)}`, postedAt: sent + 5 * 60_000 }), earlier, older] : []),
+  };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Words that stay put: the one post with them is it.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? [article({ id: 'DPOST2', handle: 'pine', text: 'Coffee is ready', postedAt: sent + 5 * 60_000 }), earlier, older] : []) };
+  assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
 });

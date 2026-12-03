@@ -25,6 +25,7 @@ import {
   CLOCK_ALLOWANCE,
   connectInWindow,
   goTo,
+  holdsFiles,
   holdsWords,
   inWindow,
   NEXT_AGAIN,
@@ -57,21 +58,33 @@ export function postUrl(code: string): string {
   return `https://www.instagram.com/p/${code}/`;
 }
 
+/** How long something of Instagram's may show in front of the post window before the post stops (it may be on its way out). */
+const BLOCKED_FOR = 5000;
+
 /**
  * Waits for the post window's caption step, pressing Next through the crop
  * and edit steps on the way: once a step (by its heading, stepKey), and on
  * the same step again only when it still shows NEXT_AGAIN later, so a press
  * Instagram is still taking never lands on Share, which the caption step
  * draws in Next's place. Each press is read with the window still on the
- * step it was meant for, and clicked where it was read.
+ * step it was meant for, and clicked where it was read. Anything else of
+ * Instagram's in front of the window for BLOCKED_FOR stops the post: nothing
+ * is pressed under it, nor in it.
  */
 async function untilCaption(profile: string, signal?: AbortSignal): Promise<PageState> {
   let pressedOn = '';
   let pressedAt = 0;
+  let blockedSince = 0;
   const stepOf = (state: PageState) => `${state.asking ? 'notice' : state.step}:${state.stepKey ?? ''}`;
   return waitFor(profile, async () => {
     const state = await pageState(profile);
     if (!state) return null;
+    if (state.blocked) {
+      blockedSince ||= Date.now();
+      if (Date.now() - blockedSince > BLOCKED_FOR) throw new SocialSendError("Something of Instagram's shows in front of its post window. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
+      return null;
+    }
+    blockedSince = 0;
     if (state.step === 'caption') return state;
     // A video asks first whether it may be a Reel: a notice with one button, which acknowledges it.
     if (!state.asking && (state.step !== 'media' || state.nextButton !== 'enabled')) return null;
@@ -157,8 +170,10 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
 async function pressShare(profile: string, account: Account, text: string, media: UploadFile[], context: ConnectorContext): Promise<Published> {
   const ready = (state: PageState | null, button: Box | null) => {
     if (!button?.found || state?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
-    if (!button.inView || !button.clear) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
+    if (!button.inView || !button.clear || state?.blocked) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
     holdsWords(SITE, state, text, { called: "Instagram's caption box" });
+    // Every one of the post's pictures or videos, and nothing else: a file Instagram dropped, or one from before, stops it.
+    holdsFiles(SITE, state, media.length);
   };
   await bringIntoView(profile, 'post');
   await readyToPress(profile, ready);

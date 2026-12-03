@@ -238,9 +238,15 @@ async function uploadsSince(account: SocialAccount, auth: Auth, context: Connect
   for (let page = 0; page < 10; page += 1) {
     const query = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploads, maxResults: '50' });
     if (pageToken) query.set('pageToken', pageToken);
-    const body = await get<PlaylistPage>(context, auth, `${API}/playlistItems?${query}`);
+    const body = await get<PlaylistPage | null>(context, auth, `${API}/playlistItems?${query}`);
+    // A list as YouTube sends one has its uploads in `items`, [] for none: an answer without them says nothing of
+    // where the list ends.
+    if (!Array.isArray(body?.items)) {
+      console.error('Social: YouTube answered the upload list with something that is not a list', body);
+      return { items, whole: false };
+    }
     let older = false;
-    for (const item of body.items ?? []) {
+    for (const item of body.items) {
       const made = uploadedAt(item);
       if (made !== null && made < since) {
         older = true;
@@ -431,19 +437,32 @@ function videoUrl(id: string, file: UploadFile): string {
   return short ? `https://www.youtube.com/shorts/${id}` : `https://youtu.be/${id}`;
 }
 
+/** Who can see a video, as YouTube names it. */
+const PRIVACIES = new Set(['public', 'unlisted', 'private']);
+
 /**
  * What a video's status says of a send that asked for `privacy`: posted (as
- * YouTube took it, still processing or not), turned down under its rules,
- * not made (its processing failed, or it was deleted), or kept private when
- * the send asked for more. The send and Check again go by the same reading.
+ * YouTube took it, still processing or not, seen by exactly whom the send
+ * asked for), turned down under its rules, not made (its processing failed,
+ * or it was deleted), seen by others than the send asked for (`other`:
+ * YouTube kept it private, or showed it more widely), or can't tell
+ * (`unread`: no status, or no privacy YouTube names). The send and Check
+ * again go by the same reading.
  */
-function verdictOf(video: Video, privacy: string): 'posted' | 'rejected' | 'failed' | 'aborted' | 'kept-private' {
-  const status = video.status ?? {};
+function verdictOf(video: Video, privacy: string): 'posted' | 'rejected' | 'failed' | 'aborted' | 'other' | 'unread' {
+  const status = video.status;
+  if (!status || typeof status !== 'object') return 'unread';
   if (status.uploadStatus === 'rejected') return 'rejected';
   if (status.uploadStatus === 'failed') return status.failureReason === 'uploadAborted' ? 'aborted' : 'failed';
   if (status.uploadStatus === 'deleted') return 'failed';
-  if (privacy !== 'private' && status.privacyStatus === 'private') return 'kept-private';
-  return 'posted';
+  if (!PRIVACIES.has(status.privacyStatus ?? '')) return 'unread';
+  return status.privacyStatus === privacy ? 'posted' : 'other';
+}
+
+/** What the send says when YouTube shows the video to others than the post asked for (verdictOf's `other`). */
+function otherPrivacy(shown: string, asked: string): string {
+  if (shown === 'private') return asked === 'public' ? KEPT_PRIVATE : `YouTube kept the video private. Make the video ${asked} in YouTube Studio, then check again`;
+  return `YouTube shows the video as ${shown}, not ${asked} as the post asked. Change it in YouTube Studio, then check again`;
 }
 
 function toPublished(video: Video, file: UploadFile, privacy: string): Published {
@@ -459,10 +478,13 @@ function toPublished(video: Video, file: UploadFile, privacy: string): Published
     case 'failed':
       console.error('Social: YouTube could not process the video', status);
       throw new SocialSendError("YouTube couldn't read the video file");
-    case 'kept-private':
-      console.error('Social: YouTube kept the video private', video.id);
+    case 'other':
+      console.error('Social: YouTube shows the video to others than the post asked for', video.id, status.privacyStatus, privacy);
       // With its id, Check again asks about this very video.
-      throw new SocialSendError(KEPT_PRIVATE, { unsure: true, ref: video.id });
+      throw new SocialSendError(otherPrivacy(status.privacyStatus ?? '', privacy), { unsure: true, ref: video.id });
+    case 'unread':
+      console.error("Social: YouTube's answer to the upload says nothing of the video's state", video.id, video.status);
+      throw new SocialSendError("YouTube made the video but didn't say who can see it. Look at it in YouTube Studio, then check again", { unsure: true, ref: video.id });
     default:
       return { remoteId: video.id, url: videoUrl(video.id, file) };
   }
@@ -471,8 +493,9 @@ function toPublished(video: Video, file: UploadFile, privacy: string): Published
 /** The status of each of these videos, as their owner sees it (a private one too). */
 async function statusesOf(context: ConnectorContext, auth: Auth, ids: string[]): Promise<Map<string, Video>> {
   const query = new URLSearchParams({ part: 'status', id: ids.join(',') });
-  const body = await get<{ items?: Video[] }>(context, auth, `${API}/videos?${query}`);
-  return new Map((body.items ?? []).flatMap((video): Array<[string, Video]> => (video.id ? [[video.id, video]] : [])));
+  const body = await get<{ items?: Video[] } | null>(context, auth, `${API}/videos?${query}`);
+  // A video missing from the answer (or an answer that lists none) says nothing of it: the caller can't tell.
+  return new Map((Array.isArray(body?.items) ? body.items : []).flatMap((video): Array<[string, Video]> => (video?.id ? [[video.id, video]] : [])));
 }
 
 function toRemote(video: Video & { id: string }, url?: string): RemotePost {
@@ -569,6 +592,9 @@ export const youtube: Connector = {
   },
 
   async find(request, context) {
+    // Who the send asked to see the video can't be told (an older send, its post since changed: sender.ts): then no
+    // video, found or not, says whether it went out as the send meant it.
+    if (!request.privacy) return 'unknown';
     const auth = authFor(request.secrets);
     // The video the send made: by the id YouTube gave it (kept with a video it held back), else by its description.
     let id = /^[\w-]{11}$/.test(request.ref ?? '') ? request.ref! : '';
@@ -581,15 +607,17 @@ export const youtube: Connector = {
       id = found.snippet?.resourceId?.videoId ?? found.contentDetails?.videoId ?? '';
       if (!id) return 'unknown';
     }
-    // Posted only as the send itself would have counted it: a video YouTube kept private when the post asked for
-    // more stays "can't tell", as the send left it; one turned down or not made isn't there. A video its owner can't
-    // see by its id says nothing: the sign-in may be another channel's.
+    // Posted only as the send itself would have counted it: a video seen by others than the post asked for (kept
+    // private, or shown more widely), or with no status to read, stays "can't tell", as the send left it; one turned
+    // down or not made isn't there. A video its owner can't see by its id says nothing: the sign-in may be another
+    // channel's.
     const video = (await statusesOf(context, auth, [id])).get(id);
     if (!video) return 'unknown';
-    switch (verdictOf(video, request.privacy || 'public')) {
+    switch (verdictOf(video, request.privacy)) {
       case 'posted':
         return { remoteId: id, url: `https://youtu.be/${id}` };
-      case 'kept-private':
+      case 'other':
+      case 'unread':
         return 'unknown';
       default:
         return null;

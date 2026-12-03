@@ -80,14 +80,15 @@ const idOf = (found: Published | null | 'pending' | 'unknown') => (found && type
 test("X Check again: a post made only of another link never matches, and a post with nothing to tell it by isn't guessed", async () => {
   const find = (text: string, context: ConnectorContext) => x.find!({ account: xAccount, secrets: KEYS, text, after: NOW }, context);
   // The outside audit's probe: both texts were links only, and with the links dropped both were empty.
-  const other = network(json(200, { data: [{ id: '1', created_at: MADE, text: 'https://t.co/AAA', entities: { urls: [tco('https://t.co/AAA', 'https://example.com/other')] } }] }));
+  const other = network(json(200, { data: [{ id: '1', created_at: MADE, text: 'https://t.co/AAA', entities: { urls: [tco('https://t.co/AAA', 'https://example.com/other')] } }], meta: { result_count: 1 } }));
   assert.equal(await find('https://openscrgen.app/download', other.context), null);
-  const same = network(json(200, { data: [{ id: '2', created_at: MADE, text: 'https://t.co/BBB', entities: { urls: [tco('https://t.co/BBB', 'https://openscrgen.app/download')] } }] }));
+  const same = network(json(200, { data: [{ id: '2', created_at: MADE, text: 'https://t.co/BBB', entities: { urls: [tco('https://t.co/BBB', 'https://openscrgen.app/download')] } }], meta: { result_count: 1 } }));
   assert.equal(idOf(await find('https://openscrgen.app/download', same.context)), '2');
   // Words, a link with a full stop after it, and the link X adds for a picture, which is left out.
   const words = network(
     json(200, {
       data: [{ id: '3', created_at: MADE, text: 'Launch day https://t.co/CCC. https://t.co/PIC', entities: { urls: [tco('https://t.co/CCC', 'https://openscrgen.app'), tco('https://t.co/PIC', 'https://x.com/maker/status/3/photo/1', { display_url: 'pic.x.com/abc', media_key: '3_1' })] } }],
+      meta: { result_count: 1 },
     })
   );
   assert.equal(idOf(await find('Launch day https://openscrgen.app.', words.context)), '3');

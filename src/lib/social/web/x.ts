@@ -27,6 +27,7 @@ import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window'
 import { timeOfId } from './reader';
 import {
   addressAfter,
+  boxOf,
   bringIntoView,
   checkSignIn,
   connectInWindow,
@@ -37,15 +38,18 @@ import {
   inWindow as inSiteWindow,
   listEnded,
   lookIn,
+  messagesIn,
   newToast,
   pageReady as sitePageReady,
   pageState,
   plainWords,
+  postKey,
   press,
   profileOf as siteProfileOf,
   putFiles,
   reachesBack,
   readyToPress,
+  refusalIn,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -146,15 +150,19 @@ async function pressPost(profile: string, account: Account, text: string, media:
     holdsFiles(X_SITE, state, media.length);
   };
   await bringIntoView(profile, 'post');
-  // Every toast the page shows before the click: none of them is the new post's.
+  // Every toast the page shows before the click: none of them is the new post's. Nor is any alert or word of X's
+  // shown before it X's answer to this post.
   const toasts = new Set<string>();
+  const messages = new Set<string>();
   const first = await readyToPress(profile, ready);
   if (first.state.toast?.status) toasts.add(first.state.toast.status);
+  for (const line of messagesIn(first.state)) messages.add(line);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words X put back meanwhile stop the post.
   const { state: before, button } = await readyToPress(profile, ready);
   if (before.toast?.status) toasts.add(before.toast.status);
+  for (const line of messagesIn(before)) messages.add(line);
   // The compose window closes once X has made the post; a post's own reply box empties instead.
   const inDialog = before.inDialog;
   try {
@@ -183,7 +191,10 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        return Date.now() - keptSince > 15_000 ? { refused: state.alerts[0] || state.toast?.text || 'X kept the post in its box' } : null;
+        // Only X's own words of refusal, said after the click, make it "didn't post it". A box that just stays as it
+        // was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        const said = refusalIn(state, messages);
+        return Date.now() - keptSince > 15_000 && said ? { refused: said } : null;
       },
       { timeout: video ? 5 * 60_000 : 2 * 60_000, every: 600, late: 'timeout' }
     ).catch((error) => {
@@ -259,12 +270,32 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
     // page that doesn't mark which (repostable) is never pressed on a guess.
     if (post.repostable !== true) throw new SocialSendError("X's page didn't show whether the post is reposted already, so the app didn't press Repost. Repost it on X");
     if (!(await press(profile, 'repost', target.remoteId))) throw new SocialSendError("X's Repost button isn't on the page. The app tries again in a few minutes", { retry: true });
-    const menu = await waitFor(profile, async () => {
+    await waitFor(profile, async () => {
       const item = await bringIntoView(profile, 'repost-confirm');
       return item?.inView && item.clear ? item : null;
     }, { timeout: 10_000, late: "X's Repost menu didn't open. The app tries again in a few minutes", retry: true });
+    // The menu's Repost and the post's own button, read together, before the press is noted and again after: Repost
+    // only while X still marks the post as not reposted, as the menu's first item is Undo repost once it is. A post
+    // reposted meanwhile is left as it is: that's what the repost was for.
+    const lastLook = async (): Promise<Box | 'reposted'> => {
+      const item = await boxOf(profile, 'repost-confirm');
+      const now = (await read<PageArticle[]>(profile, { q: 'articles' }))?.find((article) => article.id === target.remoteId);
+      if (now?.reposted) return 'reposted';
+      if (!now || now.repostable !== true) throw new SocialSendError("X's Repost button changed before the app could press Repost. The app tries again in a few minutes", { retry: true });
+      if (!item?.found || !item.inView || !item.clear) throw new SocialSendError("X's Repost menu closed before the app could press Repost. The app tries again in a few minutes", { retry: true });
+      return item;
+    };
+    if ((await lastLook()) === 'reposted') {
+      await act(profile, [{ do: 'key', key: 'escape' }]);
+      return;
+    }
     // Noted before the click, as every post is: a repost that may have gone out is never tried again.
     await context.createSending?.();
+    const menu = await lastLook();
+    if (menu === 'reposted') {
+      await act(profile, [{ do: 'key', key: 'escape' }]);
+      return;
+    }
     try {
       await act(profile, [{ do: 'click', x: menu.x, y: menu.y }]);
       await waitFor(profile, async () => ((await articlesOf(profile)).find((article) => article.id === target.remoteId)?.reposted ? true : null), {
@@ -306,13 +337,17 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new Map<string, PageArticle>();
   let settled = true;
-  /** How many posts the page shows that weren't seen before; null when it couldn't be read. */
+  /** How many posts the page shows that weren't seen before, or changed (their words, say); null when it couldn't be read. */
   const collect = async (): Promise<number | null> => {
     const listed = await read<PageArticle[]>(profile, { q: 'articles' });
     if (!listed) return null;
-    const before = seen.size;
-    for (const post of listed) seen.set(post.id, post);
-    return seen.size - before;
+    let changed = 0;
+    for (const post of listed) {
+      const before = seen.get(post.id);
+      if (!before || postKey(before) !== postKey(post)) changed += 1;
+      seen.set(post.id, post);
+    }
+    return changed;
   };
   /** Reads the list until it has shown nothing new, and the page said no spinner, for QUIET (at most QUIET_AT_MOST), and says how many posts came. */
   const settle = async () => {

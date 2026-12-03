@@ -49,12 +49,12 @@ const idOf = (found: Published | null | 'pending' | 'unknown') => (found && type
 test("X Check again: a link's # part counts, the person's own t.co links count, and nothing to search by is 'can't tell'", async () => {
   const find = (text: string, context: ConnectorContext) => x.find!({ account: xAccount, secrets: KEYS, text, after: NOW }, context);
   // The audit's probe: the same site, another # part.
-  const other = network(json({ data: [{ id: '1', created_at: MADE, text: 'https://t.co/AAA', entities: { urls: [{ url: 'https://t.co/AAA', expanded_url: 'https://openscrgen.app/#/second' }] } }] }));
+  const other = network(json({ data: [{ id: '1', created_at: MADE, text: 'https://t.co/AAA', entities: { urls: [{ url: 'https://t.co/AAA', expanded_url: 'https://openscrgen.app/#/second' }] } }], meta: { result_count: 1 } }));
   assert.equal(await find('https://openscrgen.app/#/first', other.context), null);
-  const same = network(json({ data: [{ id: '2', created_at: MADE, text: 'https://t.co/BBB', entities: { urls: [{ url: 'https://t.co/BBB', expanded_url: 'https://openscrgen.app/#/first' }] } }] }));
+  const same = network(json({ data: [{ id: '2', created_at: MADE, text: 'https://t.co/BBB', entities: { urls: [{ url: 'https://t.co/BBB', expanded_url: 'https://openscrgen.app/#/first' }] } }], meta: { result_count: 1 } }));
   assert.equal(idOf(await find('https://openscrgen.app/#/first', same.context)), '2');
   // The audit's other probe: a caption that is only a t.co link of the person's own is searched for, not given up on.
-  const tco = network(json({ data: [{ id: '3', created_at: MADE, text: 'https://t.co/XYZ', entities: { urls: [{ url: 'https://t.co/XYZ', expanded_url: 'https://t.co/abc' }] } }] }));
+  const tco = network(json({ data: [{ id: '3', created_at: MADE, text: 'https://t.co/XYZ', entities: { urls: [{ url: 'https://t.co/XYZ', expanded_url: 'https://t.co/abc' }] } }], meta: { result_count: 1 } }));
   assert.equal(idOf(await find('https://t.co/abc', tco.context)), '3');
   assert.equal(tco.sent.length, 1, 'the feed was read');
   assert.equal(comparableX('https://t.co/abc'), 't.co/abc');

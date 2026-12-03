@@ -144,7 +144,8 @@ async function look(network: Network, text: string, first: Item[], cut = false):
     }) as typeof fetch,
     saveSecrets: async () => {},
   };
-  const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text, after: AFTER }, context);
+  // A YouTube send always says who it asked to see the video (sender.ts searchFor): public here.
+  const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text, after: AFTER, ...(network.name === 'YouTube' ? { privacy: 'public' } : {}) }, context);
   return { found, asked };
 }
 
@@ -211,9 +212,63 @@ test("X's partial errors: a list X answers as a success that says some of it wen
   assert.equal(await ask({ errors }), 'unknown');
   assert.equal(await ask({ data: [], errors }), 'unknown');
   assert.equal(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }], errors }), 'unknown');
-  // Without errors, the same answers as ever.
-  assert.equal(idOf(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }] })), '2001');
-  assert.equal(await ask({ data: [] }), null);
+  // The same in X's own form, with the page's meta (round 8): the errors alone make it "can't tell".
+  assert.equal(await ask({ meta: { result_count: 0 }, errors }), 'unknown');
+  assert.equal(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }], meta: { result_count: 1 }, errors }), 'unknown');
+  // Without errors, the same answers as ever, from a page as X sends one: its posts and its meta.
+  assert.equal(idOf(await ask({ data: [{ id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() }], meta: { result_count: 1 } })), '2001');
+  assert.equal(await ask({ meta: { result_count: 0 } }), null);
+});
+
+test("X's Check again reads only a page of X's own shape: no answer, an empty one, or one without its meta is \"can't tell\", never \"not there\" (round 8)", async () => {
+  const network = NETWORKS.find((entry) => entry.name === 'X')!;
+  const ask = async (body: unknown) => {
+    const context: ConnectorContext = { fetch: (async () => json(body)) as typeof fetch, saveSecrets: async () => {} };
+    return network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER }, context);
+  };
+  const mine = { id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() };
+  // The audit's cases: JSON null and {} were "not there".
+  assert.equal(await ask(null), 'unknown');
+  assert.equal(await ask({}), 'unknown');
+  // No meta, so nothing says the list ends there: even a match can't be the only one.
+  assert.equal(await ask({ data: [] }), 'unknown');
+  assert.equal(await ask({ data: [mine] }), 'unknown');
+  // Posts that aren't a list, a meta that isn't one, a next page's token that isn't a string.
+  assert.equal(await ask({ data: {}, meta: { result_count: 0 } }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: [] }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: { next_token: 7 } }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: { next_token: 0 } }), 'unknown');
+  assert.equal(await ask([mine]), 'unknown');
+  // X's own shape: read as ever.
+  assert.equal(idOf(await ask({ data: [mine], meta: { result_count: 1 } })), '2001');
+  assert.equal(await ask({ meta: { result_count: 0 } }), null);
+});
+
+test("every other API Check again reads only a list of its network's own shape: no answer or an empty one is \"can't tell\", never \"not there\" (round 8)", async () => {
+  // Each network's answer with no list in it, in place of every page.
+  const empties: Record<string, unknown[]> = {
+    Pinterest: [null, {}, { items: {} }, { bookmark: null }],
+    Bluesky: [null, {}, { feed: {} }, { cursor: 'more' }],
+    Facebook: [null, {}, { data: {} }, { paging: {} }],
+    Instagram: [null, {}, { data: {} }, { paging: {} }],
+    Threads: [null, {}, { data: {} }, { paging: {} }],
+    TikTok: [{ data: null, error: { code: 'ok' } }, { data: {}, error: { code: 'ok' } }, { data: { videos: [], cursor: 1 }, error: { code: 'ok' } }, { data: { videos: {}, has_more: false }, error: { code: 'ok' } }],
+    YouTube: [null, {}, { items: {} }, { nextPageToken: 'more' }],
+  };
+  for (const network of NETWORKS.filter((entry) => entry.name !== 'X')) {
+    for (const body of empties[network.name]) {
+      const context: ConnectorContext = {
+        fetch: (async (input: RequestInfo | URL) => {
+          // YouTube's own channel and video answers stay as YouTube sends them: only the upload list is empty.
+          if (network.name === 'YouTube' && /\/videos\?/.test(String(input))) return json({ items: [] });
+          return json(body);
+        }) as typeof fetch,
+        saveSecrets: async () => {},
+      };
+      const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER, ...(network.name === 'YouTube' ? { privacy: 'public' } : {}) }, context).catch((error: Error) => error);
+      assert.equal(found, 'unknown', `${network.name}: ${JSON.stringify(body)}`);
+    }
+  }
 });
 
 test("YouTube's Check again counts a video as the send would: one YouTube kept private when the post asked for more stays \"can't tell\", one turned down isn't there, and the video the send was told about is asked about by its id", async () => {
@@ -248,4 +303,34 @@ test("YouTube's Check again counts a video as the send would: one YouTube kept p
   assert.equal(byRef.found, '2001abcdefg');
   assert.ok(byRef.urls.every((url) => /\/videos\?/.test(url)) && byRef.urls.length === 1, 'only the video itself was asked about');
   assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'private' }, { privacy: 'public', ref: '2001abcdefg', text: '' })).found, 'unknown');
+});
+
+test("YouTube's Check again confirms a video only when YouTube says who can see it, and it is exactly whom the send asked (round 8)", async () => {
+  const network = NETWORKS.find((entry) => entry.name === 'YouTube')!;
+  const ask = async (status: unknown, privacy?: string) => {
+    let asked = 0;
+    const context: ConnectorContext = {
+      fetch: (async () => {
+        asked += 1;
+        return json({ items: [{ id: '2001abcdefg', ...(status === undefined ? {} : { status }) }] });
+      }) as typeof fetch,
+      saveSecrets: async () => {},
+    };
+    const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text: '', after: AFTER, ref: '2001abcdefg', ...(privacy ? { privacy } : {}) }, context);
+    return { found: idOf(found), asked };
+  };
+  // The audit's cases: asked for private, YouTube shows it public; and an answer with no status at all.
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'public' }, 'private')).found, 'unknown');
+  assert.equal((await ask(undefined, 'public')).found, 'unknown');
+  // A status with no privacy YouTube names, or none at all.
+  assert.equal((await ask({ uploadStatus: 'processed' }, 'public')).found, 'unknown');
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'friends' }, 'public')).found, 'unknown');
+  assert.equal((await ask(null, 'public')).found, 'unknown');
+  // Unlisted for public, public for unlisted: seen by others than asked.
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'unlisted' }, 'public')).found, 'unknown');
+  assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: 'public' }, 'unlisted')).found, 'unknown');
+  // Exactly as asked: posted.
+  for (const privacy of ['public', 'unlisted', 'private']) assert.equal((await ask({ uploadStatus: 'processed', privacyStatus: privacy }, privacy)).found, '2001abcdefg');
+  // A send that can't say whom it asked: can't tell, and YouTube isn't asked.
+  assert.deepEqual(await ask({ uploadStatus: 'processed', privacyStatus: 'public' }), { found: 'unknown', asked: 0 });
 });

@@ -7,7 +7,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, alerts, boxOf, editorText, first, one, pathTo, plainState, shortCount, shown, switchOf, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, editorText, first, one, pathTo, plainState, shortCount, shown, switchOf, visible, words } from './common';
 
 /** The id of a Pin a link goes to: /pin/<id>/. */
 export function pinOf(href: string | null | undefined): string {
@@ -60,7 +60,8 @@ export function state(): PageState {
   const description = first(document, DESCRIPTION.filter((selector) => !selector.startsWith('[contenteditable')).concat(title ? DESCRIPTION.slice(-2) : []));
   const publish = publishButton();
   const board = boardButton();
-  const pictures = all<HTMLElement>(document, '[data-test-id="storyboard-upload-preview"] img, [data-test-id="pin-draft-image"] img, img[src^="blob:"], video[src^="blob:"]').filter(shown).length;
+  // Each file once, however many of Pinterest's previews show it.
+  const pictures = attachedIn(document, '[data-test-id="storyboard-upload-preview"] img, [data-test-id="pin-draft-image"] img');
   return {
     ...plainState(),
     signedIn: /^\/(login|signup)(\/|$)/.test(path) ? false : signedInHandle() || !!publish ? true : null,
@@ -140,6 +141,31 @@ function closeupBody(): HTMLElement | null {
   return bodies.length === 1 ? bodies[0] : null;
 }
 
+/** How Pinterest marks what it shows beside a Pin: other Pins, products, ads. */
+const NOT_THE_PIN = /recommend|related|similar|more-?ideas|shop|product|promot|sponsor|carousel|(^|[-_])ads?([-_]|$)/i;
+
+/**
+ * Whether `element`, inside the close-up `block`, belongs to something the
+ * close-up shows beside the Pin (`own`) rather than to the Pin: it sits in a
+ * link to another Pin, in a part Pinterest marks as a recommendation, a
+ * product or an ad (NOT_THE_PIN), or in a card with a picture of its own (100
+ * pixels wide or more, not the Pin's `picture`) drawn before it, as a
+ * recommended item has. A part that holds the Pin's own picture is the Pin's,
+ * however it is marked.
+ */
+function besideThePin(element: Element, block: Element, own: string, picture: Element | null): boolean {
+  for (let node: Element | null = element; node && node !== block; node = node.parentElement) {
+    if (node.localName === 'a' && pinOf(node.getAttribute('href')) && pinOf(node.getAttribute('href')) !== own) return true;
+    if (picture && node.contains(picture)) continue;
+    if (NOT_THE_PIN.test(node.getAttribute('data-test-id') ?? '')) return true;
+    const card = all(node, 'img, video').some(
+      (media) => media.getBoundingClientRect().width >= 100 && !picture?.contains(media) && !!(media.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+    if (card) return true;
+  }
+  return false;
+}
+
 /**
  * The one text `selectors` find in `block`, read by `read`: '' when they find
  * none, and when they find more than one that differ, as then which is the
@@ -174,13 +200,14 @@ export function articles(): PageArticle[] {
   if (own) {
     const block = closeupBody();
     // The close-up's picture, outside any tile linking to another Pin.
-    const picture = block ? CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]')) : null;
-    const outsideTiles = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (element.closest('a[href*="/pin/"]') ? '' : read(element));
+    const picture = block ? (CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]')) ?? null) : null;
+    // Only the Pin's own title and words: never another Pin's, a recommendation's, a product's or an ad's beside it.
+    const pins = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (block && besideThePin(element, block, own, picture) ? '' : read(element));
     seen.set(own, {
       id: own,
       handle: '',
-      title: block ? onlyText(block, PIN_TITLE, outsideTiles((element) => words(element))) : '',
-      text: block ? onlyText(block, PIN_WORDS, outsideTiles((element) => element.innerText || words(element))) : '',
+      title: block ? onlyText(block, PIN_TITLE, pins((element) => words(element))) : '',
+      text: block ? onlyText(block, PIN_WORDS, pins((element) => element.innerText || words(element))) : '',
       links: [],
       postedAt: 0,
       replies: 0,

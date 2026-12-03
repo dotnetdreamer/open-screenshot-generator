@@ -356,9 +356,15 @@ async function pinsSince(context: ConnectorContext, auth: Auth, since: number): 
   for (let page = 0; page < 10; page += 1) {
     const query: Record<string, string> = { page_size: '100', pin_metrics: 'true', pin_filter: 'exclude_repins' };
     if (bookmark) query.bookmark = bookmark;
-    const body = await call<{ items?: Pin[]; bookmark?: string | null }>(context, auth, '/pins', { query });
+    const body = await call<{ items?: Pin[]; bookmark?: string | null } | null>(context, auth, '/pins', { query });
+    // A list as Pinterest sends one has its Pins in `items`, [] for none: an answer without them says nothing of
+    // where the list ends.
+    if (!Array.isArray(body?.items)) {
+      console.error('Social: Pinterest answered the Pin list with something that is not a list', body);
+      return { items, whole: false };
+    }
     let older = false;
-    for (const pin of body.items ?? []) {
+    for (const pin of body.items) {
       const made = timeIn(pin.created_at);
       if (made !== null && made < since) {
         older = true;

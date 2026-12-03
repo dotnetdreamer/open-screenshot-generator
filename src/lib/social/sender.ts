@@ -247,13 +247,25 @@ export function sentOf(post: Pick<SocialPost, 'kind' | 'caption' | 'networks' | 
  * What Check again looks for: the words, title and visibility the send
  * carried (not the post's now: a series can have been edited since), from
  * when Post was pressed; a record kept before that was noted says only when
- * it ended, so from an hour before.
+ * it ended, so from an hour before. A record made before the send kept one of
+ * them is asked with the post as it is only while nobody has saved the post
+ * since the send carried it (since Post was pressed, else since the run's
+ * time); null once someone has, as what went out can't be told.
  */
-export function searchFor(delivery: Pick<Delivery, 'sent' | 'pressedAt' | 'updatedAt'>, post: Pick<SocialPost, 'caption' | 'networks'>, network: NetworkId): { text: string; after: number; title?: string; privacy?: string } {
-  const text = delivery.sent?.text ?? captionFor(post, network);
-  const title = delivery.sent?.title ?? titleFor(post, network);
+export function searchFor(
+  delivery: Pick<Delivery, 'sent' | 'pressedAt' | 'updatedAt' | 'runAt'>,
+  post: Pick<SocialPost, 'caption' | 'networks' | 'updatedAt'>,
+  network: NetworkId
+): { text: string; after: number; title?: string; privacy?: string } | null {
+  const { sent } = delivery;
+  const asSentThen = post.updatedAt <= (delivery.pressedAt ?? delivery.runAt);
+  const nowTitle = titleFor(post, network);
+  const nowPrivacy = privacyFor(post, network);
+  const text = sent ? sent.text : asSentThen ? captionFor(post, network) : null;
+  const title = sent?.title ?? (nowTitle === undefined || asSentThen ? nowTitle : null);
   // Who the send asked the network to let see it: a video held back from that isn't posted as the send meant it.
-  const privacy = delivery.sent?.privacy ?? privacyFor(post, network);
+  const privacy = sent?.privacy ?? (nowPrivacy === undefined || asSentThen ? nowPrivacy : null);
+  if (text === null || title === null || privacy === null) return null;
   const after = delivery.pressedAt ?? delivery.updatedAt - HOUR;
   return { text, after, ...(title !== undefined ? { title } : {}), ...(privacy !== undefined ? { privacy } : {}) };
 }
@@ -940,10 +952,13 @@ export async function checkDelivery(id: string): Promise<CheckAnswer> {
   const ref = delivery.pendingRef;
   // Asked of the words the send carried, which the search looks for, not the post's words now.
   if (!canSearchFor(asSent(post, account.network, delivery.sent), account.network, kinds, !!ref, signedInOnSite(account))) return 'unknown';
+  // What the send carried can't be told (a record from before sends kept it, the post saved since): only the person can say.
+  const wanted = searchFor(delivery, post, account.network);
+  if (!wanted) return 'unknown';
   const connector = await loadConnector(account.network);
   if (!connector.find) return 'unknown';
   const secrets = (await db.secrets.get(account.id))?.values ?? {};
-  const found = await connector.find({ account, secrets, ref, ...searchFor(delivery, post, account.network) }, contextFor(db, account));
+  const found = await connector.find({ account, secrets, ref, ...wanted }, contextFor(db, account));
   if (found === 'pending' || found === 'unknown') return found;
   if (found) {
     // Found means it went out when it was sent, so its follow-ups and plug go on from there.

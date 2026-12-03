@@ -236,6 +236,25 @@ export function lookIn<T extends { text: string; postedAt: number; pinned: boole
   return back ? null : 'unknown';
 }
 
+/** A post on a list, as the readers give it: what tells it apart, and what it shows. */
+export interface ListedPost {
+  id: string;
+  postedAt: number;
+  pinned: boolean;
+  text?: string;
+  handle?: string;
+  links?: string[];
+}
+
+/**
+ * What a post on a list shows, to tell whether it changed between two reads:
+ * its words, links, author, time and pin. Never its numbers, which a site
+ * changes all the time (likes, views).
+ */
+export function postKey(post: ListedPost): string {
+  return JSON.stringify([post.text ?? '', post.handle ?? '', post.postedAt, post.pinned, post.links ?? []]);
+}
+
 /** How long a list must show nothing new before it counts as read, and the most that's waited for that. */
 const LIST_QUIET = 2500;
 const LIST_QUIET_AT_MOST = 10_000;
@@ -244,11 +263,13 @@ const LIST_QUIET_AT_MOST = 10_000;
 export interface ReadBack<T> {
   posts: T[];
   /**
-   * Every read of the list settled: it showed nothing new, and the page said
-   * it wasn't loading more, for LIST_QUIET before LIST_QUIET_AT_MOST ran out.
-   * A list still changing when the wait ran out says nothing either way, and
-   * so does one whose page didn't answer: a read that failed, or a page that
-   * didn't say whether it was loading, counts as still changing.
+   * Every read of the list settled: it showed no new post and no post that
+   * changed (words still filling in under a post already listed), and the
+   * page said it wasn't loading more, for LIST_QUIET before
+   * LIST_QUIET_AT_MOST ran out. A list still changing when the wait ran out
+   * says nothing either way, and so does one whose page didn't answer: a read
+   * that failed, or a page that didn't say whether it was loading, counts as
+   * still changing.
    */
   settled: boolean;
   /** The account's own posts listed reach back past `after` (reachesBack), with every read settled. */
@@ -274,7 +295,7 @@ export interface ReadBack<T> {
  * list, never an ended one. `list` answers null when the page couldn't be
  * read (it was between two documents, or busy): that's never "nothing new".
  */
-export async function readBack<T extends { id: string; postedAt: number; pinned: boolean }>(
+export async function readBack<T extends ListedPost>(
   profile: string,
   list: () => Promise<T[] | null>,
   after: number,
@@ -284,15 +305,19 @@ export async function readBack<T extends { id: string; postedAt: number; pinned:
   const { signal } = options;
   const seen = new Map<string, T>();
   let settled = true;
-  /** How many posts the list shows that weren't seen before; null when it couldn't be read. */
+  /** How many posts the list shows that weren't seen before, or changed (their words, say); null when it couldn't be read. */
   const take = async (): Promise<number | null> => {
     const listed = await list();
     if (!listed) return null;
-    const before = seen.size;
-    for (const post of listed) seen.set(post.id, post);
-    return seen.size - before;
+    let changed = 0;
+    for (const post of listed) {
+      const before = seen.get(post.id);
+      if (!before || postKey(before) !== postKey(post)) changed += 1;
+      seen.set(post.id, post);
+    }
+    return changed;
   };
-  /** Reads until the list has shown nothing new, and the page said it wasn't loading more, for LIST_QUIET, and says how many posts came. */
+  /** Reads until the list has shown nothing new or changed, and the page said it wasn't loading more, for LIST_QUIET, and says how many posts came or changed. */
   const settle = async () => {
     let added = 0;
     const end = Date.now() + LIST_QUIET_AT_MOST;
@@ -767,11 +792,33 @@ export function newToast(state: PageState | null | undefined, before: ReadonlySe
   return id;
 }
 
-/** Files the last look (readyToPress) finds in the post box against the post's: none for a post without, some for one with. */
+/**
+ * Files the last look (readyToPress) finds in the post box against the
+ * post's: exactly as many, each site's reader counting one for each picture
+ * or video it shows. More is a picture an earlier draft left; fewer, a file
+ * the site dropped. Either way nothing is pressed.
+ */
 export function holdsFiles(site: SiteFlow, state: PageState | null | undefined, files: number): void {
   const attached = state?.attached ?? 0;
-  if (files === 0 && attached > 0) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
-  if (files > 0 && attached === 0) throw new SocialSendError(`${possessive(site.name)} post box lost the post's pictures or video. The app tries again in a few minutes`, { retry: true });
+  if (attached > files) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
+  if (attached < files) throw new SocialSendError(`${possessive(site.name)} post box lost some of the post's pictures or video. The app tries again in a few minutes`, { retry: true });
+}
+
+/**
+ * The words a site says to turn a post down, in a look after the click: an
+ * alert, or a toast without a link to a post, that none of the looks before
+ * the click showed (`before`: every such line they did), or '' for none. Only
+ * such words make "didn't post it": a post box that just stays as it was says
+ * nothing either way, and the post may still be on its way.
+ */
+export function refusalIn(state: PageState, before: ReadonlySet<string>): string {
+  return messagesIn(state).find((line) => !!line.trim() && !before.has(line)) ?? '';
+}
+
+/** Every alert and linkless toast a look shows, for refusalIn to set aside. */
+export function messagesIn(state: PageState | null | undefined): string[] {
+  if (!state) return [];
+  return [...state.alerts, ...(state.toast && !state.toast.status ? [state.toast.text] : [])];
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */
@@ -802,8 +849,12 @@ export async function putFiles(site: SiteFlow, profile: string, paths: string[],
   await act(profile, [{ do: 'files', selector: box.selector, paths }]);
 }
 
-/** Waits until the files are in and the site lets the post go, or says why not. */
-export async function waitForFiles(site: SiteFlow, profile: string, media: UploadFile[], context: ConnectorContext, ready: (state: PageState) => boolean = (state) => state.attached > 0 && !state.uploading && state.postButton === 'enabled'): Promise<PageState> {
+/**
+ * Waits until the files are in and the site lets the post go, or says why
+ * not: by default until the post box shows every one of them, which the last
+ * look before the press asks for too (holdsFiles).
+ */
+export async function waitForFiles(site: SiteFlow, profile: string, media: UploadFile[], context: ConnectorContext, ready: (state: PageState) => boolean = (state) => state.attached >= media.length && !state.uploading && state.postButton === 'enabled'): Promise<PageState> {
   const bytes = media.reduce((total, file) => total + file.blob.size, 0);
   const started = Date.now();
   return waitFor(

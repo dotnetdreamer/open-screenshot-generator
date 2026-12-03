@@ -32,6 +32,7 @@ import {
   holdsWords,
   inWindow,
   lookIn,
+  messagesIn,
   newToast,
   NEXT_AGAIN,
   pageReady,
@@ -43,6 +44,7 @@ import {
   putFiles,
   readBack,
   readyToPress,
+  refusalIn,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -146,15 +148,19 @@ async function pressPost(profile: string, account: Account, text: string, media:
     holdsFiles(SITE, state, media.length);
   };
   await bringIntoView(profile, 'post');
-  // Every toast the page shows before the click: none of them is the new post's.
+  // Every toast the page shows before the click: none of them is the new post's. Nor is any alert or word of
+  // LinkedIn's shown before it LinkedIn's answer to this post.
   const toasts = new Set<string>();
+  const messages = new Set<string>();
   const first = await readyToPress(profile, ready);
   if (first.state.toast?.status) toasts.add(first.state.toast.status);
+  for (const line of messagesIn(first.state)) messages.add(line);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words LinkedIn put back meanwhile stop the post.
   const { state: last, button } = await readyToPress(profile, ready);
   if (last.toast?.status) toasts.add(last.toast.status);
+  for (const line of messagesIn(last)) messages.add(line);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
@@ -175,7 +181,10 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        return Date.now() - keptSince > 20_000 ? { refused: state.alerts[0] || state.toast?.text || 'LinkedIn kept the post in its window' } : null;
+        // Only LinkedIn's own words of refusal, said after the click, make it "didn't post it". A window that just
+        // stays as it was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        const said = refusalIn(state, messages);
+        return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
       { timeout: media.some((file) => file.kind === 'video') ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
     ).catch((error) => {

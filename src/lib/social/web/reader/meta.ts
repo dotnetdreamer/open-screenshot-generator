@@ -19,24 +19,39 @@ type Host = 'instagram' | 'threads';
 
 const TEXTBOX = ['[contenteditable="true"][role="textbox"]', 'div[contenteditable="true"]', 'textarea'];
 
-/** The post window: the front dialog with a file box, a text box or the files being posted. */
+/** The post window: the front dialog with a file box, a text box or the files being posted (a picture, a video, or a box drawn with one). */
 function postWindow(): HTMLElement | null {
-  return frontDialog((dialog) => !!dialog.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"], video'));
+  return frontDialog((dialog) => !!dialog.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"], video, [style*="blob:"]'));
+}
+
+/** A dialog in front of the post window that isn't the post window. */
+function inFront(): HTMLElement | null {
+  const open = dialogs();
+  const front = open[open.length - 1];
+  const window = postWindow();
+  return front && window && front !== window ? front : null;
 }
 
 /**
- * A notice in front of the post window that only asks to be acknowledged: a
- * small dialog with no file box and no text box, and one button with words
- * (Instagram's "Video posts are now shared as reels", with OK). A dialog
- * with a choice in it (Discard or Cancel) is never taken for one: nothing is
- * pressed there.
+ * Instagram's notice in front of the post window that only asks to be
+ * acknowledged: "Video posts are now shared as reels", with one button, OK.
+ * Nothing else in front is ever answered, not even with its only button: a
+ * dialog with a choice in it (Discard or Cancel), or one whose one button
+ * does something (Remove video), stops the post instead (blocked).
  */
 function question(): HTMLElement | null {
-  const open = dialogs();
-  const front = open[open.length - 1];
-  if (!front || !postWindow() || front === postWindow()) return null;
-  if (front.querySelector('input[type="file"], [contenteditable="true"], img[src^="blob:"]')) return null;
-  return pressables(front).filter((button) => !!words(button)).length === 1 ? front : null;
+  const front = inFront();
+  if (!front) return null;
+  const buttons = pressables(front).filter((button) => !!words(button));
+  return /\bshared as reels?\b/i.test(spacedWords(front)) && buttons.length === 1 && /^ok$/i.test(words(buttons[0])) ? front : null;
+}
+
+/** The words `element` shows, each piece of text apart from the next: its textContent runs a line into the button after it ("reelsOK"). */
+function spacedWords(element: Element): string {
+  const pieces: string[] = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) pieces.push(node.textContent ?? '');
+  return pieces.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -190,6 +205,7 @@ export function state(host: Host): PageState {
     stepKey: window ? words(first(window, ['h1', 'h2', '[role="heading"]'])) : '',
     nextButton: right ? (isOff(right) ? 'disabled' : 'enabled') : null,
     asking,
+    blocked: !asking && !!inFront(),
   };
 }
 
@@ -280,9 +296,13 @@ export function posts(host: Host): PageArticle[] {
     const time = anchor.querySelector('time')?.getAttribute('datetime');
     // The post's own words, never those of a post it quotes: Threads draws a quoted post in a box of its own inside
     // this one, with its own link and time (seen on threads.com/@zuck, December 2026), and its words can be the longer.
+    // Neither words inside that box, nor a block around it (or around any post's link and time), whose words hold the
+    // quoted post's too.
     const own = (element: Element) => {
       const holder = element.closest('[data-pressable-container="true"]');
-      return !holder || holder === box || !box?.contains(holder);
+      if (holder && holder !== box && box?.contains(holder)) return false;
+      if (element.querySelector('[data-pressable-container="true"]')) return false;
+      return !all<HTMLAnchorElement>(element, 'a[href*="/post/"]').some((link) => !!link.querySelector('time'));
     };
     const textBox = box
       ? all<HTMLElement>(box, 'span[dir="auto"], div[dir="auto"]')

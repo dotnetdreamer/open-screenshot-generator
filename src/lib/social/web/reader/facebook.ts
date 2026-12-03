@@ -198,12 +198,65 @@ function cards(): HTMLElement[] {
   return all<HTMLElement>(document, '[aria-posinset]').filter((card) => shown(card) && !card.parentElement?.closest('[aria-posinset]'));
 }
 
-/** A post's words: Facebook's own message box when it marks one, else the longest block of words that isn't a link or its header. */
+/** Where Facebook marks a post's words. */
+const MESSAGE = '[data-ad-preview="message"], [data-ad-comet-preview="message"]';
+
+/** Blocks of words in a post: drawn, outside links and buttons, with no such block inside. */
+function wordBlocks(card: HTMLElement): HTMLElement[] {
+  return all<HTMLElement>(card, 'div[dir="auto"]').filter((block) => shown(block) && !block.closest('a, [role="button"]') && !block.querySelector('div[dir="auto"]'));
+}
+
+/**
+ * Where what isn't the post's own words begins: the first link after the
+ * post's first (its poster's picture or name) that holds a picture (a photo
+ * or video it shows, or the picture of whoever wrote a post shared into it),
+ * goes to anyone else's page (that poster's name), or goes to a post other
+ * than the first one the post links to (its own date). Links inside words
+ * are left out: a name or a post the words link to is part of them. null when
+ * nothing follows.
+ */
+function contentStart(card: HTMLElement): HTMLAnchorElement | null {
+  const anchors = all<HTMLAnchorElement>(card, 'a[href]').filter(shown);
+  const poster = new Set(anchors.slice(0, 2).filter((anchor, index) => index === 0 || !holdsPicture(anchor)).map((anchor) => whoseLink(anchor.getAttribute('href') ?? '')));
+  const inWords = (anchor: Element) => {
+    if (anchor.closest(MESSAGE)) return true;
+    const block = anchor.closest('div[dir="auto"]');
+    return !!block && !block.querySelector('div[dir="auto"]');
+  };
+  let own = '';
+  for (const anchor of anchors.slice(1)) {
+    if (inWords(anchor)) continue;
+    if (holdsPicture(anchor)) return anchor;
+    const href = anchor.getAttribute('href') ?? '';
+    const post = postOf(href)?.id ?? '';
+    if (post) {
+      own ||= post;
+      if (post !== own) return anchor;
+    } else if (!/^[?#]/.test(href) && !poster.has(whoseLink(href))) {
+      return anchor;
+    }
+  }
+  return null;
+}
+
+/**
+ * A post's own words: the first message box Facebook marks before the post's
+ * content begins (contentStart), else the longest block of words there that
+ * isn't a link or its header. A post shared into this one has words of its
+ * own, after its poster's picture or name: a share without words reads as
+ * one, never with the shared post's.
+ */
 function messageOf(card: HTMLElement): string {
-  const marked = one<HTMLElement>(card, '[data-ad-preview="message"], [data-ad-comet-preview="message"]');
-  if (marked) return richText(marked).trim();
+  const end = contentStart(card);
+  const before = (element: Element) => !end || !!(element.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const marked = all<HTMLElement>(card, MESSAGE).filter((element) => !element.parentElement?.closest(MESSAGE));
+  // Facebook marks every post's words: marks only past the start of the content are another post's.
+  if (marked.length > 0) {
+    const own = marked.find(before);
+    return own ? richText(own).trim() : '';
+  }
   const top = card.getBoundingClientRect().top;
-  const blocks = all<HTMLElement>(card, 'div[dir="auto"]').filter((block) => shown(block) && !block.closest('a, [role="button"]') && block.getBoundingClientRect().top - top > 50 && !block.querySelector('div[dir="auto"]'));
+  const blocks = wordBlocks(card).filter((block) => before(block) && block.getBoundingClientRect().top - top > 50);
   const longest = blocks.map((block) => richText(block).trim()).sort((a, b) => b.length - a.length)[0];
   return longest ?? '';
 }

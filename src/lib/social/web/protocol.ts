@@ -112,6 +112,12 @@ export interface PageState {
   nextButton?: 'enabled' | 'disabled' | null;
   /** A question the site put over the post window (Facebook's "Save this post as a draft?"). */
   asking?: boolean;
+  /**
+   * Something of the site's that the flow doesn't know shows in front of the
+   * post window (a dialog that isn't the question `asking` names): nothing
+   * is pressed under it, and the post stops.
+   */
+  blocked?: boolean;
   /** How far an upload is, from 0 to 1, when the site shows it. */
   progress?: number;
   /** What the site's own controls for a post's settings say now, by name (YouTube's visibility, TikTok's who can watch). */

@@ -180,6 +180,30 @@ test("a video YouTube keeps private when the post asked for more is unsure, with
   );
 });
 
+test("a video YouTube shows to others than the post asked, or whose state YouTube doesn't say, is unsure with its id, never posted (round 8)", async (t) => {
+  quiet(t);
+  const publish = async (settings: YouTubeSettings, answer: Response) => {
+    const net = network(empty(200, { Location: SESSION }), answer);
+    return youtube.publish(post('youtube', settings, [video(MiB)]), net.context).catch((error: unknown) => error);
+  };
+  const unsure = (outcome: unknown, words: RegExp) => {
+    assert.ok(outcome instanceof Error, 'never posted');
+    const error = outcome as Error & { unsure?: boolean; ref?: string };
+    assert.equal(error.unsure, true);
+    assert.equal(error.ref, 'otherVideo1');
+    assert.match(error.message, words);
+  };
+  // The audit's case: asked for private, YouTube made it public.
+  unsure(await publish({ ...LAUNCH, privacy: 'private' }, uploaded('otherVideo1', 'public')), /shows the video as public, not private/);
+  // Asked for unlisted, kept private: made unlisted by the person, not public.
+  unsure(await publish({ ...LAUNCH, privacy: 'unlisted' }, uploaded('otherVideo1', 'private')), /kept the video private\. Make the video unlisted/);
+  // An answer without the video's status, or with a privacy YouTube doesn't name.
+  unsure(await publish(LAUNCH, json(201, { id: 'otherVideo1', snippet: { title: 'Launch day' } })), /didn't say who can see it/);
+  unsure(await publish(LAUNCH, json(201, { id: 'otherVideo1', status: { uploadStatus: 'uploaded' } })), /didn't say who can see it/);
+  // Exactly as asked: posted.
+  assert.deepEqual(await publish({ ...LAUNCH, privacy: 'private' }, uploaded('otherVideo1', 'private')), { remoteId: 'otherVideo1', url: 'https://youtu.be/otherVideo1' });
+});
+
 test('YouTube sends a big file in chunks of 256 KiB multiples and carries on from the Range each 308 gives back', async () => {
   const chunk = YOUTUBE_CHUNK_BYTES;
   assert.equal(chunk % (256 * 1024), 0);

@@ -45,7 +45,7 @@ test("a toast is the new post's only when no look before the click showed it, an
   assert.equal(newToast(null, new Set(), pressedAt, madeAt), '');
 });
 
-test("the post box holds the post's pictures, and only the post's: none for a post without, some for a post with", () => {
+test("the post box holds the post's pictures, and only the post's: exactly as many as the post has (round 8)", () => {
   const refused = (state: PageState | null, files: number) => {
     try {
       holdsFiles(SITE, state, files);
@@ -58,6 +58,10 @@ test("the post box holds the post's pictures, and only the post's: none for a po
   assert.equal(refused(page({ attached: 0 }), 0), '');
   assert.equal(refused(page({ attached: 2 }), 2), '');
   assert.match(refused(page({ attached: 1 }), 0), /picture or video the post doesn't have/);
-  assert.match(refused(page({ attached: 0 }), 1), /lost the post's pictures/);
-  assert.match(refused(null, 1), /lost the post's pictures/);
+  assert.match(refused(page({ attached: 0 }), 1), /lost some of the post's pictures/);
+  assert.match(refused(null, 1), /lost some of the post's pictures/);
+  // The audit's cases: two asked for, none or one in the box (one of them perhaps a draft's), or one too many.
+  assert.match(refused(page({ attached: 0 }), 2), /lost some of the post's pictures/);
+  assert.match(refused(page({ attached: 1 }), 2), /lost some of the post's pictures/);
+  assert.match(refused(page({ attached: 3 }), 2), /picture or video the post doesn't have/);
 });

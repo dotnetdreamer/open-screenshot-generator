@@ -34,6 +34,7 @@ import {
   idKey,
   inWindow,
   madeSinceIn,
+  messagesIn,
   NO_ID_BEFORE,
   NO_ID_NOW,
   pageReady,
@@ -44,6 +45,7 @@ import {
   profileOf as siteProfileOf,
   putFiles,
   readyToPress,
+  refusalIn,
   samePost,
   setWords,
   showSiteWindow,
@@ -269,11 +271,15 @@ async function pressPost(profile: string, account: Account, text: string, media:
     holdsFiles(FACEBOOK_SITE, state, media.length);
   };
   await bringIntoView(profile, 'post');
-  await readyToPress(profile, ready);
+  // No alert or word of Facebook's shown before the click is Facebook's answer to this post.
+  const messages = new Set<string>();
+  const first = await readyToPress(profile, ready);
+  for (const line of messagesIn(first.state)) messages.add(line);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words Facebook put back meanwhile stop the post.
-  const { button } = await readyToPress(profile, ready);
+  const { state: last, button } = await readyToPress(profile, ready);
+  for (const line of messagesIn(last)) messages.add(line);
   try {
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
@@ -292,25 +298,30 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        return Date.now() - keptSince > 20_000 ? { refused: state.alerts[0] || state.toast?.text || 'Facebook kept the post in its window' } : null;
+        // Only Facebook's own words of refusal, said after the click, make it "didn't post it". A window that just
+        // stays as it was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        const said = refusalIn(state, messages);
+        return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
       { timeout: video ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
     ).catch((error) => {
-      if (error instanceof SocialSendError && error.message === 'timeout') return { gone: true } as const;
+      if (error instanceof SocialSendError && error.message === 'timeout') return { open: true } as const;
       throw error;
     });
     if ('refused' in outcome) throw new SocialSendError(`Facebook didn't post it: ${outcome.refused}`);
-    // Facebook shows a new post on the profile a moment after the window closes.
+    // Facebook shows a new post on the profile a moment after the window closes. A window still open when the wait
+    // ended said nothing either way, so the post is looked for there too.
     let seen: Published | null | 'unknown' = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (attempt > 0) await sleep(5000, context.signal);
       seen = await lookOnProfile(profile, account, text, earlier, context.signal);
       if (seen && seen !== 'unknown') return seen;
     }
+    const window = 'open' in outcome ? "Facebook's post window stayed open without saying why" : 'Facebook closed its post window';
     throw new SocialSendError(
       seen === 'unknown'
-        ? "Facebook closed its post window, but the app couldn't tell the new post apart from the profile's earlier ones, so it may be there"
-        : "Facebook closed its post window but the post didn't show on the profile, so it may be there",
+        ? `${window}, and the app couldn't tell the new post apart from the profile's earlier ones, so it may be there`
+        : `${window}, and the post didn't show on the profile, so it may be there`,
       { unsure: true, ref }
     );
   } catch (error) {

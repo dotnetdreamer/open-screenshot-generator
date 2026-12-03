@@ -24,6 +24,8 @@ export function activityOf(text: string | null | undefined): string {
 }
 
 const SHARE_EDITOR = ['.share-creation-state__text-editor .ql-editor[contenteditable="true"]', '.share-box .ql-editor[contenteditable="true"]', '.ql-editor[contenteditable="true"]', '[contenteditable="true"][role="textbox"]'];
+/** Where LinkedIn's post window shows the files going out, besides the files' own pictures (attachedIn). */
+const PREVIEWS = '.share-creation-state__media-preview img, .share-images__image, .share-video-preview, .share-creation-state__preview-container img, .image-sharing-detour-container img';
 const COMMENT_EDITOR = ['.comments-comment-box__form .ql-editor[contenteditable="true"]', '.comments-comment-texteditor .ql-editor[contenteditable="true"]', '.comments-comment-box [contenteditable="true"]'];
 
 /** The share window in front: LinkedIn's post window with its editor or its media editor. */
@@ -110,7 +112,8 @@ export function state(): PageState {
     inDialog: inShare,
     text: editor ? editorText(editor) : '',
     postButton: button ? (isOff(button) ? 'disabled' : 'enabled') : null,
-    attached: attachedIn(dialog) + (dialog ? all(dialog, '.share-creation-state__media-preview img, .share-images__image, .share-video-preview, .share-creation-state__preview-container img, .image-sharing-detour-container img').filter(visible).length : 0),
+    // Each file once, however many of LinkedIn's previews show it.
+    attached: attachedIn(dialog, PREVIEWS),
     uploading: !!(dialog && one(dialog, '[role="progressbar"], .artdeco-loader, .share-media-upload-progress')),
     alerts: alerts(),
     toast: toast(),

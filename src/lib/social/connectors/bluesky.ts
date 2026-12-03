@@ -411,7 +411,13 @@ async function postsSince(request: AccountRequest & { since: number }, context: 
   for (let page = 0; page < 10; page += 1) {
     const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
     if (cursor) query.cursor = cursor;
-    const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string }>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
+    const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string } | null>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
+    // A feed as Bluesky sends one lists its posts in `feed`, [] for none: an answer without them says nothing of
+    // where the list ends.
+    if (!Array.isArray(body?.feed)) {
+      console.error('Social: Bluesky answered the post list with something that is not a list', body);
+      return { items, whole: false };
+    }
     let older = false;
     for (const item of body.feed) {
       if (item.reason) continue;

@@ -210,9 +210,10 @@ class StandInX {
 
   /** Whether the page marks a post's Repost button as one that reposts (PageArticle.repostable); unset, it doesn't say. */
   repostable: boolean | undefined = undefined;
-  /** The Repost menu is open, and how many times its Repost was clicked. */
+  /** The Repost menu is open, and how many times its Repost was clicked, and its Undo repost. */
   menu = false;
   reposts = 0;
+  undos = 0;
 
   /** Something of X's over the page, so presses at the covered spot land on it. */
   covered: BoxTarget | null = null;
@@ -308,8 +309,14 @@ class StandInX {
         if (hit === 'repost') this.menu = true;
         if (hit === 'repost-confirm' && this.menu) {
           this.menu = false;
-          this.reposts += 1;
-          this.timeline = this.timeline.map((article) => ({ ...article, reposted: true }));
+          // On a post X marks as reposted, the menu's first item is Undo repost.
+          if (this.timeline.some((article) => article.reposted)) {
+            this.undos += 1;
+            this.timeline = this.timeline.map((article) => ({ ...article, reposted: false }));
+          } else {
+            this.reposts += 1;
+            this.timeline = this.timeline.map((article) => ({ ...article, reposted: true }));
+          }
         }
         break;
       }
@@ -972,7 +979,8 @@ test("the audit's case: an earlier post's toast that shows while the press is no
   for (const ago of [2 * 60_000, 5_000]) {
     page = new StandInX();
     const earlier = idFrom(ago);
-    // The click makes nothing: X keeps the words in the box with Post on.
+    // The click makes nothing: X keeps the words in the box with Post on, and says nothing (round 8: that is unsure,
+    // never "didn't post it").
     page.onPost = () => undefined;
     const ctx = context({
       createSending: async () => {
@@ -980,7 +988,7 @@ test("the audit's case: an earlier post's toast that shows while the press is no
         page.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
       },
     });
-    await assert.rejects(post({}, ctx), (error: SocialSendError) => !error.unsure && /^X didn't post it/.test(error.message), `a post from ${ago / 1000} s before`);
+    await assert.rejects(post({}, ctx), (error: SocialSendError) => error.unsure === true && /may be there/.test(error.message), `a post from ${ago / 1000} s before`);
     assert.equal(page.pressed, 1);
   }
 });
@@ -990,7 +998,14 @@ test("a toast that shows after the click for a post made before the press isn't 
   page.onPost = (stand) => {
     stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
   };
-  await assert.rejects(post(), (error: SocialSendError) => /^X didn't post it/.test(error.message));
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && /may be there/.test(error.message));
+  // With X's own words of refusal after the click: X didn't post it, with those words.
+  page = new StandInX();
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
+    stand.alerts = ['Whoops! You already said that.'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => !error.unsure && error.message === "X didn't post it: Whoops! You already said that.");
 });
 
 test("X's link to a new post counts once the box has let the post go: with the words still in the box, nobody can say, so it is unsure", async () => {
@@ -1011,6 +1026,37 @@ test("X's link to a new post counts once the box has let the post go: with the w
     stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
   };
   await assert.rejects(post(), (error: SocialSendError) => error.unsure === true);
+  // The same with words of X's after the click as well (round 8): X linked to a new post, so still nobody can say.
+  page = new StandInX();
+  page.onPost = (stand) => {
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
+    stand.alerts = ['Something went wrong. Try reloading.'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true);
+});
+
+test("an earlier post's toast shown while the press is noted never names the new post, even once the box has let the post go: the new post is found on the timeline (round 8)", async () => {
+  // Made five seconds before the press: only the look before the click tells it from the new one.
+  const earlier = idFrom(5_000);
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  page.timeline = [old];
+  page.onPost = (stand) => {
+    // X makes the post and closes the box, with no toast of its own: the earlier one stays up.
+    stand.composer = false;
+    stand.inDialog = false;
+    stand.lastPost = freshId();
+    stand.timeline = [{ ...old, id: stand.lastPost, text: 'Pebble Notes turns voice memos into notes.\nTry it today.', postedAt: Date.now() }, old];
+  };
+  const ctx = context({
+    createSending: async () => {
+      ctx.sending += 1;
+      page.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
+    },
+  });
+  const published = await post({}, ctx);
+  assert.notEqual(published.remoteId, earlier);
+  assert.equal(published.remoteId, page.lastPost);
 });
 
 test("Repost is pressed only on a post whose button X marks as one that reposts: the menu's first item is Undo repost on a post reposted already", async () => {
@@ -1045,8 +1091,113 @@ test("a picture X drops from the post box while the press is noted stops the pos
       page.attached = 0;
     },
   });
-  await assert.rejects(post({ media: [picture(1000)] }, ctx), (error: SocialSendError) => error.retry && !error.unsure && /lost the post's pictures/.test(error.message));
+  await assert.rejects(post({ media: [picture(1000)] }, ctx), (error: SocialSendError) => error.retry && !error.unsure && /lost some of the post's pictures/.test(error.message));
   assert.equal(page.pressed, 0);
+});
+
+// --- round 8: a repost only while X marks the post as not reposted, and exactly the post's files ---------------------
+
+test("the audit's case: a post X marks as reposted while the press is noted is left as it is, and Undo repost, now where Repost was, is never pressed (round 8)", async () => {
+  const target = { remoteId: '1900000000000000001', url: 'https://x.com/pebble/status/1900000000000000001' };
+  page.repostable = true;
+  const ctx = context({
+    createSending: async () => {
+      ctx.sending += 1;
+      // Reposted meanwhile (in another tab of the person's): the menu's first item is now Undo repost.
+      page.timeline = page.timeline.map((article) => ({ ...article, reposted: true, repostable: false }));
+    },
+  });
+  await repostInWindow(account(), { profile: PROFILE }, target, ctx);
+  assert.equal(page.undos, 0, 'Undo repost never pressed');
+  assert.equal(page.reposts, 0);
+  assert.ok(page.timeline.every((article) => article.reposted), 'still reposted');
+  // The button X marks changing to one it no longer says reposts: nothing pressed, tried again.
+  page = new StandInX();
+  page.repostable = true;
+  const changed = context({
+    createSending: async () => {
+      changed.sending += 1;
+      page.timeline = page.timeline.map((article) => ({ ...article, repostable: false }));
+    },
+  });
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target, changed), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(page.undos + page.reposts, 0);
+  // The menu gone by then: nothing pressed either.
+  page = new StandInX();
+  page.repostable = true;
+  const closed = context({
+    createSending: async () => {
+      closed.sending += 1;
+      page.menu = false;
+    },
+  });
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target, closed), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(page.undos + page.reposts, 0);
+});
+
+test("a post of two pictures never goes with one in X's box: X must show both (round 8)", async () => {
+  // The audit's case: two asked for, one in the box when Post would be pressed.
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') page.attached = 1;
+  };
+  await assert.rejects(post({ media: [picture(1000), picture(1000)] }), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(page.pressed, 0);
+  // Both in: posted.
+  page = new StandInX();
+  const published = await post({ media: [picture(1000), picture(1000)] });
+  assert.equal(published.remoteId, page.lastPost);
+  assert.equal(page.pressed, 1);
+});
+
+test("a second picture X shows a moment after the first is waited for: the post goes once the box shows both (round 8)", async () => {
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do !== 'files') return;
+    // X shows the first picture at once, with Post on, and the second three seconds later.
+    page.attached = 1;
+    page.uploading = 0;
+    setTimeout(() => (page.attached = 2), 3000);
+  };
+  const published = await post({ media: [picture(1000), picture(1000)] });
+  assert.equal(published.remoteId, page.lastPost);
+  assert.equal(page.pressed, 1);
+});
+
+test("X, Check again: a timeline whose posts' words are still changing hasn't settled, so a post with the words beside one still changing is never taken for the only one (round 8)", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const older = made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000);
+  const earlier = made('2128079454455144690', 'Launch day is here', sentAt + 5_000);
+  // The audit's case: a newer post whose words X fills in over nine seconds, under the same id: longer than X's
+  // timeline takes to read a page and the one after it when only new posts count.
+  let began = 0;
+  Object.defineProperty(page, 'timeline', {
+    get: () => {
+      began ||= Date.now();
+      const steps = ['Launch', 'Launch d', 'Launch day', 'Launch day i', 'Launch day is', 'Launch day is h', 'Launch day is here'];
+      const words = steps[Math.min(steps.length - 1, Math.floor((Date.now() - began) / 1500))];
+      return [made('2128079454455144700', words, sentAt + 60_000), earlier, older];
+    },
+    set: () => undefined,
+    configurable: true,
+  });
+  // Read until it stops changing (or the wait runs out with it still changing): can't tell which one the send made.
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Words that stay put: the one post with them is it.
+  page = new StandInX();
+  page.timeline = [made('2128079454455144700', 'Coffee is ready', sentAt + 60_000), earlier, older];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test("an alert X showed before the click is never its answer to the post: a box that stays as it was under it is unsure (round 8)", async () => {
+  // Up before the click, and still up after it: nothing X said about this post.
+  page.alerts = ['Something went wrong. Try reloading.'];
+  page.onPost = () => undefined;
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && /may be there/.test(error.message));
+  assert.equal(page.pressed, 1);
 });
 
 test("a timeline whose page never says whether X is loading more, or whose posts stop answering, never settles: Check again can't tell", async () => {

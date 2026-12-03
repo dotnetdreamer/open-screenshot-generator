@@ -167,13 +167,14 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       try {
         await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
         // TikTok may ask first ("Continue to post?"): its Post now goes ahead when the caption is still the post's,
-        // read with the button itself, and is clicked where it was read. Done when the upload page moves on.
-        let answered = 0;
+        // read with the button itself, and is clicked where it was read, once: a question still showing after that
+        // is left as it is, as a second click could post the video twice. Done when the upload page moves on.
+        let answered = false;
         let unanswered = false;
         await waitFor(profile, async () => {
           const state = await pageState(profile);
           if (!state) return null;
-          if (state.asking && answered < 2) {
+          if (state.asking && !answered) {
             await bringIntoView(profile, 'next');
             // A caption TikTok changed by then stops it: the question goes unanswered.
             const { state: now, button: postNow } = await readyToPress(profile, (seen) => {
@@ -181,8 +182,8 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
             }, 'next');
             // The question gone (TikTok went on by itself), or Post now not clear yet: nothing pressed, looked at again.
             if (!now.asking || !postNow.found || !postNow.inView || !postNow.clear) return null;
+            answered = true;
             await act(profile, [{ do: 'click', x: postNow.x, y: postNow.y }]);
-            answered += 1;
             return null;
           }
           // Anything else over the page is left as it is: the app answers only TikTok's own question.

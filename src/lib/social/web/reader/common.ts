@@ -233,18 +233,47 @@ export function alerts(): string[] {
     .map((line) => line.slice(0, 240));
 }
 
-/** Pictures and videos shown from the files themselves (blob: addresses), one per tile. */
-export function attachedIn(scope: ParentNode | null): number {
+/** The blob: address a box draws as its background (Instagram draws its crop that way), or ''. */
+function backgroundBlob(element: HTMLElement): string {
+  return /url\(\s*["']?(blob:[^"')\s]+)/.exec(element.style.backgroundImage || '')?.[1] ?? '';
+}
+
+/**
+ * How many pictures and videos a post box shows from the files themselves:
+ * a picture, a video or a video's source with a blob: (or data:) address, or
+ * a box drawn with one as its background, and with `also` the places a site
+ * marks as its own previews. Every way a site draws one file counts once: two
+ * marks are the same file when they show the same address, sit in the same
+ * tile (a video and the picture of itself it shows), or one holds the other.
+ */
+export function attachedIn(scope: ParentNode | null, also?: string): number {
   if (!scope) return 0;
-  const tiles = new Set<Element>();
-  all<HTMLElement>(scope, 'img[src^="blob:"], video[src^="blob:"], img[src^="data:image"]').forEach((element) => {
-    if (!shown(element)) return;
-    tiles.add(element.closest('li, [role="listitem"], figure') ?? element);
+  const marks: Array<{ element: HTMLElement; address: string; tile: Element }> = [];
+  const add = (element: HTMLElement, address: string) => {
+    if (shown(element)) marks.push({ element, address, tile: element.closest('li, [role="listitem"], figure') ?? element });
+  };
+  all<HTMLImageElement>(scope, 'img[src^="blob:"], img[src^="data:image"]').forEach((image) => add(image, image.getAttribute('src') ?? ''));
+  all<HTMLVideoElement>(scope, 'video').forEach((video) => {
+    const own = video.getAttribute('src') ?? '';
+    const address = own.startsWith('blob:') ? own : (one<HTMLSourceElement>(video, 'source[src^="blob:"]')?.getAttribute('src') ?? '');
+    if (address) add(video, address);
   });
-  all<HTMLElement>(scope, 'video').forEach((video) => {
-    if (shown(video) && video.querySelector('source[src^="blob:"]')) tiles.add(video.closest('li, [role="listitem"], figure') ?? video);
+  all<HTMLElement>(scope, '[style*="blob:"]').forEach((element) => {
+    const address = backgroundBlob(element);
+    if (address) add(element, address);
   });
-  return tiles.size;
+  if (also) all<HTMLElement>(scope, also).filter(visible).forEach((element) => add(element, element.getAttribute('src') || backgroundBlob(element)));
+  // One group per file: marks joined by address, tile, or one holding the other.
+  const group = marks.map((_, index) => index);
+  const root = (index: number): number => (group[index] === index ? index : (group[index] = root(group[index])));
+  marks.forEach((mark, index) => {
+    for (let other = 0; other < index; other += 1) {
+      const them = marks[other];
+      const same = (!!mark.address && mark.address === them.address) || mark.tile === them.tile || mark.element.contains(them.element) || them.element.contains(mark.element);
+      if (same) group[root(index)] = root(other);
+    }
+  });
+  return new Set(marks.map((_, index) => root(index))).size;
 }
 
 /** The first whole number in words such as "1,204 Likes", digits only, in any language's grouping. */
