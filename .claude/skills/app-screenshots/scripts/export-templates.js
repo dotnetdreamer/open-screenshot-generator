@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'tanzy-tan', card: 'Tanzy Tan Coach', boards: 6 },
   { slug: 'strutly-steps', card: 'Strutly Step Races', boards: 6 },
   { slug: 'voxlark-voices', card: 'Voxlark AI Voiceover', boards: 6 },
   { slug: 'mellowtape-music', card: 'Mellowtape Music', boards: 6 },

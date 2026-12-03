@@ -234,6 +234,11 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'mascot-mallow-peek-blue', label: 'Marshmallow peeking, sleepy', src: '/elements/images/mascots/mascot-mallow-peek-blue.png', defaultSize: { width: 430, height: 273 } },
       { id: 'mascot-mallow-peek-orange', label: 'Marshmallow peeking, happy', src: '/elements/images/mascots/mascot-mallow-peek-orange.png', defaultSize: { width: 430, height: 273 } },
       { id: 'mascot-sleeper-in-bed', label: 'Sleeper in bed', src: '/elements/images/mascots/mascot-sleeper-in-bed.png', defaultSize: { width: 430, height: 234 } },
+      { id: 'mascot-apricot-happy', label: 'Apricot, happy', src: '/elements/images/mascots/mascot-apricot-happy.png', defaultSize: { width: 408, height: 430 } },
+      { id: 'mascot-apricot-wink', label: 'Apricot, wink', src: '/elements/images/mascots/mascot-apricot-wink.png', defaultSize: { width: 408, height: 430 } },
+      { id: 'mascot-apricot-shades', label: 'Apricot, sunglasses', src: '/elements/images/mascots/mascot-apricot-shades.png', defaultSize: { width: 408, height: 430 } },
+      { id: 'mascot-apricot-hat', label: 'Apricot, sun hat', src: '/elements/images/mascots/mascot-apricot-hat.png', defaultSize: { width: 430, height: 272 } },
+      { id: 'mascot-apricot-look-up', label: 'Apricot, looking up', src: '/elements/images/mascots/mascot-apricot-look-up.png', defaultSize: { width: 408, height: 430 } },
     ],
   },
   {
@@ -334,6 +339,11 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-calculator-sage', label: 'Calculator, sage', src: '/elements/images/objects/object-calculator-sage.png', defaultSize: { width: 430, height: 331 } },
       { id: 'object-keycap-orange', label: 'Calculator key, orange', src: '/elements/images/objects/object-keycap-orange.png', defaultSize: { width: 430, height: 344 } },
       { id: 'object-keycap-cream', label: 'Calculator key, cream', src: '/elements/images/objects/object-keycap-cream.png', defaultSize: { width: 430, height: 344 } },
+      { id: 'object-sunscreen', label: 'Sunscreen tube', src: '/elements/images/objects/object-sunscreen.png', defaultSize: { width: 385, height: 430 } },
+      { id: 'object-juice', label: 'Juice with a straw', src: '/elements/images/objects/object-juice.png', defaultSize: { width: 254, height: 430 } },
+      { id: 'object-sunglasses', label: 'Sunglasses', src: '/elements/images/objects/object-sunglasses.png', defaultSize: { width: 430, height: 227 } },
+      { id: 'object-sun-hat', label: 'Straw sun hat', src: '/elements/images/objects/object-sun-hat.png', defaultSize: { width: 430, height: 227 } },
+      { id: 'object-beach-ball', label: 'Beach ball', src: '/elements/images/objects/object-beach-ball.png', defaultSize: { width: 430, height: 430 } },
     ],
   },
   {

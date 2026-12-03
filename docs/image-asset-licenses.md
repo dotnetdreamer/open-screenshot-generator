@@ -400,3 +400,17 @@ Fonts under the SIL Open Font License (Lilita One, Baloo 2, Inter Tight, Plus
 Jakarta Sans), and use these pictures. The Mellowtape home screen also shows
 portrait-as555020605 from section 1, and the Mellowtape template places
 portrait-as163642346 from section 1 on its first board.
+
+The apricot mascot (mascot-apricot-happy, mascot-apricot-wink,
+mascot-apricot-shades, mascot-apricot-hat and mascot-apricot-look-up) and the
+sunscreen tube, juice, sunglasses, sun hat and beach ball (object-sunscreen,
+object-juice, object-sunglasses, object-sun-hat and object-beach-ball) are 3D
+models built in code for the Tanzy template and rendered with three.js (MIT
+License) in Chromium, then trimmed. The mascot is an invented character, and
+the tube and the cup carry no brand. The straw weave, the striped straw, the
+orange slice and the tube's label are drawn in code; the label's "SPF 50" is
+set in Fredoka (SIL Open Font License). The code is in
+`.claude/skills/template-art/scripts/art3d/`. The Tanzy demo screens
+(`public/data/projects/tanzy-screen-*.png`) are HTML written for this project,
+set in Fredoka and Plus Jakarta Sans (SIL Open Font License), and show the
+mascot; the skin check screen also shows portrait-as203786863 from section 1.

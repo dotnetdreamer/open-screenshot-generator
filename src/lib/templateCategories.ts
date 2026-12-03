@@ -45,6 +45,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'tanzy-tan.json',
       'strutly-steps.json',
       'voxlark-voices.json',
       'mellowtape-music.json',
