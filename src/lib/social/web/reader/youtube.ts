@@ -42,10 +42,30 @@ function stepOf(scope: HTMLElement | null): string {
   return first(scope, ['ytcp-uploads-file-picker', '#select-files-button']) ? 'pick' : 'other';
 }
 
-/** The video's own link, which Studio shows as soon as the upload starts. */
-function videoLink(): string {
-  const link = all<HTMLAnchorElement>(document, 'ytcp-video-info a[href], .video-url-fadeable a[href], a.ytcp-video-info[href], ytcp-video-share-dialog a[href], #share-url[href]').map((anchor) => anchor.getAttribute('href') ?? anchor.textContent ?? '').find((href) => !!videoIdOf(href));
-  return link ?? '';
+/**
+ * The one video the links `selector` finds in `scope` go to, drawn ones only
+ * (Studio keeps the windows of earlier videos in the page, closed): '' for
+ * none, and for links to two videos, which can't say which one is meant.
+ */
+function oneVideoIn(scope: ParentNode | null, selector: string): string {
+  if (!scope) return '';
+  const ids = new Set(
+    all<HTMLAnchorElement>(scope, selector)
+      .filter(visible)
+      .map((anchor) => videoIdOf(anchor.getAttribute('href') || anchor.textContent || ''))
+      .filter(Boolean)
+  );
+  return ids.size === 1 ? [...ids][0] : '';
+}
+
+/** The video the upload window is on: its own link, which Studio shows in the window as soon as the upload starts. */
+const uploadVideo = (scope: HTMLElement | null) => oneVideoIn(scope, 'ytcp-video-info a[href], .video-url-fadeable a[href], a.ytcp-video-info[href]');
+
+/** The video Studio says it published: the link in its "Video published" window on screen, or in the one saying it goes out once processed. */
+function publishedVideo(): string {
+  const shown = all<HTMLElement>(document, 'ytcp-video-share-dialog, ytcp-uploads-still-processing-dialog').filter((window) => all(window, 'tp-yt-paper-dialog').some(visible));
+  const ids = new Set(shown.map((window) => oneVideoIn(window, 'a[href], #share-url')).filter(Boolean));
+  return ids.size === 1 ? [...ids][0] : '';
 }
 
 /** Studio's upload line: "Uploading 45%", "Upload complete", "Checks complete". */
@@ -110,7 +130,9 @@ export function state(): PageState {
   const next = first(scope, ['#next-button', 'ytcp-button#next-button']);
   const done = first(scope, ['#done-button', 'ytcp-button#done-button']);
   const step = publishedShown() ? 'published' : stepOf(scope);
-  const link = videoLink();
+  // The video the upload window is on; once Studio says it published one, that one.
+  const video = uploadVideo(scope);
+  const published = step === 'published' ? publishedVideo() : '';
   const upload = progressOf();
   const privacy = ['PUBLIC', 'UNLISTED', 'PRIVATE'].find((name) => checked(radio(name))) ?? '';
   const kids = checked(radio('VIDEO_MADE_FOR_KIDS_MFK')) ? 'yes' : checked(radio('VIDEO_MADE_FOR_KIDS_NOT_MFK')) ? 'no' : '';
@@ -123,14 +145,14 @@ export function state(): PageState {
     inDialog: !!scope,
     text: description ? editorText(description) : '',
     postButton: switchOf(done ?? null),
-    attached: link || upload.text ? 1 : 0,
+    attached: video || upload.text ? 1 : 0,
     uploading: upload.uploading,
     progress: upload.progress,
     alerts: alerts(),
-    toast: link ? { text: upload.text, status: videoIdOf(link), href: link } : null,
+    toast: video || published ? { text: upload.text, status: video || published, href: `https://youtu.be/${video || published}` } : null,
     step,
     nextButton: switchOf(next ?? null),
-    settings: { title: title ? editorText(title) : '', privacy, kids, tags: tagsShown(scope).join('\n'), ...heldIn(scope) },
+    settings: { title: title ? editorText(title) : '', privacy, kids, tags: tagsShown(scope).join('\n'), published, ...heldIn(scope) },
   };
 }
 

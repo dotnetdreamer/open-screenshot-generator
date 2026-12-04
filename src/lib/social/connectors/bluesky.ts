@@ -19,6 +19,7 @@ import {
   onlyMatch,
   pause,
   readJson,
+  readSince,
   sendRequest,
   timeIn,
   type AccountRequest,
@@ -408,30 +409,25 @@ function madeAt(post: FeedPost): number | null {
  * more.
  */
 async function postsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<FeedPost>> {
-  const items: FeedPost[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 10; page += 1) {
-    const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
-    if (cursor) query.cursor = cursor;
-    const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string } | null>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
-    // A feed as Bluesky sends one lists its posts in `feed`, [] for none, each entry an object holding its post: an
-    // answer without them, or with anything else in it, says nothing of where the list ends.
-    if (!Array.isArray(body?.feed) || !allRows(body.feed) || !allRows(body.feed.map((item) => item.post))) {
-      console.error('Social: Bluesky answered the post list with something that is not a list', body);
-      return { items, whole: false };
-    }
-    let older = false;
-    for (const item of body.feed) {
-      if (item.reason) continue;
-      const made = madeAt(item.post);
-      if (made !== null && made < request.since) {
-        older = true;
-        continue;
+  type Entry = { post: FeedPost; reason?: unknown };
+  const listed = await readSince<Entry>({
+    since: request.since,
+    madeAt: (entry) => (entry.post ? madeAt(entry.post) : null),
+    id: (entry) => idIn(entry.post?.uri),
+    // A post it reposted shows by when it was reposted, with its own older time: it says nothing of the account's.
+    skip: (entry) => !!entry.reason,
+    page: async (cursor) => {
+      const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
+      if (cursor) query.cursor = cursor;
+      const body = await xrpc<{ feed: Entry[]; cursor?: string } | null>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
+      // A feed as Bluesky sends one lists its posts in `feed`, [] for none, each entry an object holding its post: an
+      // answer without them, or with anything else in it, says nothing of where the list ends.
+      if (!Array.isArray(body?.feed) || !allRows(body.feed) || !allRows(body.feed.map((item) => item.post)) || (body.cursor !== undefined && body.cursor !== null && typeof body.cursor !== 'string')) {
+        console.error('Social: Bluesky answered the post list with something that is not a list', body);
+        return null;
       }
-      items.push(item.post);
-    }
-    if (older || !body.cursor) return { items, whole: true };
-    cursor = body.cursor;
-  }
-  return { items, whole: false };
+      return { rows: body.feed, next: body.cursor || undefined };
+    },
+  });
+  return { items: listed.items.map((entry) => entry.post), whole: listed.whole };
 }

@@ -219,11 +219,13 @@ export function reachesBack<T extends { postedAt: number; pinned: boolean }>(pos
  * account's own made since shows no words (it could be the one, unread), when
  * one of its own the page gives no time for has the words or none (it could
  * be the one too), when the list was still changing as it was read
- * (`settled` false), or when the list may not hold all of them; null, "not
- * there", only when it reaches back and none of that holds (an ended list
- * never says "not there").
+ * (`settled` false), when the list may not hold all of them, or, given
+ * `shown` (ReadBack), when the last read of the list no longer showed the
+ * post (it went out of sight above the window, and may have been taken away
+ * since); null, "not there", only when it reaches back and none of that holds
+ * (an ended list never says "not there").
  */
-export function lookIn<T extends { text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean, read: { ended?: boolean; settled?: boolean } = {}): T | 'unknown' | null {
+export function lookIn<T extends { id?: string; text: string; postedAt: number; pinned: boolean }>(posts: T[], text: string, after: number, own: (post: T) => boolean, read: { ended?: boolean; settled?: boolean; shown?: readonly string[] } = {}): T | 'unknown' | null {
   if (read.settled === false) return 'unknown';
   const match = madeSince(posts, text, after, own);
   if (match === 'two') return 'unknown';
@@ -232,7 +234,10 @@ export function lookIn<T extends { text: string; postedAt: number; pinned: boole
   const undated = posts.some((post) => own(post) && !post.pinned && !(post.postedAt > 0) && (samePost(post.text, text) || !hasWords(post.text)));
   if (undated) return 'unknown';
   const back = reachesBack(posts, after, own);
-  if (match) return back || read.ended ? match : 'unknown';
+  if (match) {
+    if (read.shown && !(match.id !== undefined && read.shown.includes(match.id))) return 'unknown';
+    return back || read.ended ? match : 'unknown';
+  }
   return back ? null : 'unknown';
 }
 
@@ -244,6 +249,8 @@ export interface ListedPost {
   text?: string;
   handle?: string;
   links?: string[];
+  /** Where the page drew it when it was read, in the window's pixels from its top (PageArticle.bottom). */
+  bottom?: number;
 }
 
 /**
@@ -259,17 +266,19 @@ export function postKey(post: ListedPost): string {
  * What a list showed over the reads of it (readBack, X's readTimeline), in
  * the order it first showed each post: every post seen, and the ones it
  * showed and then took away. A site drops the posts scrolled past as it goes,
- * from the top: once the list has been scrolled, a post that leaves it from
- * above the first one still listed went out of sight. Any other post that
- * leaves it (before any scroll, or from below a post still listed) was taken
- * away: a row the site put up and dropped (a post that didn't go, one it
- * showed before it had it). Such a post is no longer listed, unless it comes
- * back.
+ * from the top. So a post that leaves the list went out of sight only from
+ * above the first post still listed, and only when the read before showed it
+ * wholly above the window (its `bottom`, where the reader gives one) or,
+ * where the reader gives no place, in the read right after a scroll. Any
+ * other post that leaves it was taken away: a row the site put up and
+ * dropped (a post that didn't go, one it showed before it had it), or one
+ * still in view. Such a post is no longer listed, unless it comes back.
  */
 export class ListSeen<T extends ListedPost> {
   private readonly seen = new Map<string, T>();
   private readonly gone = new Set<string>();
   private last: string[] = [];
+  /** The list was scrolled since the last read that answered: only that read may find posts gone out of sight with no place to go by. */
   private scrolled = false;
 
   /** How many posts a read shows that weren't seen before, changed, came back, or left the list; null when it couldn't be read. */
@@ -281,7 +290,10 @@ export class ListSeen<T extends ListedPost> {
     const firstKept = this.last.findIndex((id) => now.has(id));
     this.last.forEach((id, index) => {
       if (now.has(id) || this.gone.has(id)) return;
-      if (this.scrolled && (firstKept < 0 || index < firstKept)) return;
+      const before = this.seen.get(id);
+      const above = firstKept < 0 || index < firstKept;
+      const outOfSight = above && (typeof before?.bottom === 'number' ? before.bottom <= 0 : this.scrolled);
+      if (outOfSight) return;
       this.gone.add(id);
       changed += 1;
     });
@@ -292,10 +304,11 @@ export class ListSeen<T extends ListedPost> {
       this.seen.set(post.id, post);
     }
     this.last = listed.map((post) => post.id);
+    this.scrolled = false;
     return changed;
   }
 
-  /** The list was scrolled: from now on, posts above the first one still listed may go out of sight. */
+  /** The list was scrolled: the next read that answers may find posts gone out of sight from the top. */
   scroll(): void {
     this.scrolled = true;
   }
@@ -308,6 +321,11 @@ export class ListSeen<T extends ListedPost> {
   /** The posts the list showed and took away. */
   taken(): T[] {
     return [...this.seen.values()].filter((post) => this.gone.has(post.id));
+  }
+
+  /** The ids of the posts the last read that answered showed: the ones the list still has for certain. */
+  shown(): string[] {
+    return [...this.last];
   }
 
   get size(): number {
@@ -332,6 +350,13 @@ const LIST_QUIET_AT_MOST = 10_000;
 /** A list read back (readBack), newest first. */
 export interface ReadBack<T> {
   posts: T[];
+  /**
+   * The ids of the posts the last read of the list showed. A post among
+   * `posts` that isn't here went out of sight above the window, and the page
+   * no longer has it: it may have been taken away since, so it is never the
+   * post found (lookIn).
+   */
+  shown: string[];
   /**
    * Every read of the list settled: it showed no new post and no post that
    * changed (words still filling in under a post already listed) or left it,
@@ -402,7 +427,7 @@ export async function readBack<T extends ListedPost>(
     if (!(error instanceof SocialSendError && error.message === 'none')) throw error;
     return false;
   });
-  if (!any) return { posts: [], settled: false, reachedBack: false, ended: false };
+  if (!any) return { posts: [], shown: [], settled: false, reachedBack: false, ended: false };
   await settle();
   let still = 0;
   for (let scroll = 0; scroll < (options.scrolls ?? 3) && still < 2 && !reachesBack(seen.posts(), after, own); scroll += 1) {
@@ -419,7 +444,7 @@ export async function readBack<T extends ListedPost>(
   // Scrolls that brought nothing say the list ended only with the page saying it is at its bottom, nothing is over it
   // and nothing is loading: a page a dialog covers (a cookie notice) never moved, and a spinner is more on its way.
   const last = settled && !reachedBack && still >= 2 ? await pageState(profile) : null;
-  return { posts, settled, reachedBack, ended: listEnded(last) };
+  return { posts, shown: seen.shown(), settled, reachedBack, ended: listEnded(last) };
 }
 
 /** A page that says, each in so many words, that it is at its bottom with nothing over it and nothing loading. */
@@ -884,47 +909,70 @@ export function refusalIn(state: PageState, before: ReadonlySet<string>): string
   return messagesIn(state).find((line) => !!line.trim() && !before.has(line)) ?? '';
 }
 
-/** Every alert and toast with no link that a look shows, for refusalIn to set aside. */
+/**
+ * Every alert and toast with no link that a look shows, for refusalIn to set
+ * aside. The readers leave out alert areas that hold a link; an alert with
+ * the very words of a toast that links (a site that says its "sent" in both)
+ * is left out here too.
+ */
 export function messagesIn(state: PageState | null | undefined): string[] {
   if (!state) return [];
-  return [...state.alerts, ...(state.toast && !state.toast.status && !state.toast.linked ? [state.toast.text] : [])];
+  const toast = state.toast;
+  const linked = toast && (toast.status || toast.linked) ? toast.text.trim().slice(0, 200) : null;
+  const alerts = state.alerts.filter((line) => line.trim().slice(0, 200) !== linked);
+  return [...alerts, ...(toast && linked === null ? [toast.text] : [])];
 }
+
+/** How many times afterRefusal looks for the post, and how far apart. */
+export const REFUSAL_LOOKS = 3;
+const REFUSAL_LOOK_EVERY = 5000;
 
 /**
  * What a site's words after the click (refusalIn), said with the post box
  * still holding the post, come to. The words alone never say "didn't post
  * it": they can be the site's "sent", and the post may be up. The post is
- * looked for on the account's own list (`look`, up to three times a few
- * seconds apart): found there, it's that post; read as not there (the list
- * reached back past the press, every read of it settled), the site didn't
- * post it, in its own words; anything less, it may be there (with `ref`, what
- * Check again asks with).
+ * looked for on the account's own list (`look`, REFUSAL_LOOKS times a few
+ * seconds apart): found in any look, it's that post. Only when every one of
+ * the looks read it as not there (each list reached back past the press, every
+ * read of it settled) did the site not post it, in its own words. A look that
+ * couldn't tell, even one among looks that read it as not there, leaves it
+ * unsure: it may be there (with `ref`, what Check again asks with).
  */
 export async function afterRefusal(site: SiteFlow, said: string, look: () => Promise<Published | null | 'unknown'>, signal?: AbortSignal, ref?: string): Promise<Published> {
-  let answer: Published | null | 'unknown' = 'unknown';
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await sleep(5000, signal);
-    answer = await look();
+  let notThere = 0;
+  for (let attempt = 0; attempt < REFUSAL_LOOKS; attempt += 1) {
+    if (attempt > 0) await sleep(REFUSAL_LOOK_EVERY, signal);
+    const answer = await look();
     if (answer && answer !== 'unknown') return answer;
+    if (answer === null) notThere += 1;
   }
-  if (answer === null) throw new SocialSendError(`${site.name} didn't post it: ${said}`, { unsure: false });
+  if (notThere === REFUSAL_LOOKS) throw new SocialSendError(`${site.name} didn't post it: ${said}`, { unsure: false });
   throw new SocialSendError(`${site.name} said "${said}" and the app couldn't tell from the profile whether the post went out, so it may be there`, { unsure: true, ...(ref ? { ref } : {}) });
 }
 
+/** How many times, and how far apart, the post box must show no file just before the post's files go in. */
+export const EMPTY_READS = 3;
+const EMPTY_EVERY = 500;
+
 /**
- * The post box just before the post's files go in: it must show none. A
- * picture or video already in it (an earlier draft's, or an upload left in
- * the site's window) stops the post before anything goes in: the last look
- * before the press counts the files and can't tell them apart by what they
- * show, so one of those could stand in for a file of the post's that the site
- * dropped. `ready` is what else the page must show then (TikTok's and
- * YouTube's upload pages still asking for the file, not another video's
- * details).
+ * The post box just before the post's files go in, after anything the flow
+ * pressed to make a place for them (LinkedIn's Add media): it must show none,
+ * in each of EMPTY_READS reads half a second apart, as a site can bring a
+ * draft's pictures back a moment after that press. A picture or video
+ * already in it (an earlier draft's, or an upload left in the site's window)
+ * stops the post before anything goes in: the last look before the press
+ * counts the files and can't tell them apart by what they show, so one of
+ * those could stand in for a file of the post's that the site dropped.
+ * `ready` is what else the page must show then (TikTok's and YouTube's upload
+ * pages still asking for the file, with no other video on its way).
  */
-export async function emptyOfFiles(site: SiteFlow, profile: string, ready: (state: PageState) => boolean = () => true): Promise<void> {
-  const state = await pageState(profile);
-  if (!state) throw new SocialSendError(`${possessive(site.name)} page didn't answer before the post's files went in. The app tries again in a few minutes`, { retry: true });
-  if (state.attached !== 0 || !ready(state)) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
+export async function emptyOfFiles(site: SiteFlow, profile: string, ready: (state: PageState) => boolean = () => true, signal?: AbortSignal): Promise<void> {
+  for (let look = 0; look < EMPTY_READS; look += 1) {
+    if (look > 0) await sleep(EMPTY_EVERY, signal);
+    const state = await pageState(profile);
+    if (!state) throw new SocialSendError(`${possessive(site.name)} page didn't answer before the post's files went in. The app tries again in a few minutes`, { retry: true });
+    if (state.attached !== 0 || !ready(state)) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
+  }
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */

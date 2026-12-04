@@ -59,6 +59,7 @@ import {
   onlyMatch,
   pause,
   readJson,
+  readSince,
   sendRequest,
   type AccountRequest,
   type ConnectedAccount,
@@ -623,38 +624,32 @@ function madeAt(video: TikTokVideo): number | null {
 
 /**
  * The account's videos made since `since`, newest first, ten pages at most,
- * with any TikTok gave no time for (it may be new). `whole` once a page
- * reached one made before, or TikTok had no more.
+ * with any TikTok gave no time for (it may be new), each with its id, read
+ * the way readSince reads every network's list: `whole` once a page past the
+ * first video made before held only older ones, or TikTok had no more.
  */
 async function videosSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<TikTokVideo>> {
   const auth = authFor(request.secrets);
-  const items: TikTokVideo[] = [];
-  let cursor: number | undefined;
-  for (let page = 0; page < 10; page += 1) {
-    const body: Record<string, number> = { max_count: 20 };
-    if (cursor !== undefined) body.cursor = cursor;
-    const data = await authorized(auth, context, (token) =>
-      api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean } | null>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
-    );
-    // A list as TikTok sends one has its videos in `videos` ([] for none, each one an object) and says whether more
-    // follow (`has_more`): an answer without both, or with anything else in the list, says nothing of where it ends.
-    if (!data || !Array.isArray(data.videos) || !allRows(data.videos) || typeof data.has_more !== 'boolean') {
-      console.error('Social: TikTok answered the video list with something that is not a list', data);
-      return { items, whole: false };
-    }
-    let older = false;
-    for (const video of data.videos) {
-      const made = madeAt(video);
-      if (made !== null && made < request.since) {
-        older = true;
-        continue;
+  return readSince<TikTokVideo>({
+    since: request.since,
+    madeAt,
+    id: (video) => idIn(video.id),
+    page: async (cursor) => {
+      const body: Record<string, number> = { max_count: 20 };
+      if (cursor !== undefined) body.cursor = Number(cursor);
+      const data = await authorized(auth, context, (token) =>
+        api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean } | null>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
+      );
+      // A list as TikTok sends one has its videos in `videos` ([] for none, each one an object), says whether more
+      // follow (`has_more`), and where they start when they do (`cursor`): an answer without those, or with anything
+      // else in the list, says nothing of where it ends.
+      if (!data || !Array.isArray(data.videos) || !allRows(data.videos) || typeof data.has_more !== 'boolean' || (data.has_more && typeof data.cursor !== 'number')) {
+        console.error('Social: TikTok answered the video list with something that is not a list', data);
+        return null;
       }
-      items.push(video);
-    }
-    if (older || !data.has_more || typeof data.cursor !== 'number') return { items, whole: older || !data.has_more };
-    cursor = data.cursor;
-  }
-  return { items, whole: false };
+      return { rows: data.videos, next: data.has_more ? String(data.cursor) : undefined };
+    },
+  });
 }
 
 /** The same caption, allowing for TikTok cutting long ones short in what it reports. */

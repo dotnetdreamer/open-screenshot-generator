@@ -104,6 +104,8 @@ async function untilCaption(profile: string, signal?: AbortSignal): Promise<Page
 /** Opens "Create new post" from the side menu's Create, and its Post when Create offers a choice. */
 async function openCreate(profile: string, signal?: AbortSignal): Promise<void> {
   await pageReady(SITE, profile, (state) => !!state.signedIn, signal, "Instagram's page didn't open in time. The app tries again in a few minutes");
+  // No menu open before Create is pressed, so a menu open after it is Create's (reader/meta.ts menuFirst).
+  if ((await pageState(profile))?.menus !== 0) throw new SocialSendError("Instagram shows a menu the app didn't open, so it didn't press Create. The app tries again in a few minutes", { retry: true });
   if (!(await pressWhenThere(profile, 'start', 20_000, signal))) throw new SocialSendError("Instagram's Create isn't on the page. The app tries again in a few minutes", { retry: true });
   const opened = await waitFor(profile, async () => ((await pageState(profile))?.step === 'pick' ? true : null), { timeout: 4000, signal, late: 'menu' }).catch(() => false);
   if (!opened) {
@@ -222,7 +224,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await openCreate(profile, context.signal);
       const paths = await stageMedia(profile, request.media, context);
       // The window still asks for the files, holding none: every file it shows after is one of the post's.
-      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick');
+      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick', context.signal);
       await putFiles(SITE, profile, paths);
       await untilCaption(profile, context.signal);
       await setWords(SITE, profile, request.text, context.signal, { called: "Instagram's caption box" });

@@ -199,6 +199,13 @@ export interface PageArticle {
   drawn?: boolean;
   /** On a post's own page, for a site whose posts have a title apart from their words (a Pin): its title. */
   title?: string;
+  /**
+   * Where the page drew it when it was read, in the window's pixels from its
+   * top: above the window when `bottom` is 0 or less. A list reader (ListSeen)
+   * tells a post scrolled out of sight from one the page took away by it.
+   */
+  top?: number;
+  bottom?: number;
 }
 
 export interface PageProfile {

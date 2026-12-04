@@ -286,7 +286,7 @@ async function viewsOf(context: ConnectorContext, token: string, id: string): Pr
 function postsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<FacebookPost>> {
   const page = pageOf(request);
   const query = new URLSearchParams({ fields: POST_FIELDS, limit: '100', since: String(Math.floor(request.since / 1000)) });
-  return listSince<FacebookPost>(context, NAME, `${FACEBOOK_GRAPH}/${page.pageId}/posts?${query}`, { headers: bearer(page.token) }, (post) => graphTime(post.created_time), request.since);
+  return listSince<FacebookPost>(context, NAME, `${FACEBOOK_GRAPH}/${page.pageId}/posts?${query}`, { headers: bearer(page.token) }, (post) => graphTime(post.created_time), request.since, (post) => idIn(post.id));
 }
 
 async function recentPosts(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]> {

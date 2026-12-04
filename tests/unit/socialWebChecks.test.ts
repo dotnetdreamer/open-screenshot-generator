@@ -149,10 +149,11 @@ class StandIn {
       width: 1000,
       height: 760,
       // A page short enough to show its end, with nothing over it and nothing loading, unless a test says otherwise:
-      // as the reader's dispatcher says of every page, each in so many words.
+      // as the reader's dispatcher says of every page, each in so many words. No menu open, as a page with none says.
       atBottom: true,
       covered: false,
       loadingMore: false,
+      menus: 0,
       ...this.script.state?.(shown.url),
     };
   }
@@ -2789,11 +2790,18 @@ test("the audit's case: a post the profile shows on one read and never again is 
   let read = 0;
   page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? ((read += 1) <= 2 ? [newer, shown] : scrolls() > 0 ? [newer, older] : [newer, shown]) : []) };
   assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
-  // Posts scrolled out of sight above the ones still listed stay listed: found.
+  // Posts the page dropped once they were scrolled out of sight: the post among them may have been taken away since,
+  // so the profile can't say (round 10; round 9 took it as found).
   page = new StandIn();
   page.session = true;
   page.userId = 'pine-id';
   page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? (scrolls() === 0 ? [newer, shown] : [older]) : []) };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Posts the page keeps above the window as it scrolls, as threads.com does (December 2026): still listed, so found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: (url) => (new URL(url).pathname === '/@pine' ? (scrolls() === 0 ? [newer, shown] : [newer, shown, older]) : []) };
   assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
   // An older post shown once and taken away, the only one reaching back past the send: what the list holds no longer
   // reaches back, so it can't say the post isn't there.
@@ -2905,4 +2913,204 @@ test("LinkedIn and Threads: words of the site's said after the click with the po
     if (shows === 'the post') assert.deepEqual(threadsOutcome, { remoteId: 'DNEW1', url: 'https://www.threads.com/@pine/post/DNEW1' }, 'Threads: found');
     else assert.ok(threadsOutcome instanceof SocialSendError && !threadsOutcome.unsure && threadsOutcome.message === `Threads didn't post it: ${said}`, 'Threads: not there');
   }
+});
+
+// --- round 10: the box empty right before the files go in, every look before "didn't post it", a row seen to stay ---
+
+/**
+ * LinkedIn's post window whose file box shows only once Add media is pressed, which brings back an earlier draft's
+ * picture (`draft`: from how long after the press, in milliseconds; null for none). The file box takes nothing: the
+ * post's own picture is dropped.
+ */
+function linkedInAddMedia(draft: number | null) {
+  page = new StandIn();
+  const box = composerPage(toMe);
+  let pressedAt = 0;
+  const state = page.script.state!;
+  page.script.state = (url) => ({ ...state(url), attached: draft !== null && pressedAt && Date.now() - pressedAt >= draft ? 1 : 0 });
+  page.script.has = (target) => target === 'editor' || target === 'post' || target === 'start' || target === 'media';
+  const press = page.script.press!;
+  page.script.press = (target, key) => {
+    press(target, key);
+    if (target === 'media') pressedAt ||= Date.now();
+  };
+  const read = page.read.bind(page);
+  page.read = (query: ReadQuery) => (query.q === 'file-box' && !pressedAt ? { selector: '' } : read(query));
+  return box;
+}
+
+test("the audit's case: LinkedIn's Add media bringing back a draft's picture stops the post before the post's own goes in, as does one shown a moment later; the check is made after Add media (round 10)", async () => {
+  // Round 9 looked before Add media: the draft's picture stood in for the dropped one, and Post was pressed.
+  const restored = linkedInAddMedia(0);
+  assert.ok(draftsOf(await finish(postToLinkedIn({ account: linkedIn9, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())).catch((error) => error)), 'with Add media');
+  assert.equal(restored.pressedWith, null);
+  assert.ok(!page.calls.includes('act:files'), "the post's files never went in beside it");
+  // A moment after the file box shows: still caught, as the box is read three times.
+  const later = linkedInAddMedia(700);
+  assert.ok(draftsOf(await finish(postToLinkedIn({ account: linkedIn9, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())).catch((error) => error)), 'a moment later');
+  assert.equal(later.pressedWith, null);
+  assert.ok(!page.calls.includes('act:files'));
+});
+
+test("TikTok: \"Continue to post?\" is never answered while the page holds no video, as Post now sends what it holds (round 10)", async () => {
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let step = 'pick';
+  let caption = '';
+  let asking = false;
+  let answers = 0;
+  let held = 0;
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: step === 'details', step, text: caption, postButton: step === 'details' ? 'enabled' : null, attached: held, uploading: false, asking }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post' || target === 'next') && step === 'details',
+    press: (target) => {
+      if (target === 'post') {
+        asking = true;
+        // The audit's case: the video gone from the page by the time TikTok asks.
+        held = 0;
+      }
+      if (target === 'next' && asking) answers += 1;
+    },
+    typed: (words) => {
+      caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') {
+      step = 'details';
+      caption = '1-video';
+      held = 1;
+    }
+  };
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  await assert.rejects(finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())), (error: SocialSendError) => error.unsure === true);
+  assert.equal(answers, 0, 'Post now never pressed');
+});
+
+test("the audit's case: YouTube's Publish goes only to the video the post's file made, and a video Studio says it published other than that one leaves the post unsure (round 10)", async () => {
+  const settings = { title: 'Launch day', privacy: 'public' as const, madeForKids: false, tags: [] };
+  const other = 'zzzOTHER123';
+  // The upload window on another video by the time it gets to Visibility: Publish never pressed.
+  const switched = studio({ publishes: true });
+  const state = page.script.state!;
+  page.script.state = (url) => {
+    const shown = state(url);
+    return switched.step === 'visibility' && shown.toast ? { ...shown, toast: { ...shown.toast, status: other, href: `https://youtu.be/${other}` } } : shown;
+  };
+  await assert.rejects(finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings }, context())), (error: SocialSendError) => error.retry === true && !error.unsure && /another video/.test(error.message));
+  assert.equal(switched.pressedPublish, 0);
+  // Studio's "Video published" naming another video: unsure, with the post's own video for Check again.
+  const published = studio({ publishes: true });
+  const publishedState = page.script.state!;
+  page.script.state = (url) => {
+    const shown = publishedState(url);
+    return published.published ? { ...shown, settings: { ...shown.settings, published: other } } : shown;
+  };
+  await assert.rejects(finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings }, context())), (error: SocialSendError) => error.unsure === true && error.ref === VIDEO);
+  assert.equal(published.pressedPublish, 1);
+  // Naming the post's own video: posted.
+  const same = studio({ publishes: true });
+  const sameState = page.script.state!;
+  page.script.state = (url) => {
+    const shown = sameState(url);
+    return same.published ? { ...shown, settings: { ...shown.settings, published: VIDEO } } : shown;
+  };
+  assert.deepEqual(await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings }, context())), { remoteId: VIDEO, url: `https://youtu.be/${VIDEO}` });
+});
+
+test("Instagram: Create is never pressed with a menu already open, so a menu open after it is Create's (round 10)", async () => {
+  const window = instagramWindow();
+  const state = page.script.state!;
+  page.script.state = (url) => ({ ...state(url), menus: 1 });
+  await assert.rejects(finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())), (error: SocialSendError) => error.retry === true && !error.unsure && /menu the app didn't open/.test(error.message));
+  assert.equal(window.step, 'none', 'Create never pressed');
+  assert.deepEqual(window.shares, []);
+});
+
+test("the audit's case: a post Threads' profile shows on the first read after a scroll and no longer on a later one, with no scroll between, is never taken for the one sent (round 10)", async () => {
+  page.session = true;
+  page.userId = 'pine-id';
+  const threads = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: 'pine-id' } } as unknown as SocialAccount;
+  const sent = Date.now() - 60 * 60_000;
+  const newer = article({ id: 'DPOST2', handle: 'pine', text: 'Coffee is ready', postedAt: sent + 30 * 60_000 });
+  const shown = article({ id: 'DPOST1', handle: 'pine', text: 'Launch day is here', postedAt: sent + 60_000 });
+  const older = article({ id: 'DPOST0', handle: 'pine', text: 'An older post', postedAt: sent - 86_400_000 });
+  const oldest = article({ id: 'DPOSTX', handle: 'pine', text: 'The oldest post', postedAt: sent - 9 * 86_400_000 });
+  // Round 9 kept the scroll for every read after it: these two read as scrolled out of sight, and the post was found.
+  let afterScroll = 0;
+  page.script = {
+    articles: (url) => {
+      if (new URL(url).pathname !== '/@pine') return [];
+      if (scrolls() === 0) return [newer, shown];
+      afterScroll += 1;
+      return afterScroll === 1 ? [newer, shown, older] : [older, oldest];
+    },
+  };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // With the places Threads draws them at: in the window on the read before they left, so taken away.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  const placed = (post: PageArticle, top: number) => ({ ...post, top, bottom: top + 300 });
+  page.script = {
+    articles: (url) => (new URL(url).pathname !== '/@pine' ? [] : scrolls() === 0 ? [placed(newer, 100), placed(shown, 400)] : [placed(older, 50), placed(oldest, 350)]),
+  };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Scrolled wholly above the window, then gone: out of sight, still listed, but no longer on the page to be found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  let read = 0;
+  page.script = {
+    articles: (url) => {
+      if (new URL(url).pathname !== '/@pine') return [];
+      if (scrolls() === 0) return [placed(newer, 100), placed(shown, 400)];
+      read += 1;
+      return read === 1 ? [placed(newer, -584), placed(shown, -320), placed(older, 16)] : [placed(older, 16), placed(oldest, 316)];
+    },
+  };
+  assert.equal(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), 'unknown');
+  // Kept on the page above the window, as threads.com does: found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = {
+    articles: (url) => (new URL(url).pathname !== '/@pine' ? [] : scrolls() === 0 ? [placed(newer, 100), placed(shown, 400)] : [placed(newer, -584), placed(shown, -320), placed(older, 16), placed(oldest, 316)]),
+  };
+  assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
+  // With no places: the newer post dropped in the read right after the scroll went out of sight, and the post, still on
+  // the page, is found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = 'pine-id';
+  page.script = { articles: (url) => (new URL(url).pathname !== '/@pine' ? [] : scrolls() === 0 ? [newer, shown] : [shown, older]) };
+  assert.deepEqual(await finish(findOnThreads(threads, { profile: PROFILE }, 'Launch day is here', sent, context())), { remoteId: 'DPOST1', url: 'https://www.threads.com/@pine/post/DPOST1' });
+});
+
+test("the audit's case: Threads' words after the click are \"didn't post it\" only when every look at the profile reads the post as not there: two that can't tell and one that does leave it unsure (round 10)", async () => {
+  const dayBefore = Date.now() - 86_400_000;
+  page = new StandIn();
+  page.userId = '5';
+  const box = composerPage();
+  const state = page.script.state!;
+  page.script.state = (url) => ({ ...state(url), alerts: box.pressedWith ? ['Something went wrong. Try again.'] : [] });
+  // The profile shows nothing on the first two looks (each a page of its own), then reaches back without the post.
+  const looks = new Set<number>();
+  page.script.articles = (url, since) => {
+    if (new URL(url).pathname !== '/@pine') return [];
+    looks.add(since);
+    return looks.size <= 2 ? [] : [article({ id: 'DOLD1', handle: 'pine', text: 'An older post', postedAt: dayBefore })];
+  };
+  const outcome = await finish(postToThreads({ account: threads9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error) => error);
+  assert.ok(outcome instanceof SocialSendError && outcome.unsure === true && !/didn't post it/.test(outcome.message), 'unsure');
+  assert.ok(looks.size >= 3, 'looked three times');
 });

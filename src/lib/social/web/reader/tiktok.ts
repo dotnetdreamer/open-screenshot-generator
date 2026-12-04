@@ -99,6 +99,11 @@ export function state(): PageState {
   const button = postButton();
   const upload = uploadProgress();
   const asking = !!confirmButton();
+  // A video on its way or in: TikTok's upload line (sending or done), its preview of the file (marked, or drawn from
+  // the file itself), or with the details form, any video it shows. Any of them means the page holds a video already,
+  // its details drawn or not yet.
+  const preview = !!one(document, '[data-e2e="video_preview"], video[src^="blob:"], video source[src^="blob:"], img[src^="blob:"]');
+  const holds = upload.uploading || upload.done || preview || (!!caption && !!one(document, 'video'));
   return {
     ...plainState(),
     signedIn: /^\/login(\/|$)/.test(path) ? false : signedInHandle() || /^\/tiktokstudio/.test(path) ? true : null,
@@ -108,12 +113,14 @@ export function state(): PageState {
     inDialog: false,
     text: caption ? editorText(caption) : '',
     postButton: switchOf(button),
-    attached: caption && (upload.done || one(document, 'video, [data-e2e="video_preview"], img[src^="blob:"]')) ? 1 : 0,
+    attached: holds ? 1 : 0,
     uploading: upload.uploading,
     progress: upload.progress,
     alerts: alerts(),
     toast: null,
-    step: !caption ? (fileInput() ? 'pick' : 'none') : 'details',
+    // Asking for the video only with its file box there and no video on its way or in: an upload page that shows one
+    // (another video still sending, its details not drawn yet) isn't asking.
+    step: !caption ? (fileInput() && !holds ? 'pick' : 'none') : 'details',
     asking,
   };
 }
@@ -208,6 +215,7 @@ function tiles(): Map<string, PageArticle> {
     const tile = (anchor.closest('[data-e2e="user-post-item"], [data-e2e="user-post-item-list"] > div, tr, [role="row"], li') as HTMLElement | null) ?? anchor;
     const picture = one<HTMLImageElement>(tile, 'img');
     const views = one(tile, '[data-e2e="video-views"], strong');
+    const place = tile.getBoundingClientRect();
     seen.set(id, {
       id,
       handle: /\/@([^/]+)\//.exec(href)?.[1] ?? '',
@@ -222,6 +230,8 @@ function tiles(): Map<string, PageArticle> {
       pinned: !!one(tile, '[data-e2e="video-card-badge"]'),
       thumb: picture?.src || undefined,
       url: href.startsWith('http') ? href : `https://www.tiktok.com${href}`,
+      top: place.top,
+      bottom: place.bottom,
     });
   });
   return seen;

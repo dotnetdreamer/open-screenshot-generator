@@ -143,18 +143,31 @@ function threadsStart(): HTMLElement | null {
   return null;
 }
 
+/** The menus the page shows open. */
+function openMenus(): HTMLElement[] {
+  return all<HTMLElement>(document, '[role="menu"], [role="listbox"]').filter(visible);
+}
+
 /**
- * The first item of the menu Create has just opened (Instagram's Create
- * offers Post first): only while it is the one menu open, as with two, which
- * one Create opened can't be told; else Post by its English label.
+ * Post, in what Instagram's Create has just opened (Create can offer a
+ * short menu first: Post, then Live video or AI). Only from a menu known to
+ * be Create's: the one menu open, while Create says in so many words that its
+ * menu is open (aria-expanded="true") and, where it names its menu
+ * (aria-controls), names this one by its id; then its first item is Post.
+ * Else Post by its English label, inside the one menu open, or anywhere but
+ * a post when none is. Never the first item of a menu that can't be shown to
+ * be Create's: an unrelated one's first item may be Remove draft.
  */
 function menuFirst(): HTMLElement | null {
-  const menus = all<HTMLElement>(document, '[role="menu"], [role="listbox"]').filter(visible);
+  const menus = openMenus();
   if (menus.length > 1) return null;
-  const menu = menus[0];
-  if (menu) return (all<HTMLElement>(menu, '[role="menuitem"], [role="option"], a[href], [role="link"], [role="button"]').find(visible) as HTMLElement | undefined) ?? null;
-  const post = all<SVGElement>(document, 'svg[aria-label="Post"]').find(visible);
-  return (post?.closest('a, [role="link"], [role="button"], button') as HTMLElement | null) ?? null;
+  const menu = menus[0] ?? null;
+  const create = instagramCreate();
+  const controls = (create?.getAttribute('aria-controls') ?? '').split(/\s+/).filter(Boolean);
+  const createOpened = !!menu && create?.getAttribute('aria-expanded') === 'true' && (controls.length === 0 || (!!menu.id && controls.includes(menu.id)));
+  if (menu && createOpened) return (all<HTMLElement>(menu, '[role="menuitem"], [role="option"], a[href], [role="link"], [role="button"]').find(visible) as HTMLElement | undefined) ?? null;
+  const post = all<SVGElement>(menu ?? document, 'svg[aria-label="Post"]').find((icon) => visible(icon) && !icon.closest('article, [role="article"]'));
+  return (post?.closest('a, [role="link"], [role="button"], button, [role="menuitem"], [role="option"]') as HTMLElement | null) ?? null;
 }
 
 /** Meta's toasts and confirmations ("Posted. View", "Your post has been shared."), with the post a link goes to. */
@@ -211,6 +224,7 @@ export function state(host: Host): PageState {
     nextButton: right ? (isOff(right) ? 'disabled' : 'enabled') : null,
     asking,
     blocked: !asking && !!inFront(),
+    menus: openMenus().length,
   };
 }
 
@@ -289,10 +303,11 @@ function ownWords(box: HTMLElement, dated: HTMLAnchorElement, code: string, auth
   ].filter((start): start is Element => !!start);
   const end = starts.reduce<Element | null>((first, start) => (!first || start.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING ? start : first), null);
   // Before the end; or holding it as words hold a link (a mention), with no block of words of its own inside it:
-  // a block around the words and what follows them holds the other post's words too.
+  // a block around the words and what follows them holds the other post's words too, and one that holds a picture
+  // or a quoted post's box holds more than words.
   const before = (element: Element) => {
     if (!end) return true;
-    if (element.contains(end)) return !all(element, 'span[dir="auto"], div[dir="auto"]').some((inner) => !inner.closest('a'));
+    if (element.contains(end)) return end.localName === 'a' && !all(element, 'span[dir="auto"], div[dir="auto"]').some((inner) => !inner.closest('a'));
     return !!(element.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING);
   };
   const own = (element: Element) => {
@@ -318,7 +333,8 @@ export function posts(host: Host): PageArticle[] {
       const code = codeOf(href);
       if (!code || seen.has(code)) return;
       const picture = one<HTMLImageElement>(anchor, 'img');
-      seen.set(code, { id: code, handle: /^\/([A-Za-z0-9._]{1,30})\/(?:p|reel)\//.exec(href)?.[1] ?? '', text: picture?.alt ?? '', links: [], postedAt: timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined });
+      const place = anchor.getBoundingClientRect();
+      seen.set(code, { id: code, handle: /^\/([A-Za-z0-9._]{1,30})\/(?:p|reel)\//.exec(href)?.[1] ?? '', text: picture?.alt ?? '', links: [], postedAt: timeOfCode(code), replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false, thumb: picture?.src || undefined, top: place.top, bottom: place.bottom });
     });
     // A post's own page: its caption, read where Instagram draws it (captionOnPage). Said to be drawn only when the
     // caption was found, or when the page has drawn the post's comments or date and says itself that the post has no
@@ -354,6 +370,7 @@ export function posts(host: Host): PageArticle[] {
     const time = anchor.querySelector('time')?.getAttribute('datetime');
     const author = /^\/@([^/]+)\/post\//.exec(href)?.[1] ?? '';
     const textBox = box ? ownWords(box, anchor, code, author) : null;
+    const place = (box ?? anchor).getBoundingClientRect();
     seen.set(code, {
       id: code,
       handle: author,
@@ -365,6 +382,8 @@ export function posts(host: Host): PageArticle[] {
       likes: 0,
       reposted: false,
       pinned: false,
+      top: place.top,
+      bottom: place.bottom,
     });
   });
   return [...seen.values()];

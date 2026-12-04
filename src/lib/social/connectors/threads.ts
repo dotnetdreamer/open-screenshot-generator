@@ -195,7 +195,7 @@ function toRemote(item: ThreadsMedia, numbers: Numbers | undefined): RemotePost 
 async function threadsSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<ThreadsMedia>> {
   const account = accountOf(request);
   const query = new URLSearchParams({ fields: MEDIA_FIELDS, limit: '50', since: String(Math.floor(request.since / 1000)), access_token: account.token });
-  const listed = await listSince<ThreadsMedia>(context, NAME, `${API}/${account.userId}/threads?${query}`, {}, (item) => graphTime(item.timestamp), request.since, explainThreads);
+  const listed = await listSince<ThreadsMedia>(context, NAME, `${API}/${account.userId}/threads?${query}`, {}, (item) => graphTime(item.timestamp), request.since, (item) => idIn(item.id), explainThreads);
   return { items: listed.items.filter((item) => item.media_type !== 'REPOST_FACADE'), whole: listed.whole };
 }
 

@@ -122,7 +122,7 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
   const paths = await stageMedia(profile, media, context);
   // Nothing in the post window before the post's own files (openPostWindow took a draft's out): every file it shows
   // after is one of them.
-  await emptyOfFiles(FACEBOOK_SITE, profile);
+  await emptyOfFiles(FACEBOOK_SITE, profile, () => true, context.signal);
   await putFiles(FACEBOOK_SITE, profile, paths);
   await waitForFiles(FACEBOOK_SITE, profile, media, context, (state) => state.attached >= media.length && !state.uploading && state.postButton === 'enabled');
 }

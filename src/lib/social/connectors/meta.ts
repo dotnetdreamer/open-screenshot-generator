@@ -15,7 +15,7 @@
 // 2026-11-28 at developers.facebook.com/docs/graph-api/changelog. Threads has
 // a version of its own (v1.0), in threads.ts.
 
-import { SocialSendError, allRows, bearer, pause, readJson, sendRequest, type ConnectorContext, type ListedSince, type SendErrorOptions, type UploadFile } from './types';
+import { SocialSendError, allRows, bearer, pause, readJson, readSince, sendRequest, type ConnectorContext, type ListedSince, type SendErrorOptions, type UploadFile } from './types';
 
 export const GRAPH_VERSION = 'v27.0';
 export const FACEBOOK_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -213,34 +213,32 @@ export async function listAll<T>(context: ConnectorContext, network: string, url
 /**
  * The items of a Graph list made since `since` (by `madeAt`; an item whose
  * time can't be read is kept, as it may be new), following paging.next for
- * up to 10 pages and stopping after the first page with an item made before.
- * `whole` once that page came, or Graph had no next page: a next page left
- * unread (past the tenth, or on another host) leaves the list short.
+ * up to 10 pages, read the way readSince reads every network's list: each
+ * item an object with its id (`id`), older ones too, and one page more read
+ * past the first item made before `since`, holding only older ones. `whole`
+ * once that holds, or Graph had no next page: a next page left unread (past
+ * the tenth, or on another host) leaves the list short.
  */
-export async function listSince<T>(context: ConnectorContext, network: string, url: string, init: RequestInit, madeAt: (item: T) => number | null, since: number, explain?: Explain): Promise<ListedSince<T>> {
-  const items: T[] = [];
+export async function listSince<T>(context: ConnectorContext, network: string, url: string, init: RequestInit, madeAt: (item: T) => number | null, since: number, id: (item: T) => string, explain?: Explain): Promise<ListedSince<T>> {
   const origin = new URL(url).origin;
-  let next = url;
-  for (let page = 0; page < 10; page += 1) {
-    const list: GraphList<T> | null = await graphCall<GraphList<T> | null>(context, network, next, init, { explain });
-    // A list as Graph sends one has its items in `data`, [] for none, each one an object: an answer without them (none
-    // at all, an empty one) or with anything else in it says nothing of where the list ends.
-    if (!Array.isArray(list?.data) || !allRows(list.data)) {
-      console.error(`Social: ${network} answered the post list with something that is not a list`, list);
-      return { items, whole: false };
-    }
-    let ended = false;
-    for (const item of list.data) {
-      const made = madeAt(item);
-      if (made !== null && made < since) ended = true;
-      else items.push(item);
-    }
-    const following: unknown = list?.paging?.next;
-    if (ended || typeof following !== 'string') return { items, whole: true };
-    if (!following.startsWith(`${origin}/`)) return { items, whole: false };
-    next = following;
-  }
-  return { items, whole: false };
+  return readSince<T>({
+    since,
+    madeAt,
+    id,
+    page: async (next) => {
+      const list: GraphList<T> | null = await graphCall<GraphList<T> | null>(context, network, next ?? url, init, { explain });
+      // A list as Graph sends one has its items in `data`, [] for none, each one an object: an answer without them (none
+      // at all, an empty one) or with anything else in it says nothing of where the list ends.
+      const following: unknown = list?.paging?.next;
+      if (!Array.isArray(list?.data) || !allRows(list.data) || (following !== undefined && following !== null && typeof following !== 'string')) {
+        console.error(`Social: ${network} answered the post list with something that is not a list`, list);
+        return null;
+      }
+      // A next page on another host is never followed: the list is short of it.
+      if (typeof following === 'string' && !following.startsWith(`${origin}/`)) return null;
+      return { rows: list.data, next: typeof following === 'string' ? following : undefined };
+    },
+  });
 }
 
 export interface GraphPage {

@@ -98,7 +98,7 @@ const inWindow = <T>(profile: string, title: string, url: string, work: () => Pr
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
   // Nothing in the box before the post's own files: every file it shows after is one of them.
-  await emptyOfFiles(X_SITE, profile);
+  await emptyOfFiles(X_SITE, profile, () => true, context.signal);
   // The post box's own file box, by its exact place on the page: X keeps a hidden window with another one.
   await putFiles(X_SITE, profile, paths);
   await waitForFiles(X_SITE, profile, media, context);
@@ -131,7 +131,7 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
     // A post by someone else (one it reposted, or the one a reply answers) says nothing about how far back the
     // account's own were read. A tab still loading when the wait ran out may show another post a moment later.
     const back = listed.settled && reachesBack(posts, after, mine);
-    const found = lookIn(posts, text, after, mine, { ended: listed.ended, settled: listed.settled });
+    const found = lookIn(posts, text, after, mine, { ended: listed.ended, settled: listed.settled, shown: listed.shown });
     if (found && found !== 'unknown') {
       if (back || listed.ended) return { remoteId: found.id, url: postUrl(account.handle, found.id) };
       answer = 'unknown';
@@ -344,9 +344,11 @@ const QUIET_AT_MOST = 12_000;
  * to fill the same way. A post the timeline showed and took away is no longer
  * listed (ListSeen), and with `after`, one of the account's own that could
  * have been the post a send made (made since then, or with no time) leaves
- * the timeline unsettled: it says nothing either way.
+ * the timeline unsettled: it says nothing either way. `shown` names the posts
+ * the last read showed: one X dropped above the window may have been taken
+ * away since, so it is never the post found (lookIn).
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal, after?: number): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal, after?: number): Promise<{ posts: Map<string, PageArticle>; shown: string[]; settled: boolean; ended: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
   const seen = new ListSeen<PageArticle>();
@@ -399,7 +401,7 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
   // can't say either way.
   if (after !== undefined && takenCouldBe(seen.taken(), after, (post) => own(post, account))) settled = false;
   const last = any && settled && still >= 2 ? await pageState(profile) : null;
-  return { posts: new Map(seen.posts().map((post) => [post.id, post])), settled, ended: listEnded(last) };
+  return { posts: new Map(seen.posts().map((post) => [post.id, post])), shown: seen.shown(), settled, ended: listEnded(last) };
 }
 
 function own(post: PageArticle, account: Account): boolean {

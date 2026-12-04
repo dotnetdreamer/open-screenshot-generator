@@ -84,9 +84,6 @@ async function openShareBox(profile: string, signal?: AbortSignal): Promise<void
 /** Pictures or a video: into the share box's file box (after its Add media makes one), then through LinkedIn's media editor. */
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
-  // Nothing in the post window before the post's own files (a draft LinkedIn brought back can hold pictures): every
-  // file it shows after is one of them.
-  await emptyOfFiles(SITE, profile);
   let box = await read<{ selector: string }>(profile, { q: 'file-box' });
   if (!box?.selector) {
     // LinkedIn makes its file box when Add media is pressed; the system's file picker never opens (social_web.rs).
@@ -96,7 +93,11 @@ async function addFiles(profile: string, media: UploadFile[], context: Connector
       return found?.selector ? found : null;
     }, { timeout: 10_000, signal: context.signal, late: "LinkedIn didn't open its file box. The app tries again in a few minutes", retry: true });
   }
-  await putFiles(SITE, profile, paths, box.selector);
+  // Nothing in the post window right before the post's own files go in, after Add media (which can bring a draft's
+  // pictures back into the media editor): every file it shows after is one of them.
+  await emptyOfFiles(SITE, profile, () => true, context.signal);
+  // The file box as it is now: LinkedIn can draw it afresh while the window settles.
+  await putFiles(SITE, profile, paths);
   // LinkedIn shows the pictures in its media editor first: its Next takes them to the post. Pressed once, and again
   // only when the editor still shows NEXT_AGAIN later: a press LinkedIn is still taking would otherwise land on what
   // the post window draws in its place, Post.

@@ -159,6 +159,15 @@ function ownPart(element: Element, card: Element): boolean {
 }
 
 /**
+ * Whether `element` holds only the card's own: none of a post shared into
+ * it (SHARED) and no other card. A box around the words that holds a shared
+ * post too has that post's words in its text.
+ */
+function onlyOwn(element: Element, card: Element): boolean {
+  return ownPart(element, card) && !all(element, `${SHARED}, [data-urn*="urn:li:activity:"], [data-id*="urn:li:activity:"]`).some((inner) => inner !== card);
+}
+
+/**
  * Who a post's author link names: the member's vanity name for a profile
  * (/in/<name>), else the link's own path (a company's page), so a post a
  * company wrote is never taken for one the member wrote. '' only when the
@@ -182,19 +191,20 @@ export function posts(): PageArticle[] {
     if (!id || seen.has(id) || card.parentElement?.closest(`[data-urn*="${id}"]`)) return [];
     seen.add(id);
     // The card's own words and author, never those of a post shared into it: a share without words of its own reads
-    // as one without, never with the shared post's.
-    const textBox = ['.update-components-text', '.feed-shared-inline-show-more-text', '.feed-shared-text', '.update-components-update-v2__commentary'].flatMap((selector) => all<HTMLElement>(card, selector)).find((element) => visible(element) && ownPart(element, card)) ?? null;
+    // as one without, never with the shared post's, and a box of words that holds the shared post too is no one's.
+    const textBox = ['.update-components-text', '.feed-shared-inline-show-more-text', '.feed-shared-text', '.update-components-update-v2__commentary'].flatMap((selector) => all<HTMLElement>(card, selector)).find((element) => visible(element) && onlyOwn(element, card)) ?? null;
     const actor = all<HTMLAnchorElement>(card, '.update-components-actor__meta-link, .update-components-actor__container a[href], a.app-aware-link[href*="/in/"]').find((anchor) => ownPart(anchor, card)) ?? null;
     const reactions = one(card, '.social-details-social-counts__reactions-count, [data-test-id="social-actions__reaction-count"], .social-details-social-counts__social-proof-fallback-number');
     const comments = all(card, '.social-details-social-counts__comments, li.social-details-social-counts__item button[aria-label]').map(words).find((text) => /\d/.test(text)) ?? '';
     const reposts = all(card, '.social-details-social-counts__item--right-aligned button, .social-details-social-counts__item:last-child button').map(words).find((text) => /\d/.test(text) && text !== comments) ?? '';
     const impressions = one(card, '.ca-entry-point__num-views, .analytics-entry-point strong');
+    const place = card.getBoundingClientRect();
     return [
       {
         id,
         handle: authorOf(actor?.getAttribute('href') ?? null),
         text: textBox ? (textBox.innerText || words(textBox)).replace(/…\s*(more|see more)?$/i, '').trim() : '',
-        links: all<HTMLAnchorElement>(textBox ?? card, 'a[href^="http"]').map((anchor) => anchor.href),
+        links: all<HTMLAnchorElement>(textBox ?? card, 'a[href^="http"]').filter((anchor) => ownPart(anchor, card)).map((anchor) => anchor.href),
         postedAt: timeOfActivity(id),
         replies: countFrom(comments),
         reposts: countFrom(reposts),
@@ -202,7 +212,9 @@ export function posts(): PageArticle[] {
         views: impressions ? countFrom(words(impressions)) : undefined,
         reposted: false,
         pinned: false,
-        thumb: one<HTMLImageElement>(card, '.update-components-image img, .feed-shared-image img')?.src || undefined,
+        thumb: all<HTMLImageElement>(card, '.update-components-image img, .feed-shared-image img').find((image) => ownPart(image, card))?.src || undefined,
+        top: place.top,
+        bottom: place.bottom,
       },
     ];
   });

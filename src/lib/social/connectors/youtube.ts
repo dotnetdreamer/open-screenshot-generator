@@ -54,6 +54,7 @@ import {
   onlyMatch,
   pause,
   readJson,
+  readSince,
   sendRequest,
   timeIn,
   type ConnectedAccount,
@@ -228,38 +229,38 @@ function uploadedAt(item: PlaylistItem): number | null {
   return timeIn(item.snippet?.publishedAt) ?? timeIn(item.contentDetails?.videoPublishedAt);
 }
 
+/** The id of the video an upload is, '' for none. */
+function videoOf(item: PlaylistItem): string {
+  return idIn(item.snippet?.resourceId?.videoId ?? item.contentDetails?.videoId);
+}
+
 /**
  * The channel's uploads made since `since`, newest first, ten pages at most,
- * with any whose time can't be read (it may be new). `whole` once a page
- * reached one made before, or YouTube had no more.
+ * with any whose time can't be read (it may be new), each with its video's
+ * id, read the way readSince reads every network's list: `whole` once a page
+ * past the first upload made before held only older ones, or YouTube had no
+ * more.
  */
 async function uploadsSince(account: SocialAccount, auth: Auth, context: ConnectorContext, since: number): Promise<ListedSince<PlaylistItem>> {
   const uploads = await uploadsOf(account, auth, context);
-  const items: PlaylistItem[] = [];
-  let pageToken: string | undefined;
-  for (let page = 0; page < 10; page += 1) {
-    const query = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploads, maxResults: '50' });
-    if (pageToken) query.set('pageToken', pageToken);
-    const body = await get<PlaylistPage | null>(context, auth, `${API}/playlistItems?${query}`);
-    // A list as YouTube sends one has its uploads in `items`, [] for none, each one an object: an answer without them,
-    // or with anything else in it, says nothing of where the list ends.
-    if (!Array.isArray(body?.items) || !allRows(body.items)) {
-      console.error('Social: YouTube answered the upload list with something that is not a list', body);
-      return { items, whole: false };
-    }
-    let older = false;
-    for (const item of body.items) {
-      const made = uploadedAt(item);
-      if (made !== null && made < since) {
-        older = true;
-        continue;
+  return readSince<PlaylistItem>({
+    since,
+    madeAt: uploadedAt,
+    id: videoOf,
+    page: async (pageToken) => {
+      const query = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploads, maxResults: '50' });
+      if (pageToken) query.set('pageToken', pageToken);
+      const body = await get<PlaylistPage | null>(context, auth, `${API}/playlistItems?${query}`);
+      // A list as YouTube sends one has its uploads in `items`, [] for none, each one an object, and a token for the
+      // next page while there is one: an answer without them, or with anything else in it, says nothing of where the
+      // list ends.
+      if (!Array.isArray(body?.items) || !allRows(body.items) || (body.nextPageToken !== undefined && body.nextPageToken !== null && typeof body.nextPageToken !== 'string')) {
+        console.error('Social: YouTube answered the upload list with something that is not a list', body);
+        return null;
       }
-      items.push(item);
-    }
-    if (older || !body.nextPageToken) return { items, whole: true };
-    pageToken = body.nextPageToken;
-  }
-  return { items, whole: false };
+      return { rows: body.items, next: body.nextPageToken || undefined };
+    },
+  });
 }
 
 function thumbOf(thumbnails: Thumbnails | undefined): string | undefined {
@@ -604,7 +605,6 @@ export const youtube: Connector = {
       // Without a description there's nothing to tell the video by: only the person can say.
       if (!request.text.trim()) return 'unknown';
       const listed = await uploadsSince(request.account, auth, context, request.after - FIND_SLACK);
-      const videoOf = (item: PlaylistItem) => idIn(item.snippet?.resourceId?.videoId ?? item.contentDetails?.videoId);
       const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.snippet?.description ?? '', time: uploadedAt, id: videoOf });
       if (!found || found === 'unknown') return found;
       id = videoOf(found);

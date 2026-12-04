@@ -280,14 +280,16 @@ function contentStart(card: HTMLElement): Element | null {
 function messageOf(card: HTMLElement): string {
   const end = contentStart(card);
   const before = (element: Element) => !end || !!(element.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING);
+  // A box that holds where the content begins holds what follows too (a shared post's picture and words): no one's.
+  const holdsEnd = (element: Element) => !!end && element.contains(end);
   const marked = all<HTMLElement>(card, MESSAGE).filter((element) => !element.parentElement?.closest(MESSAGE));
   // Facebook marks every post's words: marks only past the start of the content are another post's.
   if (marked.length > 0) {
     const own = marked.find(before);
-    return own ? richText(own).trim() : '';
+    return own && !holdsEnd(own) ? richText(own).trim() : '';
   }
   const top = card.getBoundingClientRect().top;
-  const blocks = wordBlocks(card).filter((block) => before(block) && block.getBoundingClientRect().top - top > 50);
+  const blocks = wordBlocks(card).filter((block) => before(block) && !holdsEnd(block) && block.getBoundingClientRect().top - top > 50);
   const longest = blocks.map((block) => richText(block).trim()).sort((a, b) => b.length - a.length)[0];
   return longest ?? '';
 }

@@ -264,7 +264,7 @@ async function viewsOf(context: ConnectorContext, api: Api, id: string): Promise
 function mediaSince(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<ListedSince<IgMedia>> {
   const api = apiFor(request);
   const query = new URLSearchParams({ fields: MEDIA_FIELDS, limit: '50', since: String(Math.floor(request.since / 1000)) });
-  return listSince<IgMedia>(context, NAME, `${api.base}/${api.owner}/media?${query}`, { headers: bearer(api.token) }, (item) => graphTime(item.timestamp), request.since, explainInstagram);
+  return listSince<IgMedia>(context, NAME, `${api.base}/${api.owner}/media?${query}`, { headers: bearer(api.token) }, (item) => graphTime(item.timestamp), request.since, (item) => idIn(item.id), explainInstagram);
 }
 
 async function recentMedia(request: AccountRequest & { since: number }, context: ConnectorContext): Promise<RemotePost[]> {

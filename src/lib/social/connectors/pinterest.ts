@@ -51,6 +51,7 @@ import {
   onlyMatch,
   pause,
   readJson,
+  readSince,
   sendRequest,
   timeIn,
   type Board,
@@ -346,38 +347,35 @@ function toRemote(pin: Pin): RemotePost {
 }
 
 /**
- * The account's own Pins made since `since`, newest first, ten pages at
- * most, with any Pin Pinterest gave no time for (it may be new). `whole` when
- * the list reached back that far (a Pin made before, or no more pages): only
- * then does a Pin missing from it say anything, or one found say it's the
- * only one.
+ * The account's own Pins made since `since`, with any Pin Pinterest gave no
+ * time for (it may be new), each with its id, read the way readSince reads
+ * every network's list. Pinterest doesn't say in what order it lists Pins
+ * (its list of a user's Pins has no order to ask for), so for Check again
+ * (`toEnd`) the list is read to its end, ten pages of 250 at most, and is
+ * `whole` only then: only then does a Pin missing from it say anything, or
+ * one found say it's the only one. The account's numbers need no such
+ * certainty, and read as far as a page past the first older Pin.
  */
-async function pinsSince(context: ConnectorContext, auth: Auth, since: number): Promise<ListedSince<Pin>> {
-  const items: Pin[] = [];
-  let bookmark: string | undefined;
-  for (let page = 0; page < 10; page += 1) {
-    const query: Record<string, string> = { page_size: '100', pin_metrics: 'true', pin_filter: 'exclude_repins' };
-    if (bookmark) query.bookmark = bookmark;
-    const body = await call<{ items?: Pin[]; bookmark?: string | null } | null>(context, auth, '/pins', { query });
-    // A list as Pinterest sends one has its Pins in `items`, [] for none, each one an object: an answer without them,
-    // or with anything else in it, says nothing of where the list ends.
-    if (!Array.isArray(body?.items) || !allRows(body.items)) {
-      console.error('Social: Pinterest answered the Pin list with something that is not a list', body);
-      return { items, whole: false };
-    }
-    let older = false;
-    for (const pin of body.items) {
-      const made = timeIn(pin.created_at);
-      if (made !== null && made < since) {
-        older = true;
-        continue;
+async function pinsSince(context: ConnectorContext, auth: Auth, since: number, toEnd = false): Promise<ListedSince<Pin>> {
+  return readSince<Pin>({
+    since,
+    madeAt: (pin) => timeIn(pin.created_at),
+    id: (pin) => idIn(pin.id),
+    toEnd,
+    page: async (bookmark) => {
+      const query: Record<string, string> = { page_size: '250', pin_metrics: 'true', pin_filter: 'exclude_repins' };
+      if (bookmark) query.bookmark = bookmark;
+      const body = await call<{ items?: Pin[]; bookmark?: string | null } | null>(context, auth, '/pins', { query });
+      // A list as Pinterest sends one has its Pins in `items`, [] for none, each one an object, and its bookmark for
+      // the next page, null on the last: an answer without them, or with anything else in it, says nothing of where
+      // the list ends.
+      if (!Array.isArray(body?.items) || !allRows(body.items) || (body.bookmark !== undefined && body.bookmark !== null && typeof body.bookmark !== 'string')) {
+        console.error('Social: Pinterest answered the Pin list with something that is not a list', body);
+        return null;
       }
-      items.push(pin);
-    }
-    if (older || !body.bookmark) return { items, whole: true };
-    bookmark = body.bookmark;
-  }
-  return { items, whole: false };
+      return { rows: body.items, next: body.bookmark || undefined };
+    },
+  });
 }
 
 function utcDay(ms: number): string {
@@ -486,7 +484,7 @@ export const pinterest: Connector = {
     // Without words there's nothing to tell the Pin by: only the person can say.
     if (!request.text.trim()) return 'unknown';
     const title = request.title?.trim() ?? '';
-    const listed = await pinsSince(context, authFor(request.secrets), request.after - FIND_SLACK);
+    const listed = await pinsSince(context, authFor(request.secrets), request.after - FIND_SLACK, true);
     const found = onlyMatch(listed, request.text, request.after, { text: (pin) => pin.description ?? '', time: (pin) => timeIn(pin.created_at), id: (pin) => idIn(pin.id) });
     if (!found || found === 'unknown') return found;
     // The one Pin with these words, given another title than the send gave it: not that one, and no "not there" either.

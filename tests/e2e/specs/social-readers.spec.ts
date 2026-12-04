@@ -1021,9 +1021,228 @@ test.describe("Social's reader: only the menu a post's own button opened, toasts
   test("Instagram: Create's menu is pressed only when it is the one menu open", async ({ page }) => {
     const url = 'https://www.instagram.com/';
     const menuOf = (first: string, top: number) => `<div role="menu" style="position:fixed;top:${top}px;left:100px;width:200px"><div role="menuitem" style="width:200px;height:30px">${first}</div></div>`;
-    await readerAt(page, url, menuOf('Post', 100));
+    // Create saying its menu is open (round 10: the one menu open alone no longer says it is Create's).
+    const create = `<nav style="position:fixed;left:0;top:0;width:240px"><a href="#" aria-expanded="true" style="display:block;width:200px;height:40px"><svg aria-label="Create" width="24" height="24"></svg></a></nav>`;
+    await readerAt(page, url, `${create}${menuOf('Post', 100)}`);
     expect(await readBox(page, 'option')).toBe('Post');
-    await readerAt(page, url, `${menuOf('Settings', 100)}${menuOf('Post', 300)}`);
+    await readerAt(page, url, `${create}${menuOf('Settings', 100)}${menuOf('Post', 300)}`);
     expect(await readBox(page, 'option')).toBe('');
+  });
+});
+
+test.describe("Social's reader: a menu shown to be the flow's own, an alert that links never a refusal, the post's own part and its place, and the one video an upload window is on (round 10)", () => {
+  test.skip(({ isDesktop }) => isDesktop, 'The reader is the same page code in every project');
+
+  type Reader = { osgReader: { read(query: { q: string; target?: string; id?: string }): Record<string, unknown> } };
+  const readBox = (page: Page, target: string, id?: string) =>
+    page.evaluate(
+      ({ target, id }) => {
+        const reader = (window as unknown as Reader).osgReader;
+        const box = reader.read({ q: 'box', target, ...(id ? { id } : {}) }) as { found?: boolean; x?: number; y?: number };
+        return box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.textContent ?? '').trim() : '';
+      },
+      { target, id }
+    );
+  type State = { menus?: number; alerts: string[]; step?: string; attached: number; toast?: { status: string } | null; settings?: Record<string, string> };
+  const stateNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'state' }) as unknown as State);
+  type Listed = { id: string; text: string; handle: string; title?: string; top?: number; bottom?: number };
+  const articlesNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'articles' }) as unknown as Listed[]);
+  const A = '1900000000000000001';
+  const B = '1900000000000000002';
+  const menu = (item: string, id = '') => `<div role="menu" ${id ? `id="${id}"` : ''} style="position:fixed;top:300px;left:300px;width:200px"><div role="menuitem" style="width:200px;height:30px">${item}</div></div>`;
+  /** An X post's buttons' row: Repost a menu trigger, with `expanded` as its aria-expanded (null: none at all). */
+  const xButtons = (label: string, expanded: string | null, controls = '') =>
+    `<div role="group"><div data-engagement-action="reply"><button style="width:40px;height:30px">r</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" ${expanded === null ? '' : `aria-expanded="${expanded}"`} ${controls ? `aria-controls="${controls}"` : ''} style="width:60px;height:30px">${label}</button></div></div>`;
+  const xPost = (id: string, inside: string) => `<div role="link" data-href="/pine/status/${id}"><article style="display:block"><a href="/pine/status/${id}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>${inside}</article></div>`;
+  /**
+   * A post X draws quoted inside another: a link box of its own, carrying the quoted post's address (as x.com's did,
+   * read live in round 9), around an article of its own, with its own time (and, here, buttons).
+   */
+  const quoted = (inside: string) => `<div role="link" data-href="/other/status/${B}" style="display:block;border:1px solid #ccc"><article style="display:block"><a href="/other/status/${B}"><time datetime="2026-12-02T10:00:00.000Z">1d</time></a><div lang="en">The quoted post's words</div>${inside}</article></div>`;
+
+  test("the audit's cases: X presses Repost only in a menu its post's own button says, in so many words, it opened: never with a menu that has no id when the button names one, never with a button that doesn't say, never by a quoted post's button", async ({ page }) => {
+    const url = 'https://x.com/pine';
+    // The button names its menu; the one menu open has no id, its first item Undo repost (round 9 took it).
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${xButtons('own', 'true', 'menu-a')}`)}</main>${menu('Undo repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    // The same menu with the id the button names: its first item.
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${xButtons('own', 'true', 'menu-a')}`)}</main>${menu('Repost', 'menu-a')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+    // A button that says nothing of its menu: not open, in so many words.
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${xButtons('own', null)}`)}</main>${menu('Undo repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    // A quoted post with buttons of its own, its Repost open, drawn before the post's own row (round 9 took its button).
+    const both = xPost(A, `<div lang="en">Post A</div>${quoted(xButtons('quoted', 'true'))}${xButtons('own', 'false')}`);
+    await readerAt(page, url, `<main>${both}</main>${menu('Undo repost')}`);
+    expect(await readBox(page, 'repost', A)).toBe('own');
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    // Asked for by the quoted post's id: it isn't a post the page lists, so none of its parts.
+    expect(await readBox(page, 'repost', B)).toBe('');
+    expect(await readBox(page, 'repost-confirm', B)).toBe('');
+    // The post's own button open: its menu's first item.
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${quoted(xButtons('quoted', 'false'))}${xButtons('own', 'true')}`)}</main>${menu('Repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+  });
+
+  test("X: a post's id, time and words come from its own part: never the time link or words of a post it quotes, even in a box of words around both", async ({ page }) => {
+    const url = 'https://x.com/pine';
+    // The post's own link has no time; the quoted post's has: the post is still its own (round 9 took the quoted one's).
+    await readerAt(page, url, `<main><article style="display:block"><a href="/pine/status/${A}">Pine</a><div lang="en">My own words</div>${quoted('')}</article></main>`);
+    expect((await articlesNow(page)).map((post) => post.id)).toEqual([A]);
+    // A box of words that holds the quoted post too: not the post's words; one inside it that holds only its own is.
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">My own words${quoted('')}</div>`)}</main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('');
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en"><span lang="en">My own words</span>${quoted('')}</div>`)}</main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('My own words');
+    // A mention in the words, which older pages mark role="link": still the post's words.
+    await readerAt(page, url, `<main><article data-testid="tweet"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div data-testid="tweetText" lang="en">Launch day with <a href="/carol" role="link">@carol</a></div></article></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('Launch day with @carol');
+  });
+
+  test("the audit's case: an alert that holds a link (X's \"Your post was sent. View\" in an alert area as well as its toast) is never one of the page's alerts, nor is a 1x1 one, on X and on every other site", async ({ page }) => {
+    const alert = (inside: string, size = 'width:400px;height:40px') => `<div role="alert" style="position:fixed;bottom:0;left:0;${size}">${inside}</div>`;
+    for (const url of ['https://x.com/home', 'https://www.threads.com/', 'https://www.linkedin.com/feed/', 'https://www.facebook.com/', 'https://www.tiktok.com/tiktokstudio/upload']) {
+      await readerAt(page, url, alert('Your post was sent. <a>View</a>'));
+      expect((await stateNow(page)).alerts, `${url}: linked`).toEqual([]);
+      await readerAt(page, url, alert(`Your post was sent. <a href="/pine/status/${A}">View</a>`));
+      expect((await stateNow(page)).alerts, `${url}: linked to a post`).toEqual([]);
+      await readerAt(page, url, alert('Something went wrong', 'width:1px;height:1px;overflow:hidden'));
+      expect((await stateNow(page)).alerts, `${url}: 1x1`).toEqual([]);
+      await readerAt(page, url, alert('Something went wrong'));
+      expect((await stateNow(page)).alerts, `${url}: words with no link`).toEqual(['Something went wrong']);
+    }
+  });
+
+  test("the audit's case: Instagram's Create menu is pressed only in a menu Create says it opened, or at its Post by name: never the first item of an unrelated menu that happens to be the one open", async ({ page }) => {
+    const url = 'https://www.instagram.com/';
+    const create = (attributes: string) => `<nav style="position:fixed;left:0;top:0;width:240px"><a href="#" ${attributes} style="display:block;width:200px;height:40px"><svg aria-label="Create" width="24" height="24"></svg></a></nav>`;
+    const menuOf = (first: string, id = '', post = false) => `<div role="menu" ${id ? `id="${id}"` : ''} style="position:fixed;top:100px;left:300px;width:200px"><div role="menuitem" style="width:200px;height:30px">${first}</div>${post ? '<div role="menuitem" style="width:200px;height:30px"><svg aria-label="Post" width="20" height="20"></svg>Post</div>' : ''}</div>`;
+    // The audit's case: Create closed (or saying nothing), and the one menu open someone else's: Remove draft first.
+    await readerAt(page, url, `${create('aria-expanded="false"')}${menuOf('Remove draft')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    expect((await stateNow(page)).menus).toBe(1);
+    await readerAt(page, url, `${create('')}${menuOf('Remove draft')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // Create names its menu, and the one open is another, or one with no id: none.
+    await readerAt(page, url, `${create('aria-expanded="true" aria-controls="create-menu"')}${menuOf('Remove draft', 'other-menu')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    await readerAt(page, url, `${create('aria-expanded="true" aria-controls="create-menu"')}${menuOf('Remove draft')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // Create open and naming this one, or naming none: its first item.
+    await readerAt(page, url, `${create('aria-expanded="true" aria-controls="create-menu"')}${menuOf('Post', 'create-menu')}`);
+    expect(await readBox(page, 'option')).toBe('Post');
+    // Create saying nothing, the one menu open holding Post by its name: that item, never the first.
+    await readerAt(page, url, `${create('')}${menuOf('Remove draft', '', true)}`);
+    expect(await readBox(page, 'option')).toBe('Post');
+    // No menu open: the page says none.
+    await readerAt(page, url, create(''));
+    expect((await stateNow(page)).menus).toBe(0);
+  });
+
+  test("the audit's case: TikTok's upload page asks for the video only with no other video on its way or in: an upload line, done or sending, counts as a video held, its details drawn or not", async ({ page }) => {
+    const url = 'https://www.tiktok.com/tiktokstudio/upload';
+    const fileBox = '<input type="file" accept="video/*">';
+    const line = (text: string) => `<div data-e2e="upload_status_container" style="width:400px;height:30px">${text}</div>`;
+    // Another video still sending, its details not drawn yet (round 9 read this as asking for the file, holding none).
+    await readerAt(page, url, `${fileBox}${line('Uploading 45%')}`);
+    expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 1 });
+    await readerAt(page, url, `${fileBox}${line('Uploaded')}`);
+    expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 1 });
+    // A preview of the file itself, no line: held too.
+    await readerAt(page, url, `${fileBox}<img src="blob:https://www.tiktok.com/1" style="width:200px;height:300px">`);
+    expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 1 });
+    // Nothing on its way: asking, holding none.
+    await readerAt(page, url, fileBox);
+    expect(await stateNow(page)).toMatchObject({ step: 'pick', attached: 0 });
+    // The details with the caption and the video: details, holding it.
+    await readerAt(page, url, `<div data-e2e="caption_container"><div contenteditable="true" style="width:300px;height:40px">Launch day</div></div><video style="width:200px;height:300px"></video><button data-e2e="post_video_button" style="width:100px;height:40px">Post</button>`);
+    expect(await stateNow(page)).toMatchObject({ step: 'details', attached: 1 });
+  });
+
+  test("YouTube: the upload window's video is the one link to a video it draws, never a closed window's from an earlier upload; once published, the video Studio names", async ({ page }) => {
+    const url = 'https://studio.youtube.com/channel/UC1234567890123456789012/videos';
+    const own = 'abcDEF12345';
+    const other = 'zzzOTHER123';
+    const upload = (links: string) => `<ytcp-uploads-dialog><tp-yt-paper-dialog style="display:block;width:800px;height:600px"><ytcp-uploads-details><div id="title-textarea"><div id="textbox" contenteditable="true">Launch day</div></div></ytcp-uploads-details>${links}</tp-yt-paper-dialog></ytcp-uploads-dialog>`;
+    const info = (id: string) => `<ytcp-video-info><a href="https://youtu.be/${id}" style="display:inline-block;width:200px;height:20px">https://youtu.be/${id}</a></ytcp-video-info>`;
+    const closedShare = `<ytcp-video-share-dialog><tp-yt-paper-dialog style="display:none"><a id="share-url" href="https://youtu.be/${other}">https://youtu.be/${other}</a></tp-yt-paper-dialog></ytcp-video-share-dialog>`;
+    // An earlier video's "Video published" window, closed, in the page before the upload window (round 9 took its link).
+    await readerAt(page, url, `${closedShare}${upload(info(own))}`);
+    expect((await stateNow(page)).toast?.status).toBe(own);
+    // An earlier video's link Studio keeps hidden in the upload window: only the one it draws counts.
+    await readerAt(page, url, upload(`<div style="display:none">${info(other)}</div>${info(own)}`));
+    expect((await stateNow(page)).toast?.status).toBe(own);
+    // Two videos' links drawn in the upload window: which one it is on can't be told.
+    await readerAt(page, url, upload(`${info(own)}${info(other)}`));
+    expect((await stateNow(page)).toast ?? null).toBeNull();
+    // Published: the video its window names.
+    const shown = `<ytcp-video-share-dialog><tp-yt-paper-dialog style="display:block;width:400px;height:200px"><a id="share-url" href="https://youtu.be/${own}" style="display:inline-block;width:200px;height:20px">https://youtu.be/${own}</a></tp-yt-paper-dialog></ytcp-video-share-dialog>`;
+    await readerAt(page, url, shown);
+    expect(await stateNow(page)).toMatchObject({ step: 'published', settings: { published: own } });
+  });
+
+  test("the audit's case: Pinterest reads a box of words that holds a recommendation, another Pin's link, an ad or a picture of its own as none; a box with only the Pin's words is read", async ({ page }) => {
+    const own = '870000000000000002';
+    const url = `https://www.pinterest.com/pin/${own}/`;
+    const picture = `<div data-test-id="pin-closeup-image"><img alt="" style="width:300px;height:400px"></div>`;
+    const words = (inside: string) => `<div data-test-id="closeup-body">${picture}<div data-test-id="pinTitle"><h1>Launch</h1></div><div data-test-id="description-content-container" style="width:300px">${inside}</div></div>`;
+    // The audit's case: a marked recommendation inside the Pin's own words' box.
+    await readerAt(page, url, words(`<div data-test-id="truncated-description">Launch day is here</div><div data-test-id="related-pins">Another Pin's caption, longer than the Pin's own words</div>`));
+    expect((await articlesNow(page)).find((pin) => pin.id === own)?.text).toBe('');
+    // A link to another Pin, or a picture of its own, inside it.
+    await readerAt(page, url, words(`Launch day is here <a href="/pin/870000000000000009/">More like this</a>`));
+    expect((await articlesNow(page)).find((pin) => pin.id === own)?.text).toBe('');
+    await readerAt(page, url, words(`Launch day is here <img alt="" style="width:150px;height:150px"> Shop the look`));
+    expect((await articlesNow(page)).find((pin) => pin.id === own)?.text).toBe('');
+    // Only the Pin's own words: those.
+    await readerAt(page, url, words(`<div data-test-id="truncated-description">Launch day is here</div>`));
+    expect((await articlesNow(page)).find((pin) => pin.id === own)?.text).toBe('Launch day is here');
+  });
+
+  test("LinkedIn, Facebook and Threads: a box of words that holds a shared or quoted post, or where its content begins, is never the post's words", async ({ page }) => {
+    // LinkedIn: the card's text box holding the shared post too.
+    const card = (inside: string) => `<div data-urn="urn:li:activity:7400000000000000001" style="display:block;width:500px"><div class="update-components-actor"><a class="update-components-actor__meta-link" href="https://www.linkedin.com/in/pine/">Pine</a></div>${inside}</div>`;
+    const shared = `<div class="update-components-mini-update-v2"><div class="update-components-actor"><a class="update-components-actor__meta-link" href="https://www.linkedin.com/in/alice/">Alice</a></div><div class="update-components-text">Launch day is here</div></div>`;
+    await readerAt(page, 'https://www.linkedin.com/in/pine/recent-activity/all/', card(`<div class="feed-shared-text">Look at this ${shared}</div>`));
+    expect((await articlesNow(page))[0].text).toBe('');
+    await readerAt(page, 'https://www.linkedin.com/in/pine/recent-activity/all/', card(`<div class="feed-shared-text">Look at this</div>${shared}`));
+    expect((await articlesNow(page))[0].text).toBe('Look at this');
+    // Facebook: the marked words holding where the post's content begins (a shared post's poster picture).
+    const header = `<div style="display:flex;height:56px;gap:8px"><a href="/pine.studio"><svg width="40" height="40"></svg></a><div><h2 style="margin:0;font-size:14px"><a href="/pine.studio">pine.studio</a></h2><div><a href="?__cft__[0]=x#">2h</a></div></div></div>`;
+    const fbCard = (inside: string) => `<div role="feed"><div aria-posinset="1" style="width:500px">${header}${inside}<div style="height:20px"></div></div></div>`;
+    await readerAt(page, 'https://www.facebook.com/pine.studio', fbCard(`<div data-ad-preview="message"><div dir="auto">Look at this</div><svg width="40" height="40"></svg><div dir="auto">Launch day is here</div></div>`));
+    expect((await articlesNow(page))[0].text).toBe('');
+    await readerAt(page, 'https://www.facebook.com/pine.studio', fbCard(`<div data-ad-preview="message"><div dir="auto">Look at this</div></div><svg width="40" height="40"></svg><div dir="auto">Launch day is here</div>`));
+    expect((await articlesNow(page))[0].text).toBe('Look at this');
+    // Unmarked: a block of words holding where the content begins is no one's either.
+    await readerAt(page, 'https://www.facebook.com/pine.studio', fbCard(`<div dir="auto" style="display:block">Look at this <svg width="40" height="40"></svg> Launch day is here, a longer block</div>`));
+    expect((await articlesNow(page))[0].text).toBe('');
+    await readerAt(page, 'https://www.facebook.com/pine.studio', fbCard(`<div dir="auto" style="display:block">Look at this</div><svg width="40" height="40"></svg><div dir="auto">Launch day</div>`));
+    expect((await articlesNow(page))[0].text).toBe('Look at this');
+    // Threads: a block of words holding a quoted post's picture and its words.
+    const own = `<a href="/@pine/post/DOWN1"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>`;
+    const post = (inside: string) => `<div data-pressable-container="true"><a href="/@pine"><img alt="" style="width:36px;height:36px"></a><a href="/@pine">pine</a>${own}${inside}</div>`;
+    await readerAt(page, 'https://www.threads.com/@pine', post(`<div dir="auto">My own words<img alt="" style="width:30px;height:30px"><span>The quoted post's words</span></div>`));
+    expect((await articlesNow(page)).find((entry) => entry.id === 'DOWN1')?.text).toBe('');
+    await readerAt(page, 'https://www.threads.com/@pine', post(`<div dir="auto">My own words</div><img alt="" style="width:30px;height:30px"><span dir="auto">The quoted post's words</span>`));
+    expect((await articlesNow(page)).find((entry) => entry.id === 'DOWN1')?.text).toBe('My own words');
+    // A mention first, then a quoted post's box in the same block: the block holds more than words (round 8's rule).
+    await readerAt(page, 'https://www.threads.com/@pine', post(`<div dir="auto">Hi <a href="/@carol">@carol</a> look<div data-pressable-container="true"><a href="/@other/post/DQUOTE6">other</a>The quoted post's words, longer than the post's own</div></div>`));
+    expect((await articlesNow(page)).find((entry) => entry.id === 'DOWN1')?.text).toBe('');
+  });
+
+  test("the list readers say where the page drew each post (X, Threads, Instagram, TikTok, LinkedIn), so a post scrolled out of sight is told from one taken away", async ({ page }) => {
+    const placed = async (url: string, body: string, id: string) => {
+      await readerAt(page, url, `<div style="height:200px"></div>${body}`);
+      const post = (await articlesNow(page)).find((entry) => entry.id === id);
+      expect(post, url).toBeTruthy();
+      expect(post?.top, url).toBeGreaterThanOrEqual(190);
+      expect((post?.bottom ?? 0) - (post?.top ?? 0), url).toBeGreaterThan(20);
+    };
+    await placed('https://x.com/pine', `<main>${xPost(A, '<div lang="en" style="height:100px">Post A</div>')}</main>`, A);
+    await placed('https://www.threads.com/@pine', `<div data-pressable-container="true" style="height:120px"><a href="/@pine">pine</a><a href="/@pine/post/DOWN1"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><span dir="auto">Hi</span></div>`, 'DOWN1');
+    await placed('https://www.instagram.com/pine/', `<main><a href="/p/DAbCdEfGhI1/" style="display:block;width:200px;height:200px"><img alt="Launch" style="width:200px;height:200px"></a></main>`, 'DAbCdEfGhI1');
+    await placed('https://www.tiktok.com/@pine', `<div data-e2e="user-post-item" style="width:200px;height:260px"><a href="/@pine/video/7400000000000000001" style="display:block;width:200px;height:260px"><img alt="Launch" style="width:200px;height:260px"></a></div>`, '7400000000000000001');
+    await placed('https://www.linkedin.com/in/pine/recent-activity/all/', `<div data-urn="urn:li:activity:7400000000000000001" style="display:block;width:500px;height:150px"><div class="update-components-text">Launch</div></div>`, '7400000000000000001');
   });
 });

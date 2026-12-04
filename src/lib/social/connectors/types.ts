@@ -359,6 +359,66 @@ export function idIn(value: unknown): string {
   return typeof value === 'string' && value.trim() ? value : '';
 }
 
+/** One page of a network's list of posts: its rows as the network sent them, and where the next page is (none: the list ends there). */
+export interface ListPage {
+  rows: unknown;
+  next?: string;
+}
+
+/**
+ * A network's list of the account's posts, newest first, read page by page
+ * (`page`, given where the last one said the next is; null for an answer that
+ * isn't a list) back to `since`, for Check again (onlyMatch) and the
+ * account's numbers:
+ * - every row of every page read must be a post with its id: an object, with
+ *   the id the app keeps (`id`). Rows made before `since` count too: a list
+ *   with a row that isn't a post says nothing of where it ends.
+ * - the list reaches back at a post made before `since` (`madeAt`), and one
+ *   page more is read then, when the network has one: it must hold only
+ *   posts made before then. A post made since (or with no time) past that
+ *   point means the network lists in another order than newest first, and
+ *   the list says nothing.
+ * - with `toEnd`, for a network that doesn't say in what order it lists, only
+ *   the list's own end makes it whole.
+ * `whole` when all of that holds and the list reached back or ended within
+ * `pages`. `items` are the posts made since `since` or with no time, in
+ * order; a row `skip` leaves out (a repost) counts only for its shape and id.
+ */
+export async function readSince<T>(read: {
+  page: (next: string | undefined) => Promise<ListPage | null>;
+  since: number;
+  madeAt: (row: T) => number | null;
+  id: (row: T) => string;
+  skip?: (row: T) => boolean;
+  toEnd?: boolean;
+  pages?: number;
+}): Promise<ListedSince<T>> {
+  const items: T[] = [];
+  let next: string | undefined;
+  let reached = false;
+  for (let page = 0; page < (read.pages ?? 10); page += 1) {
+    const got = await read.page(next);
+    if (!got || !Array.isArray(got.rows) || !allRows(got.rows)) return { items, whole: false };
+    const rows = got.rows as T[];
+    if (rows.some((row) => !read.id(row))) return { items, whole: false };
+    // The page past the one where the list reached back: only older posts may show on it.
+    const past = reached && !read.toEnd;
+    for (const row of rows) {
+      if (read.skip?.(row)) continue;
+      const made = read.madeAt(row);
+      if (made !== null && made < read.since) {
+        reached = true;
+        continue;
+      }
+      if (past) return { items, whole: false };
+      items.push(row);
+    }
+    if (!got.next || past) return { items, whole: true };
+    next = got.next;
+  }
+  return { items, whole: false };
+}
+
 /** Whether every item of a list a network gave is an object, as its posts are: anything else says nothing of the list. */
 export function allRows(items: unknown[]): boolean {
   return items.every((item) => !!item && typeof item === 'object' && !Array.isArray(item));

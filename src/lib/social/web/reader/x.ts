@@ -10,7 +10,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, boxOf, countIn, drawn, editorText, holdsLink, one, pathTo, richText, shortCount, shown, visible, words } from './common';
+import { alerts, all, boxOf, countIn, drawn, editorText, holdsLink, one, pathTo, richText, shortCount, shown, visible, words } from './common';
 
 /** X's ids are snowflakes: the time they were made, in milliseconds since this, shifted 22 bits. */
 const X_EPOCH = BigInt('1288834974657');
@@ -162,11 +162,8 @@ export function state(): PageState {
     postButton: button ? (isOff(button) ? 'disabled' : 'enabled') : null,
     attached: scope ? attachedIn(scope) : 0,
     uploading: !!(scope && one(scope, '[role="progressbar"]')),
-    alerts: all(document, '[role="alert"]')
-      .map((element) => words(element))
-      .filter(Boolean)
-      .slice(0, 4)
-      .map((line) => line.slice(0, 240)),
+    // X may show its "Your post was sent. View" in an alert area too: one with a link is never a refusal.
+    alerts: alerts(),
     toast: toast(),
     width: window.innerWidth,
     height: window.innerHeight,
@@ -188,38 +185,65 @@ function loadingMore(): boolean {
 
 // Posts on the page --------------------------------------------------------------
 
-/** Where a post links to itself: its box's own link, or a /handle/status/id link with nothing after it. */
+/**
+ * Whether `element` is part of the post `article` itself: inside it, in no
+ * post drawn inside it, and in no link box inside it. A post it quotes sits
+ * in a link box of its own within it, on the 2026 site as an article of its
+ * own too, with its own time, links, pictures and, on some pages, buttons:
+ * none of those are this post's. X draws a link box around each whole post;
+ * that one is the post's own (seen on x.com, December 2026).
+ */
+function ownPart(article: HTMLElement, element: Element): boolean {
+  if (element === article || element.closest('article') !== article) return false;
+  const box = element.closest('[role="link"]');
+  return !box || box === article || !article.contains(box);
+}
+
+/** What `selector` finds in the post's own part (ownPart), in page order. */
+function ownIn<T extends Element = HTMLElement>(article: HTMLElement, selector: string): T[] {
+  return all<T>(article, selector).filter((element) => ownPart(article, element));
+}
+
+/** A post the page lists as one of its own: not one drawn inside another (a quoted post). */
+const listedArticles = () => all<HTMLElement>(document, 'article').filter((article) => !article.parentElement?.closest('article'));
+
+/**
+ * Where a post links to itself: its box's own link, or, in its own part
+ * (ownPart), the link around its time, or a /handle/status/id link with
+ * nothing after it. Never a post it quotes, whose time links to that post.
+ */
 function linkOf(article: HTMLElement): string {
   const holder = article.closest('[data-href*="/status/"]')?.getAttribute('data-href') ?? '';
   if (/^\/[A-Za-z0-9_]{1,15}\/status\/\d{1,19}$/.test(holder)) return holder;
-  const timed = all<HTMLAnchorElement>(article, 'a[href*="/status/"]').find((anchor) => !!anchor.querySelector('time'));
+  const links = ownIn<HTMLAnchorElement>(article, 'a[href*="/status/"]');
+  const timed = links.find((anchor) => !!anchor.querySelector('time'));
   if (timed) return timed.getAttribute('href') ?? '';
-  return all<HTMLAnchorElement>(article, 'a[href*="/status/"]')
-    .map((anchor) => anchor.getAttribute('href') ?? '')
-    .find((href) => /^\/[A-Za-z0-9_]{1,15}\/status\/\d{1,19}$/.test(href)) ?? '';
+  return links.map((anchor) => anchor.getAttribute('href') ?? '').find((href) => /^\/[A-Za-z0-9_]{1,15}\/status\/\d{1,19}$/.test(href)) ?? '';
 }
 
 /**
- * A post's buttons. The 2026 site wraps each in data-engagement-action
+ * A post's buttons, from its own part only (ownPart): a post it quotes may
+ * draw buttons of its own. The 2026 site wraps each in data-engagement-action
  * (reply, retweet, like); older pages mark them with test ids; failing both,
  * X draws them in the same order on every post.
  */
 function actionsOf(article: HTMLElement): { reply: HTMLElement | null; repost: HTMLElement | null; like: HTMLElement | null; group: HTMLElement | null; views: Element | null; reposts: boolean; undoes: boolean } {
-  const groups = all<HTMLElement>(article, '[role="group"]');
+  const groups = ownIn(article, '[role="group"]');
   const group = groups[groups.length - 1] ?? null;
   const buttons = group ? all<HTMLElement>(group, 'button') : [];
-  const action = (name: string) => one<HTMLElement>(article, `[data-engagement-action="${name}"] button`) ?? one<HTMLElement>(article, `button[data-engagement-action="${name}"]`);
-  const marked = action('retweet') ?? one<HTMLElement>(article, '[data-testid="retweet"]');
-  const unmarked = action('unretweet') ?? one<HTMLElement>(article, '[data-testid="unretweet"]');
+  const own = (selector: string) => ownIn(article, selector)[0] ?? null;
+  const action = (name: string) => own(`[data-engagement-action="${name}"] button`) ?? own(`button[data-engagement-action="${name}"]`);
+  const marked = action('retweet') ?? own('[data-testid="retweet"]');
+  const unmarked = action('unretweet') ?? own('[data-testid="unretweet"]');
   const repost = marked ?? unmarked ?? buttons[1] ?? null;
   const pressed = repost?.getAttribute('aria-pressed');
   return {
-    reply: action('reply') ?? one<HTMLElement>(article, '[data-testid="reply"]') ?? buttons[0] ?? null,
+    reply: action('reply') ?? own('[data-testid="reply"]') ?? buttons[0] ?? null,
     repost,
-    like: action('like') ?? one<HTMLElement>(article, '[data-testid="like"]') ?? one<HTMLElement>(article, '[data-testid="unlike"]') ?? buttons[2] ?? null,
+    like: action('like') ?? own('[data-testid="like"]') ?? own('[data-testid="unlike"]') ?? buttons[2] ?? null,
     group,
     // In the buttons' row on a timeline; above it, beside the time, on a post's own page.
-    views: one(article, 'a[href$="/analytics"]'),
+    views: own('a[href$="/analytics"]'),
     // Undo repost: the button X marks as one that takes a repost back, or says it is pressed.
     undoes: !!unmarked || pressed === 'true',
     // Repost: only the button X marks as one that reposts, never one found by its place in the row.
@@ -234,47 +258,51 @@ export function viewsIn(rowLabel: string | null | undefined): number | undefined
   return countIn(numbers[numbers.length - 1]);
 }
 
-/** A post on the page, by its id. */
+/** A post the page lists, by its id: never a post drawn inside another (a quoted one). */
 function articleOf(id: string): HTMLElement | null {
-  return all<HTMLElement>(document, 'article').find((article) => statusOf(linkOf(article)) === id) ?? null;
+  return listedArticles().find((article) => statusOf(linkOf(article)) === id) ?? null;
 }
 
 /**
- * A post's own words. They carry their language (lang="en"; older pages mark
- * them tweetText). A post it quotes is drawn inside it in a link box of its
- * own, on the 2026 site as an article of its own too: words there are the
- * quoted post's, never this one's, even when this one has none. The post's
- * own words sit in no link box, or in the one X draws around the whole post
- * (seen on x.com, December 2026).
+ * A post's own words, from its own part (ownPart). They carry their language
+ * (lang="en"; older pages mark them tweetText). Words in a post it quotes are
+ * the quoted post's, never this one's, even when this one has none, and so is
+ * a box of words that holds a quoted post: a post inside it, or a link box
+ * with a time or words of its own. A mention or a link in the words is part
+ * of them (older pages mark those links role="link" too).
  */
 function textBoxOf(article: HTMLElement): HTMLElement | null {
-  const own = (element: Element) => {
-    if (element === article || element.closest('article') !== article) return false;
-    const box = element.closest('[role="link"]');
-    return !box || box === article || !article.contains(box);
-  };
-  const legacy = all<HTMLElement>(article, '[data-testid="tweetText"]').find(own);
-  if (legacy) return legacy;
-  return all<HTMLElement>(article, '[lang]').find(own) ?? null;
+  const onlyOwn = (element: HTMLElement) => !one(element, 'article, [role="link"] time, [role="link"] [lang], [role="link"] [data-testid="tweetText"]');
+  return ownIn(article, '[data-testid="tweetText"]').find(onlyOwn) ?? ownIn(article, '[lang]').find(onlyOwn) ?? null;
+}
+
+/**
+ * Whether X marks the post as pinned: the 2026 site's pin icon by "Pinned",
+ * above the post in its box or in its own part, never one inside a post it
+ * quotes; older pages say it in a marked line.
+ */
+function pinnedOf(article: HTMLElement): boolean {
+  const context = ownIn(article, '[data-testid="socialContext"]')[0];
+  if (/pinned/i.test(words(context))) return true;
+  return all(article.closest('[data-href]') ?? article, 'use[href*="icon-pin"]').some((icon) => (article.contains(icon) ? ownPart(article, icon) : !icon.closest('article')));
 }
 
 export function articles(): PageArticle[] {
-  const found = all<HTMLElement>(document, 'article').flatMap((article): PageArticle[] => {
-    // A post quoted inside another is read with it, not as one of the page's own.
-    if (article.parentElement?.closest('article')) return [];
+  // A post quoted inside another is read with it, not as one of the page's own.
+  const found = listedArticles().flatMap((article): PageArticle[] => {
     const link = linkOf(article);
     const id = statusOf(link);
     if (!id) return [];
     const textBox = textBoxOf(article);
     const actions = actionsOf(article);
-    const time = article.querySelector('time')?.getAttribute('datetime');
-    const context = words(one(article, '[data-testid="socialContext"]'));
+    const time = ownIn(article, 'time')[0]?.getAttribute('datetime');
+    const place = article.getBoundingClientRect();
     return [
       {
         id,
         handle: link.replace(/^\//, '').split('/')[0],
         text: textBox ? richText(textBox) : '',
-        links: all<HTMLAnchorElement>(textBox ?? article, 'a[href]')
+        links: (textBox ? all<HTMLAnchorElement>(textBox, 'a[href]') : ownIn<HTMLAnchorElement>(article, 'a[href]'))
           .map((anchor) => anchor.getAttribute('title') || anchor.getAttribute('href') || '')
           .filter((href) => /^https?:\/\//.test(href)),
         postedAt: (time ? Date.parse(time) : 0) || timeOfId(id),
@@ -284,9 +312,10 @@ export function articles(): PageArticle[] {
         views: actions.views ? (viewsIn(actions.group?.getAttribute('aria-label')) ?? shortCount(words(actions.views))) : undefined,
         reposted: actions.undoes,
         repostable: actions.reposts,
-        // The 2026 site draws a pin icon by "Pinned"; older pages say it in a marked line.
-        pinned: /pinned/i.test(context) || !!(article.closest('[data-href]') ?? article).querySelector('use[href*="icon-pin"]'),
-        thumb: (one<HTMLImageElement>(article, '[data-testid="tweetPhoto"] img') ?? one<HTMLImageElement>(article, 'a[href*="/photo/"] img'))?.src || undefined,
+        pinned: pinnedOf(article),
+        thumb: (ownIn<HTMLImageElement>(article, '[data-testid="tweetPhoto"] img')[0] ?? ownIn<HTMLImageElement>(article, 'a[href*="/photo/"] img')[0])?.src || undefined,
+        top: place.top,
+        bottom: place.bottom,
       },
     ];
   });
@@ -298,12 +327,14 @@ export function articles(): PageArticle[] {
 
 /**
  * Repost in the menu the Repost button of the post `id` opened: the one menu
- * open, and only while that button says its menu is open where X says so
- * (aria-expanded: the 2026 site's Repost button is a menu trigger, December
- * 2026) and names no other menu as its own (aria-controls). Older pages mark
- * the item; new ones list it first. None in a menu older pages mark as Undo
- * repost's, in two menus at once, or in a menu another post's button opened
- * (its first item may be Undo repost).
+ * open, and only while that button, the post's own (actionsOf, never a quoted
+ * post's), says in so many words that its menu is open (aria-expanded="true":
+ * the 2026 site's Repost button is a menu trigger, December 2026) and, where
+ * it names its menu (aria-controls), names this one by its id. Older pages
+ * mark the item; new ones list it first. None while the button doesn't say
+ * so, in a menu with no id when the button names one, in a menu older pages
+ * mark as Undo repost's, in two menus at once, or in a menu another post's
+ * button opened (its first item may be Undo repost).
  */
 function repostConfirm(id?: string): Element | null {
   const menus = openMenus();
@@ -312,9 +343,9 @@ function repostConfirm(id?: string): Element | null {
   const article = id ? articleOf(id) : null;
   const button = article ? actionsOf(article).repost : null;
   if (!button) return null;
-  if (button.getAttribute('aria-expanded') === 'false') return null;
-  const controls = button.getAttribute('aria-controls');
-  if (controls && menu.id && controls.split(/\s+/).indexOf(menu.id) < 0) return null;
+  if (button.getAttribute('aria-expanded') !== 'true') return null;
+  const controls = (button.getAttribute('aria-controls') ?? '').split(/\s+/).filter(Boolean);
+  if (controls.length > 0 && !(menu.id && controls.includes(menu.id))) return null;
   const legacy = one(menu, '[data-testid="retweetConfirm"]');
   if (legacy) return legacy;
   if (one(menu, '[data-testid="unretweetConfirm"]')) return null;

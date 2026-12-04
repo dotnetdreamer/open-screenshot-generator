@@ -411,3 +411,103 @@ test("YouTube's Check again confirms a video only when YouTube says who can see 
   // A send that can't say whom it asked: can't tell, and YouTube isn't asked.
   assert.deepEqual(await ask({ uploadStatus: 'processed', privacyStatus: 'public' }), { found: 'unknown', asked: 0 });
 });
+
+/** A row of a list as round 10's tests give it: its id (none: the network gave none), words, and minutes after the send. */
+interface Row {
+  id?: string;
+  text: string;
+  minutes: number;
+}
+
+/** One page of each network's own list, in its own shape, with each row's id only where it has one. */
+function pageOf(name: string, rows: Row[], more: boolean, url: string, index: number): unknown {
+  const when = (row: Row) => new Date(AFTER + row.minutes * 60_000).toISOString();
+  const has = (row: Row, key: string) => (row.id === undefined ? {} : { [key]: row.id });
+  switch (name) {
+    case 'Pinterest':
+      return { items: rows.map((row) => ({ ...has(row, 'id'), title: '', description: row.text, created_at: when(row) })), bookmark: more ? `more-${index}` : null };
+    case 'Bluesky':
+      return {
+        feed: rows.map((row) => ({ post: { ...(row.id === undefined ? {} : { uri: `at://did:plc:maker/app.bsky.feed.post/${row.id}` }), cid: `cid-${row.text}`, author: { did: 'did:plc:maker', handle: 'maker.bsky.social' }, record: { text: row.text, createdAt: when(row) } } })),
+        ...(more ? { cursor: `more-${index}` } : {}),
+      };
+    case 'Facebook':
+      return { data: rows.map((row) => ({ ...has(row, 'id'), message: row.text, created_time: when(row) })), paging: more ? { next: `${new URL(url).origin}/next-${index}` } : {} };
+    case 'Instagram':
+      return { data: rows.map((row) => ({ ...has(row, 'id'), caption: row.text, timestamp: when(row), media_type: 'IMAGE' })), paging: more ? { next: `${new URL(url).origin}/next-${index}` } : {} };
+    case 'Threads':
+      return { data: rows.map((row) => ({ ...has(row, 'id'), text: row.text, timestamp: when(row), media_type: 'TEXT_POST' })), paging: more ? { next: `${new URL(url).origin}/next-${index}` } : {} };
+    case 'TikTok':
+      return { data: { videos: rows.map((row) => ({ ...has(row, 'id'), title: row.text, video_description: row.text, create_time: Math.floor((AFTER + row.minutes * 60_000) / 1000) })), cursor: index + 1, has_more: more }, error: { code: 'ok' } };
+    default:
+      return { items: rows.map((row) => ({ snippet: { publishedAt: when(row), description: row.text, ...(row.id === undefined ? {} : { resourceId: { videoId: row.id } }) } })), ...(more ? { nextPageToken: `more-${index}` } : {}) };
+  }
+}
+
+/**
+ * Check again over a network other than X, its list given as `pages` (each one's rows, and whether the network says
+ * more follow; past the last, an empty page that ends the list). Answers what Check again found, by its id, and how
+ * many pages of the list it asked for.
+ */
+async function lookThrough(network: Network, pages: Array<{ rows: Row[]; more: boolean }>): Promise<{ found: string | null; asked: number }> {
+  let asked = 0;
+  const context: ConnectorContext = {
+    fetch: (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      // YouTube's answer about the video found, by its id: public and processed, as the send asked.
+      if (network.name === 'YouTube' && /\/videos\?/.test(url)) return json({ items: (new URL(url).searchParams.get('id') ?? '').split(',').map((id) => ({ id, status: { uploadStatus: 'processed', privacyStatus: 'public' } })) });
+      const index = asked;
+      asked += 1;
+      const page = pages[index] ?? { rows: [], more: false };
+      return json(pageOf(network.name, page.rows, page.more, url, index));
+    }) as typeof fetch,
+    saveSecrets: async () => {},
+  };
+  const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER, ...(network.name === 'YouTube' ? { privacy: 'public' } : {}) }, context);
+  return { found: found && typeof found === 'object' ? found.remoteId : (found as string | null), asked };
+}
+
+test("the audit's case: an older post without its id on one page, the post on the next, is \"can't tell\" through every API but X's, never \"not there\" (round 10)", async () => {
+  const match: Row = { id: '2001abcdefg', text: 'Launch day is here', minutes: 2 };
+  for (const network of NETWORKS.filter((entry) => entry.name !== 'X')) {
+    // Round 9 dropped the older row before asking for its id, and stopped there: "not there", then a resend.
+    const { found } = await lookThrough(network, [
+      { rows: [{ text: 'An older post', minutes: -180 }], more: true },
+      { rows: [match], more: false },
+    ]);
+    assert.equal(found, 'unknown', network.name);
+    // An older row without its id below a list that otherwise reaches back: still a list with a row that isn't a post.
+    assert.equal((await lookThrough(network, [{ rows: [match, { id: '1001abcdefg', text: 'An older post', minutes: -120 }, { text: 'An older one still', minutes: -180 }], more: false }])).found, 'unknown', `${network.name}, the row at the end`);
+  }
+});
+
+test("a list counts as reaching back only once a whole page past its first older post holds only older ones: a post made since on it is \"can't tell\"; Pinterest, which doesn't say how it orders Pins, is read to its end (round 10)", async () => {
+  const match: Row = { id: '2001abcdefg', text: 'Launch day is here', minutes: 2 };
+  const older: Row = { id: '1001abcdefg', text: 'An older post', minutes: -180 };
+  const oldest: Row = { id: '1000abcdefg', text: 'The oldest post', minutes: -600 };
+  for (const network of NETWORKS.filter((entry) => entry.name !== 'X')) {
+    const id = network.id({ id: '2001abcdefg', text: '', minutes: 2 });
+    // The list reaches back on its first page, and the post shows on the next: not newest first, so it can't say.
+    // Pinterest reads on to the end of its list, and finds it.
+    const after = await lookThrough(network, [
+      { rows: [older], more: true },
+      { rows: [match], more: false },
+    ]);
+    assert.equal(after.found, network.name === 'Pinterest' ? id : 'unknown', `${network.name}: the post past the older one`);
+    // Reached back, and the page after holds only older posts: the post found, after that one page more, even with
+    // the network saying more follow. Pinterest reads to the end (one page more, which ends the list).
+    const whole = await lookThrough(network, [
+      { rows: [match, older], more: true },
+      { rows: [oldest], more: true },
+    ]);
+    assert.deepEqual(whole, { found: id, asked: network.name === 'Pinterest' ? 3 : 2 }, `${network.name}: a page past with only older posts`);
+    // None with the words, the same way: not there.
+    const none = await lookThrough(network, [
+      { rows: [older], more: true },
+      { rows: [oldest], more: true },
+    ]);
+    assert.equal(none.found, null, `${network.name}: not there`);
+    // No more pages after the one that reached back: the list ends there.
+    assert.deepEqual(await lookThrough(network, [{ rows: [match, older], more: false }]), { found: id, asked: 1 }, `${network.name}: a list that ends`);
+  }
+});

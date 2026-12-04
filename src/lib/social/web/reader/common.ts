@@ -242,10 +242,16 @@ export function rightmost<T extends Element>(elements: T[]): T | null {
   }, null);
 }
 
-/** Messages the page shows in its own alert areas, newest last. */
+/**
+ * Messages the page shows in its own alert areas, newest last: only areas
+ * drawn bigger than a pixel (drawn), and never one that holds a link
+ * (holdsLink). A site may put its "Your post was sent. View" in an alert area
+ * as well as in its toast, and a message that offers to take the person
+ * somewhere says what the site did, never why it said no.
+ */
 export function alerts(): string[] {
   return all(document, '[role="alert"]')
-    .filter(visible)
+    .filter((element) => drawn(element) && !holdsLink(element))
     .map((element) => words(element))
     .filter(Boolean)
     .slice(-4)

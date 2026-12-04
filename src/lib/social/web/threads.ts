@@ -176,7 +176,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       if (request.media.length > 0) {
         const paths = await stageMedia(profile, request.media, context);
         // Nothing in the post window before the post's own files: every file it shows after is one of them.
-        await emptyOfFiles(SITE, profile);
+        await emptyOfFiles(SITE, profile, () => true, context.signal);
         await putFiles(SITE, profile, paths);
         await waitForFiles(SITE, profile, request.media, context, (state) => state.attached >= request.media.length && !state.uploading && state.postButton === 'enabled');
       }

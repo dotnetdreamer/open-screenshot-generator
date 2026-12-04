@@ -1340,10 +1340,15 @@ test("a post the timeline shows on one read and then no longer is never taken fo
   page = new StandInX();
   page.listing = () => [shown, older];
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
-  // Rows X drops once they're scrolled out of sight above the ones it lists: still the ones read, so found.
+  // Rows X dropped once they were scrolled out of sight: the post among them may have been taken away since, so the
+  // timeline can't say (round 10; round 9 took it as found).
   page = new StandInX();
   const oldest = made('2110000000000000000', 'The oldest post', sentAt - 9 * 86_400_000);
   page.listing = () => (page.scrolls === 0 ? [shown, older] : [oldest]);
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Rows X keeps above the window as it scrolls, as x.com does (December 2026): still listed, so found.
+  page = new StandInX();
+  page.listing = () => (page.scrolls === 0 ? [shown, older] : [shown, older, oldest]);
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
 });
 
@@ -1380,4 +1385,47 @@ test("the audit's case: a picture an earlier draft left in X's box stops the pos
   page = new StandInX();
   const published = await post({ media: [picture(1000)] });
   assert.equal(published.remoteId, page.lastPost);
+});
+
+test("the audit's case: a post the timeline shows on the first read after a scroll and no longer on a later one, with no scroll between, is never taken for the one sent (round 10)", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const shown = made('2128079454455144690', 'Launch day is here', sentAt + 5_000);
+  const older = made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000);
+  const oldest = made('2110000000000000000', 'The oldest post', sentAt - 9 * 86_400_000);
+  // Round 9 kept the scroll for every read after it: gone from above the first post still listed, it read as out of
+  // sight, and the post was found.
+  let afterScroll = 0;
+  page.listing = () => {
+    if (page.scrolls === 0) return [shown, older];
+    afterScroll += 1;
+    return afterScroll === 1 ? [shown, older, oldest] : [older, oldest];
+  };
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // With X's places: drawn in the window on the read before it left, so taken away, even right after the scroll.
+  page = new StandInX();
+  const placed = (entry: PageArticle, top: number): PageArticle => ({ ...entry, top, bottom: top + 300 });
+  page.listing = () => (page.scrolls === 0 ? [placed(shown, 100), placed(older, 400)] : [placed(older, 0), placed(oldest, 300)]);
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // Kept on the page above the window, as x.com does (December 2026): found.
+  page = new StandInX();
+  page.listing = () => (page.scrolls === 0 ? [placed(shown, 100), placed(older, 400)] : [placed(shown, -584), placed(older, -284), placed(oldest, 16)]);
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  // A newer post of the account's above it that X drops in the read right after the scroll went out of sight: the post,
+  // still on the page, is found.
+  page = new StandInX();
+  const newer = made('2128079454455199999', 'Coffee is ready', sentAt + 60_000);
+  page.listing = () => (page.scrolls === 0 ? [newer, shown, older] : [shown, older, oldest]);
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test("the audit's case: X's \"Your post was sent. View\" said as both a toast that links and an alert is never \"didn't post it\", even with a timeline that reaches back without the post (round 10)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  page.timeline = [old];
+  // The box stays as it was, and X's sent shows in its toast (its link's address not filled in) and in an alert.
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '', linked: true };
+    stand.alerts = ['Your post was sent. View'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message));
 });

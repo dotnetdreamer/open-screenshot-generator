@@ -145,7 +145,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const paths = await stageMedia(profile, [video], context);
       // The page still asks for the video, holding none: another video's details (an upload left in the window) stop
       // the post, or its caption and Post would go to that video.
-      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick');
+      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick', context.signal);
       await putFiles(SITE, profile, paths);
       await waitFor(profile, async () => {
         const state = await pageState(profile);
@@ -183,7 +183,10 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
             await bringIntoView(profile, 'next');
             // A caption TikTok changed by then stops it: the question goes unanswered.
             const { state: now, button: postNow } = await readyToPress(profile, (seen) => {
-              if (seen?.asking) holdsWords(SITE, seen, request.text, caption);
+              if (!seen?.asking) return;
+              holdsWords(SITE, seen, request.text, caption);
+              // The page still holds exactly one video, as the look before Post asked: Post now sends what the page holds.
+              holdsFiles(SITE, seen, 1);
             }, 'next');
             // The question gone (TikTok went on by itself), or Post now not clear yet: nothing pressed, looked at again.
             if (!now.asking || !postNow.found || !postNow.inView || !postNow.clear) return null;

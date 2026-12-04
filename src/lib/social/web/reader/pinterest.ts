@@ -181,6 +181,24 @@ function besideThePin(element: Element, block: Element, own: string, picture: El
 }
 
 /**
+ * Whether `element` holds anything the close-up shows beside the Pin (`own`):
+ * a part Pinterest marks as another Pin's or an ad's (OTHER_PINS), a link to
+ * another Pin, a shopping part that doesn't hold the Pin's own `picture`, or
+ * a picture or video of its own (100 pixels wide or more, not the Pin's). A
+ * box of words around one of those has that one's words in its text too.
+ */
+function holdsBeside(element: Element, own: string, picture: Element | null): boolean {
+  return all(element, '*').some((inner) => {
+    const mark = inner.getAttribute('data-test-id') ?? '';
+    if (OTHER_PINS.test(mark)) return true;
+    const pin = inner.localName === 'a' ? pinOf(inner.getAttribute('href')) : '';
+    if (pin && pin !== own) return true;
+    if (SHOPPING.test(mark) && !(picture && inner.contains(picture))) return true;
+    return (inner.localName === 'img' || inner.localName === 'video') && inner.getBoundingClientRect().width >= 100 && !picture?.contains(inner);
+  });
+}
+
+/**
  * The one text `selectors` find in `block`, read by `read`: '' when they find
  * none, and when they find more than one that differ, as then which is the
  * Pin's own can't be told (a part of the page the Pin shares with something
@@ -215,8 +233,9 @@ export function articles(): PageArticle[] {
     const block = closeupBody();
     // The close-up's picture, outside any tile linking to another Pin and any part marked as another Pin's or an ad's.
     const picture = block ? (CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]') && !inOtherPins(element, block)) ?? null) : null;
-    // Only the Pin's own title and words: never another Pin's, a recommendation's, a product's or an ad's beside it.
-    const pins = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (block && besideThePin(element, block, own, picture) ? '' : read(element));
+    // Only the Pin's own title and words: never another Pin's, a recommendation's, a product's or an ad's beside it,
+    // and never a box of words that holds one of those too.
+    const pins = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (block && (besideThePin(element, block, own, picture) || holdsBeside(element, own, picture)) ? '' : read(element));
     seen.set(own, {
       id: own,
       handle: '',
