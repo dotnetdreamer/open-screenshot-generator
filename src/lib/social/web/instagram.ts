@@ -24,6 +24,7 @@ import {
   checkSignIn,
   CLOCK_ALLOWANCE,
   connectInWindow,
+  emptyOfFiles,
   goTo,
   holdsFiles,
   holdsWords,
@@ -220,6 +221,8 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await checkSignIn(SITE, profile, request.account);
       await openCreate(profile, context.signal);
       const paths = await stageMedia(profile, request.media, context);
+      // The window still asks for the files, holding none: every file it shows after is one of the post's.
+      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick');
       await putFiles(SITE, profile, paths);
       await untilCaption(profile, context.signal);
       await setWords(SITE, profile, request.text, context.signal, { called: "Instagram's caption box" });

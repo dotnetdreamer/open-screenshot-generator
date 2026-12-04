@@ -53,7 +53,9 @@ import { formBody, pkcePair, randomState, signInInBrowser } from './oauth';
 import {
   FIND_SLACK,
   SocialSendError,
+  allRows,
   bearer,
+  idIn,
   onlyMatch,
   pause,
   readJson,
@@ -634,9 +636,9 @@ async function videosSince(request: AccountRequest & { since: number }, context:
     const data = await authorized(auth, context, (token) =>
       api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean } | null>(context, token, '/video/list/', { query: { fields: VIDEO_FIELDS }, body })
     );
-    // A list as TikTok sends one has its videos in `videos` ([] for none) and says whether more follow (`has_more`):
-    // an answer without both says nothing of where the list ends.
-    if (!data || !Array.isArray(data.videos) || typeof data.has_more !== 'boolean') {
+    // A list as TikTok sends one has its videos in `videos` ([] for none, each one an object) and says whether more
+    // follow (`has_more`): an answer without both, or with anything else in the list, says nothing of where it ends.
+    if (!data || !Array.isArray(data.videos) || !allRows(data.videos) || typeof data.has_more !== 'boolean') {
       console.error('Social: TikTok answered the video list with something that is not a list', data);
       return { items, whole: false };
     }
@@ -729,7 +731,7 @@ export const tiktok: Connector = {
     // Without words there's nothing to tell the video by: only the person can say.
     if (!request.text.trim()) return 'unknown';
     const listed = await videosSince({ ...request, since: request.after - FIND_SLACK }, context);
-    const found = onlyMatch(listed, request.text, request.after, { text: (video) => video.video_description || video.title || '', time: madeAt, same: sameText });
+    const found = onlyMatch(listed, request.text, request.after, { text: (video) => video.video_description || video.title || '', time: madeAt, id: (video) => idIn(video.id), same: sameText });
     if (!found || found === 'unknown') return found;
     const remote = toRemote(found, request.account.handle);
     return { remoteId: remote.remoteId, url: remote.url };

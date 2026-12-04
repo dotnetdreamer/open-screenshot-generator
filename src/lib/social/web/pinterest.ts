@@ -22,6 +22,7 @@ import {
   connectInWindow,
   earlierOf,
   earlierRef,
+  emptyOfFiles,
   goTo,
   hasWords,
   holdsFiles,
@@ -200,7 +201,11 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const ref = earlierRef({ listed: pins.map((pin) => idKey(pin.id)) });
       await goTo(SITE, profile, CREATE, 'Posting to Pinterest', context.signal);
       await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. The app tries again in a few minutes");
-      await putFiles(SITE, profile, await stageMedia(profile, [file], context));
+      const paths = await stageMedia(profile, [file], context);
+      // The tool holds no picture yet (a draft's would otherwise stand in for one Pinterest dropped): every file it shows
+      // after is the Pin's.
+      await emptyOfFiles(SITE, profile);
+      await putFiles(SITE, profile, paths);
       await pageReady(SITE, profile, (state) => state.attached > 0 && !state.uploading, context.signal, "Pinterest didn't take the picture in time. The app tries again in a few minutes");
       // Each box holds what the Pin has and nothing else, whatever a draft left in it.
       const boxes: Array<[string, BoxWords]> = [

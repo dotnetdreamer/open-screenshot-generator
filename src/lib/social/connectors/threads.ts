@@ -32,7 +32,7 @@
 
 import { NETWORKS } from '../networks';
 import type { ThreadsSettings } from '../types';
-import { FIND_SLACK, SocialSendError, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, idIn, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   QUICK_WAIT,
   VIDEO_WAIT,
@@ -307,7 +307,7 @@ export const threads: Connector = {
     // Without words there's nothing to tell the post by: only the person can say.
     if (!request.text.trim()) return 'unknown';
     const listed = await threadsSince({ ...request, since: request.after - FIND_SLACK }, context);
-    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.text ?? '', time: (item) => graphTime(item.timestamp) });
+    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.text ?? '', time: (item) => graphTime(item.timestamp), id: (item) => idIn(item.id) });
     return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink } : found;
   },
 

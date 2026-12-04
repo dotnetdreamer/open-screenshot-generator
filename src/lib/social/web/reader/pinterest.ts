@@ -7,7 +7,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, editorText, first, one, pathTo, plainState, shortCount, shown, switchOf, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, editorText, first, holdsLink, one, pathTo, plainState, shortCount, shown, switchOf, visible, words } from './common';
 
 /** The id of a Pin a link goes to: /pin/<id>/. */
 export function pinOf(href: string | null | undefined): string {
@@ -46,7 +46,7 @@ function toast(): PageState['toast'] {
   const box = boxes[boxes.length - 1];
   if (!box) return null;
   const link = all<HTMLAnchorElement>(box, 'a[href]').map((anchor) => anchor.getAttribute('href') ?? '').find((href) => !!pinOf(href)) ?? '';
-  return { text: words(box).slice(0, 300), status: pinOf(link), href: link };
+  return { text: words(box).slice(0, 300), status: pinOf(link), href: link, linked: holdsLink(box) };
 }
 
 function signedInHandle(): string {
@@ -141,23 +141,37 @@ function closeupBody(): HTMLElement | null {
   return bodies.length === 1 ? bodies[0] : null;
 }
 
-/** How Pinterest marks what it shows beside a Pin: other Pins, products, ads. */
-const NOT_THE_PIN = /recommend|related|similar|more-?ideas|shop|product|promot|sponsor|carousel|(^|[-_])ads?([-_]|$)/i;
+/**
+ * How Pinterest marks other Pins and ads it shows beside a Pin: never the
+ * Pin's own part, whatever it holds (a recommendation can show the Pin's own
+ * picture among its own).
+ */
+const OTHER_PINS = /recommend|related|similar|more-?ideas|promot|sponsor|carousel|(^|[-_])ads?([-_]|$)/i;
+/** How it marks shopping parts: a product Pin's own close-up is one, when it holds the Pin's picture; any other is a product beside it. */
+const SHOPPING = /shop|product/i;
+
+/** Whether `element` sits in a part of the close-up `block` that Pinterest marks as another Pin's or an ad's (OTHER_PINS). */
+function inOtherPins(element: Element, block: Element): boolean {
+  for (let node: Element | null = element; node && node !== block; node = node.parentElement) if (OTHER_PINS.test(node.getAttribute('data-test-id') ?? '')) return true;
+  return false;
+}
 
 /**
  * Whether `element`, inside the close-up `block`, belongs to something the
  * close-up shows beside the Pin (`own`) rather than to the Pin: it sits in a
- * link to another Pin, in a part Pinterest marks as a recommendation, a
- * product or an ad (NOT_THE_PIN), or in a card with a picture of its own (100
- * pixels wide or more, not the Pin's `picture`) drawn before it, as a
- * recommended item has. A part that holds the Pin's own picture is the Pin's,
- * however it is marked.
+ * link to another Pin, in a part Pinterest marks as another Pin's or an ad's
+ * (OTHER_PINS, whatever that part holds), in a shopping part (SHOPPING) that
+ * doesn't hold the Pin's own picture, or in a card with a picture of its own
+ * (100 pixels wide or more, not the Pin's `picture`) drawn before it, as a
+ * recommended item has.
  */
 function besideThePin(element: Element, block: Element, own: string, picture: Element | null): boolean {
   for (let node: Element | null = element; node && node !== block; node = node.parentElement) {
     if (node.localName === 'a' && pinOf(node.getAttribute('href')) && pinOf(node.getAttribute('href')) !== own) return true;
+    const mark = node.getAttribute('data-test-id') ?? '';
+    if (OTHER_PINS.test(mark)) return true;
     if (picture && node.contains(picture)) continue;
-    if (NOT_THE_PIN.test(node.getAttribute('data-test-id') ?? '')) return true;
+    if (SHOPPING.test(mark)) return true;
     const card = all(node, 'img, video').some(
       (media) => media.getBoundingClientRect().width >= 100 && !picture?.contains(media) && !!(media.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
     );
@@ -199,8 +213,8 @@ export function articles(): PageArticle[] {
   const own = pinOf(location.pathname);
   if (own) {
     const block = closeupBody();
-    // The close-up's picture, outside any tile linking to another Pin.
-    const picture = block ? (CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]')) ?? null) : null;
+    // The close-up's picture, outside any tile linking to another Pin and any part marked as another Pin's or an ad's.
+    const picture = block ? (CLOSEUP_PICTURE.flatMap((selector) => all(block, selector)).find((element) => shown(element) && !element.closest('a[href*="/pin/"]') && !inOtherPins(element, block)) ?? null) : null;
     // Only the Pin's own title and words: never another Pin's, a recommendation's, a product's or an ad's beside it.
     const pins = (read: (element: HTMLElement) => string) => (element: HTMLElement) => (block && besideThePin(element, block, own, picture) ? '' : read(element));
     seen.set(own, {

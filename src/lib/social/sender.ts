@@ -18,7 +18,7 @@
 
 import { loadConnector } from './connectors';
 import { isPageAccount, signedInOnSite } from './connectors/site';
-import { SocialSendError, type Connector, type ConnectorContext, type Published, type UploadFile } from './connectors/types';
+import { SocialSendError, idIn, type Connector, type ConnectorContext, type Published, type UploadFile } from './connectors/types';
 import { deliveryId, newId, socialDb, type SocialDatabase } from './db';
 import { announceSocial } from './events';
 import { socialFetch } from './http';
@@ -249,8 +249,10 @@ export function sentOf(post: Pick<SocialPost, 'kind' | 'caption' | 'networks' | 
  * when Post was pressed; a record kept before that was noted says only when
  * it ended, so from an hour before. A record made before the send kept one of
  * them is asked with the post as it is only while nobody has saved the post
- * since the send carried it (since Post was pressed, else since the run's
- * time); null once someone has, as what went out can't be told.
+ * since the run's time: the send read the post at that time or after, and a
+ * save between its read and the press (a series can be edited while its files
+ * upload) went out as it was read, not as saved. null once someone has, as
+ * what went out can't be told.
  */
 export function searchFor(
   delivery: Pick<Delivery, 'sent' | 'pressedAt' | 'updatedAt' | 'runAt'>,
@@ -258,7 +260,7 @@ export function searchFor(
   network: NetworkId
 ): { text: string; after: number; title?: string; privacy?: string } | null {
   const { sent } = delivery;
-  const asSentThen = post.updatedAt <= (delivery.pressedAt ?? delivery.runAt);
+  const asSentThen = post.updatedAt <= delivery.runAt;
   const nowTitle = titleFor(post, network);
   const nowPrivacy = privacyFor(post, network);
   const text = sent ? sent.text : asSentThen ? captionFor(post, network) : null;
@@ -338,6 +340,8 @@ async function sendRun(db: SocialDatabase, target: SendTarget, existing: Deliver
         },
       }
     );
+    // A send that says it posted names the post: one with no id the app can keep is unsure, never posted.
+    if (!idIn(published?.remoteId)) throw new SocialSendError(`${networkName(network)} took the post but didn't say where it is, so it may be there`, { unsure: true });
     const done = await afterPosted(db, post, account, record, published, Date.now());
     await db.deliveries.put(done);
     return done;
@@ -688,6 +692,8 @@ async function sendFollowUps(db: SocialDatabase, post: SocialPost, account: Soci
         },
       };
       const sent = await connector.reply({ account, secrets, parent, root, text: followUp.text, media: files }, context);
+      // Posted names the follow-up, which the next one answers: one with no id the app can keep is unsure.
+      if (!idIn(sent?.remoteId)) throw new SocialSendError(`${name} took the follow-up but didn't say where it is`, { unsure: true });
       Object.assign(item, { status: 'posted', remoteId: sent.remoteId, remoteRef: sent.remoteRef, url: sent.url, error: undefined });
       await save();
     } catch (caught) {
@@ -960,6 +966,8 @@ export async function checkDelivery(id: string): Promise<CheckAnswer> {
   const secrets = (await db.secrets.get(account.id))?.values ?? {};
   const found = await connector.find({ account, secrets, ref, ...wanted }, contextFor(db, account));
   if (found === 'pending' || found === 'unknown') return found;
+  // A post found names itself: one with no id the app can keep says nothing.
+  if (found && !idIn(found.remoteId)) return 'unknown';
   if (found) {
     // Found means it went out when it was sent, so its follow-ups and plug go on from there.
     await db.deliveries.put(await afterPosted(db, post, account, { ...delivery, pendingRef: undefined }, found, delivery.updatedAt));

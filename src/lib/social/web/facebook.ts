@@ -21,12 +21,14 @@ import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Pub
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import {
   addressAfter,
+  afterRefusal,
   boxOf,
   bringIntoView,
   checkSignIn,
   connectInWindow,
   earlierOf,
   earlierRef,
+  emptyOfFiles,
   goTo,
   hasWords,
   holdsFiles,
@@ -118,6 +120,9 @@ async function openPostWindow(profile: string, signal?: AbortSignal): Promise<vo
 
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
+  // Nothing in the post window before the post's own files (openPostWindow took a draft's out): every file it shows
+  // after is one of them.
+  await emptyOfFiles(FACEBOOK_SITE, profile);
   await putFiles(FACEBOOK_SITE, profile, paths);
   await waitForFiles(FACEBOOK_SITE, profile, media, context, (state) => state.attached >= media.length && !state.uploading && state.postButton === 'enabled');
 }
@@ -298,8 +303,10 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        // Only Facebook's own words of refusal, said after the click, make it "didn't post it". A window that just
-        // stays as it was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        // Facebook's own words, said after the click, are never "didn't post it" on their own: they can be its "sent".
+        // The post is looked for on the profile (afterRefusal), and as Facebook's dates can't be read, the profile can
+        // show it's there but never that it isn't. A window that just stays as it was says nothing either: the post may
+        // still be on its way, so it is looked for once the wait ends.
         const said = refusalIn(state, messages);
         return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
@@ -308,7 +315,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       if (error instanceof SocialSendError && error.message === 'timeout') return { open: true } as const;
       throw error;
     });
-    if ('refused' in outcome) throw new SocialSendError(`Facebook didn't post it: ${outcome.refused}`);
+    if ('refused' in outcome) return await afterRefusal(FACEBOOK_SITE, outcome.refused, async () => (await lookOnProfile(profile, account, text, earlier, context.signal)) ?? 'unknown', context.signal, ref);
     // Facebook shows a new post on the profile a moment after the window closes. A window still open when the wait
     // ended said nothing either way, so the post is looked for there too.
     let seen: Published | null | 'unknown' = null;

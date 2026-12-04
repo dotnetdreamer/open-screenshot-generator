@@ -23,9 +23,11 @@ import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { activityOf, timeOfActivity, vanityIn } from './reader/linkedin';
 import {
   addressAfter,
+  afterRefusal,
   bringIntoView,
   checkSignIn,
   connectInWindow,
+  emptyOfFiles,
   goTo,
   hasWords,
   holdsFiles,
@@ -82,6 +84,9 @@ async function openShareBox(profile: string, signal?: AbortSignal): Promise<void
 /** Pictures or a video: into the share box's file box (after its Add media makes one), then through LinkedIn's media editor. */
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
+  // Nothing in the post window before the post's own files (a draft LinkedIn brought back can hold pictures): every
+  // file it shows after is one of them.
+  await emptyOfFiles(SITE, profile);
   let box = await read<{ selector: string }>(profile, { q: 'file-box' });
   if (!box?.selector) {
     // LinkedIn makes its file box when Add media is pressed; the system's file picker never opens (social_web.rs).
@@ -181,8 +186,9 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        // Only LinkedIn's own words of refusal, said after the click, make it "didn't post it". A window that just
-        // stays as it was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        // Only LinkedIn's own words, said after the click, can make it "didn't post it", and only once the member's
+        // activity says the post isn't there (afterRefusal). A window that just stays as it was says nothing: the post
+        // may still be on its way, so it is looked for once the wait ends.
         const said = refusalIn(state, messages);
         return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
@@ -192,7 +198,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       throw error;
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: activityUrl(outcome.id) };
-    if ('refused' in outcome) throw new SocialSendError(`LinkedIn didn't post it: ${outcome.refused}`);
+    if ('refused' in outcome) return await afterRefusal(SITE, outcome.refused, () => lookOnActivity(profile, account, text, pressedAt, context.signal), context.signal);
     // The toast may still come with the link a moment after the window closes: the same rule, with the window closed.
     const late = await waitFor(profile, async () => {
       const state = await pageState(profile);

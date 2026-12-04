@@ -29,6 +29,25 @@ export const visible = (element: Element) =>
   shown(element) && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[aria-hidden="true"], [inert], [hidden]');
 
 /**
+ * On the page for a person to see, and bigger than a pixel each way: sites
+ * keep 1x1 boxes for screen readers (X announces each page it opens in one,
+ * "Home / X"), and those are no one's toast.
+ */
+export const drawn = (element: Element) => {
+  const rect = element.getBoundingClientRect();
+  return visible(element) && rect.width > 1 && rect.height > 1;
+};
+
+/**
+ * Whether a toast holds a link of any kind, even one with no address yet: a
+ * toast that offers to take the person somewhere tells them about something
+ * the site did ("Your post was sent. View"), never why it said no.
+ */
+export function holdsLink(box: Element): boolean {
+  return !!box.querySelector('a, [role="link"]');
+}
+
+/**
  * Whether `element` is part of the page's own menus (a bar kept on screen,
  * fixed or sticky, outside the page's main content), not something the page
  * lists: a post, an author's picture in a feed, a dialog.

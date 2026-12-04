@@ -8,7 +8,7 @@
 // Each network's flow names its site (SiteFlow) and its own pages; the reader
 // (reader.ts) knows which site it is on from the page's address.
 
-import { SocialSendError, type ConnectedAccount, type ConnectorContext, type UploadFile } from '../connectors/types';
+import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Published, type UploadFile } from '../connectors/types';
 import { possessive } from '../networks';
 import type { SocialAccount } from '../types';
 import type { Box, BoxTarget, PageState, SignedIn } from './protocol';
@@ -255,6 +255,76 @@ export function postKey(post: ListedPost): string {
   return JSON.stringify([post.text ?? '', post.handle ?? '', post.postedAt, post.pinned, post.links ?? []]);
 }
 
+/**
+ * What a list showed over the reads of it (readBack, X's readTimeline), in
+ * the order it first showed each post: every post seen, and the ones it
+ * showed and then took away. A site drops the posts scrolled past as it goes,
+ * from the top: once the list has been scrolled, a post that leaves it from
+ * above the first one still listed went out of sight. Any other post that
+ * leaves it (before any scroll, or from below a post still listed) was taken
+ * away: a row the site put up and dropped (a post that didn't go, one it
+ * showed before it had it). Such a post is no longer listed, unless it comes
+ * back.
+ */
+export class ListSeen<T extends ListedPost> {
+  private readonly seen = new Map<string, T>();
+  private readonly gone = new Set<string>();
+  private last: string[] = [];
+  private scrolled = false;
+
+  /** How many posts a read shows that weren't seen before, changed, came back, or left the list; null when it couldn't be read. */
+  take(listed: T[] | null | undefined): number | null {
+    if (!listed) return null;
+    let changed = 0;
+    const now = new Set(listed.map((post) => post.id));
+    // Below the first post still listed, nothing went out of sight.
+    const firstKept = this.last.findIndex((id) => now.has(id));
+    this.last.forEach((id, index) => {
+      if (now.has(id) || this.gone.has(id)) return;
+      if (this.scrolled && (firstKept < 0 || index < firstKept)) return;
+      this.gone.add(id);
+      changed += 1;
+    });
+    for (const post of listed) {
+      const before = this.seen.get(post.id);
+      if (!before || postKey(before) !== postKey(post) || this.gone.has(post.id)) changed += 1;
+      this.gone.delete(post.id);
+      this.seen.set(post.id, post);
+    }
+    this.last = listed.map((post) => post.id);
+    return changed;
+  }
+
+  /** The list was scrolled: from now on, posts above the first one still listed may go out of sight. */
+  scroll(): void {
+    this.scrolled = true;
+  }
+
+  /** The posts the list showed, in order, without the ones it took away. */
+  posts(): T[] {
+    return [...this.seen.values()].filter((post) => !this.gone.has(post.id));
+  }
+
+  /** The posts the list showed and took away. */
+  taken(): T[] {
+    return [...this.seen.values()].filter((post) => this.gone.has(post.id));
+  }
+
+  get size(): number {
+    return this.seen.size;
+  }
+}
+
+/**
+ * Whether a list that took `taken` away can still say anything about the post
+ * a send made: not when one of them could have been it (the account's own,
+ * made since `after` or with no time), as a post put up and taken away again
+ * is neither there nor known not to be.
+ */
+export function takenCouldBe<T extends ListedPost>(taken: T[], after: number, own: (post: T) => boolean): boolean {
+  return taken.some((post) => own(post) && (!(post.postedAt > 0) || post.postedAt >= after - CLOCK_ALLOWANCE));
+}
+
 /** How long a list must show nothing new before it counts as read, and the most that's waited for that. */
 const LIST_QUIET = 2500;
 const LIST_QUIET_AT_MOST = 10_000;
@@ -264,12 +334,13 @@ export interface ReadBack<T> {
   posts: T[];
   /**
    * Every read of the list settled: it showed no new post and no post that
-   * changed (words still filling in under a post already listed), and the
-   * page said it wasn't loading more, for LIST_QUIET before
+   * changed (words still filling in under a post already listed) or left it,
+   * and the page said it wasn't loading more, for LIST_QUIET before
    * LIST_QUIET_AT_MOST ran out. A list still changing when the wait ran out
    * says nothing either way, and so does one whose page didn't answer: a read
    * that failed, or a page that didn't say whether it was loading, counts as
-   * still changing.
+   * still changing. Nor does a list that took away a post that could have
+   * been the one (ListSeen, takenCouldBe).
    */
   settled: boolean;
   /** The account's own posts listed reach back past `after` (reachesBack), with every read settled. */
@@ -291,9 +362,11 @@ export interface ReadBack<T> {
  * LIST_QUIET (a site fills a list in over a moment), and a list that doesn't
  * reach back is scrolled, up to `scrolls` times, until it does or two scrolls
  * bring nothing new. A post seen once stays listed in its place, for a site
- * that drops the ones scrolled past. Nothing at all after `first` is an empty
- * list, never an ended one. `list` answers null when the page couldn't be
- * read (it was between two documents, or busy): that's never "nothing new".
+ * that drops the ones scrolled past; one the list took away is no longer
+ * listed (ListSeen), and one that could have been the post makes the list
+ * say nothing either way. Nothing at all after `first` is an empty list,
+ * never an ended one. `list` answers null when the page couldn't be read (it
+ * was between two documents, or busy): that's never "nothing new".
  */
 export async function readBack<T extends ListedPost>(
   profile: string,
@@ -303,21 +376,11 @@ export async function readBack<T extends ListedPost>(
   options: { scrolls?: number; first?: number; signal?: AbortSignal } = {}
 ): Promise<ReadBack<T>> {
   const { signal } = options;
-  const seen = new Map<string, T>();
+  const seen = new ListSeen<T>();
   let settled = true;
-  /** How many posts the list shows that weren't seen before, or changed (their words, say); null when it couldn't be read. */
-  const take = async (): Promise<number | null> => {
-    const listed = await list();
-    if (!listed) return null;
-    let changed = 0;
-    for (const post of listed) {
-      const before = seen.get(post.id);
-      if (!before || postKey(before) !== postKey(post)) changed += 1;
-      seen.set(post.id, post);
-    }
-    return changed;
-  };
-  /** Reads until the list has shown nothing new or changed, and the page said it wasn't loading more, for LIST_QUIET, and says how many posts came or changed. */
+  /** How many posts the list shows that weren't seen before, changed (their words, say) or left it; null when it couldn't be read. */
+  const take = async (): Promise<number | null> => seen.take(await list());
+  /** Reads until the list has shown nothing new, changed or gone, and the page said it wasn't loading more, for LIST_QUIET, and says how many posts came, changed or went. */
   const settle = async () => {
     let added = 0;
     const end = Date.now() + LIST_QUIET_AT_MOST;
@@ -342,12 +405,15 @@ export async function readBack<T extends ListedPost>(
   if (!any) return { posts: [], settled: false, reachedBack: false, ended: false };
   await settle();
   let still = 0;
-  for (let scroll = 0; scroll < (options.scrolls ?? 3) && still < 2 && !reachesBack([...seen.values()], after, own); scroll += 1) {
+  for (let scroll = 0; scroll < (options.scrolls ?? 3) && still < 2 && !reachesBack(seen.posts(), after, own); scroll += 1) {
     const state = await pageState(profile);
     await act(profile, [{ do: 'wheel', x: (state?.width ?? 1000) / 2, y: (state?.height ?? 760) / 2, dy: Math.round((state?.height ?? 760) * 0.9) }]);
+    seen.scroll();
     still = (await settle()) === 0 ? still + 1 : 0;
   }
-  const posts = [...seen.values()];
+  const posts = seen.posts();
+  // A post the list showed and took away, which could have been the one: the list can't say either way.
+  if (takenCouldBe(seen.taken(), after, own)) settled = false;
   // A list still changing when a wait ran out may have shown another post a moment later, above or below.
   const reachedBack = settled && reachesBack(posts, after, own);
   // Scrolls that brought nothing say the list ended only with the page saying it is at its bottom, nothing is over it
@@ -805,20 +871,60 @@ export function holdsFiles(site: SiteFlow, state: PageState | null | undefined, 
 }
 
 /**
- * The words a site says to turn a post down, in a look after the click: an
- * alert, or a toast without a link to a post, that none of the looks before
- * the click showed (`before`: every such line they did), or '' for none. Only
- * such words make "didn't post it": a post box that just stays as it was says
- * nothing either way, and the post may still be on its way.
+ * The words a site may have turned a post down with, in a look after the
+ * click: an alert, or a toast with no link in it at all, that none of the
+ * looks before the click showed (`before`: every such line they did), or ''
+ * for none. A toast that links anywhere tells the person about something the
+ * site did ("Your post was sent. View"), and a post box that just stays as it
+ * was says nothing either way. Even these words make "didn't post it" only
+ * once the account's own list says the post isn't there (afterRefusal): any
+ * words can be a site's "sent".
  */
 export function refusalIn(state: PageState, before: ReadonlySet<string>): string {
   return messagesIn(state).find((line) => !!line.trim() && !before.has(line)) ?? '';
 }
 
-/** Every alert and linkless toast a look shows, for refusalIn to set aside. */
+/** Every alert and toast with no link that a look shows, for refusalIn to set aside. */
 export function messagesIn(state: PageState | null | undefined): string[] {
   if (!state) return [];
-  return [...state.alerts, ...(state.toast && !state.toast.status ? [state.toast.text] : [])];
+  return [...state.alerts, ...(state.toast && !state.toast.status && !state.toast.linked ? [state.toast.text] : [])];
+}
+
+/**
+ * What a site's words after the click (refusalIn), said with the post box
+ * still holding the post, come to. The words alone never say "didn't post
+ * it": they can be the site's "sent", and the post may be up. The post is
+ * looked for on the account's own list (`look`, up to three times a few
+ * seconds apart): found there, it's that post; read as not there (the list
+ * reached back past the press, every read of it settled), the site didn't
+ * post it, in its own words; anything less, it may be there (with `ref`, what
+ * Check again asks with).
+ */
+export async function afterRefusal(site: SiteFlow, said: string, look: () => Promise<Published | null | 'unknown'>, signal?: AbortSignal, ref?: string): Promise<Published> {
+  let answer: Published | null | 'unknown' = 'unknown';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await sleep(5000, signal);
+    answer = await look();
+    if (answer && answer !== 'unknown') return answer;
+  }
+  if (answer === null) throw new SocialSendError(`${site.name} didn't post it: ${said}`, { unsure: false });
+  throw new SocialSendError(`${site.name} said "${said}" and the app couldn't tell from the profile whether the post went out, so it may be there`, { unsure: true, ...(ref ? { ref } : {}) });
+}
+
+/**
+ * The post box just before the post's files go in: it must show none. A
+ * picture or video already in it (an earlier draft's, or an upload left in
+ * the site's window) stops the post before anything goes in: the last look
+ * before the press counts the files and can't tell them apart by what they
+ * show, so one of those could stand in for a file of the post's that the site
+ * dropped. `ready` is what else the page must show then (TikTok's and
+ * YouTube's upload pages still asking for the file, not another video's
+ * details).
+ */
+export async function emptyOfFiles(site: SiteFlow, profile: string, ready: (state: PageState) => boolean = () => true): Promise<void> {
+  const state = await pageState(profile);
+  if (!state) throw new SocialSendError(`${possessive(site.name)} page didn't answer before the post's files went in. The app tries again in a few minutes`, { retry: true });
+  if (state.attached !== 0 || !ready(state)) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
 }
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */

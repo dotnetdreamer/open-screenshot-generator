@@ -33,9 +33,14 @@ test("a record that didn't keep what its send carried is never asked with a post
     ({ kind: 'post', caption: 'Launch day', followUps: [], updatedAt, networks: { youtube: { settings: { title: 'Launch', privacy } }, pinterest: { settings: { boardId: 'Ideas', boardName: 'Ideas', title: 'A Pin', link: '' } } } }) as unknown as SocialPost;
   // The audit's case: an older record without the visibility, the post since changed to private.
   assert.equal(searchFor({ updatedAt: 9_000_000, runAt: 6000 }, post(7000, 'private'), 'youtube'), null);
-  // The same with the press noted: from the press on.
+  // The same with the press noted.
   assert.equal(searchFor({ updatedAt: 9_000_000, runAt: 6000, pressedAt: 8000 }, post(8500, 'private'), 'youtube'), null);
-  assert.deepEqual(searchFor({ updatedAt: 9_000_000, runAt: 6000, pressedAt: 8000 }, post(7500, 'private'), 'youtube'), { text: 'Launch day', after: 8000, privacy: 'private' });
+  // Round 9, the audit's case: saved between the run's time (the send read the post then or after) and the press, as
+  // a series can be while its files upload. The send went out as it read the post, so the post's visibility now
+  // says nothing; round 8's test took it.
+  assert.equal(searchFor({ updatedAt: 9_000_000, runAt: 6000, pressedAt: 8000 }, post(7500, 'private'), 'youtube'), null);
+  // Saved before the run's time: the send read it as it is, so it is asked with that, from the press on.
+  assert.deepEqual(searchFor({ updatedAt: 9_000_000, runAt: 6000, pressedAt: 8000 }, post(5500, 'private'), 'youtube'), { text: 'Launch day', after: 8000, privacy: 'private' });
   // A record that kept the words but not the visibility (made before it kept that), the post since saved: can't tell.
   assert.equal(searchFor({ sent: { text: 'Launch day', followUps: [] }, updatedAt: 9_000_000, runAt: 6000 }, post(7000, 'private'), 'youtube'), null);
   // Nor a Pin's title.

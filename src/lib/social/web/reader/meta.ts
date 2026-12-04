@@ -13,7 +13,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, isOff, one, pathTo, plainState, pressables, richText, rightmost, shortCount, shown, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, holdsLink, isOff, one, pathTo, plainState, pressables, richText, rightmost, shortCount, shown, visible, words } from './common';
 
 type Host = 'instagram' | 'threads';
 
@@ -143,10 +143,15 @@ function threadsStart(): HTMLElement | null {
   return null;
 }
 
-/** The first item of a menu that has just opened (Instagram's Create offers Post first). */
+/**
+ * The first item of the menu Create has just opened (Instagram's Create
+ * offers Post first): only while it is the one menu open, as with two, which
+ * one Create opened can't be told; else Post by its English label.
+ */
 function menuFirst(): HTMLElement | null {
   const menus = all<HTMLElement>(document, '[role="menu"], [role="listbox"]').filter(visible);
-  const menu = menus[menus.length - 1];
+  if (menus.length > 1) return null;
+  const menu = menus[0];
   if (menu) return (all<HTMLElement>(menu, '[role="menuitem"], [role="option"], a[href], [role="link"], [role="button"]').find(visible) as HTMLElement | undefined) ?? null;
   const post = all<SVGElement>(document, 'svg[aria-label="Post"]').find(visible);
   return (post?.closest('a, [role="link"], [role="button"], button') as HTMLElement | null) ?? null;
@@ -159,7 +164,7 @@ function toast(): PageState['toast'] {
     const text = words(boxes[index]);
     if (!text) continue;
     const link = all<HTMLAnchorElement>(boxes[index], 'a[href]').map((anchor) => anchor.getAttribute('href') ?? '').find((href) => !!codeOf(href));
-    return { text: text.slice(0, 300), status: link ? codeOf(link) : '', href: link ?? '' };
+    return { text: text.slice(0, 300), status: link ? codeOf(link) : '', href: link ?? '', linked: holdsLink(boxes[index]) };
   }
   return null;
 }
@@ -250,6 +255,59 @@ function captionSaid(): boolean | null {
   return / on Instagram$/.test(title.trim()) ? false : null;
 }
 
+/** The handle a link to someone's Threads profile goes to (/@handle), or '' for any other link. */
+const profileIn = (href: string | null) => /^\/@([A-Za-z0-9._]{1,30})\/?(?:[?#]|$)/.exec(href ?? '')?.[1] ?? '';
+
+/**
+ * A Threads post's own words in its box: a block of words after the post's
+ * own date link (`dated`, its header's last part: the poster's picture, name
+ * and topic sit before it) and before anything that isn't the post's own,
+ * whichever comes first: a post it quotes (a box of its own inside this one),
+ * a link to another post, a picture (the post's photos, a link's card, a
+ * quoted post's poster), or a link to another account's profile outside the
+ * words (a quoted post's poster). Threads draws a post that way, its quoted
+ * post in a box with its own link and time (threads.com/@zuck, December
+ * 2026); a quoted post drawn without that box still begins with its poster's
+ * link or picture, or its own link. A mention or a link inside the words is
+ * part of them. Never a block inside the quoted post's box, or around it or
+ * around any post's link and time, as its words hold the quoted post's too.
+ * The longest such block, or null for none.
+ */
+function ownWords(box: HTMLElement, dated: HTMLAnchorElement, code: string, author: string): HTMLElement | null {
+  const after = (element: Element) => !dated.contains(element) && !!(dated.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const starts = [
+    all(box, '[data-pressable-container="true"]').find((holder) => holder !== box && after(holder)),
+    all<HTMLAnchorElement>(box, 'a[href*="/post/"]').find((link) => after(link) && codeOf(link.getAttribute('href')) !== code),
+    all(box, 'img, video').find((media) => {
+      const size = media.getBoundingClientRect();
+      return after(media) && size.width >= 24 && size.height >= 24;
+    }),
+    all<HTMLAnchorElement>(box, 'a[href^="/@"]').find((link) => {
+      const handle = profileIn(link.getAttribute('href'));
+      return after(link) && !!handle && handle.toLowerCase() !== author.toLowerCase();
+    }),
+  ].filter((start): start is Element => !!start);
+  const end = starts.reduce<Element | null>((first, start) => (!first || start.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING ? start : first), null);
+  // Before the end; or holding it as words hold a link (a mention), with no block of words of its own inside it:
+  // a block around the words and what follows them holds the other post's words too.
+  const before = (element: Element) => {
+    if (!end) return true;
+    if (element.contains(end)) return !all(element, 'span[dir="auto"], div[dir="auto"]').some((inner) => !inner.closest('a'));
+    return !!(element.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING);
+  };
+  const own = (element: Element) => {
+    const holder = element.closest('[data-pressable-container="true"]');
+    if (holder && holder !== box && box.contains(holder)) return false;
+    if (element.querySelector('[data-pressable-container="true"]')) return false;
+    return !all<HTMLAnchorElement>(element, 'a[href*="/post/"]').some((link) => !!link.querySelector('time'));
+  };
+  return (
+    all<HTMLElement>(box, 'span[dir="auto"], div[dir="auto"]')
+      .filter((element) => !element.closest('a') && words(element).length > 0 && after(element) && before(element) && own(element))
+      .sort((a, b) => words(b).length - words(a).length)[0] ?? null
+  );
+}
+
 /** The posts the page shows, by their own links. */
 export function posts(host: Host): PageArticle[] {
   const seen = new Map<string, PageArticle>();
@@ -294,24 +352,11 @@ export function posts(host: Host): PageArticle[] {
     if (!code || seen.has(code) || !anchor.querySelector('time')) return;
     const box = (anchor.closest('[data-pressable-container="true"]') as HTMLElement | null) ?? (anchor.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement | null);
     const time = anchor.querySelector('time')?.getAttribute('datetime');
-    // The post's own words, never those of a post it quotes: Threads draws a quoted post in a box of its own inside
-    // this one, with its own link and time (seen on threads.com/@zuck, December 2026), and its words can be the longer.
-    // Neither words inside that box, nor a block around it (or around any post's link and time), whose words hold the
-    // quoted post's too.
-    const own = (element: Element) => {
-      const holder = element.closest('[data-pressable-container="true"]');
-      if (holder && holder !== box && box?.contains(holder)) return false;
-      if (element.querySelector('[data-pressable-container="true"]')) return false;
-      return !all<HTMLAnchorElement>(element, 'a[href*="/post/"]').some((link) => !!link.querySelector('time'));
-    };
-    const textBox = box
-      ? all<HTMLElement>(box, 'span[dir="auto"], div[dir="auto"]')
-          .filter((element) => !element.closest('a') && words(element).length > 0 && own(element))
-          .sort((a, b) => words(b).length - words(a).length)[0]
-      : null;
+    const author = /^\/@([^/]+)\/post\//.exec(href)?.[1] ?? '';
+    const textBox = box ? ownWords(box, anchor, code, author) : null;
     seen.set(code, {
       id: code,
-      handle: /^\/@([^/]+)\/post\//.exec(href)?.[1] ?? '',
+      handle: author,
       text: textBox ? textBox.innerText || words(textBox) : '',
       links: [],
       postedAt: (time ? Date.parse(time) : 0) || timeOfCode(code),

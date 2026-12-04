@@ -18,9 +18,11 @@ import { SocialSendError, type ConnectedAccount, type ConnectorContext, type Pub
 import type { Box, PageArticle, PageProfile, PageState } from './protocol';
 import { timeOfCode } from './reader/meta';
 import {
+  afterRefusal,
   bringIntoView,
   checkSignIn,
   connectInWindow,
+  emptyOfFiles,
   goTo,
   hasWords,
   holdsFiles,
@@ -128,8 +130,9 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        // Only Threads' own words of refusal, said after the click, make it "didn't post it". A window that just
-        // stays as it was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        // Only Threads' own words, said after the click, can make it "didn't post it", and only once the profile says
+        // the post isn't there (afterRefusal). A window that just stays as it was says nothing: the post may still be
+        // on its way, so it is looked for once the wait ends.
         const said = refusalIn(state, messages);
         return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
@@ -139,7 +142,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       throw error;
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: postUrl(account.handle, outcome.id) };
-    if ('refused' in outcome) throw new SocialSendError(`Threads didn't post it: ${outcome.refused}`);
+    if ('refused' in outcome) return await afterRefusal(SITE, outcome.refused, () => lookOnProfile(profile, account, text, pressedAt, context.signal), context.signal);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (attempt > 0) await sleep(5000, context.signal);
       const found = await lookOnProfile(profile, account, text, pressedAt, context.signal);
@@ -171,7 +174,10 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await pageReady(SITE, profile, (state) => state.composer && state.inDialog, context.signal, "Threads' post window didn't open in time. The app tries again in a few minutes");
       await setWords(SITE, profile, request.text, context.signal);
       if (request.media.length > 0) {
-        await putFiles(SITE, profile, await stageMedia(profile, request.media, context));
+        const paths = await stageMedia(profile, request.media, context);
+        // Nothing in the post window before the post's own files: every file it shows after is one of them.
+        await emptyOfFiles(SITE, profile);
+        await putFiles(SITE, profile, paths);
         await waitForFiles(SITE, profile, request.media, context, (state) => state.attached >= request.media.length && !state.uploading && state.postButton === 'enabled');
       }
       return await pressPost(profile, request.account, request.text, request.media, context);

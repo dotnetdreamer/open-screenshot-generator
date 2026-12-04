@@ -96,8 +96,15 @@ export interface PageState {
   attached: number;
   uploading: boolean;
   alerts: string[];
-  /** The site's last toast, with the id and address of the post its link goes to ("Your post was sent. View"). */
-  toast: { text: string; status: string; href: string } | null;
+  /**
+   * The site's last toast, with the id and address of the post its link goes
+   * to ("Your post was sent. View"). `linked` when it holds a link of any kind,
+   * even one the reader can't follow to a post: a toast that offers to take
+   * the person somewhere is the site telling them about something it did,
+   * never its words of refusal (X's "Your post was sent. View" has shown no
+   * address in its link).
+   */
+  toast: { text: string; status: string; href: string; linked?: boolean } | null;
   width: number;
   height: number;
   /** Where a post window of several steps is, in the site reader's own words ('caption', 'media', 'details'...). */
@@ -142,6 +149,12 @@ export interface PageState {
    * and reports its page at its bottom all the while.
    */
   covered?: boolean;
+  /**
+   * How many menus the page shows open (X: its Repost menu is one). A flow
+   * that presses a menu's item opens the menu itself, on a page that showed
+   * none before, so the one that shows after is the one it opened.
+   */
+  menus?: number;
 }
 
 export interface Box {

@@ -57,7 +57,7 @@
 
 import { NETWORKS } from '../networks';
 import { notOnSite, signedInOnSite } from './site';
-import { FIND_SLACK, SocialSendError, bearer, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, bearer, idIn, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   FACEBOOK_GRAPH,
   GRAPH_VERSION,
@@ -358,7 +358,7 @@ export const facebook: Connector = {
     // Without words there's nothing to tell the post by: only the person can say.
     if (!request.text.trim()) return 'unknown';
     const listed = await postsSince({ ...request, since: request.after - FIND_SLACK }, context);
-    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.message ?? '', time: (post) => graphTime(post.created_time) });
+    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.message ?? '', time: (post) => graphTime(post.created_time), id: (post) => idIn(post.id) });
     return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink_url || postUrl(found.id) } : found;
   },
 

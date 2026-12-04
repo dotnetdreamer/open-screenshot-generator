@@ -15,7 +15,7 @@
 // 2026-11-28 at developers.facebook.com/docs/graph-api/changelog. Threads has
 // a version of its own (v1.0), in threads.ts.
 
-import { SocialSendError, bearer, pause, readJson, sendRequest, type ConnectorContext, type ListedSince, type SendErrorOptions, type UploadFile } from './types';
+import { SocialSendError, allRows, bearer, pause, readJson, sendRequest, type ConnectorContext, type ListedSince, type SendErrorOptions, type UploadFile } from './types';
 
 export const GRAPH_VERSION = 'v27.0';
 export const FACEBOOK_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -223,9 +223,9 @@ export async function listSince<T>(context: ConnectorContext, network: string, u
   let next = url;
   for (let page = 0; page < 10; page += 1) {
     const list: GraphList<T> | null = await graphCall<GraphList<T> | null>(context, network, next, init, { explain });
-    // A list as Graph sends one has its items in `data`, [] for none: an answer without them (none at all, an
-    // empty one) says nothing of where the list ends.
-    if (!Array.isArray(list?.data)) {
+    // A list as Graph sends one has its items in `data`, [] for none, each one an object: an answer without them (none
+    // at all, an empty one) or with anything else in it says nothing of where the list ends.
+    if (!Array.isArray(list?.data) || !allRows(list.data)) {
       console.error(`Social: ${network} answered the post list with something that is not a list`, list);
       return { items, whole: false };
     }

@@ -27,23 +27,25 @@ import { act, read, sleep, unstage, waitFor, WindowClosedError } from './window'
 import { timeOfId } from './reader';
 import {
   addressAfter,
+  afterRefusal,
   boxOf,
   bringIntoView,
   checkSignIn,
   connectInWindow,
+  emptyOfFiles,
   goTo as goToPage,
   hasWords,
   holdsFiles,
   holdsWords,
   inWindow as inSiteWindow,
   listEnded,
+  ListSeen,
   lookIn,
   messagesIn,
   newToast,
   pageReady as sitePageReady,
   pageState,
   plainWords,
-  postKey,
   press,
   profileOf as siteProfileOf,
   putFiles,
@@ -53,6 +55,7 @@ import {
   setWords,
   showSiteWindow,
   stageMedia,
+  takenCouldBe,
   waitForFiles,
   type Account,
   type Expected,
@@ -94,6 +97,8 @@ const inWindow = <T>(profile: string, title: string, url: string, work: () => Pr
 
 async function addFiles(profile: string, media: UploadFile[], context: ConnectorContext): Promise<void> {
   const paths = await stageMedia(profile, media, context);
+  // Nothing in the box before the post's own files: every file it shows after is one of them.
+  await emptyOfFiles(X_SITE, profile);
   // The post box's own file box, by its exact place on the page: X keeps a hidden window with another one.
   await putFiles(X_SITE, profile, paths);
   await waitForFiles(X_SITE, profile, media, context);
@@ -121,7 +126,7 @@ async function lookOnTimeline(profile: string, account: Account, text: string, a
     if (attempt > 0) await sleep(4000, signal);
     // Loaded afresh each time, so a post just made shows.
     await goTo(profile, `https://x.com/${account.handle}${reply ? '/with_replies' : ''}`, 'Checking X', signal);
-    const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal);
+    const listed = await readTimeline(profile, account, (posts) => reachesBack(posts, after, mine), 4, signal, after);
     const posts = [...listed.posts.values()];
     // A post by someone else (one it reposted, or the one a reply answers) says nothing about how far back the
     // account's own were read. A tab still loading when the wait ran out may show another post a moment later.
@@ -191,8 +196,9 @@ async function pressPost(profile: string, account: Account, text: string, media:
           return null;
         }
         keptSince ||= Date.now();
-        // Only X's own words of refusal, said after the click, make it "didn't post it". A box that just stays as it
-        // was says nothing: the post may still be on its way, so it is looked for once the wait ends.
+        // Only X's own words, said after the click, can make it "didn't post it", and only once the timeline says the
+        // post isn't there (afterRefusal). A box that just stays as it was says nothing: the post may still be on its
+        // way, so it is looked for once the wait ends.
         const said = refusalIn(state, messages);
         return Date.now() - keptSince > 15_000 && said ? { refused: said } : null;
       },
@@ -202,7 +208,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       throw error;
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: postUrl(account.handle, outcome.id) };
-    if ('refused' in outcome) throw new SocialSendError(`X didn't post it: ${outcome.refused}`, { unsure: false });
+    if ('refused' in outcome) return await afterRefusal(X_SITE, outcome.refused, () => lookOnTimeline(profile, account, text, pressedAt, reply, context.signal), context.signal);
     const found = await lookOnTimeline(profile, account, text, pressedAt, reply, context.signal, 3);
     if (found && found !== 'unknown') return found;
     throw new SocialSendError("X didn't show the post after Post was pressed, so it may be there", { unsure: true });
@@ -269,20 +275,25 @@ export async function repostInWindow(account: Account, secrets: Record<string, s
     // The menu's first item is Repost only on a post not reposted yet; on one reposted already it's Undo repost. A
     // page that doesn't mark which (repostable) is never pressed on a guess.
     if (post.repostable !== true) throw new SocialSendError("X's page didn't show whether the post is reposted already, so the app didn't press Repost. Repost it on X");
+    // No menu open before the press, so the one that opens is this post's: another post's menu left open has its own
+    // first item (Undo repost, on a post reposted already), and a click there is never this repost.
+    if ((await pageState(profile))?.menus !== 0) throw new SocialSendError("X shows a menu the app didn't open, so it didn't press Repost. The app tries again in a few minutes", { retry: true });
     if (!(await press(profile, 'repost', target.remoteId))) throw new SocialSendError("X's Repost button isn't on the page. The app tries again in a few minutes", { retry: true });
     await waitFor(profile, async () => {
-      const item = await bringIntoView(profile, 'repost-confirm');
+      const item = await bringIntoView(profile, 'repost-confirm', target.remoteId);
       return item?.inView && item.clear ? item : null;
     }, { timeout: 10_000, late: "X's Repost menu didn't open. The app tries again in a few minutes", retry: true });
     // The menu's Repost and the post's own button, read together, before the press is noted and again after: Repost
-    // only while X still marks the post as not reposted, as the menu's first item is Undo repost once it is. A post
+    // only from the one menu open, the one this post's button says it opened (reader/x.ts repostConfirm), and only
+    // while X still marks the post as not reposted, as the menu's first item is Undo repost once it is. A post
     // reposted meanwhile is left as it is: that's what the repost was for.
     const lastLook = async (): Promise<Box | 'reposted'> => {
-      const item = await boxOf(profile, 'repost-confirm');
+      const item = await boxOf(profile, 'repost-confirm', target.remoteId);
       const now = (await read<PageArticle[]>(profile, { q: 'articles' }))?.find((article) => article.id === target.remoteId);
+      const menus = (await pageState(profile))?.menus;
       if (now?.reposted) return 'reposted';
       if (!now || now.repostable !== true) throw new SocialSendError("X's Repost button changed before the app could press Repost. The app tries again in a few minutes", { retry: true });
-      if (!item?.found || !item.inView || !item.clear) throw new SocialSendError("X's Repost menu closed before the app could press Repost. The app tries again in a few minutes", { retry: true });
+      if (menus !== 1 || !item?.found || !item.inView || !item.clear) throw new SocialSendError("X's Repost menu closed before the app could press Repost. The app tries again in a few minutes", { retry: true });
       return item;
     };
     if ((await lastLook()) === 'reposted') {
@@ -330,25 +341,18 @@ const QUIET_AT_MOST = 12_000;
  * dialog over a page never lets it move), each said in so many words
  * (listEnded). The timeline is then all the account has (or X stopped giving
  * more). A timeline that showed no post never ended: X shows a tab it failed
- * to fill the same way.
+ * to fill the same way. A post the timeline showed and took away is no longer
+ * listed (ListSeen), and with `after`, one of the account's own that could
+ * have been the post a send made (made since then, or with no time) leaves
+ * the timeline unsettled: it says nothing either way.
  */
-async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
+async function readTimeline(profile: string, account: Account, enough: (posts: PageArticle[]) => boolean, pages: number, signal?: AbortSignal, after?: number): Promise<{ posts: Map<string, PageArticle>; settled: boolean; ended: boolean }> {
   await checkSignIn(X_SITE, profile, account);
   const state = await pageReady(profile, () => true, signal, "X's page didn't open in time. Try again in a few minutes");
-  const seen = new Map<string, PageArticle>();
+  const seen = new ListSeen<PageArticle>();
   let settled = true;
-  /** How many posts the page shows that weren't seen before, or changed (their words, say); null when it couldn't be read. */
-  const collect = async (): Promise<number | null> => {
-    const listed = await read<PageArticle[]>(profile, { q: 'articles' });
-    if (!listed) return null;
-    let changed = 0;
-    for (const post of listed) {
-      const before = seen.get(post.id);
-      if (!before || postKey(before) !== postKey(post)) changed += 1;
-      seen.set(post.id, post);
-    }
-    return changed;
-  };
+  /** How many posts the page shows that weren't seen before, changed (their words, say) or left it; null when it couldn't be read. */
+  const collect = async (): Promise<number | null> => seen.take(await read<PageArticle[]>(profile, { q: 'articles' }));
   /** Reads the list until it has shown nothing new, and the page said no spinner, for QUIET (at most QUIET_AT_MOST), and says how many posts came. */
   const settle = async () => {
     let added = 0;
@@ -376,13 +380,14 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
   let still = 0;
   let more = 1;
   for (let page = 1; seen.size > 0; page += 1) {
-    if (enough([...seen.values()])) {
+    if (enough(seen.posts())) {
       if (more === 0) break;
       more -= 1;
     } else if (page >= pages) {
       break;
     }
     await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.9) }]);
+    seen.scroll();
     if ((await settle()) === 0) {
       still += 1;
       if (still >= 2) break;
@@ -390,8 +395,11 @@ async function readTimeline(profile: string, account: Account, enough: (posts: P
       still = 0;
     }
   }
+  // A post of the account's own that the timeline showed and took away, which could have been the one: X's timeline
+  // can't say either way.
+  if (after !== undefined && takenCouldBe(seen.taken(), after, (post) => own(post, account))) settled = false;
   const last = any && settled && still >= 2 ? await pageState(profile) : null;
-  return { posts: seen, settled, ended: listEnded(last) };
+  return { posts: new Map(seen.posts().map((post) => [post.id, post])), settled, ended: listEnded(last) };
 }
 
 function own(post: PageArticle, account: Account): boolean {

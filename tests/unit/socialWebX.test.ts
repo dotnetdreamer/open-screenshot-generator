@@ -102,6 +102,8 @@ const FILE_BOX_PATH = 'html > body:nth-child(2) > div:nth-child(1) > div:nth-chi
 
 /** Where the stand-in page draws what the app presses. */
 const SPOTS: Partial<Record<BoxTarget, [number, number]>> = { editor: [500, 300], post: [800, 600], reply: [100, 400], repost: [200, 400], 'repost-confirm': [300, 450] };
+/** The first item of a menu another post's Repost button left open (round 9): its Undo repost. */
+const OTHER_MENU_ITEM: [number, number] = [320, 700];
 
 class StandInX {
   open = false;
@@ -199,6 +201,7 @@ class StandInX {
       this.composer = true;
       this.inDialog = true;
       this.text = this.draft;
+      this.attached = this.draftFiles;
     }
     // A post's own page: the post, and its reply box under it.
     const status = /^\/i\/status\/(\d+)$/.exec(path);
@@ -214,6 +217,19 @@ class StandInX {
   menu = false;
   reposts = 0;
   undos = 0;
+  /**
+   * Another post's Repost menu, left open (round 9): its first item is Undo repost of that post, and while it is
+   * open a press of this post's Repost opens nothing (X's open menu takes the click). How many times its Undo
+   * repost was pressed.
+   */
+  otherMenu = false;
+  otherUndos = 0;
+  /** Pictures an earlier draft left in the post box when it opens (round 9). */
+  draftFiles = 0;
+  /** Files put in the box that X drops: the box shows none of them (round 9). */
+  drops = false;
+  /** The timeline as each read finds it, when it changes from read to read (round 9): else `timeline`. */
+  listing: (() => PageArticle[]) | null = null;
 
   /** Something of X's over the page, so presses at the covered spot land on it. */
   covered: BoxTarget | null = null;
@@ -257,12 +273,20 @@ class StandInX {
       ...(this.saysLoading ? { loadingMore: (this.loadingTab !== null && (new URL(this.url).pathname.endsWith('/with_replies') ? '/with_replies' : '') === this.loadingTab) || (this.spinner && this.scrolledAt.length > this.pagesIn()) } : {}),
       atBottom: this.atBottom,
       covered: this.dialog,
+      menus: (this.menu ? 1 : 0) + (this.otherMenu ? 1 : 0),
     };
   }
 
   box(target: BoxTarget, id?: string): Box {
-    const there =
-      (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : target === 'repost-confirm' ? this.menu && this.articleShown(/\/i\/status\/(\d+)/.exec(this.url)?.[1]) : false;
+    if (target === 'repost-confirm') {
+      // Asked for a post (as reader/x.ts answers since round 9): the item of the one menu open, which that post's
+      // button opened. Asked for none (as it answered before): the first item of the last menu open, whoever's it is.
+      const shown = /\/i\/status\/(\d+)/.exec(this.url)?.[1];
+      if (id !== undefined) return { found: this.menu && !this.otherMenu && this.articleShown(id), x: SPOTS['repost-confirm']![0], y: SPOTS['repost-confirm']![1], width: 40, height: 20, inView: true, clear: this.covered !== target };
+      if (this.menu && this.articleShown(shown)) return { found: true, x: SPOTS['repost-confirm']![0], y: SPOTS['repost-confirm']![1], width: 40, height: 20, inView: true, clear: this.covered !== target };
+      return { found: this.otherMenu, x: OTHER_MENU_ITEM[0], y: OTHER_MENU_ITEM[1], width: 40, height: 20, inView: true, clear: true };
+    }
+    const there = (target === 'editor' || target === 'post') ? this.composer : target === 'reply' || target === 'repost' ? this.articleShown(id) : false;
     const [x, y] = SPOTS[target] ?? [0, 0];
     return { found: !!there, x, y, width: 40, height: 20, inView: true, clear: this.covered !== target };
   }
@@ -282,6 +306,7 @@ class StandInX {
         if (this.repliesPages && new URL(this.url).pathname.endsWith('/with_replies')) return this.repliesPages.slice(0, this.pagesIn() + 1).flat();
         if (this.replies && new URL(this.url).pathname.endsWith('/with_replies')) return this.replies;
         if (this.postsPages && /^\/[A-Za-z0-9_]+$/.test(new URL(this.url).pathname)) return this.postsPages.slice(0, this.pagesIn() + 1).flat();
+        if (this.listing && /^\/[A-Za-z0-9_]+$/.test(new URL(this.url).pathname)) return this.listing();
         return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
       case 'file-box':
         return { selector: this.composer ? FILE_BOX_PATH : '' };
@@ -296,6 +321,12 @@ class StandInX {
     this.calls.push(`act:${action.do}`);
     switch (action.do) {
       case 'click': {
+        if (this.otherMenu && action.x === OTHER_MENU_ITEM[0] && action.y === OTHER_MENU_ITEM[1]) {
+          // Undo repost, of the post whose menu it is.
+          this.otherUndos += 1;
+          this.otherMenu = false;
+          break;
+        }
         const hit = (Object.entries(SPOTS) as Array<[BoxTarget, [number, number]]>).find(([, [x, y]]) => x === action.x && y === action.y)?.[0];
         if (hit === 'editor') this.focused = true;
         if (hit === 'post' && this.state().postButton === 'enabled') {
@@ -306,7 +337,8 @@ class StandInX {
           this.composer = true;
           this.inDialog = true;
         }
-        if (hit === 'repost') this.menu = true;
+        // Another post's menu left open takes the click: this post's menu doesn't open.
+        if (hit === 'repost' && !this.otherMenu) this.menu = true;
         if (hit === 'repost-confirm' && this.menu) {
           this.menu = false;
           // On a post X marks as reposted, the menu's first item is Undo repost.
@@ -334,7 +366,8 @@ class StandInX {
         // The post box's own file box, by its exact place, never just the first one on the page.
         assert.equal(action.selector, FILE_BOX_PATH);
         assert.ok(action.paths.every((path) => this.staged.has(path)), 'only staged files go into the page');
-        this.attached = action.paths.length;
+        // Added to what the box holds (a draft's pictures stay), unless X drops them.
+        if (!this.drops) this.attached += action.paths.length;
         this.uploading = 2;
         break;
       default:
@@ -510,11 +543,19 @@ test("words X's box doesn't take never post", async () => {
   assert.equal(page.pressed, 0);
 });
 
-test("X saying no and keeping the post box is a plain failure with X's words, never an unsure send", async () => {
+test("X saying no and keeping the post box is a plain failure with X's words once the timeline shows the post isn't there; a timeline that can't say leaves it unsure (round 9)", async () => {
+  // The timeline reaches back past the press without the post: X didn't post it, in its own words.
+  page.timeline = [{ id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
   page.onPost = (stand) => {
     stand.toast = { text: 'Whoops! You already said that.', status: '', href: '' };
   };
   await assert.rejects(post(), (error: SocialSendError) => !error.unsure && error.message === "X didn't post it: Whoops! You already said that.");
+  // The same words with a timeline that shows nothing (X failed to fill it, or the account has no posts): it may be there.
+  page = new StandInX();
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Whoops! You already said that.', status: '', href: '' };
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && /X said "Whoops! You already said that\." and the app couldn't tell/.test(error.message));
 });
 
 test('once Post is pressed, a window that closes before X answers leaves the post unsure', async () => {
@@ -999,8 +1040,10 @@ test("a toast that shows after the click for a post made before the press isn't 
     stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
   };
   await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && /may be there/.test(error.message));
-  // With X's own words of refusal after the click: X didn't post it, with those words.
+  // With X's own words of refusal after the click, and a timeline showing the post isn't there (round 9): X didn't post
+  // it, with those words.
   page = new StandInX();
+  page.timeline = [{ id: earlier, handle: 'pebble', text: 'An earlier post', links: [], postedAt: Date.now() - 2 * 60_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false }];
   page.onPost = (stand) => {
     stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
     stand.alerts = ['Whoops! You already said that.'];
@@ -1218,4 +1261,123 @@ test("a timeline whose page never says whether X is loading more, or whose posts
   page = new StandInX();
   page.timeline = posts();
   assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+// --- round 9: only the menu this post's button opened, words of X's never a refusal on their own, only the post's files --
+
+const target9 = { remoteId: '1900000000000000001', url: 'https://x.com/pebble/status/1900000000000000001' };
+
+test("the audit's case: another post's Repost menu left open is never pressed, though its first item is where Repost would be: nothing is pressed, to be tried again (round 9)", async () => {
+  page.repostable = true;
+  page.otherMenu = true;
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target9, context()), (error: SocialSendError) => error.retry === true && !error.unsure && /menu the app didn't open/.test(error.message));
+  assert.equal(page.otherUndos, 0, "the other post's Undo repost was never pressed");
+  assert.equal(page.reposts + page.undos, 0);
+  // With no other menu open: this post's own menu, and Repost in it.
+  page = new StandInX();
+  page.repostable = true;
+  await repostInWindow(account(), { profile: PROFILE }, target9, context());
+  assert.equal(page.reposts, 1);
+  assert.equal(page.otherUndos, 0);
+});
+
+test("a menu of another post's that opens while the press is noted makes two: the menu this post's button opened can't be told, so nothing is pressed (round 9)", async () => {
+  page.repostable = true;
+  const ctx = context({
+    createSending: async () => {
+      ctx.sending += 1;
+      page.otherMenu = true;
+    },
+  });
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target9, ctx), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(page.otherUndos + page.reposts + page.undos, 0);
+  // The post's own menu closes and another post's opens while the press is noted: one menu open, but not the one this
+  // post's button opened, so its item is never pressed.
+  page = new StandInX();
+  page.repostable = true;
+  const swapped = context({
+    createSending: async () => {
+      swapped.sending += 1;
+      page.menu = false;
+      page.otherMenu = true;
+    },
+  });
+  await assert.rejects(repostInWindow(account(), { profile: PROFILE }, target9, swapped), (error: SocialSendError) => error.retry === true && !error.unsure);
+  assert.equal(page.otherUndos + page.reposts + page.undos, 0);
+});
+
+test("the audit's case: X's \"Your post was sent. View\" with no address in its link, said while the box still shows the words, is never \"didn't post it\": the post is found on the timeline (round 9)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  page.timeline = [old];
+  page.onPost = (stand) => {
+    // X made the post and kept the words in the box, saying so in a toast whose link the page doesn't fill in.
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '' };
+    stand.timeline = [{ ...old, id: stand.lastPost, text: 'Pebble Notes turns voice memos into notes.\nTry it today.', postedAt: Date.now() }, old];
+  };
+  const published = await post();
+  assert.equal(published.remoteId, page.lastPost);
+  // A toast that links anywhere is never words of refusal, even with the timeline showing no post: unsure, never
+  // "didn't post it".
+  page = new StandInX();
+  page.timeline = [old];
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '', linked: true };
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message));
+});
+
+test("a post the timeline shows on one read and then no longer is never taken for the one sent: the timeline can't say (round 9)", async () => {
+  const sentAt = Date.now() - 10 * 60_000;
+  const made = (id: string, text: string, at: number): PageArticle => ({ id, handle: 'pebble', text, links: [], postedAt: at, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false });
+  const older = made('2120000000000000000', 'An older post', sentAt - 3 * 86_400_000);
+  const shown = made('2128079454455144690', 'Launch day is here', sentAt + 5_000);
+  // The audit's case: a row with the words on the first read only, gone from every read after it.
+  let reads = 0;
+  page.listing = () => ((reads += 1) === 1 ? [shown, older] : [older]);
+  assert.equal(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), 'unknown');
+  // A row that stays: found.
+  page = new StandInX();
+  page.listing = () => [shown, older];
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+  // Rows X drops once they're scrolled out of sight above the ones it lists: still the ones read, so found.
+  page = new StandInX();
+  const oldest = made('2110000000000000000', 'The oldest post', sentAt - 9 * 86_400_000);
+  page.listing = () => (page.scrolls === 0 ? [shown, older] : [oldest]);
+  assert.deepEqual(await findInWindow(account(), { profile: PROFILE }, 'Launch day is here', sentAt, context()), { remoteId: '2128079454455144690', url: 'https://x.com/pebble/status/2128079454455144690' });
+});
+
+test("with a timeline that reaches back past the press and doesn't show the post, a box that stays as it was, an alert from before the click, or words under X's link to a new post are still never \"didn't post it\" (rounds 7 and 8, kept under round 9)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  // A box that stays as it was, saying nothing.
+  page.timeline = [old];
+  page.onPost = () => undefined;
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message), 'silent');
+  // An alert already up before the click, and still up after it.
+  page = new StandInX();
+  page.timeline = [old];
+  page.alerts = ['Something went wrong. Try reloading.'];
+  page.onPost = () => undefined;
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message), 'an alert from before the click');
+  // Words of X's after the click, under X's link to a new post.
+  page = new StandInX();
+  page.timeline = [old];
+  page.onPost = (stand) => {
+    stand.lastPost = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: stand.lastPost, href: `/pebble/status/${stand.lastPost}` };
+    stand.alerts = ['Something went wrong. Try reloading.'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message), "under X's link to a new post");
+});
+
+test("the audit's case: a picture an earlier draft left in X's box stops the post before the post's own go in, so one X drops is never made up for by it (round 9)", async () => {
+  page.draftFiles = 1;
+  page.drops = true;
+  await assert.rejects(post({ media: [picture(1000)] }), (error: SocialSendError) => error.retry === true && !error.unsure && /an earlier draft's/.test(error.message));
+  assert.equal(page.pressed, 0);
+  assert.ok(!page.calls.includes('act:files'), "the post's files never went in beside it");
+  // An empty box: the post's picture goes in, and the post goes.
+  page = new StandInX();
+  const published = await post({ media: [picture(1000)] });
+  assert.equal(published.remoteId, page.lastPost);
 });

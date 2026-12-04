@@ -589,17 +589,18 @@ test.describe("Social's reader: who a window is signed in as", () => {
 test.describe("Social's reader: what a page shows is the post's own, and only what the flow knows is pressed (round 8)", () => {
   test.skip(({ isDesktop }) => isDesktop, 'The reader is the same page code in every project');
 
-  type Reader = { osgReader: { read(query: { q: string; target?: string }): Record<string, unknown> } };
-  /** The state the reader says, and the words where a click on `targets` would land ('' for none found). */
+  type Reader = { osgReader: { read(query: { q: string; target?: string; id?: string }): Record<string, unknown> } };
+  /** The state the reader says, and the words where a click on `targets` would land ('' for none found). A target can name its post: "repost-confirm:<id>". */
   const readAt = (page: Page, targets: string[]) =>
     page.evaluate((names) => {
       const reader = (window as unknown as Reader).osgReader;
       const at: Record<string, string> = {};
       for (const name of names) {
-        const box = reader.read({ q: 'box', target: name }) as { found?: boolean; x?: number; y?: number };
+        const [target, id] = name.split(':');
+        const box = reader.read({ q: 'box', target, ...(id ? { id } : {}) }) as { found?: boolean; x?: number; y?: number };
         at[name] = box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.textContent ?? '').trim() : '';
       }
-      return { state: reader.read({ q: 'state' }) as { asking?: boolean; blocked?: boolean; attached: number }, at };
+      return { state: reader.read({ q: 'state' }) as { asking?: boolean; blocked?: boolean; attached: number; menus?: number; toast?: { text: string; status: string; linked?: boolean } | null }, at };
     }, targets);
 
   const instagramWindow = (media: string) =>
@@ -802,11 +803,227 @@ test.describe("Social's reader: what a page shows is the post's own, and only wh
 
   test("X: the Repost menu's item is pressed only while it reposts; with Undo repost in the menu, there is none", async ({ page }) => {
     const url = 'https://x.com/i/status/1900000000000000001';
-    const status = `<main><article><a href="/pine/status/1900000000000000001"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Launch day is here</div></article></main>`;
+    // The post's own Repost button, its menu open (round 9: the reader asks the post's button which menu is its own).
+    const status = `<main><article><a href="/pine/status/1900000000000000001"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Launch day is here</div><div role="group"><div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" aria-expanded="true">2</button></div></div></article></main>`;
     await readerAt(page, url, `${status}<div role="menu"><div role="menuitem" data-testid="retweetConfirm" style="width:200px;height:30px">Repost</div></div>`);
-    expect((await readAt(page, ['repost-confirm'])).at['repost-confirm']).toBe('Repost');
+    expect((await readAt(page, ['repost-confirm:1900000000000000001'])).at['repost-confirm:1900000000000000001']).toBe('Repost');
     // The audit's case: the menu's item is Undo repost.
     await readerAt(page, url, `${status}<div role="menu"><div role="menuitem" data-testid="unretweetConfirm" style="width:200px;height:30px">Undo repost</div></div>`);
-    expect((await readAt(page, ['repost-confirm'])).at['repost-confirm']).toBe('');
+    expect((await readAt(page, ['repost-confirm:1900000000000000001'])).at['repost-confirm:1900000000000000001']).toBe('');
+  });
+});
+
+test.describe("Social's reader: only the menu a post's own button opened, toasts a person sees, and words no other post shares (round 9)", () => {
+  test.skip(({ isDesktop }) => isDesktop, 'The reader is the same page code in every project');
+
+  type Reader = { osgReader: { read(query: { q: string; target?: string; id?: string }): Record<string, unknown> } };
+  const readBox = (page: Page, target: string, id?: string) =>
+    page.evaluate(
+      ({ target, id }) => {
+        const reader = (window as unknown as Reader).osgReader;
+        const box = reader.read({ q: 'box', target, ...(id ? { id } : {}) }) as { found?: boolean; x?: number; y?: number };
+        return box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.textContent ?? '').trim() : '';
+      },
+      { target, id }
+    );
+  const stateNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'state' }) as { menus?: number; toast?: { text: string; status: string; linked?: boolean } | null });
+  const articlesNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'articles' }) as unknown as Array<{ id: string; text: string; handle: string; title?: string; drawn?: boolean }>);
+
+  /** An X post with its buttons, as x.com drew them in December 2026: Repost a menu trigger that says whether its menu is open. */
+  const xPost = (id: string, expanded: boolean, controls = '') =>
+    `<article style="display:block;height:140px"><a href="/pine/status/${id}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Post ${id}</div><div role="group"><div data-engagement-action="reply"><button style="width:40px;height:30px">1</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" aria-expanded="${expanded}" ${controls ? `aria-controls="${controls}"` : ''} style="width:40px;height:30px">2</button></div></div></article>`;
+  const menu = (item: string, id = '') => `<div role="menu" ${id ? `id="${id}"` : ''} style="position:fixed;top:300px;left:300px;width:200px"><div role="menuitem" style="width:200px;height:30px">${item}</div></div>`;
+  const A = '1900000000000000001';
+  const B = '1900000000000000002';
+
+  test("X: Repost only in the one menu open, and only while the post's own Repost button says the menu is its own; another post's Undo repost is never it", async ({ page }) => {
+    const url = 'https://x.com/pine';
+    // The audit's case: another post's menu left open, its first item Undo repost, this post's button closed.
+    await readerAt(page, url, `<main>${xPost(A, false)}${xPost(B, true)}</main>${menu('Undo repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    expect((await stateNow(page)).menus).toBe(1);
+    // The post's own button open, with the one menu: its first item.
+    await readerAt(page, url, `<main>${xPost(A, true)}${xPost(B, false)}</main>${menu('Repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+    // Two menus open: which is the post's can't be told.
+    await readerAt(page, url, `<main>${xPost(A, true)}${xPost(B, true)}</main>${menu('Repost')}${menu('Undo repost').replace('top:300px', 'top:400px')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    expect((await stateNow(page)).menus).toBe(2);
+    // The button names another menu as its own.
+    await readerAt(page, url, `<main>${xPost(A, true, 'menu-a')}</main>${menu('Undo repost', 'menu-b')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    await readerAt(page, url, `<main>${xPost(A, true, 'menu-a')}</main>${menu('Repost', 'menu-a')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+    // No post named: none.
+    expect(await readBox(page, 'repost-confirm')).toBe('');
+    // No menu open: none, and the page says so.
+    await readerAt(page, url, `<main>${xPost(A, false)}</main>`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
+    expect((await stateNow(page)).menus).toBe(0);
+  });
+
+  test("X: its toast is the one a person sees, never a 1x1 screen reader's line announcing the page; a toast that links anywhere says so", async ({ page }) => {
+    const url = 'https://x.com/home';
+    const toast = (inside: string) => `<section aria-live="polite" style="position:fixed;bottom:0;left:0;width:600px;height:48px">${inside}</section>`;
+    // The live case (December 2026): the toast, then X's 1x1 announcer saying the page it opened.
+    await readerAt(page, url, `${toast('Your post was sent. <a>View</a>')}<div aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden">Home / X</div>`);
+    expect((await stateNow(page)).toast).toMatchObject({ text: 'Your post was sent. View', status: '', linked: true });
+    // Words with no link: no link said.
+    await readerAt(page, url, toast('Whoops! You already said that.'));
+    expect((await stateNow(page)).toast).toMatchObject({ text: 'Whoops! You already said that.', linked: false });
+    // With the post's own link: its id.
+    await readerAt(page, url, toast(`Your post was sent. <a href="/pine/status/${A}">View</a>`));
+    expect((await stateNow(page)).toast).toMatchObject({ status: A, linked: true });
+  });
+
+  test("X: a post's words are never those of a post it quotes, which X draws in a link box inside it, on older pages and the 2026 site alike, even when the post has none of its own", async ({ page }) => {
+    const url = 'https://x.com/pine';
+    const quoted = `<div role="link" style="display:block;border:1px solid #ccc"><a href="/other/status/${B}">other</a><div data-testid="tweetText" lang="en">The quoted post's words, longer than the post's own</div></div>`;
+    // Older pages: the post's words marked tweetText, and the quoted post's too.
+    await readerAt(page, url, `<main><article data-testid="tweet"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>${quoted}</article></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('');
+    await readerAt(page, url, `<main><article data-testid="tweet"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div data-testid="tweetText" lang="en">My own words</div>${quoted}</article></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('My own words');
+    // The 2026 site: each post in a link box around it, the quoted one in a link box (and an article) inside.
+    const nested = `<div role="link" style="display:block"><article style="display:block"><a href="/other/status/${B}">other</a><div lang="en">The quoted post's words, longer than the post's own</div></article></div>`;
+    await readerAt(page, url, `<main><div role="link" data-href="/pine/status/${A}"><article style="display:block"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>${nested}</article></div></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('');
+    await readerAt(page, url, `<main><div role="link" data-href="/pine/status/${A}"><article style="display:block"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">My own words</div>${nested}</article></div></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('My own words');
+    // A quoted post drawn as an article of its own with no link box around it: still the quoted post's words.
+    await readerAt(page, url, `<main><div role="link" data-href="/pine/status/${A}"><article style="display:block"><a href="/pine/status/${A}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><article style="display:block"><a href="/other/status/${B}">other</a><div lang="en">The quoted post's words</div></article></article></div></main>`);
+    expect((await articlesNow(page)).find((post) => post.id === A)?.text).toBe('');
+  });
+
+  test("Facebook: a post shared into another whose poster has no link is still another post's: its picture, its name, or its date begins it", async ({ page }) => {
+    const url = 'https://www.facebook.com/pine.studio';
+    const header = `<div style="display:flex;height:56px;gap:8px"><a href="/pine.studio"><svg width="40" height="40"></svg></a><div><h2 style="margin:0;font-size:14px"><a href="/pine.studio">pine.studio</a></h2><div><a href="?__cft__[0]=x#">2h</a></div></div></div>`;
+    const words = (text: string, marked: boolean) => `<div ${marked ? 'data-ad-preview="message"' : ''} style="padding:4px"><div dir="auto">${text}</div></div>`;
+    const card = (inside: string) => `<div role="feed"><div aria-posinset="1" style="width:500px">${header}${inside}<div style="height:20px"></div></div></div>`;
+    for (const marked of [true, false]) {
+      // The audit's case: the shared post's poster drawn with no link, its picture and name both plain.
+      await readerAt(page, url, card(`<div style="border:1px solid #ccc"><div style="display:flex;height:48px;gap:8px"><svg width="40" height="40"></svg><strong>alice</strong></div>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `poster with no link, marked ${marked}`).toBe('');
+      // Its name only, plain, with its own date: the post's own date links nowhere yet, so any post's date begins another post.
+      await readerAt(page, url, card(`<div><strong>alice</strong> <a href="/alice/posts/pfbidSHARED">1d</a>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `name and date, marked ${marked}`).toBe('');
+      // Its name only, as a heading, with nothing else.
+      await readerAt(page, url, card(`<div><h3 style="margin:0;font-size:14px">alice</h3>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `name as a heading, marked ${marked}`).toBe('');
+      // Only its poster's name, as a plain link: someone else's page begins it (round 8's rule).
+      await readerAt(page, url, card(`<div><a href="/alice">alice</a>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `name as a plain link, marked ${marked}`).toBe('');
+      // Only its poster's picture, with no link, name or date.
+      await readerAt(page, url, card(`<div style="border:1px solid #ccc"><svg width="40" height="40"></svg>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `picture only, marked ${marked}`).toBe('');
+      // Only its own date, its poster not drawn at all: the post's own date links nowhere yet, so it is another post's.
+      await readerAt(page, url, card(`<div><a href="/alice/posts/pfbidSHARED">1d</a>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `date only, marked ${marked}`).toBe('');
+      // The post's own words before it: those.
+      await readerAt(page, url, card(`${words('Look at this', marked)}<div style="border:1px solid #ccc"><div style="display:flex;height:48px;gap:8px"><svg width="40" height="40"></svg><strong>alice</strong></div>${words('Launch day is here', marked)}</div>`));
+      expect((await articlesNow(page))[0].text, `own words first, marked ${marked}`).toBe('Look at this');
+    }
+    // A header with the poster's name only, sharing the same poster's older post that shows only its picture link: that
+    // picture's link begins the shared post (round 8's rule), as the page shows no second picture or name.
+    const nameOnly = `<div style="height:56px"><h2 style="margin:0;font-size:14px"><a href="/pine.studio">pine.studio</a></h2><div><a href="?__cft__[0]=x#">2h</a></div></div>`;
+    await readerAt(page, url, `<div role="feed"><div aria-posinset="1" style="width:500px">${nameOnly}<div><a href="/pine.studio"><svg width="40" height="40"></svg></a>${words('An older post', true)}</div><div style="height:20px"></div></div></div>`);
+    expect((await articlesNow(page))[0].text).toBe('');
+    // A post as facebook.com draws one (December 2026): the header, the words, then its photo: the words.
+    await readerAt(page, url, card(`${words('Launch day is here', true)}<a href="/photo/?fbid=12345678"><img alt="" style="display:block;width:400px;height:300px"></a>`));
+    expect((await articlesNow(page))[0].text).toBe('Launch day is here');
+    // An icon in a button of the header (its menu, its close), however big: a button's, never a poster's picture.
+    await readerAt(page, url, card(`<div role="button" style="display:inline-block"><svg width="24" height="24"></svg></div>${words('Launch day is here', false)}`));
+    expect((await articlesNow(page))[0].text).toBe('Launch day is here');
+  });
+
+  test("Threads, Facebook, LinkedIn and Pinterest: a toast that links anywhere says so, as a toast that tells of something the site did", async ({ page }) => {
+    const toastOf = (url: string, inside: string) => readerAt(page, url, inside).then(() => stateNow(page));
+    expect((await toastOf('https://www.threads.com/', '<div role="status" style="width:300px;height:40px">Posted <a href="#">View</a></div>')).toast).toMatchObject({ linked: true });
+    expect((await toastOf('https://www.threads.com/', '<div role="status" style="width:300px;height:40px">Something went wrong</div>')).toast).toMatchObject({ linked: false });
+    expect((await toastOf('https://www.facebook.com/', '<div role="status" style="width:300px;height:40px">Your post is now published. <a href="#">View</a></div>')).toast).toMatchObject({ linked: true });
+    expect((await toastOf('https://www.facebook.com/', '<div role="status" style="width:300px;height:40px">Something went wrong</div>')).toast).toMatchObject({ linked: false });
+    expect((await toastOf('https://www.linkedin.com/feed/', '<ul class="artdeco-toasts_toasts"><li class="artdeco-toast-item" style="width:300px;height:40px">Post successful. <a href="#">View post</a></li></ul>')).toast).toMatchObject({ linked: true });
+    expect((await toastOf('https://www.linkedin.com/feed/', '<ul class="artdeco-toasts_toasts"><li class="artdeco-toast-item" style="width:300px;height:40px">Something went wrong</li></ul>')).toast).toMatchObject({ linked: false });
+    expect((await toastOf('https://www.pinterest.com/pin-creation-tool/', '<div data-test-id="toast" style="width:300px;height:40px">Saved to Ideas <a href="#">See it</a></div>')).toast).toMatchObject({ linked: true });
+    expect((await toastOf('https://www.pinterest.com/pin-creation-tool/', '<div data-test-id="toast" style="width:300px;height:40px">Something went wrong</div>')).toast).toMatchObject({ linked: false });
+  });
+
+  test("Threads: a quoted post drawn without its own box is still never the post's words: its link, its poster's link or picture begins it, and a block around both holds the quoted words too", async ({ page }) => {
+    const url = 'https://www.threads.com/@pine';
+    const own = `<a href="/@pine/post/DOWN1"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>`;
+    const post = (inside: string) => `<div data-pressable-container="true"><a href="/@pine"><img alt="" style="width:36px;height:36px"></a><a href="/@pine">pine</a>${own}${inside}</div>`;
+    const longer = 'The quoted post, whose words run on much longer than the post&#39;s own';
+    const read = async () => (await articlesNow(page)).find((entry) => entry.id === 'DOWN1')?.text;
+    // The audit's cases: a quoted post with no box of its own, begun by its own link, by its poster's link, or by its poster's picture.
+    await readerAt(page, url, post(`<span dir="auto">My own words</span><div><a href="/@other/post/DQUOTE1">other</a><span dir="auto">${longer}</span></div>`));
+    expect(await read()).toBe('My own words');
+    await readerAt(page, url, post(`<span dir="auto">My own words</span><div><a href="/@other">other</a><span dir="auto">${longer}</span></div>`));
+    expect(await read()).toBe('My own words');
+    await readerAt(page, url, post(`<span dir="auto">My own words</span><div><img alt="" style="width:24px;height:24px"><span dir="auto">${longer}</span></div>`));
+    expect(await read()).toBe('My own words');
+    // A block around the post's words and the quoted post's poster and words: not the post's words either.
+    await readerAt(page, url, post(`<div dir="auto"><span dir="auto">My own words</span><a href="/@other">other</a><span dir="auto">${longer}</span></div>`));
+    expect(await read()).toBe('My own words');
+    // A block holding the quoted post's words as bare text, in its box or after its link and time: none of it is the
+    // post's (rounds 7 and 8's rules).
+    await readerAt(page, url, post(`<div dir="auto">My own words<div data-pressable-container="true"><a href="/@other/post/DQUOTE9"><time datetime="2026-12-02T10:00:00.000Z">1d</time></a>${longer}</div></div>`));
+    expect(await read()).toBe('');
+    await readerAt(page, url, post(`<div dir="auto">My own words<a href="/@other/post/DQUOTE8"><time datetime="2026-12-02T10:00:00.000Z">1d</time></a>${longer}</div>`));
+    expect(await read()).toBe('');
+    await readerAt(page, url, post(`<div dir="auto">My own words<div data-pressable-container="true"><a href="/@other/post/DQUOTE7">other</a>${longer}</div></div>`));
+    expect(await read()).toBe('');
+    // A mention in the post's own words is part of them.
+    await readerAt(page, url, post(`<span dir="auto">Launch day with <a href="/@carol">@carol</a> is here</span>`));
+    expect(await read()).toBe('Launch day with @carol is here');
+    // Words shorter than the time's own text above them: the words, never the time (Threads draws it beside the date, as on threads.com).
+    await readerAt(page, url, `<div data-pressable-container="true"><a href="/@pine">pine</a><span dir="auto">15h</span>${own}<span dir="auto">Hi</span></div>`);
+    expect(await read()).toBe('Hi');
+  });
+
+  test("Pinterest: a part Pinterest marks as a recommendation is never the Pin's, even when it holds the Pin's own picture: its words and title are read as none, and the Pin as not drawn", async ({ page }) => {
+    const own = '870000000000000002';
+    const url = `https://www.pinterest.com/pin/${own}/`;
+    const fields = (title: string, words: string) => `<div data-test-id="pinTitle"><h1>${title}</h1></div><div data-test-id="truncated-description"><div>${words}</div></div>`;
+    const picture = `<div data-test-id="pin-closeup-image"><img alt="" width="300" height="400"></div>`;
+    // The audit's case: a marked recommendation around the Pin's picture and its own title and words.
+    await readerAt(page, url, `<div data-test-id="closeup-body"><div data-test-id="recommendation-module">${picture}${fields('Launch', 'Launch day is here')}</div></div>`);
+    expect((await articlesNow(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '', drawn: false });
+    // A product Pin's own close-up around its picture and fields: the Pin's (round 8).
+    await readerAt(page, url, `<div data-test-id="closeup-body"><div data-test-id="product-closeup">${picture}${fields('Sunset', 'Sunset walk by the river')}</div></div>`);
+    expect((await articlesNow(page)).find((pin) => pin.id === own)).toMatchObject({ title: 'Sunset', text: 'Sunset walk by the river', drawn: true });
+    // A shopping part that doesn't hold the Pin's picture: a product beside the Pin.
+    await readerAt(page, url, `<div data-test-id="closeup-body">${picture}<div data-test-id="shop-the-look">${fields('A mug', 'Ceramic, 12 oz')}</div></div>`);
+    expect((await articlesNow(page)).find((pin) => pin.id === own)).toMatchObject({ title: '', text: '' });
+  });
+
+  test("LinkedIn: a post shared into a card is never the card's own words, and a card written by a company is never taken for the member's", async ({ page }) => {
+    const url = 'https://www.linkedin.com/in/pine/recent-activity/all/';
+    const actor = (href: string, name: string) => `<div class="update-components-actor"><a class="update-components-actor__meta-link" href="${href}">${name}</a></div>`;
+    const card = (id: string, inside: string) => `<div data-urn="urn:li:activity:${id}" style="display:block;width:500px">${inside}</div>`;
+    const shared = `<div class="update-components-mini-update-v2">${actor('https://www.linkedin.com/company/acme/', 'Acme')}<div class="update-components-text">Launch day is here</div></div>`;
+    // A share with no words of its own: none, never the shared post's.
+    await readerAt(page, url, card('7400000000000000001', `${actor('https://www.linkedin.com/in/pine/', 'Pine')}${shared}`));
+    expect((await articlesNow(page))[0]).toMatchObject({ handle: 'pine', text: '' });
+    // A share with words of its own: those.
+    await readerAt(page, url, card('7400000000000000001', `${actor('https://www.linkedin.com/in/pine/', 'Pine')}<div class="update-components-text">Look at this</div>${shared}`));
+    expect((await articlesNow(page))[0]).toMatchObject({ handle: 'pine', text: 'Look at this' });
+    // A company's post (one the member reposted): its author is the company, never "no one".
+    await readerAt(page, url, card('7400000000000000002', `${actor('https://www.linkedin.com/company/acme/', 'Acme')}<div class="update-components-text">Launch day is here</div>`));
+    const company = (await articlesNow(page))[0];
+    expect(company.handle).not.toBe('');
+    expect(company.handle.toLowerCase()).not.toBe('pine');
+    // A card with words of its own and no author link of its own, sharing someone else's post: the shared post's author
+    // is never taken for the card's (it would make the member's own post someone else's).
+    await readerAt(page, url, card('7400000000000000003', `<div class="update-components-header">Pine shared this</div><div class="update-components-text">Look at this</div><div class="update-components-mini-update-v2">${actor('https://www.linkedin.com/in/alice/', 'Alice')}<div class="update-components-text">Launch day is here</div></div>`));
+    expect((await articlesNow(page))[0]).toMatchObject({ handle: '', text: 'Look at this' });
+  });
+
+  test("Instagram: Create's menu is pressed only when it is the one menu open", async ({ page }) => {
+    const url = 'https://www.instagram.com/';
+    const menuOf = (first: string, top: number) => `<div role="menu" style="position:fixed;top:${top}px;left:100px;width:200px"><div role="menuitem" style="width:200px;height:30px">${first}</div></div>`;
+    await readerAt(page, url, menuOf('Post', 100));
+    expect(await readBox(page, 'option')).toBe('Post');
+    await readerAt(page, url, `${menuOf('Settings', 100)}${menuOf('Post', 300)}`);
+    expect(await readBox(page, 'option')).toBe('');
   });
 });

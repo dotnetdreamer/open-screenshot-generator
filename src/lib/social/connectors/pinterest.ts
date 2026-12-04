@@ -44,8 +44,10 @@ import { formBody, randomState, signInInBrowser } from './oauth';
 import {
   FIND_SLACK,
   SocialSendError,
+  allRows,
   bearer,
   blobToBase64,
+  idIn,
   onlyMatch,
   pause,
   readJson,
@@ -357,9 +359,9 @@ async function pinsSince(context: ConnectorContext, auth: Auth, since: number): 
     const query: Record<string, string> = { page_size: '100', pin_metrics: 'true', pin_filter: 'exclude_repins' };
     if (bookmark) query.bookmark = bookmark;
     const body = await call<{ items?: Pin[]; bookmark?: string | null } | null>(context, auth, '/pins', { query });
-    // A list as Pinterest sends one has its Pins in `items`, [] for none: an answer without them says nothing of
-    // where the list ends.
-    if (!Array.isArray(body?.items)) {
+    // A list as Pinterest sends one has its Pins in `items`, [] for none, each one an object: an answer without them,
+    // or with anything else in it, says nothing of where the list ends.
+    if (!Array.isArray(body?.items) || !allRows(body.items)) {
       console.error('Social: Pinterest answered the Pin list with something that is not a list', body);
       return { items, whole: false };
     }
@@ -485,7 +487,7 @@ export const pinterest: Connector = {
     if (!request.text.trim()) return 'unknown';
     const title = request.title?.trim() ?? '';
     const listed = await pinsSince(context, authFor(request.secrets), request.after - FIND_SLACK);
-    const found = onlyMatch(listed, request.text, request.after, { text: (pin) => pin.description ?? '', time: (pin) => timeIn(pin.created_at) });
+    const found = onlyMatch(listed, request.text, request.after, { text: (pin) => pin.description ?? '', time: (pin) => timeIn(pin.created_at), id: (pin) => idIn(pin.id) });
     if (!found || found === 'unknown') return found;
     // The one Pin with these words, given another title than the send gave it: not that one, and no "not there" either.
     if (title && (found.title?.trim() ?? '') !== title) return 'unknown';

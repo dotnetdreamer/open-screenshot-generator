@@ -14,6 +14,8 @@ import { graphemes } from '../counting';
 import {
   FIND_SLACK,
   SocialSendError,
+  allRows,
+  idIn,
   onlyMatch,
   pause,
   readJson,
@@ -387,16 +389,16 @@ export const bluesky: Connector = {
   async find(request, context) {
     if (!request.text.trim()) return 'unknown';
     const listed = await postsSince({ ...request, since: request.after - FIND_SLACK }, context);
-    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.record.text ?? '', time: madeAt });
+    const found = onlyMatch(listed, request.text, request.after, { text: (post) => post.record?.text ?? '', time: madeAt, id: (post) => idIn(post.uri) });
     if (!found || found === 'unknown') return found;
     // The feed's own post carries its cid, which replies under it need.
-    return { remoteId: found.uri, remoteRef: found.cid, url: postUrl(found.author.handle, found.uri) };
+    return { remoteId: found.uri, remoteRef: found.cid, url: postUrl(found.author?.handle || request.account.handle, found.uri) };
   },
 };
 
 /** When a post was made, as its record says (else when Bluesky took it in), or null for neither. */
 function madeAt(post: FeedPost): number | null {
-  return timeIn(post.record.createdAt) ?? timeIn(post.indexedAt);
+  return timeIn(post.record?.createdAt) ?? timeIn(post.indexedAt);
 }
 
 /**
@@ -412,9 +414,9 @@ async function postsSince(request: AccountRequest & { since: number }, context: 
     const query: Record<string, string> = { actor: request.account.details.did || request.account.remoteId, limit: '100', filter: 'posts_no_replies' };
     if (cursor) query.cursor = cursor;
     const body = await xrpc<{ feed: Array<{ post: FeedPost; reason?: unknown }>; cursor?: string } | null>(context, PUBLIC_API, 'app.bsky.feed.getAuthorFeed', { query });
-    // A feed as Bluesky sends one lists its posts in `feed`, [] for none: an answer without them says nothing of
-    // where the list ends.
-    if (!Array.isArray(body?.feed)) {
+    // A feed as Bluesky sends one lists its posts in `feed`, [] for none, each entry an object holding its post: an
+    // answer without them, or with anything else in it, says nothing of where the list ends.
+    if (!Array.isArray(body?.feed) || !allRows(body.feed) || !allRows(body.feed.map((item) => item.post))) {
       console.error('Social: Bluesky answered the post list with something that is not a list', body);
       return { items, whole: false };
     }

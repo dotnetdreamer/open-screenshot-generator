@@ -331,17 +331,20 @@ export interface ListedSince<T> {
  * default) made since then, and only when the list holds all the account
  * made since (`whole`). 'unknown' when there are no words to look for, when
  * two posts would do, when a post the network gave no time for has the words
- * (it may be the new one), or when the list may be missing some: then
- * neither "found" nor "not there" holds. null, "not there", only for a whole
- * list with none.
+ * (it may be the new one), when the list may be missing some, or when any
+ * post on it comes without its id (`id`, '' for none): an answer the app
+ * can't place every post of says nothing, and a post found must have the
+ * address the app keeps. Then neither "found" nor "not there" holds. null,
+ * "not there", only for a whole list with none.
  */
 export function onlyMatch<T>(
   listed: ListedSince<T>,
   wanted: string,
   after: number,
-  read: { text: (item: T) => string; time: (item: T) => number | null; same?: (shown: string, wanted: string) => boolean }
+  read: { text: (item: T) => string; time: (item: T) => number | null; id: (item: T) => string; same?: (shown: string, wanted: string) => boolean }
 ): T | 'unknown' | null {
   if (!wanted.trim()) return 'unknown';
+  if (listed.items.some((item) => !read.id(item))) return 'unknown';
   const same = read.same ?? ((shown: string, words: string) => shown.trim() === words.trim());
   const matches = listed.items.filter((item) => {
     const time = read.time(item);
@@ -349,6 +352,16 @@ export function onlyMatch<T>(
   });
   if (matches.length > 1 || matches.some((item) => read.time(item) === null) || !listed.whole) return 'unknown';
   return matches[0] ?? null;
+}
+
+/** A network's id for a post as it gave it: a string with something in it, else '' (none to keep, or link to). */
+export function idIn(value: unknown): string {
+  return typeof value === 'string' && value.trim() ? value : '';
+}
+
+/** Whether every item of a list a network gave is an object, as its posts are: anything else says nothing of the list. */
+export function allRows(items: unknown[]): boolean {
+  return items.every((item) => !!item && typeof item === 'object' && !Array.isArray(item));
 }
 
 /** A time a network gave as text (ISO 8601), or null for none it can be read from: never "now" in its place. */

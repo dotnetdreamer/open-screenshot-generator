@@ -16,7 +16,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, countIn, dialogs, editorText, one, pathTo, plainState, pressables, rightmost, richText, shortCount, shown, switchOf, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, countIn, dialogs, editorText, holdsLink, one, pathTo, plainState, pressables, rightmost, richText, shortCount, shown, switchOf, visible, words } from './common';
 
 const EDITOR = '[contenteditable="true"][role="textbox"]';
 
@@ -124,7 +124,7 @@ function toast(): PageState['toast'] {
   const boxes = all<HTMLElement>(document, '[role="alert"], [role="status"], [aria-live="polite"], [aria-live="assertive"]').filter((box) => visible(box) && !!words(box));
   for (let index = boxes.length - 1; index >= 0; index -= 1) {
     const link = all<HTMLAnchorElement>(boxes[index], 'a[href]').map((anchor) => postOf(anchor.getAttribute('href'))).find(Boolean);
-    return { text: words(boxes[index]).slice(0, 300), status: link?.id ?? '', href: link?.url ?? '' };
+    return { text: words(boxes[index]).slice(0, 300), status: link?.id ?? '', href: link?.url ?? '', linked: holdsLink(boxes[index]) };
   }
   return null;
 }
@@ -206,37 +206,68 @@ function wordBlocks(card: HTMLElement): HTMLElement[] {
   return all<HTMLElement>(card, 'div[dir="auto"]').filter((block) => shown(block) && !block.closest('a, [role="button"]') && !block.querySelector('div[dir="auto"]'));
 }
 
+/** Whether `element` is inside a post's words: the box Facebook marks as them, or a block of words with none inside it. */
+function inWords(element: Element): boolean {
+  if (element.closest(MESSAGE)) return true;
+  const block = element.closest('div[dir="auto"]');
+  return !!block && !block.querySelector('div[dir="auto"]');
+}
+
 /**
- * Where what isn't the post's own words begins: the first link after the
- * post's first (its poster's picture or name) that holds a picture (a photo
- * or video it shows, or the picture of whoever wrote a post shared into it),
- * goes to anyone else's page (that poster's name), or goes to a post other
- * than the first one the post links to (its own date). Links inside words
- * are left out: a name or a post the words link to is part of them. null when
- * nothing follows.
+ * The pictures a person sees in `card`, at least 24 pixels a side (a verified
+ * badge is smaller), outermost only, in the page's order: the first is the
+ * poster's own, at the top of the post.
  */
-function contentStart(card: HTMLElement): HTMLAnchorElement | null {
+function picturesIn(card: HTMLElement): Element[] {
+  return all(card, 'img, svg, video').filter((picture) => {
+    if (picture.localName === 'svg' && picture.parentElement?.closest('svg')) return false;
+    if (picture.closest('button, [role="button"]')) return false;
+    const box = picture.getBoundingClientRect();
+    return box.width >= 24 && box.height >= 24;
+  });
+}
+
+const NAME = 'h1, h2, h3, h4, h5, h6, [role="heading"], strong';
+
+/** The names `card` shows as a heading or in bold, outside any post's words, outermost only: the first is the poster's. */
+function namesIn(card: HTMLElement): Element[] {
+  return all(card, NAME).filter((name) => shown(name) && !inWords(name) && !name.parentElement?.closest(NAME));
+}
+
+/**
+ * Where what isn't the post's own words begins: the first of (in the page's
+ * order) a second picture of the size a poster's has, linked or not (a photo
+ * or video the post shows, or the picture of whoever wrote a post shared into
+ * it, which may link nowhere); a second name drawn as a heading or in bold
+ * (that poster's, linked or not); and the first link after the post's first
+ * (its poster's picture or name) that holds a picture, goes to anyone else's
+ * page, or goes to a post other than the one the post's own date links to
+ * (any post at all while that date links nowhere yet: a shared post's own
+ * date is never taken for the post's). Links inside words are left out: a
+ * name or a post the words link to is part of them. Facebook's own posts
+ * show nothing of these between their header and their words (December
+ * 2026). null when nothing follows.
+ */
+function contentStart(card: HTMLElement): Element | null {
   const anchors = all<HTMLAnchorElement>(card, 'a[href]').filter(shown);
   const poster = new Set(anchors.slice(0, 2).filter((anchor, index) => index === 0 || !holdsPicture(anchor)).map((anchor) => whoseLink(anchor.getAttribute('href') ?? '')));
-  const inWords = (anchor: Element) => {
-    if (anchor.closest(MESSAGE)) return true;
-    const block = anchor.closest('div[dir="auto"]');
-    return !!block && !block.querySelector('div[dir="auto"]');
-  };
-  let own = '';
+  const date = dateLinkOf(card);
+  const own = postOf(date?.getAttribute('href'))?.id ?? '';
+  const starts: Element[] = [];
   for (const anchor of anchors.slice(1)) {
-    if (inWords(anchor)) continue;
-    if (holdsPicture(anchor)) return anchor;
+    if (anchor === date || inWords(anchor)) continue;
     const href = anchor.getAttribute('href') ?? '';
     const post = postOf(href)?.id ?? '';
-    if (post) {
-      own ||= post;
-      if (post !== own) return anchor;
-    } else if (!/^[?#]/.test(href) && !poster.has(whoseLink(href))) {
-      return anchor;
+    if (holdsPicture(anchor) || (post && post !== own) || (!post && !/^[?#]/.test(href) && !poster.has(whoseLink(href)))) {
+      starts.push(anchor);
+      break;
     }
   }
-  return null;
+  const second = picturesIn(card)[1];
+  if (second) starts.push(second);
+  const name = namesIn(card)[1];
+  if (name) starts.push(name);
+  return starts.reduce<Element | null>((first, start) => (!first || start.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING ? start : first), null);
 }
 
 /**

@@ -48,7 +48,9 @@ import { formBody, pkcePair, randomState, signInInBrowser } from './oauth';
 import {
   FIND_SLACK,
   SocialSendError,
+  allRows,
   bearer,
+  idIn,
   onlyMatch,
   pause,
   readJson,
@@ -239,9 +241,9 @@ async function uploadsSince(account: SocialAccount, auth: Auth, context: Connect
     const query = new URLSearchParams({ part: 'snippet,contentDetails', playlistId: uploads, maxResults: '50' });
     if (pageToken) query.set('pageToken', pageToken);
     const body = await get<PlaylistPage | null>(context, auth, `${API}/playlistItems?${query}`);
-    // A list as YouTube sends one has its uploads in `items`, [] for none: an answer without them says nothing of
-    // where the list ends.
-    if (!Array.isArray(body?.items)) {
+    // A list as YouTube sends one has its uploads in `items`, [] for none, each one an object: an answer without them,
+    // or with anything else in it, says nothing of where the list ends.
+    if (!Array.isArray(body?.items) || !allRows(body.items)) {
       console.error('Social: YouTube answered the upload list with something that is not a list', body);
       return { items, whole: false };
     }
@@ -602,9 +604,10 @@ export const youtube: Connector = {
       // Without a description there's nothing to tell the video by: only the person can say.
       if (!request.text.trim()) return 'unknown';
       const listed = await uploadsSince(request.account, auth, context, request.after - FIND_SLACK);
-      const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.snippet?.description ?? '', time: uploadedAt });
+      const videoOf = (item: PlaylistItem) => idIn(item.snippet?.resourceId?.videoId ?? item.contentDetails?.videoId);
+      const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.snippet?.description ?? '', time: uploadedAt, id: videoOf });
       if (!found || found === 'unknown') return found;
-      id = found.snippet?.resourceId?.videoId ?? found.contentDetails?.videoId ?? '';
+      id = videoOf(found);
       if (!id) return 'unknown';
     }
     // Posted only as the send itself would have counted it: a video seen by others than the post asked for (kept

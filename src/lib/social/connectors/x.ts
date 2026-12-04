@@ -423,22 +423,37 @@ interface XPost {
 interface XPage {
   data?: XPost[];
   includes?: { media?: Array<{ media_key: string; url?: string; preview_image_url?: string }> };
-  meta?: { next_token?: string };
+  meta?: { result_count?: number; next_token?: string };
   /** What X couldn't give in an answer it still sent as a success (partial errors): the list may be missing some. */
   errors?: Array<{ title?: string; detail?: string; type?: string }>;
 }
 
 /**
  * Whether an answer is a page of X's post list as X sends one: an object
- * with its meta (an empty list is `{"meta":{"result_count":0}}`), its posts a
- * list when it has any, and its next page's token a string when there is one.
+ * with its meta, which counts the posts on the page (an empty list is
+ * `{"meta":{"result_count":0}}`), exactly as many posts listed as it counts
+ * (none listed when it counts none), each one with its id and its words, and
+ * its next page's token a string when there is one. An answer short of any
+ * of that says nothing of what the list holds or where it ends.
  */
-function isPage(body: unknown): body is XPage & { meta: { next_token?: string } } {
+function isPage(body: unknown): body is XPage & { meta: { result_count: number; next_token?: string } } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   const page = body as XPage;
   if (!page.meta || typeof page.meta !== 'object' || Array.isArray(page.meta)) return false;
+  const count = page.meta.result_count;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) return false;
   if (page.data !== undefined && !Array.isArray(page.data)) return false;
+  const posts: unknown[] = page.data ?? [];
+  if (posts.length !== count) return false;
+  if (!posts.every((post) => isPost(post))) return false;
   return page.meta.next_token === undefined || typeof page.meta.next_token === 'string';
+}
+
+/** A post as X lists one: its id (a number in digits) and its words, which X always sends. */
+function isPost(value: unknown): value is XPost {
+  if (!value || typeof value !== 'object') return false;
+  const post = value as XPost;
+  return typeof post.id === 'string' && /^\d{1,19}$/.test(post.id) && typeof post.text === 'string';
 }
 
 function toRemotes(page: XPage | null, handle: string): RemotePost[] {
@@ -675,6 +690,7 @@ export const x: Connector = {
     const found = onlyMatch({ items, whole }, wanted, request.after, {
       text: (post) => comparableX(post.note_tweet?.text ?? post.text ?? '', (post.note_tweet?.text ? post.note_tweet.entities?.urls : post.entities?.urls) ?? []),
       time: (post) => timeIn(post.created_at),
+      id: (post) => (typeof post?.id === 'string' && /^\d{1,19}$/.test(post.id) ? post.id : ''),
       same: (shown, words) => shown === words,
     });
     return found && found !== 'unknown' ? { remoteId: found.id, url: postUrl(request.account.handle, found.id) } : found;

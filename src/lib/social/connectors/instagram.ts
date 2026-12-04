@@ -46,7 +46,7 @@
 
 import { LIMITS, NETWORKS } from '../networks';
 import type { InstagramSettings } from '../types';
-import { FIND_SLACK, SocialSendError, bearer, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
+import { FIND_SLACK, SocialSendError, bearer, idIn, onlyMatch, type AccountRequest, type ConnectedAccount, type Connector, type ConnectorContext, type ListedSince, type Published, type RemotePost, type UploadFile } from './types';
 import {
   FACEBOOK_GRAPH,
   GRAPH_VERSION,
@@ -412,7 +412,7 @@ export const instagram: Connector = {
     // Without a caption there's nothing to tell the post by: only the person can say.
     if (!request.text.trim()) return 'unknown';
     const listed = await mediaSince({ ...request, since: request.after - FIND_SLACK }, context);
-    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.caption ?? '', time: (item) => graphTime(item.timestamp) });
+    const found = onlyMatch(listed, request.text, request.after, { text: (item) => item.caption ?? '', time: (item) => graphTime(item.timestamp), id: (item) => idIn(item.id) });
     return found && found !== 'unknown' ? { remoteId: found.id, url: found.permalink } : found;
   },
 

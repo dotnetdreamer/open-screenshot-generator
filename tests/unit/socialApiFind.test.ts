@@ -123,7 +123,8 @@ const NETWORKS: Network[] = [
     connector: x,
     account: account('x', { auth: 'keys', userId: '42' }),
     secrets: { apiKey: 'ck', apiSecret: 'cs', accessToken: 'at', accessSecret: 'as' },
-    page: (items, more) => json({ data: items.map((item) => ({ id: item.id, text: item.text, ...(item.minutes === null ? {} : { created_at: at(item) }) })), meta: more ? { next_token: 'more' } : {} }),
+    // A page as X sends one: its meta counts the posts on it (round 9: a page without the count says nothing).
+    page: (items, more) => json({ data: items.map((item) => ({ id: item.id, text: item.text, ...(item.minutes === null ? {} : { created_at: at(item) }) })), meta: { result_count: items.length, ...(more ? { next_token: 'more' } : {}) } }),
     id: (item) => item.id,
   },
 ];
@@ -189,7 +190,7 @@ test("a Graph list whose next page is on another host isn't followed, as the tok
 });
 
 test('the rule every API connector answers by: no words, two, a list cut short or a match without a time is "can\'t tell"', () => {
-  const read = { text: (item: Item) => item.text, time: (item: Item) => (item.minutes === null ? null : AFTER + item.minutes * 60_000) };
+  const read = { text: (item: Item) => item.text, time: (item: Item) => (item.minutes === null ? null : AFTER + item.minutes * 60_000), id: (item: Item) => item.id };
   const mine: Item = { id: '1', text: 'Launch day is here', minutes: 2 };
   assert.equal(onlyMatch({ items: [mine], whole: true }, 'Launch day is here', AFTER, read), mine);
   assert.equal(onlyMatch({ items: [mine], whole: true }, '  ', AFTER, read), 'unknown');
@@ -242,6 +243,82 @@ test("X's Check again reads only a page of X's own shape: no answer, an empty on
   // X's own shape: read as ever.
   assert.equal(idOf(await ask({ data: [mine], meta: { result_count: 1 } })), '2001');
   assert.equal(await ask({ meta: { result_count: 0 } }), null);
+});
+
+test("X's Check again reads a page only as X counts it: a meta without its count, a count with no posts or another number of them, and a post without its id or words are \"can't tell\" (round 9)", async () => {
+  const network = NETWORKS.find((entry) => entry.name === 'X')!;
+  const ask = async (body: unknown) => {
+    const context: ConnectorContext = { fetch: (async () => json(body)) as typeof fetch, saveSecrets: async () => {} };
+    return network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER }, context).catch((error: Error) => error);
+  };
+  const mine = { id: '2001', text: 'Launch day is here', created_at: new Date(AFTER + 60_000).toISOString() };
+  // The audit's cases: a meta that counts nothing, and a count of posts with none listed, were "not there".
+  assert.equal(await ask({ meta: {} }), 'unknown');
+  assert.equal(await ask({ meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [], meta: { result_count: 1 } }), 'unknown');
+  // The audit's other case: the post with the words but no id was "posted" at /status/undefined.
+  assert.equal(await ask({ data: [{ text: mine.text, created_at: mine.created_at }], meta: { result_count: 1 } }), 'unknown');
+  // Others like them: more posts listed than counted, a count that isn't a whole number, an id that isn't X's, no words, a
+  // post that isn't one.
+  assert.equal(await ask({ data: [mine, { ...mine, id: '2002', text: 'Other' }], meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: { result_count: '1' } }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: { result_count: 0.5 } }), 'unknown');
+  assert.equal(await ask({ data: [{ ...mine, id: 'abc' }], meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [{ ...mine, id: 2001 }], meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [{ id: '2001', created_at: mine.created_at }], meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [null], meta: { result_count: 1 } }), 'unknown');
+  // Counted right, but posts that aren't a list, or a next page's token that isn't a string (round 8's rules, each with a
+  // page only it turns away now that a page must carry its count).
+  assert.equal(await ask({ data: { 0: mine, length: 1 }, meta: { result_count: 1 } }), 'unknown');
+  assert.equal(await ask({ data: [mine], meta: { result_count: 1, next_token: 0 } }), 'unknown');
+  // As X sends a page: read as ever.
+  assert.equal(idOf((await ask({ data: [mine], meta: { result_count: 1 } })) as Published), '2001');
+  assert.equal(await ask({ meta: { result_count: 0 } }), null);
+  assert.equal(await ask({ data: [], meta: { result_count: 0 } }), null);
+});
+
+test("every API Check again takes a post only with the id the app keeps for it, from a list whose every entry is a post: a match without its id, or an entry that isn't one, is \"can't tell\" (round 9)", async () => {
+  const text = 'Launch day is here';
+  const when = new Date(AFTER + 60_000).toISOString();
+  const seconds = Math.floor((AFTER + 60_000) / 1000);
+  // Each network's list with the one post that has the words, and no id.
+  const noId: Record<string, unknown> = {
+    Pinterest: { items: [{ title: '', description: text, created_at: when }], bookmark: null },
+    Bluesky: { feed: [{ post: { cid: 'cid-1', author: { did: 'did:plc:maker', handle: 'maker.bsky.social' }, record: { text, createdAt: when } } }] },
+    Facebook: { data: [{ message: text, created_time: when }], paging: {} },
+    Instagram: { data: [{ caption: text, timestamp: when, media_type: 'IMAGE' }], paging: {} },
+    Threads: { data: [{ text, timestamp: when, media_type: 'TEXT_POST' }], paging: {} },
+    TikTok: { data: { videos: [{ title: text, video_description: text, create_time: seconds }], cursor: 1, has_more: false }, error: { code: 'ok' } },
+    YouTube: { items: [{ snippet: { publishedAt: when, description: text } }] },
+    X: { data: [{ text, created_at: when }], meta: { result_count: 1 } },
+  };
+  // Each network's list with an entry that isn't a post (null) beside the one that has the words.
+  const notAPost: Record<string, unknown> = {
+    Pinterest: { items: [null, { id: '2001', title: '', description: text, created_at: when }], bookmark: null },
+    Bluesky: { feed: [{ post: null }, { post: { uri: 'at://did:plc:maker/app.bsky.feed.post/2001', cid: 'cid-1', author: { did: 'did:plc:maker', handle: 'maker.bsky.social' }, record: { text, createdAt: when } } }] },
+    Facebook: { data: [null, { id: '2001', message: text, created_time: when }], paging: {} },
+    Instagram: { data: [null, { id: '2001', caption: text, timestamp: when, media_type: 'IMAGE' }], paging: {} },
+    Threads: { data: [null, { id: '2001', text, timestamp: when, media_type: 'TEXT_POST' }], paging: {} },
+    TikTok: { data: { videos: [null, { id: '2001', title: text, video_description: text, create_time: seconds }], cursor: 1, has_more: false }, error: { code: 'ok' } },
+    YouTube: { items: [null, { snippet: { publishedAt: when, description: text, resourceId: { videoId: '2001abcdefg' } } }] },
+    X: { data: [null, { id: '2001', text, created_at: when }], meta: { result_count: 2 } },
+  };
+  for (const network of NETWORKS) {
+    for (const [label, body] of [
+      ['a match without its id', noId[network.name]],
+      ['an entry that is no post', notAPost[network.name]],
+    ] as const) {
+      const context: ConnectorContext = {
+        fetch: (async (input: RequestInfo | URL) => {
+          if (network.name === 'YouTube' && /\/videos\?/.test(String(input))) return json({ items: [{ id: '2001abcdefg', status: { uploadStatus: 'processed', privacyStatus: 'public' } }] });
+          return json(body);
+        }) as typeof fetch,
+        saveSecrets: async () => {},
+      };
+      const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text, after: AFTER, ...(network.name === 'YouTube' ? { privacy: 'public' } : {}) }, context).catch((error: Error) => error);
+      assert.equal(found, 'unknown', `${network.name}: ${label}`);
+    }
+  }
 });
 
 test("every other API Check again reads only a list of its network's own shape: no answer or an empty one is \"can't tell\", never \"not there\" (round 8)", async () => {

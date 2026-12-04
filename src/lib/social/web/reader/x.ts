@@ -10,7 +10,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { all, boxOf, countIn, editorText, one, pathTo, richText, shortCount, shown, visible, words } from './common';
+import { all, boxOf, countIn, drawn, editorText, holdsLink, one, pathTo, richText, shortCount, shown, visible, words } from './common';
 
 /** X's ids are snowflakes: the time they were made, in milliseconds since this, shifted 22 bits. */
 const X_EPOCH = BigInt('1288834974657');
@@ -106,9 +106,11 @@ function attachedIn(scope: ParentNode): number {
  * X's last word after an action ("Your post was sent. View"), with the post
  * its link goes to. Older pages mark the toast; the 2026 site puts toasts in
  * a live region of their own (aria-live), as an alert dialog or a status.
+ * Only one drawn bigger than a pixel: X keeps 1x1 live regions for screen
+ * readers that announce each page it opens ("Home / X", December 2026).
  */
 function toast(): PageState['toast'] {
-  const boxes = all(document, '[data-testid="toast"], [role="alertdialog"], [role="status"], [role="alert"], [aria-live="polite"], [aria-live="assertive"]');
+  const boxes = all(document, '[data-testid="toast"], [role="alertdialog"], [role="status"], [role="alert"], [aria-live="polite"], [aria-live="assertive"]').filter(drawn);
   let said: PageState['toast'] = null;
   for (let index = boxes.length - 1; index >= 0; index -= 1) {
     const text = words(boxes[index]);
@@ -116,10 +118,15 @@ function toast(): PageState['toast'] {
     const link = all<HTMLAnchorElement>(boxes[index], 'a[href*="/status/"]')
       .map((anchor) => anchor.getAttribute('href') ?? '')
       .find((href) => !!statusOf(href));
-    if (link) return { text: text.slice(0, 300), status: statusOf(link), href: link };
-    said ??= { text: text.slice(0, 300), status: '', href: '' };
+    if (link) return { text: text.slice(0, 300), status: statusOf(link), href: link, linked: true };
+    said ??= { text: text.slice(0, 300), status: '', href: '', linked: holdsLink(boxes[index]) };
   }
   return said;
+}
+
+/** The menus X shows open: its Repost menu, its More menu, the account menu. */
+function openMenus(): Element[] {
+  return all(document, '[role="menu"]').filter(shown);
 }
 
 /** The signed-in handle: older pages mark the profile link; the 2026 site names it in the account menu button ("Name@handle"). */
@@ -164,6 +171,7 @@ export function state(): PageState {
     width: window.innerWidth,
     height: window.innerHeight,
     loadingMore: loadingMore(),
+    menus: openMenus().length,
   };
 }
 
@@ -231,11 +239,23 @@ function articleOf(id: string): HTMLElement | null {
   return all<HTMLElement>(document, 'article').find((article) => statusOf(linkOf(article)) === id) ?? null;
 }
 
+/**
+ * A post's own words. They carry their language (lang="en"; older pages mark
+ * them tweetText). A post it quotes is drawn inside it in a link box of its
+ * own, on the 2026 site as an article of its own too: words there are the
+ * quoted post's, never this one's, even when this one has none. The post's
+ * own words sit in no link box, or in the one X draws around the whole post
+ * (seen on x.com, December 2026).
+ */
 function textBoxOf(article: HTMLElement): HTMLElement | null {
-  const legacy = one<HTMLElement>(article, '[data-testid="tweetText"]');
+  const own = (element: Element) => {
+    if (element === article || element.closest('article') !== article) return false;
+    const box = element.closest('[role="link"]');
+    return !box || box === article || !article.contains(box);
+  };
+  const legacy = all<HTMLElement>(article, '[data-testid="tweetText"]').find(own);
   if (legacy) return legacy;
-  // The words carry their language, as lang="en"; a post it quotes is a box of its own, after them.
-  return all<HTMLElement>(article, '[lang]').find((element) => element !== article && !element.closest('[role="link"] [role="link"]')) ?? null;
+  return all<HTMLElement>(article, '[lang]').find(own) ?? null;
 }
 
 export function articles(): PageArticle[] {
@@ -277,16 +297,28 @@ export function articles(): PageArticle[] {
 }
 
 /**
- * Repost in the menu the repost button opens: older pages mark it, new ones
- * list it first. A menu older pages mark as Undo repost's has none.
+ * Repost in the menu the Repost button of the post `id` opened: the one menu
+ * open, and only while that button says its menu is open where X says so
+ * (aria-expanded: the 2026 site's Repost button is a menu trigger, December
+ * 2026) and names no other menu as its own (aria-controls). Older pages mark
+ * the item; new ones list it first. None in a menu older pages mark as Undo
+ * repost's, in two menus at once, or in a menu another post's button opened
+ * (its first item may be Undo repost).
  */
-function repostConfirm(): Element | null {
-  const legacy = one(document, '[data-testid="retweetConfirm"]');
+function repostConfirm(id?: string): Element | null {
+  const menus = openMenus();
+  if (menus.length !== 1) return null;
+  const menu = menus[0];
+  const article = id ? articleOf(id) : null;
+  const button = article ? actionsOf(article).repost : null;
+  if (!button) return null;
+  if (button.getAttribute('aria-expanded') === 'false') return null;
+  const controls = button.getAttribute('aria-controls');
+  if (controls && menu.id && controls.split(/\s+/).indexOf(menu.id) < 0) return null;
+  const legacy = one(menu, '[data-testid="retweetConfirm"]');
   if (legacy) return legacy;
-  if (one(document, '[data-testid="unretweetConfirm"]')) return null;
-  const menus = all(document, '[role="menu"]').filter(shown);
-  const menu = menus[menus.length - 1];
-  return menu ? (all(menu, '[role="menuitem"]').find(shown) ?? null) : null;
+  if (one(menu, '[data-testid="unretweetConfirm"]')) return null;
+  return all(menu, '[role="menuitem"]').find(shown) ?? null;
 }
 
 export function box(target: BoxTarget, id?: string): Box {
@@ -305,7 +337,7 @@ export function box(target: BoxTarget, id?: string): Box {
       return boxOf(article ? actionsOf(article).repost : null);
     }
     case 'repost-confirm':
-      return boxOf(repostConfirm());
+      return boxOf(repostConfirm(id));
     default:
       return boxOf(null);
   }

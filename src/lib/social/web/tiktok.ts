@@ -30,6 +30,7 @@ import {
   checkSignIn,
   CLOCK_ALLOWANCE,
   connectInWindow,
+  emptyOfFiles,
   goTo,
   holdsFiles,
   holdsWords,
@@ -141,7 +142,11 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
     try {
       await checkSignIn(SITE, profile, request.account);
       await pageReady(SITE, profile, (state) => state.step === 'pick' || state.step === 'details', context.signal, "TikTok's upload page didn't open in time. The app tries again in a few minutes");
-      await putFiles(SITE, profile, await stageMedia(profile, [video], context));
+      const paths = await stageMedia(profile, [video], context);
+      // The page still asks for the video, holding none: another video's details (an upload left in the window) stop
+      // the post, or its caption and Post would go to that video.
+      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick');
+      await putFiles(SITE, profile, paths);
       await waitFor(profile, async () => {
         const state = await pageState(profile);
         return state && state.step === 'details' && state.attached > 0 && !state.uploading ? state : null;
