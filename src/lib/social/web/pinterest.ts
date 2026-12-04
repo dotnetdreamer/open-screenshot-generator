@@ -129,9 +129,10 @@ async function onlyPinAlike(profile: string, candidates: PageArticle[], between:
 /**
  * The account's newest Pins, from its Created page, newest first: scrolling
  * until `want` show, or two scrolls bring no more. A short list is what was
- * read, never more.
+ * read, never more. `shown` names the Pins the last read showed: a Pin found
+ * must be one of them, as one the page took away since may be gone.
  */
-async function newestPins(profile: string, account: Account, signal?: AbortSignal, want = NEWEST + 1): Promise<PageArticle[]> {
+async function newestPins(profile: string, account: Account, signal?: AbortSignal, want = NEWEST + 1): Promise<{ pins: PageArticle[]; shown: string[] }> {
   await goTo(SITE, profile, createdPage(account), 'Checking Pinterest', signal);
   const state = await pageReady(SITE, profile, () => true, signal, "Pinterest's profile didn't open in time. Try again in a few minutes");
   const listed = async () => (await read<PageArticle[]>(profile, { q: 'articles' })) ?? [];
@@ -139,10 +140,12 @@ async function newestPins(profile: string, account: Account, signal?: AbortSigna
     const found = await listed();
     return found.length > 0 ? found : null;
   }, { timeout: 20_000, signal, late: 'none' }).catch(() => [] as PageArticle[]);
+  let shown = pins.map((pin) => pin.id);
   for (let still = 0; pins.length > 0 && pins.length < want && still < 2; ) {
     await act(profile, [{ do: 'wheel', x: state.width / 2, y: state.height / 2, dy: Math.round(state.height * 0.8) }]);
     await sleep(1200, signal);
     const more = await listed();
+    shown = more.map((pin) => pin.id);
     if (more.length > pins.length) {
       pins = more;
       still = 0;
@@ -150,7 +153,7 @@ async function newestPins(profile: string, account: Account, signal?: AbortSigna
       still += 1;
     }
   }
-  return pins;
+  return { pins, shown };
 }
 
 export function pinUrl(id: string): string {
@@ -197,7 +200,7 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await checkSignIn(SITE, profile, request.account);
       // Pins show no dates: the newest ones are noted first, for Check again (Earlier). A new Pin shows above them,
       // an older one that loads late below them. A page that listed none may not have loaded, so it proves nothing.
-      const pins = (await newestPins(profile, request.account, context.signal)).slice(0, NEWEST + 1);
+      const pins = (await newestPins(profile, request.account, context.signal)).pins.slice(0, NEWEST + 1);
       const ref = earlierRef({ listed: pins.map((pin) => idKey(pin.id)) });
       await goTo(SITE, profile, CREATE, 'Posting to Pinterest', context.signal);
       await pageReady(SITE, profile, (state) => state.composer, context.signal, "Pinterest's Pin creation tool didn't open in time. The app tries again in a few minutes");
@@ -281,11 +284,13 @@ export async function findInWindow(account: Account, secrets: Record<string, str
   return inWindow(SITE, profile, 'Checking Pinterest', createdPage(account), async () => {
     await checkSignIn(SITE, profile, account);
     // The Pins from before the send, and a few made since: only one made since can be the new Pin.
-    const listed = await newestPins(profile, account, context.signal, earlier.listed.length + 3);
+    const { pins: listed, shown } = await newestPins(profile, account, context.signal, earlier.listed.length + 3);
     const placed = madeSinceIn(listed.map((pin) => idKey(pin.id)), earlier);
     if (!placed) return 'unknown';
     // A Pin between the ones from before is an older one that loaded late, unless the profile keeps one on top.
-    return onlyPinAlike(profile, [...placed.since, ...placed.between].map((index) => listed[index]), placed.between.map((index) => listed[index].id), text, title, context.signal);
+    const found = await onlyPinAlike(profile, [...placed.since, ...placed.between].map((index) => listed[index]), placed.between.map((index) => listed[index].id), text, title, context.signal);
+    // On the page's last read, as on every list: a Pin it took away since is no answer, whatever its own page shows.
+    return found !== 'unknown' && !shown.includes(found.remoteId) ? 'unknown' : found;
   });
 }
 

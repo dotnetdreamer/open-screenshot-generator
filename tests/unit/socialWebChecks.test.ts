@@ -181,7 +181,8 @@ class StandIn {
         return listed === undefined ? [] : listed;
       }
       case 'file-box':
-        return { selector: 'html > body:nth-child(2) > input:nth-child(1)' };
+        // With the page as that same read finds it, as reader.ts answers since round 11.
+        return { selector: 'html > body:nth-child(2) > input:nth-child(1)', state: this.state() };
       case 'profile':
         return this.script.profile?.() ?? { found: true, name: 'Pine Studio' };
       default:
@@ -689,6 +690,8 @@ function studio(options: { publishes: boolean; takesTags?: boolean; channel?: st
         kids: studioState.kids,
         privacy: studioState.privacy,
         tags: studioState.tags.join('\n'),
+        // Studio's "Video published" window names the video by its link (reader/youtube.ts publishedVideo).
+        published: studioState.published ? VIDEO : '',
         // `forgets`: once on Visibility, the window no longer says what its Details step holds.
         ...(studioState.step === 'pick' || (options.forgets && studioState.step === 'visibility') ? {} : { held: 'yes', heldTitle: studioState.title, heldDescription: studioState.description, heldTags: studioState.tags.join('\n'), heldKids: studioState.kids }),
       },
@@ -3113,4 +3116,333 @@ test("the audit's case: Threads' words after the click are \"didn't post it\" on
   const outcome = await finish(postToThreads({ account: threads9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error) => error);
   assert.ok(outcome instanceof SocialSendError && outcome.unsure === true && !/didn't post it/.test(outcome.message), 'unsure');
   assert.ok(looks.size >= 3, 'looked three times');
+});
+
+// --- round 11: the box empty in the very read that finds the file box, every file wholly in, a confirmation that names
+// the post, a found post on the last read --------------------------------------------------------------------------------
+
+test("the audit's case: LinkedIn bringing a draft's picture back while its file box is found, after the three empty reads, stops the post before the post's own goes in (round 11)", async () => {
+  page = new StandIn();
+  const box = composerPage(toMe);
+  let mediaAt = 0;
+  let draft = false;
+  let statesSince = 0;
+  const state = page.script.state!;
+  // The file box drops the post's own picture (the audit's replay): the post box shows the draft's alone.
+  page.script.state = (url) => ({ ...state(url), attached: draft ? 1 : 0 });
+  page.script.has = (target) => target === 'editor' || target === 'post' || target === 'start' || target === 'media';
+  const press = page.script.press!;
+  page.script.press = (target, key) => {
+    press(target, key);
+    if (target === 'media') mediaAt ||= Date.now();
+  };
+  const read = page.read.bind(page);
+  page.read = (query: ReadQuery) => {
+    if (query.q === 'state' && mediaAt) statesSince += 1;
+    // The draft comes back while the file box is being found, once the box has read empty three times (round 10's check).
+    if (query.q === 'file-box' && mediaAt && statesSince >= 3) draft = true;
+    return query.q === 'file-box' && !mediaAt ? { selector: '' } : read(query);
+  };
+  const outcome = await finish(postToLinkedIn({ account: linkedIn9, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())).catch((error) => error);
+  assert.ok(draftsOf(outcome), 'stopped, as a draft');
+  assert.ok(statesSince >= 3, 'the box read empty three times first');
+  assert.equal(box.pressedWith, null, 'Post never pressed');
+  assert.ok(!page.calls.includes('act:files'), "the post's files never went in beside it");
+});
+
+test("the audit's case: TikTok's Post now waits until the video is wholly in: never pressed while TikTok is still sending it (round 11)", async () => {
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let step = 'pick';
+  let caption = '';
+  let asking = false;
+  let sendingUntil = 0;
+  const answeredWhileSending: boolean[] = [];
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: step === 'details', step, text: caption, postButton: step === 'details' ? 'enabled' : null, attached: step === 'details' ? 1 : 0, uploading: Date.now() < sendingUntil, asking }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post' || target === 'next') && step === 'details',
+    press: (target) => {
+      if (target === 'post' && !asking) {
+        // The audit's case: TikTok asks with its one video still being sent.
+        asking = true;
+        sendingUntil = Date.now() + 8000;
+      } else if (target === 'next' && asking) {
+        answeredWhileSending.push(Date.now() < sendingUntil);
+        asking = false;
+        step = 'done';
+      }
+    },
+    typed: (words) => {
+      caption += words;
+    },
+    key: (key) => {
+      if (key === 'backspace') caption = '';
+    },
+  };
+  const act = page.act.bind(page);
+  page.act = (action: WebAction) => {
+    act(action);
+    if (action.do === 'files') {
+      step = 'details';
+      caption = '1-video';
+    }
+  };
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  await finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())).catch(() => undefined);
+  assert.deepEqual(answeredWhileSending, [false], 'Post now pressed once, once the video was in');
+});
+
+test("the audit's case: YouTube Studio's window naming no video (none, or two) is never the post's: unsure, with its own video for Check again; and Publish waits until the whole video is in (round 11)", async () => {
+  const settings = { title: 'Launch day', privacy: 'public' as const, madeForKids: false, tags: [] };
+  // The audit's case: the "Video published" window names two videos, so the reader names none (round 10: posted).
+  const none = studio({ publishes: true });
+  const noneState = page.script.state!;
+  page.script.state = (url) => {
+    const shown = noneState(url);
+    return none.published ? { ...shown, settings: { ...shown.settings, published: '' } } : shown;
+  };
+  await assert.rejects(finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings }, context())), (error: SocialSendError) => error.unsure === true && error.ref === VIDEO && /didn't show which video/.test(error.message));
+  assert.equal(none.pressedPublish, 1);
+  // Studio still sending the video when the window gets to Visibility, for twenty seconds more: Publish waits for it.
+  const sending = studio({ publishes: true });
+  let sendingUntil = Infinity;
+  const sendingState = page.script.state!;
+  page.script.state = (url) => {
+    const shown = sendingState(url);
+    if (sending.step === 'visibility' && sendingUntil === Infinity) sendingUntil = Date.now() + 20_000;
+    return { ...shown, uploading: sending.step !== 'pick' && Date.now() < sendingUntil };
+  };
+  const press = page.script.press!;
+  const publishedWhileSending: boolean[] = [];
+  page.script.press = (target, key) => {
+    if (target === 'post') publishedWhileSending.push(Date.now() < sendingUntil);
+    press(target, key);
+  };
+  assert.deepEqual(await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings }, context())), { remoteId: VIDEO, url: `https://youtu.be/${VIDEO}` });
+  assert.deepEqual(publishedWhileSending, [false]);
+});
+
+test("the audit's case: Instagram's and TikTok's Check again never take a post the profile's last read no longer showed, though its own page shows the caption: it went out of sight above, and may have been taken away since (round 11)", async () => {
+  const shared = Date.now() - 30 * 60_000;
+  const placed = <T extends PageArticle>(post: T, top: number): T => ({ ...post, top, bottom: top + 200 });
+  // Instagram: the post's tile drawn wholly above the window, then gone from the grid (round 10: found).
+  const instagram = { handle: 'pine', remoteId: '9', details: { auth: 'browser', userId: '9' } } as unknown as SocialAccount;
+  page.session = true;
+  page.userId = '9';
+  const old = article({ id: shortcode(shared - 7 * 86_400_000), handle: 'pine', text: 'Old', postedAt: shared - 7 * 86_400_000 });
+  const match = article({ id: shortcode(shared + 60_000), handle: 'pine', text: 'Photo by Pine', postedAt: shared + 60_000 });
+  let reads = 0;
+  page.script = { articles: instagramPages(() => ((reads += 1) === 1 ? [placed(match, -400), placed(old, -150)] : [placed(old, -150)]), { [match.id]: 'Launch day is here' }) };
+  assert.equal(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), 'unknown');
+  // On the grid's last read: found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '9';
+  page.script = { articles: instagramPages(() => [placed(match, 100), placed(old, 350)], { [match.id]: 'Launch day is here' }) };
+  assert.deepEqual(await finish(findOnInstagram(instagram, { profile: PROFILE }, 'Launch day is here', shared, context())), { remoteId: match.id, url: `https://www.instagram.com/p/${match.id}/` });
+  // TikTok, the same way.
+  const tiktok = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  const tile = (at: number, alt: string) => article({ id: tiktokId(at), handle: 'pine', text: alt, postedAt: Math.floor(at / 1000) * 1000, url: `https://www.tiktok.com/@pine/video/${tiktokId(at)}` });
+  const older = tile(shared - 7 * 86_400_000, 'An older video');
+  const posted = tile(shared + 60_000, 'Launch day');
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let tiktokReads = 0;
+  page.script = { articles: tiktokPages(() => ((tiktokReads += 1) === 1 ? [placed(posted, -400), placed(older, -150)] : [placed(older, -150)]), { [posted.id]: 'Launch day is here' }) };
+  assert.equal(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', shared, context())), 'unknown');
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  page.script = { articles: tiktokPages(() => [placed(posted, 100), placed(older, 350)], { [posted.id]: 'Launch day is here' }) };
+  assert.deepEqual(await finish(findOnTikTok(tiktok, { profile: PROFILE }, 'Launch day is here', shared, context())), { remoteId: posted.id, url: `https://www.tiktok.com/@pine/video/${posted.id}` });
+});
+
+test("Pinterest, Check again: a new Pin found is the answer only while the Created page's last read still shows it, whatever its own page shows (round 11, the rule of the audit's fifth case)", async () => {
+  const pinterest = { handle: 'pine', remoteId: 'pine', details: { auth: 'browser' } } as unknown as SocialAccount;
+  page.session = true;
+  const ref = earlierRef({ listed: [idKey('100001'), idKey('100002'), idKey('100003')] });
+  const pin = (id: string, alt: string) => article({ id, text: alt, url: `https://www.pinterest.com/pin/${id}/` });
+  const before = [pin('100001', 'Coffee is ready'), pin('100002', 'A quiet Tuesday'), pin('100003', 'Lunch with the team')];
+  const fresh = pin('200001', 'This may contain: a phone on a desk');
+  // On the first read only: gone from the list once it was scrolled.
+  page.script = { articles: pinterestPages(() => (scrolls() === 0 ? [fresh, ...before] : before), { '200001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.equal(await finish(findOnPinterest(pinterest, { profile: PROFILE }, 'Launch day is here', clock, context(), undefined, ref)), 'unknown');
+  // Still listed: it.
+  page = new StandIn();
+  page.session = true;
+  page.script = { articles: pinterestPages(() => [fresh, ...before], { '200001': { title: 'Launch', text: 'Launch day is here' } }) };
+  assert.deepEqual(await finish(findOnPinterest(pinterest, { profile: PROFILE }, 'Launch day is here', clock, context(), undefined, ref)), { remoteId: '200001', url: 'https://www.pinterest.com/pin/200001/' });
+});
+
+test("Facebook: a new post found by its address is the answer only while the profile still shows it as the page reads it then: one the page took away since is no answer (round 11, the rule of the audit's fifth case)", async () => {
+  const ref = earlierRef({ listed: [wordsKey('An older post')] });
+  const posts: FacebookPost[] = [
+    { place: '1', text: 'Launch day is here', permalink: 'pfbidNEW' },
+    { place: '2', text: 'An older post', permalink: 'pfbidOLD' },
+  ];
+  facebookPage(posts);
+  // Taken away just after its address was read (a post the page put up and dropped).
+  const articles = page.script.articles!;
+  let read = false;
+  page.script.articles = (url, since) => {
+    const listed = articles(url, since);
+    if (!read && listed?.some((entry) => entry.id === 'pfbidNEW')) {
+      read = true;
+      posts.splice(0, 1);
+    }
+    return listed;
+  };
+  assert.equal(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), 'unknown');
+  // Still shown: found.
+  facebookPage([
+    { place: '1', text: 'Launch day is here', permalink: 'pfbidNEW' },
+    { place: '2', text: 'An older post', permalink: 'pfbidOLD' },
+  ]);
+  assert.deepEqual(await finish(findOnFacebook(facebookAccount, { profile: PROFILE }, 'Launch day is here', clock, context(), ref)), { remoteId: 'pfbidNEW', url: 'https://www.facebook.com/pine.studio/posts/pfbidNEW' });
+});
+
+test("Instagram: Share waits until every picture or video is wholly in, never pressed while Instagram still shows one on its way, as every other flow waits for its files (round 11)", async () => {
+  const window = instagramWindow();
+  let sendingUntil = Infinity;
+  const state = page.script.state!;
+  page.script.state = (url) => {
+    const shown = state(url);
+    if (window.step === 'caption' && sendingUntil === Infinity) sendingUntil = Date.now() + 10_000;
+    return { ...shown, uploading: window.step === 'caption' && Date.now() < sendingUntil };
+  };
+  const press = page.script.press!;
+  const sharedWhileSending: boolean[] = [];
+  page.script.press = (target, key) => {
+    if (target === 'post') sharedWhileSending.push(Date.now() < sendingUntil);
+    press(target, key);
+  };
+  await finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())).catch(() => undefined);
+  assert.deepEqual(sharedWhileSending, [false]);
+  assert.deepEqual(window.shares, ['Launch day']);
+});
+
+test("Instagram: Create's menu without an item the app can name as Post stops the post, saying what to do, and nothing in the menu is pressed (round 11)", async () => {
+  const window = instagramWindow();
+  let menuOpen = false;
+  const press = page.script.press!;
+  page.script.press = (target, key) => {
+    // Create opens its short menu (Live video first, Post in another language): the post window doesn't open.
+    if (target === 'start') menuOpen = true;
+    else press(target, key);
+  };
+  const has = page.script.has!;
+  page.script.has = (target, key) => (target === 'option' ? false : target === 'start' ? !menuOpen : has(target, key));
+  await assert.rejects(
+    finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())),
+    (error: SocialSendError) => !error.retry && !error.unsure && /couldn't find Post in Instagram's Create menu/.test(error.message)
+  );
+  assert.equal(window.step, 'none');
+  assert.ok(!page.calls.includes('act:files'));
+});
+
+test("TikTok and YouTube: an upload page that moves on to another video's details in the very read that finds its file box never gets the post's video (round 11)", async () => {
+  // TikTok: the details form drawn (no video shown yet) just as the file box is found.
+  page = new StandIn();
+  page.session = true;
+  page.userId = '5';
+  let details = false;
+  page.script = {
+    state: (url) =>
+      new URL(url).pathname.startsWith('/tiktokstudio')
+        ? { signedIn: true, composer: details, step: details ? 'details' : 'pick', text: details ? 'An earlier video' : '', postButton: details ? 'enabled' : null, attached: 0, uploading: false }
+        : { signedIn: true },
+    has: (target) => (target === 'editor' || target === 'post') && details,
+  };
+  const read = page.read.bind(page);
+  page.read = (query: ReadQuery) => {
+    if (query.q === 'file-box') details = true;
+    return read(query);
+  };
+  const tiktok = { handle: 'pine', remoteId: '5', details: { auth: 'browser', userId: '5' } } as unknown as SocialAccount;
+  assert.ok(draftsOf(await finish(postToTikTok({ account: tiktok, secrets: { profile: PROFILE }, text: 'Launch day', media: [video] }, context())).catch((error) => error)), 'TikTok');
+  assert.ok(!page.calls.includes('act:files'), 'TikTok: the video never went in');
+  // YouTube: Studio's upload window on an earlier upload's Details step (its video not shown yet) as the file box is found.
+  const shown = studio({ publishes: true });
+  const state = page.script.state!;
+  page.script.state = (url) => ({ ...state(url), attached: 0, toast: null });
+  const studioRead = page.read.bind(page);
+  page.read = (query: ReadQuery) => {
+    if (query.q === 'file-box') shown.step = 'details';
+    return studioRead(query);
+  };
+  assert.ok(draftsOf(await finish(postToYouTube({ account: youtubeAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [video], settings: { title: 'Launch day', privacy: 'public', madeForKids: false, tags: [] } }, context())).catch((error) => error)), 'YouTube');
+  assert.ok(!page.calls.includes('act:files'), 'YouTube: the video never went in');
+  assert.equal(shown.pressedPublish, 0);
+  // Instagram: the post window gone on to its next step (an earlier draft's crop) as the file box is found.
+  const window = instagramWindow();
+  const instagramRead = page.read.bind(page);
+  page.read = (query: ReadQuery) => {
+    if (query.q === 'file-box') window.step = 'media';
+    return instagramRead(query);
+  };
+  assert.ok(draftsOf(await finish(postToInstagram({ account: instagramAccount, secrets: { profile: PROFILE }, text: 'Launch day', media: [picture] }, context())).catch((error) => error)), 'Instagram');
+  assert.ok(!page.calls.includes('act:files'), 'Instagram: the pictures never went in');
+});
+
+test("LinkedIn and Threads: words of refusal after a toast that links, new after the click, are never \"didn't post it\": the site said it did something (round 11)", async () => {
+  const dayBefore = Date.now() - 86_400_000;
+  page = new StandIn();
+  const linkedInBox = composerPage(toMe);
+  const linkedInState = page.script.state!;
+  page.script.state = (url) => ({ ...linkedInState(url), ...(linkedInBox.pressedWith ? { toast: { text: 'Post successful. View post', status: '', href: '', linked: true }, alerts: ['Something went wrong. Try again.'] } : {}) });
+  page.script.articles = (url) => (new URL(url).pathname.startsWith('/in/pine/recent-activity') ? [article({ id: '7100000000000000000', handle: 'pine', text: 'An older post', postedAt: dayBefore })] : []);
+  const linkedInOutcome = await finish(postToLinkedIn({ account: linkedIn9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error) => error);
+  assert.ok(linkedInOutcome instanceof SocialSendError && linkedInOutcome.unsure === true && !/didn't post it/.test(linkedInOutcome.message), 'LinkedIn');
+  page = new StandIn();
+  page.userId = '5';
+  const threadsBox = composerPage();
+  const threadsState = page.script.state!;
+  page.script.state = (url) => ({ ...threadsState(url), ...(threadsBox.pressedWith ? { toast: { text: 'Posted. View', status: '', href: '', linked: true }, alerts: ['Something went wrong. Try again.'] } : {}) });
+  page.script.articles = (url) => (new URL(url).pathname === '/@pine' ? [article({ id: 'DOLD1', handle: 'pine', text: 'An older post', postedAt: dayBefore })] : []);
+  const threadsOutcome = await finish(postToThreads({ account: threads9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())).catch((error) => error);
+  assert.ok(threadsOutcome instanceof SocialSendError && threadsOutcome.unsure === true && !/didn't post it/.test(threadsOutcome.message), 'Threads');
+});
+
+test("LinkedIn and Threads: a site's \"sent\" said again in an alert without its toast's link is never \"didn't post it\", even with a profile slow to show the post: it is found once it shows (round 11, the X audit's case on its siblings)", async () => {
+  const dayBefore = Date.now() - 86_400_000;
+  // LinkedIn: "Post successful. View post" with no address in its link, and "Post successful." in an alert.
+  page = new StandIn();
+  const linkedInBox = composerPage(toMe);
+  const linkedInState = page.script.state!;
+  let pressedAt = 0;
+  page.script.state = (url) => ({ ...linkedInState(url), ...(linkedInBox.pressedWith ? { toast: { text: 'Post successful. View post', status: '', href: '', linked: true }, alerts: ['Post successful.'] } : {}) });
+  const linkedInPress = page.script.press!;
+  page.script.press = (target, key) => {
+    linkedInPress(target, key);
+    if (target === 'post') pressedAt ||= Date.now();
+  };
+  const made = () => (BigInt(pressedAt + 2000) << BigInt(22)).toString();
+  // The activity page shows the post only a minute after the press.
+  page.script.articles = (url) =>
+    new URL(url).pathname.startsWith('/in/pine/recent-activity')
+      ? [...(pressedAt && Date.now() - pressedAt > 60_000 ? [article({ id: made(), handle: 'pine', text: 'Launch day', postedAt: pressedAt + 2000 })] : []), article({ id: '7100000000000000000', handle: 'pine', text: 'An older post', postedAt: dayBefore })]
+      : [];
+  assert.deepEqual(await finish(postToLinkedIn({ account: linkedIn9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), { remoteId: made(), url: `https://www.linkedin.com/feed/update/urn:li:activity:${made()}/` });
+  // Threads: "Posted. View" with no address, and "Posted." in an alert.
+  page = new StandIn();
+  page.userId = '5';
+  const threadsBox = composerPage();
+  const threadsState = page.script.state!;
+  let threadsPressedAt = 0;
+  page.script.state = (url) => ({ ...threadsState(url), ...(threadsBox.pressedWith ? { toast: { text: 'Posted. View', status: '', href: '', linked: true }, alerts: ['Posted.'] } : {}) });
+  const threadsPress = page.script.press!;
+  page.script.press = (target, key) => {
+    threadsPress(target, key);
+    if (target === 'post') threadsPressedAt ||= Date.now();
+  };
+  page.script.articles = (url) =>
+    new URL(url).pathname === '/@pine'
+      ? [...(threadsPressedAt && Date.now() - threadsPressedAt > 60_000 ? [article({ id: 'DNEW1', handle: 'pine', text: 'Launch day', postedAt: threadsPressedAt + 2000 })] : []), article({ id: 'DOLD1', handle: 'pine', text: 'An older post', postedAt: dayBefore })]
+      : [];
+  assert.deepEqual(await finish(postToThreads({ account: threads9, secrets: { profile: PROFILE }, text: 'Launch day', media: [] }, context())), { remoteId: 'DNEW1', url: 'https://www.threads.com/@pine/post/DNEW1' });
 });

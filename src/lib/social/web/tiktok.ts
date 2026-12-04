@@ -104,7 +104,10 @@ async function captionOf(profile: string, video: PageArticle, account: Account, 
  * the one whose page shows none. The profile is read back past `after`, or to
  * its end (readBack): a video is the answer only once every one made since is
  * listed. 'unknown' when two would do, when a new video's caption couldn't be
- * read, or when the account's own videos listed don't reach back that far.
+ * read, when the account's own videos listed don't reach back that far, or
+ * when the video found isn't among the tiles the profile's last read showed
+ * (ReadBack.shown: one that went out of sight above, which the profile may
+ * have taken away since).
  */
 async function lookOnProfile(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.tiktok.com/@${account.handle}`, 'Checking TikTok', signal);
@@ -114,7 +117,7 @@ async function lookOnProfile(profile: string, account: Account, text: string, af
   const fresh = listed.posts.filter((video) => mine(video) && !video.pinned && video.postedAt >= after - CLOCK_ALLOWANCE);
   const match = await byOwnPage(fresh, text, (video) => captionOf(profile, video, account, signal), CAPTIONS_READ);
   if (match === 'two' || match === 'unread') return 'unknown';
-  if (match) return listed.reachedBack || listed.ended ? { remoteId: match.id, url: videoUrl(account.handle, match.id) } : 'unknown';
+  if (match) return (listed.reachedBack || listed.ended) && listed.shown.includes(match.id) ? { remoteId: match.id, url: videoUrl(account.handle, match.id) } : 'unknown';
   return listed.reachedBack ? null : 'unknown';
 }
 
@@ -145,8 +148,9 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const paths = await stageMedia(profile, [video], context);
       // The page still asks for the video, holding none: another video's details (an upload left in the window) stop
       // the post, or its caption and Post would go to that video.
-      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick', context.signal);
-      await putFiles(SITE, profile, paths);
+      const asking = (state: PageState) => state.step === 'pick';
+      await emptyOfFiles(SITE, profile, asking, context.signal);
+      await putFiles(SITE, profile, paths, asking);
       await waitFor(profile, async () => {
         const state = await pageState(profile);
         return state && state.step === 'details' && state.attached > 0 && !state.uploading ? state : null;
@@ -179,13 +183,16 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
         await waitFor(profile, async () => {
           const state = await pageState(profile);
           if (!state) return null;
+          // A video TikTok is still sending: Post now waits until it's in, as Post did (holdsFiles).
+          if (state.asking && !answered && state.uploading) return null;
           if (state.asking && !answered) {
             await bringIntoView(profile, 'next');
             // A caption TikTok changed by then stops it: the question goes unanswered.
             const { state: now, button: postNow } = await readyToPress(profile, (seen) => {
               if (!seen?.asking) return;
               holdsWords(SITE, seen, request.text, caption);
-              // The page still holds exactly one video, as the look before Post asked: Post now sends what the page holds.
+              // The page still holds exactly one video, wholly in, as the look before Post asked: Post now sends what
+              // the page holds.
               holdsFiles(SITE, seen, 1);
             }, 'next');
             // The question gone (TikTok went on by itself), or Post now not clear yet: nothing pressed, looked at again.

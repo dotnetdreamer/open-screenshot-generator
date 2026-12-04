@@ -36,18 +36,17 @@ import {
   idKey,
   inWindow,
   madeSinceIn,
-  messagesIn,
   NO_ID_BEFORE,
   NO_ID_NOW,
   pageReady,
   pageState,
   plainWords,
   press,
+  PressWords,
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
   readyToPress,
-  refusalIn,
   samePost,
   setWords,
   showSiteWindow,
@@ -251,15 +250,20 @@ async function lookOnProfile(profile: string, account: Account, text: string, ea
   if (!placed) return 'unknown';
   if (placed.between.some((place) => alike(listed[place], text))) return 'unknown';
   if ([...placed.since, ...placed.between].some((place) => unread(listed[place], text))) return 'unknown';
-  const fresh: Published[] = [];
+  const fresh: Array<{ found: Published; post: PageArticle }> = [];
   for (const index of placed.since.filter((place) => alike(listed[place], text))) {
     const found = keys[index].found;
     if (!found) return 'unknown';
-    fresh.push(found);
+    fresh.push({ found, post: listed[index] });
   }
   if (fresh.length === 0) return earlier.listed.length > KEPT_ON_TOP ? null : 'unknown';
   // Two new posts with these words: which one the send made can't be told.
-  return fresh.length === 1 ? fresh[0] : 'unknown';
+  if (fresh.length !== 1) return 'unknown';
+  // Still on the profile as the page shows it now, by its address or at its place with its words: a post the page
+  // listed and took away since (one it put up and dropped) is no answer.
+  const { found, post } = fresh[0];
+  const now = await postsOf(profile);
+  return now.some((entry) => entry.id === found.remoteId || (!!post.place && entry.place === post.place && alike(entry, text))) ? found : 'unknown';
 }
 
 /**
@@ -276,16 +280,17 @@ async function pressPost(profile: string, account: Account, text: string, media:
     holdsFiles(FACEBOOK_SITE, state, media.length);
   };
   await bringIntoView(profile, 'post');
-  // No alert or word of Facebook's shown before the click is Facebook's answer to this post.
-  const messages = new Set<string>();
+  // No alert or word of Facebook's shown before the click is Facebook's answer to this post (PressWords).
+  const words = new PressWords();
   const first = await readyToPress(profile, ready);
-  for (const line of messagesIn(first.state)) messages.add(line);
+  words.look(first.state);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words Facebook put back meanwhile stop the post.
   const { state: last, button } = await readyToPress(profile, ready);
-  for (const line of messagesIn(last)) messages.add(line);
+  words.look(last);
   try {
+    words.click(pressedAt);
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
     let keptSince = 0;
@@ -294,6 +299,8 @@ async function pressPost(profile: string, account: Account, text: string, media:
       async (): Promise<{ gone: true } | { refused: string } | null> => {
         const state = await pageState(profile);
         if (!state) return null;
+        // Every look counts for what Facebook says (PressWords): a toast that links, said again in an alert, is never a "no".
+        const said = words.look(state);
         // The post window closes once Facebook has the post.
         if (!state.inDialog && !state.composer && Date.now() - pressedAt > 1500) return { gone: true };
         // Kept with the words and Post on again, for long enough that it isn't still sending: Facebook said no.
@@ -307,7 +314,6 @@ async function pressPost(profile: string, account: Account, text: string, media:
         // The post is looked for on the profile (afterRefusal), and as Facebook's dates can't be read, the profile can
         // show it's there but never that it isn't. A window that just stays as it was says nothing either: the post may
         // still be on its way, so it is looked for once the wait ends.
-        const said = refusalIn(state, messages);
         return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
       { timeout: video ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
@@ -315,7 +321,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       if (error instanceof SocialSendError && error.message === 'timeout') return { open: true } as const;
       throw error;
     });
-    if ('refused' in outcome) return await afterRefusal(FACEBOOK_SITE, outcome.refused, async () => (await lookOnProfile(profile, account, text, earlier, context.signal)) ?? 'unknown', context.signal, ref);
+    if ('refused' in outcome) return await afterRefusal(FACEBOOK_SITE, outcome.refused, async () => (await lookOnProfile(profile, account, text, earlier, context.signal)) ?? 'unknown', context.signal, ref, words.linkedSince);
     // Facebook shows a new post on the profile a moment after the window closes. A window still open when the wait
     // ended said nothing either way, so the post is looked for there too.
     let seen: Published | null | 'unknown' = null;

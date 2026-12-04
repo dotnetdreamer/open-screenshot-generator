@@ -33,7 +33,6 @@ import {
   pageReady,
   pageState,
   plainWords,
-  press,
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
@@ -43,6 +42,7 @@ import {
   showSiteWindow,
   stageMedia,
   stateAfter,
+  uploadWait,
   type Account,
   type Expected,
 } from './site';
@@ -104,13 +104,14 @@ async function untilCaption(profile: string, signal?: AbortSignal): Promise<Page
 /** Opens "Create new post" from the side menu's Create, and its Post when Create offers a choice. */
 async function openCreate(profile: string, signal?: AbortSignal): Promise<void> {
   await pageReady(SITE, profile, (state) => !!state.signedIn, signal, "Instagram's page didn't open in time. The app tries again in a few minutes");
-  // No menu open before Create is pressed, so a menu open after it is Create's (reader/meta.ts menuFirst).
+  // No menu open before Create is pressed, so a menu open after it is Create's (reader/meta.ts createPost).
   if ((await pageState(profile))?.menus !== 0) throw new SocialSendError("Instagram shows a menu the app didn't open, so it didn't press Create. The app tries again in a few minutes", { retry: true });
   if (!(await pressWhenThere(profile, 'start', 20_000, signal))) throw new SocialSendError("Instagram's Create isn't on the page. The app tries again in a few minutes", { retry: true });
   const opened = await waitFor(profile, async () => ((await pageState(profile))?.step === 'pick' ? true : null), { timeout: 4000, signal, late: 'menu' }).catch(() => false);
   if (!opened) {
-    // Create can open a short menu first (Post, Live video): its first item is Post.
-    await press(profile, 'option');
+    // Create can open a short menu first (Post, Live video, AI, in any order): Post only by its name in it, never by its
+    // place (reader/meta.ts createPost). A menu without one the app can name stops the post here.
+    if (!(await pressWhenThere(profile, 'option', 5000, signal))) throw new SocialSendError("The app couldn't find Post in Instagram's Create menu. It reads that menu in English only, so post it on Instagram, or switch Instagram to English");
     await waitFor(profile, async () => ((await pageState(profile))?.step === 'pick' ? true : null), { timeout: 10_000, signal, late: "Instagram's Create new post window didn't open. The app tries again in a few minutes", retry: true });
   }
 }
@@ -149,10 +150,13 @@ async function captionOf(profile: string, code: string, signal?: AbortSignal): P
  * `after`, or to its end (readBack): a post is the answer only once every
  * post made since is on it. 'unknown' when two would do, when a new post's
  * caption couldn't be read (it could be the one, even beside one that
- * matches), when there are more new posts than are read, or when the grid
- * may not hold them all. "Not there" only when every new post was read and
- * none is it, the grid reaches back past `after` (reachesBack), and Share
- * was long enough ago for a post on its way to be on the grid.
+ * matches), when there are more new posts than are read, when the grid may
+ * not hold them all, or when the post found isn't among the tiles the grid's
+ * last read showed (ReadBack.shown: one that went out of sight above, which
+ * the grid may have taken away since). "Not there" only when every new post
+ * was read and none is it, the grid reaches back past `after`
+ * (reachesBack), and Share was long enough ago for a post on its way to be
+ * on the grid.
  */
 async function lookOnGrid(profile: string, account: Account, text: string, after: number, signal?: AbortSignal): Promise<Published | null | 'unknown'> {
   await goTo(SITE, profile, `https://www.instagram.com/${account.handle}/`, 'Checking Instagram', signal);
@@ -165,7 +169,7 @@ async function lookOnGrid(profile: string, account: Account, text: string, after
   // The grid's picture text is alt text: each new post's caption is read on its own page.
   const match = await byOwnPage(fresh, text, (tile) => captionOf(profile, tile.id, signal), CAPTIONS_READ);
   if (match === 'two' || match === 'unread') return 'unknown';
-  if (match) return grid.reachedBack || grid.ended ? { remoteId: match.id, url: postUrl(match.id) } : 'unknown';
+  if (match) return (grid.reachedBack || grid.ended) && grid.shown.includes(match.id) ? { remoteId: match.id, url: postUrl(match.id) } : 'unknown';
   if (Date.now() - after < CAPTIONLESS_WITHIN) return 'unknown';
   return grid.reachedBack ? null : 'unknown';
 }
@@ -175,9 +179,16 @@ async function pressShare(profile: string, account: Account, text: string, media
     if (!button?.found || state?.nextButton !== 'enabled') throw new SocialSendError("Instagram's Share button stayed off. The app tries again in a few minutes", { retry: true });
     if (!button.inView || !button.clear || state?.blocked) throw new SocialSendError("Something of Instagram's covers its Share button. Click Open Instagram in Accounts and close what Instagram shows", { retry: true });
     holdsWords(SITE, state, text, { called: "Instagram's caption box" });
-    // Every one of the post's pictures or videos, and nothing else: a file Instagram dropped, or one from before, stops it.
+    // Every one of the post's pictures or videos, wholly in, and nothing else: a file Instagram dropped, one from
+    // before, or one still on its way, stops it.
     holdsFiles(SITE, state, media.length);
   };
+  // The files wholly in before the last look, as every flow waits for them: a press while one is on its way is never made.
+  const bytes = media.reduce((total, file) => total + file.blob.size, 0);
+  await waitFor(profile, async () => {
+    const state = await pageState(profile);
+    return state && !state.uploading ? true : null;
+  }, { timeout: uploadWait(bytes), every: 1000, signal: context.signal, late: "Instagram didn't finish taking the pictures or video in time. The app tries again in a few minutes", retry: true });
   await bringIntoView(profile, 'post');
   await readyToPress(profile, ready);
   const pressedAt = Date.now();
@@ -224,8 +235,9 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await openCreate(profile, context.signal);
       const paths = await stageMedia(profile, request.media, context);
       // The window still asks for the files, holding none: every file it shows after is one of the post's.
-      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick', context.signal);
-      await putFiles(SITE, profile, paths);
+      const asking = (state: PageState) => state.step === 'pick';
+      await emptyOfFiles(SITE, profile, asking, context.signal);
+      await putFiles(SITE, profile, paths, asking);
       await untilCaption(profile, context.signal);
       await setWords(SITE, profile, request.text, context.signal, { called: "Instagram's caption box" });
       return await pressShare(profile, request.account, request.text, request.media, context);

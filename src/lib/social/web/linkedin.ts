@@ -34,19 +34,18 @@ import {
   holdsWords,
   inWindow,
   lookIn,
-  messagesIn,
   newToast,
   NEXT_AGAIN,
   pageReady,
   pageState,
   plainWords,
   press,
+  PressWords,
   pressWhenThere,
   profileOf as siteProfileOf,
   putFiles,
   readBack,
   readyToPress,
-  refusalIn,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -155,19 +154,20 @@ async function pressPost(profile: string, account: Account, text: string, media:
   };
   await bringIntoView(profile, 'post');
   // Every toast the page shows before the click: none of them is the new post's. Nor is any alert or word of
-  // LinkedIn's shown before it LinkedIn's answer to this post.
+  // LinkedIn's shown before it LinkedIn's answer to this post (PressWords).
   const toasts = new Set<string>();
-  const messages = new Set<string>();
+  const words = new PressWords(timeOfActivity);
   const first = await readyToPress(profile, ready);
   if (first.state.toast?.status) toasts.add(first.state.toast.status);
-  for (const line of messagesIn(first.state)) messages.add(line);
+  words.look(first.state);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words LinkedIn put back meanwhile stop the post.
   const { state: last, button } = await readyToPress(profile, ready);
   if (last.toast?.status) toasts.add(last.toast.status);
-  for (const line of messagesIn(last)) messages.add(line);
+  words.look(last);
   try {
+    words.click(pressedAt);
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     let keptSince = 0;
     // "Post successful. View post": a toast no read before the click showed, linking to a post made since the press.
@@ -177,6 +177,8 @@ async function pressPost(profile: string, account: Account, text: string, media:
       async (): Promise<{ id: string } | { gone: true } | { refused: string } | null> => {
         const state = await pageState(profile);
         if (!state) return null;
+        // Every look counts for what LinkedIn says (PressWords): a toast that links, said again in an alert, is never a "no".
+        const said = words.look(state);
         linked ||= newToast(state, toasts, pressedAt, timeOfActivity);
         // It counts once the post window has closed: LinkedIn has the post.
         if (linked && !state.inDialog) return { id: linked };
@@ -190,7 +192,6 @@ async function pressPost(profile: string, account: Account, text: string, media:
         // Only LinkedIn's own words, said after the click, can make it "didn't post it", and only once the member's
         // activity says the post isn't there (afterRefusal). A window that just stays as it was says nothing: the post
         // may still be on its way, so it is looked for once the wait ends.
-        const said = refusalIn(state, messages);
         return Date.now() - keptSince > 20_000 && said ? { refused: said } : null;
       },
       { timeout: media.some((file) => file.kind === 'video') ? 10 * 60_000 : 2 * 60_000, every: 700, late: 'timeout' }
@@ -199,7 +200,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       throw error;
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: activityUrl(outcome.id) };
-    if ('refused' in outcome) return await afterRefusal(SITE, outcome.refused, () => lookOnActivity(profile, account, text, pressedAt, context.signal), context.signal);
+    if ('refused' in outcome) return await afterRefusal(SITE, outcome.refused, () => lookOnActivity(profile, account, text, pressedAt, context.signal), context.signal, undefined, words.linkedSince);
     // The toast may still come with the link a moment after the window closes: the same rule, with the window closed.
     const late = await waitFor(profile, async () => {
       const state = await pageState(profile);

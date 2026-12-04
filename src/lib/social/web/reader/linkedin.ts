@@ -184,11 +184,20 @@ function authorOf(href: string | null): string {
   }
 }
 
+/** What LinkedIn marks a post's card with: its activity URN. */
+const CARD = '[data-urn*="urn:li:activity:"], [data-id*="urn:li:activity:"]';
+
+/**
+ * The posts the page lists, each a card LinkedIn marks with its activity URN,
+ * outermost only: a card inside another is a post shared into that one (or
+ * the same post marked twice), read with it and never a post of the list's
+ * own.
+ */
 export function posts(): PageArticle[] {
   const seen = new Set<string>();
-  return all<HTMLElement>(document, '[data-urn*="urn:li:activity:"], [data-id*="urn:li:activity:"]').flatMap((card): PageArticle[] => {
+  return all<HTMLElement>(document, CARD).flatMap((card): PageArticle[] => {
     const id = activityOf(card.getAttribute('data-urn') ?? card.getAttribute('data-id'));
-    if (!id || seen.has(id) || card.parentElement?.closest(`[data-urn*="${id}"]`)) return [];
+    if (!id || seen.has(id) || card.parentElement?.closest(CARD)) return [];
     seen.add(id);
     // The card's own words and author, never those of a post shared into it: a share without words of its own reads
     // as one without, never with the shared post's, and a box of words that holds the shared post too is no one's.

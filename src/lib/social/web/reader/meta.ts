@@ -13,7 +13,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageProfile, PageState } from '../protocol';
-import { all, alerts, attachedIn, boxOf, chromeHandle, dialogs, editorText, first, frontDialog, holdsLink, isOff, one, pathTo, plainState, pressables, richText, rightmost, shortCount, shown, visible, words } from './common';
+import { all, alerts, attachedIn, boxOf, chromeHandle, claimedElsewhere, dialogs, editorText, first, frontDialog, holdsLink, isOff, one, pathTo, plainState, pressables, richText, rightmost, shortCount, shown, visible, words } from './common';
 
 type Host = 'instagram' | 'threads';
 
@@ -148,26 +148,32 @@ function openMenus(): HTMLElement[] {
   return all<HTMLElement>(document, '[role="menu"], [role="listbox"]').filter(visible);
 }
 
+/** What Instagram's Create menu draws an item as: a link or a button, outermost. */
+const MENU_ITEM = 'a, [role="link"], [role="button"], button, [role="menuitem"], [role="option"]';
+
 /**
- * Post, in what Instagram's Create has just opened (Create can offer a
- * short menu first: Post, then Live video or AI). Only from a menu known to
- * be Create's: the one menu open, while Create says in so many words that its
- * menu is open (aria-expanded="true") and, where it names its menu
- * (aria-controls), names this one by its id; then its first item is Post.
- * Else Post by its English label, inside the one menu open, or anywhere but
- * a post when none is. Never the first item of a menu that can't be shown to
- * be Create's: an unrelated one's first item may be Remove draft.
+ * Post, in what Instagram's Create has just opened (Create can offer a short
+ * menu first: Post, Live video, AI, in whatever order Instagram draws them).
+ * Only the item named Post (its icon's label or title, or its own words, in
+ * English: Instagram marks its items with nothing else that stays put across
+ * languages), never an item by its place: another one can come first. Only
+ * the one such item, inside the one menu open (none was before Create was
+ * pressed: instagram.ts), and never in a menu that a link says is another
+ * trigger's (claimedElsewhere). With no menu open (Create's short menu drawn
+ * as a box of its own), the one item named Post anywhere but in a post. null
+ * when there is none, or more than one.
  */
-function menuFirst(): HTMLElement | null {
+function createPost(): HTMLElement | null {
   const menus = openMenus();
   if (menus.length > 1) return null;
   const menu = menus[0] ?? null;
-  const create = instagramCreate();
-  const controls = (create?.getAttribute('aria-controls') ?? '').split(/\s+/).filter(Boolean);
-  const createOpened = !!menu && create?.getAttribute('aria-expanded') === 'true' && (controls.length === 0 || (!!menu.id && controls.includes(menu.id)));
-  if (menu && createOpened) return (all<HTMLElement>(menu, '[role="menuitem"], [role="option"], a[href], [role="link"], [role="button"]').find(visible) as HTMLElement | undefined) ?? null;
-  const post = all<SVGElement>(menu ?? document, 'svg[aria-label="Post"]').find((icon) => visible(icon) && !icon.closest('article, [role="article"]'));
-  return (post?.closest('a, [role="link"], [role="button"], button, [role="menuitem"], [role="option"]') as HTMLElement | null) ?? null;
+  if (menu && claimedElsewhere(instagramCreate(), menu)) return null;
+  const named = (item: Element) =>
+    words(item) === 'Post' || all(item, 'svg').some((icon) => icon.getAttribute('aria-label') === 'Post' || words(one(icon, 'title')) === 'Post');
+  const items = all<HTMLElement>(menu ?? document, MENU_ITEM).filter(
+    (item) => visible(item) && !item.parentElement?.closest(MENU_ITEM) && !item.closest('article, [role="article"]') && named(item)
+  );
+  return items.length === 1 ? items[0] : null;
 }
 
 /** Meta's toasts and confirmations ("Posted. View", "Your post has been shared."), with the post a link goes to. */
@@ -269,6 +275,9 @@ function captionSaid(): boolean | null {
   return / on Instagram$/.test(title.trim()) ? false : null;
 }
 
+/** The box Threads draws each post in, a quoted post in one of its own inside it. */
+const PRESSABLE = '[data-pressable-container="true"]';
+
 /** The handle a link to someone's Threads profile goes to (/@handle), or '' for any other link. */
 const profileIn = (href: string | null) => /^\/@([A-Za-z0-9._]{1,30})\/?(?:[?#]|$)/.exec(href ?? '')?.[1] ?? '';
 
@@ -361,12 +370,17 @@ export function posts(host: Host): PageArticle[] {
     }
     return [...seen.values()];
   }
-  // Threads: each post holds a link to itself around its time.
+  // Threads: each post holds a link to itself around its time. A post it quotes is drawn inside it, with its own link
+  // and time, and is never one of the page's own: not one in a box inside another post's box (threads.com, December
+  // 2026), nor one whose link comes after another post's own in the same box (a quoted post drawn without a box).
   all<HTMLAnchorElement>(document, 'a[href*="/post/"]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? '';
     const code = codeOf(href);
     if (!code || seen.has(code) || !anchor.querySelector('time')) return;
-    const box = (anchor.closest('[data-pressable-container="true"]') as HTMLElement | null) ?? (anchor.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement | null);
+    const holder = anchor.closest(PRESSABLE) as HTMLElement | null;
+    if (holder?.parentElement?.closest(PRESSABLE)) return;
+    const box = holder ?? (anchor.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement | null);
+    if (box && all<HTMLAnchorElement>(box, 'a[href*="/post/"]').find((link) => !!codeOf(link.getAttribute('href')) && !!link.querySelector('time')) !== anchor) return;
     const time = anchor.querySelector('time')?.getAttribute('datetime');
     const author = /^\/@([^/]+)\/post\//.exec(href)?.[1] ?? '';
     const textBox = box ? ownWords(box, anchor, code, author) : null;
@@ -413,7 +427,7 @@ export function box(host: Host, target: BoxTarget): Box {
     case 'start':
       return boxOf(host === 'instagram' ? instagramCreate() : threadsStart());
     case 'option':
-      return boxOf(menuFirst());
+      return boxOf(createPost());
     case 'editor':
       return boxOf(first(window, TEXTBOX));
     case 'next':

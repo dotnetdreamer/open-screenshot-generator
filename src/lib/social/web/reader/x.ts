@@ -10,7 +10,7 @@
  */
 
 import type { Box, BoxTarget, PageArticle, PageMe, PageProfile, PageState } from '../protocol';
-import { alerts, all, boxOf, countIn, drawn, editorText, holdsLink, one, pathTo, richText, shortCount, shown, visible, words } from './common';
+import { alerts, all, boxOf, countIn, drawn, editorText, holdsLink, one, opened, pathTo, richText, shortCount, shown, visible, words } from './common';
 
 /** X's ids are snowflakes: the time they were made, in milliseconds since this, shifted 22 bits. */
 const X_EPOCH = BigInt('1288834974657');
@@ -328,13 +328,15 @@ export function articles(): PageArticle[] {
 /**
  * Repost in the menu the Repost button of the post `id` opened: the one menu
  * open, and only while that button, the post's own (actionsOf, never a quoted
- * post's), says in so many words that its menu is open (aria-expanded="true":
- * the 2026 site's Repost button is a menu trigger, December 2026) and, where
- * it names its menu (aria-controls), names this one by its id. Older pages
- * mark the item; new ones list it first. None while the button doesn't say
- * so, in a menu with no id when the button names one, in a menu older pages
- * mark as Undo repost's, in two menus at once, or in a menu another post's
- * button opened (its first item may be Undo repost).
+ * post's), and the menu say in their own links that one opened the other
+ * (common opened: the button's aria-expanded="true", and its aria-controls
+ * naming the menu or the menu's aria-labelledby naming the button, with no
+ * link naming another: the 2026 site's Repost button is a Base UI menu
+ * trigger, December 2026). Older pages mark the item; new ones list it first
+ * on a post not reposted yet (the flow presses only then). None while the
+ * two don't say so, in a menu older pages mark as Undo repost's, in two
+ * menus at once, or in a menu another post's button opened (its first item
+ * may be Undo repost).
  */
 function repostConfirm(id?: string): Element | null {
   const menus = openMenus();
@@ -342,10 +344,7 @@ function repostConfirm(id?: string): Element | null {
   const menu = menus[0];
   const article = id ? articleOf(id) : null;
   const button = article ? actionsOf(article).repost : null;
-  if (!button) return null;
-  if (button.getAttribute('aria-expanded') !== 'true') return null;
-  const controls = (button.getAttribute('aria-controls') ?? '').split(/\s+/).filter(Boolean);
-  if (controls.length > 0 && !(menu.id && controls.includes(menu.id))) return null;
+  if (!button || !opened(button, menu)) return null;
   const legacy = one(menu, '[data-testid="retweetConfirm"]');
   if (legacy) return legacy;
   if (one(menu, '[data-testid="unretweetConfirm"]')) return null;

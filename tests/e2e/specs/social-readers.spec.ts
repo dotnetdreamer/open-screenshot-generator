@@ -426,7 +426,9 @@ test.describe("Social's reader: who a window is signed in as", () => {
     );
     const posts = await articlesOf(page);
     expect(posts.find((post) => post.id === 'DgHQuRJm8lC')?.text).toBe('Launch day is here');
-    expect(posts.find((post) => post.id === 'DdC7huHldaH')?.text).toBe('A much longer post by someone else, which the post above quotes, and whose words are not its own');
+    // Changed on purpose in round 11: the quoted post is never one of the page's own posts (round 7 listed it, with its
+    // own words, as a row a find could match).
+    expect(posts.map((post) => post.id)).toEqual(['DgHQuRJm8lC']);
   });
 
   test("TikTok: after Post, only its own \"Continue to post?\" is answered, by the one button saying Post now; another dialog, or the question without that button, never is (round 7)", async ({ page }) => {
@@ -752,7 +754,8 @@ test.describe("Social's reader: what a page shows is the post's own, and only wh
     );
     const posts = await articlesOf(page);
     expect(posts.find((post) => post.id === 'DOWN1')?.text).toBe('My own words');
-    expect(posts.find((post) => post.id === 'DQUOTE1')?.text).toBe("The post it quotes, whose words run on much longer than the post's own");
+    // Changed on purpose in round 11: the post it quotes is never listed as one of the page's own.
+    expect(posts.map((post) => post.id)).toEqual(['DOWN1']);
     // A quoted post in its own box whose link shows no time: the block around it is still not the post's words.
     await readerAt(
       page,
@@ -804,11 +807,16 @@ test.describe("Social's reader: what a page shows is the post's own, and only wh
   test("X: the Repost menu's item is pressed only while it reposts; with Undo repost in the menu, there is none", async ({ page }) => {
     const url = 'https://x.com/i/status/1900000000000000001';
     // The post's own Repost button, its menu open (round 9: the reader asks the post's button which menu is its own).
-    const status = `<main><article><a href="/pine/status/1900000000000000001"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Launch day is here</div><div role="group"><div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" aria-expanded="true">2</button></div></div></article></main>`;
-    await readerAt(page, url, `${status}<div role="menu"><div role="menuitem" data-testid="retweetConfirm" style="width:200px;height:30px">Repost</div></div>`);
+    // Round 11: the button names the menu it opened (aria-controls), as Base UI's do.
+    const status = `<main><article><a href="/pine/status/1900000000000000001"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Launch day is here</div><div role="group"><div data-engagement-action="reply"><button>1</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" aria-expanded="true" aria-controls="repost-menu">2</button></div></div></article></main>`;
+    await readerAt(page, url, `${status}<div role="menu" id="repost-menu"><div role="menuitem" data-testid="retweetConfirm" style="width:200px;height:30px">Repost</div></div>`);
     expect((await readAt(page, ['repost-confirm:1900000000000000001'])).at['repost-confirm:1900000000000000001']).toBe('Repost');
     // The audit's case: the menu's item is Undo repost.
-    await readerAt(page, url, `${status}<div role="menu"><div role="menuitem" data-testid="unretweetConfirm" style="width:200px;height:30px">Undo repost</div></div>`);
+    await readerAt(page, url, `${status}<div role="menu" id="repost-menu"><div role="menuitem" data-testid="unretweetConfirm" style="width:200px;height:30px">Undo repost</div></div>`);
+    expect((await readAt(page, ['repost-confirm:1900000000000000001'])).at['repost-confirm:1900000000000000001']).toBe('');
+    // Changed on purpose in round 11: a marked item in a menu nothing ties to the button (no link either way) is never
+    // pressed, as another post's menu marks its Repost the same way.
+    await readerAt(page, url, `${status.replace(' aria-controls="repost-menu"', '')}<div role="menu"><div role="menuitem" data-testid="retweetConfirm" style="width:200px;height:30px">Repost</div></div>`);
     expect((await readAt(page, ['repost-confirm:1900000000000000001'])).at['repost-confirm:1900000000000000001']).toBe('');
   });
 });
@@ -842,9 +850,12 @@ test.describe("Social's reader: only the menu a post's own button opened, toasts
     await readerAt(page, url, `<main>${xPost(A, false)}${xPost(B, true)}</main>${menu('Undo repost')}`);
     expect(await readBox(page, 'repost-confirm', A)).toBe('');
     expect((await stateNow(page)).menus).toBe(1);
-    // The post's own button open, with the one menu: its first item.
-    await readerAt(page, url, `<main>${xPost(A, true)}${xPost(B, false)}</main>${menu('Repost')}`);
+    // The post's own button open, naming the one menu (round 11: a link between the two is needed): its first item.
+    await readerAt(page, url, `<main>${xPost(A, true, 'menu-a')}${xPost(B, false)}</main>${menu('Repost', 'menu-a')}`);
     expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+    // Changed on purpose in round 11: the button open with no link to the menu, nor the menu to it, can't say it's its own.
+    await readerAt(page, url, `<main>${xPost(A, true)}${xPost(B, false)}</main>${menu('Repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
     // Two menus open: which is the post's can't be told.
     await readerAt(page, url, `<main>${xPost(A, true)}${xPost(B, true)}</main>${menu('Repost')}${menu('Undo repost').replace('top:300px', 'top:400px')}`);
     expect(await readBox(page, 'repost-confirm', A)).toBe('');
@@ -1079,9 +1090,12 @@ test.describe("Social's reader: a menu shown to be the flow's own, an alert that
     // Asked for by the quoted post's id: it isn't a post the page lists, so none of its parts.
     expect(await readBox(page, 'repost', B)).toBe('');
     expect(await readBox(page, 'repost-confirm', B)).toBe('');
-    // The post's own button open: its menu's first item.
-    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${quoted(xButtons('quoted', 'false'))}${xButtons('own', 'true')}`)}</main>${menu('Repost')}`);
+    // The post's own button open, naming its menu: the menu's first item. Changed on purpose in round 11: with no link
+    // between the two, as round 10 took, none.
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${quoted(xButtons('quoted', 'false'))}${xButtons('own', 'true', 'menu-a')}`)}</main>${menu('Repost', 'menu-a')}`);
     expect(await readBox(page, 'repost-confirm', A)).toBe('Repost');
+    await readerAt(page, url, `<main>${xPost(A, `<div lang="en">Post A</div>${quoted(xButtons('quoted', 'false'))}${xButtons('own', 'true')}`)}</main>${menu('Repost')}`);
+    expect(await readBox(page, 'repost-confirm', A)).toBe('');
   });
 
   test("X: a post's id, time and words come from its own part: never the time link or words of a post it quotes, even in a box of words around both", async ({ page }) => {
@@ -1144,8 +1158,9 @@ test.describe("Social's reader: a menu shown to be the flow's own, an alert that
     const fileBox = '<input type="file" accept="video/*">';
     const line = (text: string) => `<div data-e2e="upload_status_container" style="width:400px;height:30px">${text}</div>`;
     // Another video still sending, its details not drawn yet (round 9 read this as asking for the file, holding none).
+    // Changed on purpose in round 11: on its way, not in (`uploading`, never counted as attached).
     await readerAt(page, url, `${fileBox}${line('Uploading 45%')}`);
-    expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 1 });
+    expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 0, uploading: true });
     await readerAt(page, url, `${fileBox}${line('Uploaded')}`);
     expect(await stateNow(page)).toMatchObject({ step: 'none', attached: 1 });
     // A preview of the file itself, no line: held too.
@@ -1244,5 +1259,138 @@ test.describe("Social's reader: a menu shown to be the flow's own, an alert that
     await placed('https://www.instagram.com/pine/', `<main><a href="/p/DAbCdEfGhI1/" style="display:block;width:200px;height:200px"><img alt="Launch" style="width:200px;height:200px"></a></main>`, 'DAbCdEfGhI1');
     await placed('https://www.tiktok.com/@pine', `<div data-e2e="user-post-item" style="width:200px;height:260px"><a href="/@pine/video/7400000000000000001" style="display:block;width:200px;height:260px"><img alt="Launch" style="width:200px;height:260px"></a></div>`, '7400000000000000001');
     await placed('https://www.linkedin.com/in/pine/recent-activity/all/', `<div data-urn="urn:li:activity:7400000000000000001" style="display:block;width:500px;height:150px"><div class="update-components-text">Launch</div></div>`, '7400000000000000001');
+  });
+});
+
+test.describe("Social's reader: a menu tied to its own trigger, Post by its name, a quoted post never a row, a file still on its way never in (round 11)", () => {
+  test.skip(({ isDesktop }) => isDesktop, 'The reader is the same page code in every project');
+
+  type Reader = { osgReader: { read(query: { q: string; target?: string; id?: string }): Record<string, unknown> } };
+  /** What a click at the box the reader gives for `target` would land on: its words, '' for none. */
+  const readBox = (page: Page, target: string, id?: string) =>
+    page.evaluate(
+      ({ target, id }) => {
+        const reader = (window as unknown as Reader).osgReader;
+        const box = reader.read({ q: 'box', target, ...(id ? { id } : {}) }) as { found?: boolean; x?: number; y?: number };
+        return box.found ? (document.elementFromPoint(box.x ?? 0, box.y ?? 0)?.closest('[role="menuitem"], a, button')?.textContent ?? '').trim() : '';
+      },
+      { target, id }
+    );
+  type State = { attached: number; uploading: boolean; step?: string };
+  const stateNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'state' }) as unknown as State);
+  const fileBoxNow = (page: Page) => page.evaluate(() => (window as unknown as Reader).osgReader.read({ q: 'file-box' }) as unknown as { selector: string; state?: State });
+  const listed = (page: Page) => page.evaluate(() => ((window as unknown as Reader).osgReader.read({ q: 'articles' }) as unknown as Array<{ id: string; text: string }>).map((post) => post.id));
+
+  const A = '1900000000000000001';
+  /** An X post with its buttons' row, its Repost button a menu trigger with `attributes` (its id, aria-expanded, aria-controls). */
+  const xPost = (id: string, attributes: string) =>
+    `<article style="display:block;height:140px"><a href="/pine/status/${id}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a><div lang="en">Post ${id}</div><div role="group"><div data-engagement-action="reply"><button style="width:40px;height:30px">r</button></div><div data-engagement-action="retweet"><button aria-haspopup="menu" ${attributes} style="width:60px;height:30px">own</button></div></div></article>`;
+  /** Another post's Repost button, which opens menus of its own. */
+  const otherTrigger = '<button id="trigger-b" aria-haspopup="menu" aria-expanded="false" style="width:60px;height:30px">other</button>';
+  const xMenu = (item: string, attributes = '') => `<div role="menu" ${attributes} style="position:fixed;top:300px;left:300px;width:200px"><div role="menuitem" style="width:200px;height:30px">${item}</div></div>`;
+
+  test("the audit's case: X presses Repost only in a menu a link ties to the post's own button: never one labelled by another post's button, never with no link either way", async ({ page }) => {
+    const url = 'https://x.com/pine';
+    const at = async (button: string, menu: string) => {
+      await readerAt(page, url, `<main>${xPost(A, button)}${otherTrigger}<h2 id="menu-title">Repost options</h2></main>${menu}`);
+      return readBox(page, 'repost-confirm', A);
+    };
+    // The audit's case: the post's button open with no aria-controls, and the one menu open labelled by another post's
+    // button, its first item that post's Undo repost (round 10 took it).
+    expect(await at('id="trigger-a" aria-expanded="true"', xMenu('Undo repost', 'aria-labelledby="trigger-b"'))).toBe('');
+    // No link either way: the button open says nothing of which menu is its own.
+    expect(await at('id="trigger-a" aria-expanded="true"', xMenu('Undo repost'))).toBe('');
+    // The menu labelled by the post's own button, or the button naming the menu: the menu's first item.
+    expect(await at('id="trigger-a" aria-expanded="true"', xMenu('Repost', 'aria-labelledby="trigger-a"'))).toBe('Repost');
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', xMenu('Repost', 'id="menu-a"'))).toBe('Repost');
+    // The button naming the menu, but the menu labelled by another post's button: claimed elsewhere, none.
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', xMenu('Undo repost', 'id="menu-a" aria-labelledby="trigger-b"'))).toBe('');
+    // The menu labelled by the post's button, but the button naming another menu as its own: none either, and none
+    // when that menu has no id at all.
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', xMenu('Undo repost', 'id="menu-b" aria-labelledby="trigger-a"'))).toBe('');
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', xMenu('Undo repost', 'aria-labelledby="trigger-a"'))).toBe('');
+    // Two menus open, the last of them the post's own by its link: which one a click would land in can't be told, none.
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', `${xMenu('Undo repost')}${xMenu('Repost', 'id="menu-a"').replace('top:300px', 'top:400px')}`)).toBe('');
+    // A plain label (a heading, which opens no menu) says nothing either way: the button's own link decides.
+    expect(await at('id="trigger-a" aria-expanded="true" aria-controls="menu-a"', xMenu('Repost', 'id="menu-a" aria-labelledby="menu-title"'))).toBe('Repost');
+    // The menu labelled by the post's button while the button says its menu is closed: none.
+    expect(await at('id="trigger-a" aria-expanded="false"', xMenu('Repost', 'aria-labelledby="trigger-a"'))).toBe('');
+  });
+
+  test("the audit's case: Instagram's Post in Create's menu is the item named Post, never the first item: Live video can come first; none in a menu with no such item, two of them, or a menu another trigger opened", async ({ page }) => {
+    const url = 'https://www.instagram.com/';
+    const create = (attributes: string) => `<nav style="position:fixed;left:0;top:0;width:240px"><a href="#" ${attributes} style="display:block;width:200px;height:40px"><svg aria-label="Create" width="24" height="24"></svg></a></nav>`;
+    const item = (words: string, label = words) => `<a href="#" role="link" style="display:block;width:200px;height:30px"><svg aria-label="${label}" width="20" height="20"></svg><span>${words}</span></a>`;
+    const menuOf = (items: string, attributes = '') => `<div role="menu" ${attributes} style="position:fixed;top:100px;left:300px;width:200px">${items}</div>`;
+    const tied = create('id="create" aria-expanded="true" aria-controls="create-menu"');
+    // The audit's case: a menu Create says it opened, Live video before Post (round 10 took its first item).
+    await readerAt(page, url, `${tied}${menuOf(`${item('Live video')}${item('Post')}${item('AI')}`, 'id="create-menu"')}`);
+    expect(await readBox(page, 'option')).toBe('Post');
+    // Post by its icon's title alone, its words in another language: still Post, by the icon Instagram names.
+    await readerAt(page, url, `${tied}${menuOf(`${item('Video en vivo', 'Video en vivo')}<a href="#" role="link" style="display:block;width:200px;height:30px"><svg width="20" height="20"><title>Post</title></svg><span>Publicar</span></a>`, 'id="create-menu"')}`);
+    expect(await readBox(page, 'option')).toContain('Publicar');
+    // No item named Post (another language throughout): none, never the first item.
+    await readerAt(page, url, `${tied}${menuOf(`${item('Publicación')}${item('Video en vivo')}`, 'id="create-menu"')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // Two items named Post: which is Create's can't be told.
+    await readerAt(page, url, `${tied}${menuOf(`${item('Post')}${item('Post')}`, 'id="create-menu"')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // Create naming its menu, and the one menu open another one, or one with no id, holding a Post of its own: none.
+    await readerAt(page, url, `${tied}${menuOf(`${item('Post')}`, 'id="other-menu"')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    await readerAt(page, url, `${tied}${menuOf(`${item('Post')}`)}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // The one menu open labelled by another trigger, holding a Post of its own: none.
+    await readerAt(page, url, `${create('id="create"')}<button id="other" aria-haspopup="menu" style="width:40px;height:30px">other</button>${menuOf(`${item('Post')}`, 'aria-labelledby="other"')}`);
+    expect(await readBox(page, 'option')).toBe('');
+    // Create's short menu drawn as a box with no menu role: Post by its name there too.
+    await readerAt(page, url, `${create('id="create"')}<div style="position:fixed;top:100px;left:300px;width:200px">${item('Live video')}${item('Post')}</div>`);
+    expect(await readBox(page, 'option')).toBe('Post');
+  });
+
+  test("the audit's case: Threads never lists a post it quotes as one of the page's own, in a box of its own inside the post or drawn without one; posts side by side are each listed", async ({ page }) => {
+    const url = 'https://www.threads.com/@pine';
+    const dated = (code: string, handle = 'pine') => `<a href="/@${handle}/post/${code}"><time datetime="2026-12-03T10:00:00.000Z">1h</time></a>`;
+    const box = (inside: string) => `<div data-pressable-container="true" style="display:block;width:500px">${inside}</div>`;
+    // The audit's case: the post quotes one of the account's own, with the same words, in a box of its own inside it.
+    await readerAt(page, url, box(`<a href="/@pine">pine</a>${dated('DOUTER1')}<span dir="auto">Look at this</span>${box(`<a href="/@pine">pine</a>${dated('DQUOTE1')}<span dir="auto">Launch day is here</span>`)}`));
+    expect(await listed(page)).toEqual(['DOUTER1']);
+    // Drawn without a box of its own: its date link after the post's own in the same box.
+    await readerAt(page, url, box(`<a href="/@pine">pine</a>${dated('DOUTER1')}<span dir="auto">Look at this</span><div>${dated('DQUOTE1')}<span dir="auto">Launch day is here</span></div>`));
+    expect(await listed(page)).toEqual(['DOUTER1']);
+    // Two posts side by side: both.
+    await readerAt(page, url, `${box(`<a href="/@pine">pine</a>${dated('DPOST2')}<span dir="auto">Coffee is ready</span>`)}${box(`<a href="/@pine">pine</a>${dated('DPOST1')}<span dir="auto">Launch day is here</span>`)}`);
+    expect(await listed(page)).toEqual(['DPOST2', 'DPOST1']);
+  });
+
+  test("LinkedIn never lists a post shared into a card, marked with its own activity, as one of the page's own; cards side by side are each listed", async ({ page }) => {
+    const url = 'https://www.linkedin.com/in/pine/recent-activity/all/';
+    const card = (id: string, inside: string) => `<div data-urn="urn:li:activity:${id}" style="display:block;width:500px"><div class="update-components-text">${inside}</div></div>`;
+    await readerAt(page, url, `<div data-urn="urn:li:activity:7400000000000000002" style="display:block;width:500px"><div class="update-components-text">Look at this</div>${card('7400000000000000001', 'Launch day is here')}</div>`);
+    expect(await listed(page)).toEqual(['7400000000000000002']);
+    await readerAt(page, url, `${card('7400000000000000002', 'Coffee is ready')}${card('7400000000000000001', 'Launch day is here')}`);
+    expect(await listed(page)).toEqual(['7400000000000000002', '7400000000000000001']);
+  });
+
+  test("the audit's case: TikTok's video counts as in only once nothing says it's still being sent; on its way, it is uploading, and the page isn't asking for one either", async ({ page }) => {
+    const url = 'https://www.tiktok.com/tiktokstudio/upload';
+    const line = (text: string) => `<div data-e2e="upload_status_container" style="width:400px;height:30px">${text}</div>`;
+    const details = `<div data-e2e="caption_container"><div contenteditable="true" style="width:300px;height:40px">Launch day</div></div><video src="blob:https://www.tiktok.com/1" style="width:200px;height:300px"></video><button data-e2e="post_video_button" style="width:100px;height:40px">Post</button>`;
+    // The details drawn, the video's preview shown, the upload still sending (round 10 counted it in).
+    await readerAt(page, url, `${details}${line('Uploading 45%')}`);
+    expect(await stateNow(page)).toMatchObject({ step: 'details', attached: 0, uploading: true });
+    await readerAt(page, url, `${details}${line('Uploaded')}`);
+    expect(await stateNow(page)).toMatchObject({ step: 'details', attached: 1, uploading: false });
+  });
+
+  test("the file box is answered with the page as that same read finds it, so the files go in only while that read shows the post box empty", async ({ page }) => {
+    // X's compose window: its file box, with a picture already in it.
+    const compose = (inside: string) => `<div role="dialog" style="display:block;width:600px;height:400px"><textarea aria-multiline="true" style="width:500px;height:80px"></textarea>${inside}<input type="file" style="width:10px;height:10px"><button data-slot="xds-button" style="width:80px;height:30px">Post</button></div>`;
+    await readerAt(page, 'https://x.com/compose/post', compose('<img src="blob:https://x.com/1" style="width:100px;height:100px">'));
+    const held = await fileBoxNow(page);
+    expect(held.selector).not.toBe('');
+    expect(held.state).toMatchObject({ attached: 1, uploading: false });
+    await readerAt(page, 'https://x.com/compose/post', compose(''));
+    expect((await fileBoxNow(page)).state).toMatchObject({ attached: 0, uploading: false });
   });
 });

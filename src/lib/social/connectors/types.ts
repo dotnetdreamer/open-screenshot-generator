@@ -373,16 +373,24 @@ export interface ListPage {
  * - every row of every page read must be a post with its id: an object, with
  *   the id the app keeps (`id`). Rows made before `since` count too: a list
  *   with a row that isn't a post says nothing of where it ends.
+ * - every page must be one further on: none of its posts read before (a post
+ *   twice on one page too), and its next page none already asked for. A
+ *   network that gives a page again (the first page's posts and its next
+ *   page once more) says nothing of where its list ends, however its rows
+ *   are dated.
  * - the list reaches back at a post made before `since` (`madeAt`), and one
  *   page more is read then, when the network has one: it must hold only
- *   posts made before then. A post made since (or with no time) past that
- *   point means the network lists in another order than newest first, and
- *   the list says nothing.
+ *   posts made before then, and at least one, as a page with none of the
+ *   account's posts on it shows nothing of their order (the next one is
+ *   read). A post made since (or with no time) past that point means the
+ *   network lists in another order than newest first, and the list says
+ *   nothing.
  * - with `toEnd`, for a network that doesn't say in what order it lists, only
  *   the list's own end makes it whole.
  * `whole` when all of that holds and the list reached back or ended within
  * `pages`. `items` are the posts made since `since` or with no time, in
- * order; a row `skip` leaves out (a repost) counts only for its shape and id.
+ * order; a row `skip` leaves out (a repost, listed by when it was reposted,
+ * which may be a post listed already) counts only for its shape and id.
  */
 export async function readSince<T>(read: {
   page: (next: string | undefined) => Promise<ListPage | null>;
@@ -394,26 +402,38 @@ export async function readSince<T>(read: {
   pages?: number;
 }): Promise<ListedSince<T>> {
   const items: T[] = [];
+  /** Every post read so far, by its id, and every next page asked for. */
+  const ids = new Set<string>();
+  const asked = new Set<string>();
   let next: string | undefined;
   let reached = false;
   for (let page = 0; page < (read.pages ?? 10); page += 1) {
+    if (next !== undefined) asked.add(next);
     const got = await read.page(next);
     if (!got || !Array.isArray(got.rows) || !allRows(got.rows)) return { items, whole: false };
     const rows = got.rows as T[];
     if (rows.some((row) => !read.id(row))) return { items, whole: false };
-    // The page past the one where the list reached back: only older posts may show on it.
+    // A page given again, or one that leads back to a page already asked for, is no page further on.
+    if (got.next !== undefined && asked.has(got.next)) return { items, whole: false };
+    // The page past the one where the list reached back: only older posts may show on it, and at least one must.
     const past = reached && !read.toEnd;
+    let older = 0;
     for (const row of rows) {
       if (read.skip?.(row)) continue;
+      const id = read.id(row);
+      if (ids.has(id)) return { items, whole: false };
+      ids.add(id);
       const made = read.madeAt(row);
       if (made !== null && made < read.since) {
         reached = true;
+        older += 1;
         continue;
       }
       if (past) return { items, whole: false };
       items.push(row);
     }
-    if (!got.next || past) return { items, whole: true };
+    if (!got.next) return { items, whole: true };
+    if (past && older > 0) return { items, whole: true };
     next = got.next;
   }
   return { items, whole: false };

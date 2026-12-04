@@ -47,6 +47,7 @@ import {
   showSiteWindow,
   stageMedia,
   typeWords,
+  uploadWait,
   type Account,
   type Expected,
   type SiteFlow,
@@ -165,8 +166,9 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       const paths = await stageMedia(profile, [video], context);
       // The window still asks for the video, holding none: another video's details (an upload left in the window) stop
       // the post, or its title, description and Publish would go to that video.
-      await emptyOfFiles(SITE, profile, (state) => state.step === 'pick', context.signal);
-      await putFiles(SITE, profile, paths);
+      const asking = (state: PageState) => state.step === 'pick';
+      await emptyOfFiles(SITE, profile, asking, context.signal);
+      await putFiles(SITE, profile, paths, asking);
       // The Details step, with the video's own link: its id from here on.
       const details = await pageReady(SITE, profile, (state) => state.step === 'details' && !!state.toast?.status, context.signal, "YouTube Studio didn't take the video in time. The app tries again in a few minutes");
       const id = details.toast?.status ?? '';
@@ -180,6 +182,12 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
       await setTags(profile, tags, context.signal);
       await nextUntil(profile, 'visibility', context.signal);
       await pick(profile, privacy, (state) => state.settings?.privacy === privacy, context.signal);
+      // The whole video in before Publish: Studio takes Publish while it still uploads, and the upload stops when the
+      // window closes after the post, so a video published while still on its way may never arrive.
+      await waitFor(profile, async () => {
+        const state = await pageState(profile);
+        return state && !state.uploading ? true : null;
+      }, { timeout: uploadWait(video.blob.size), every: 1000, signal: context.signal, late: "YouTube Studio didn't finish taking the video in time. The app tries again in a few minutes", retry: true });
       // Publish is steps after the boxes: everything the video holds is read again here, where Studio can have put its
       // upload defaults back, and again once the sender has noted the press, with Publish itself in view and clear.
       const ready = (state: PageState | null, button: Box | null) => {
@@ -216,9 +224,11 @@ export async function publishInWindow(request: WindowPost, context: ConnectorCon
           throw error;
         });
         if (!published) throw new SocialSendError("YouTube Studio didn't say the video was published, so it may still be a draft. Look in Studio", { unsure: true, ref });
-        // Studio's window names the video it published: another one than the post's leaves the post's unknown.
+        // Studio's window names the video it published, and only that one is the post's: a window naming another one, or
+        // none or two (reader/youtube.ts publishedVideo), leaves the post's unknown.
         const said = published.settings?.published ?? '';
-        if (said && said !== id) throw new SocialSendError("YouTube Studio said it published another video than the post's, so the post's may still be a draft. Look in Studio", { unsure: true, ref });
+        if (!said) throw new SocialSendError("YouTube Studio didn't show which video it published, so the post's may still be a draft. Look in Studio", { unsure: true, ref });
+        if (said !== id) throw new SocialSendError("YouTube Studio said it published another video than the post's, so the post's may still be a draft. Look in Studio", { unsure: true, ref });
         await press(profile, 'close').catch(() => false);
       } catch (error) {
         // Unsure as it is; anything else after the click may have published it, so it is never tried again on its own.

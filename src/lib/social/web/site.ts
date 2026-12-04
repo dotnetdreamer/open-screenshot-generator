@@ -886,13 +886,16 @@ export function newToast(state: PageState | null | undefined, before: ReadonlySe
 /**
  * Files the last look (readyToPress) finds in the post box against the
  * post's: exactly as many, each site's reader counting one for each picture
- * or video it shows. More is a picture an earlier draft left; fewer, a file
- * the site dropped. Either way nothing is pressed.
+ * or video it shows, and none still on its way (`uploading`): a press while a
+ * file is still being sent can send the post without it, or with a file cut
+ * off when the window closes. More is a picture an earlier draft left; fewer,
+ * a file the site dropped. Either way nothing is pressed.
  */
 export function holdsFiles(site: SiteFlow, state: PageState | null | undefined, files: number): void {
   const attached = state?.attached ?? 0;
   if (attached > files) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
   if (attached < files) throw new SocialSendError(`${possessive(site.name)} post box lost some of the post's pictures or video. The app tries again in a few minutes`, { retry: true });
+  if (state?.uploading) throw new SocialSendError(`${site.name} was still taking the post's pictures or video. The app tries again in a few minutes`, { retry: true });
 }
 
 /**
@@ -900,27 +903,102 @@ export function holdsFiles(site: SiteFlow, state: PageState | null | undefined, 
  * click: an alert, or a toast with no link in it at all, that none of the
  * looks before the click showed (`before`: every such line they did), or ''
  * for none. A toast that links anywhere tells the person about something the
- * site did ("Your post was sent. View"), and a post box that just stays as it
+ * site did ("Your post was sent. View"), and so does any line that only says
+ * its words again (messagesIn, `echoes`); a post box that just stays as it
  * was says nothing either way. Even these words make "didn't post it" only
  * once the account's own list says the post isn't there (afterRefusal): any
  * words can be a site's "sent".
  */
-export function refusalIn(state: PageState, before: ReadonlySet<string>): string {
-  return messagesIn(state).find((line) => !!line.trim() && !before.has(line)) ?? '';
+export function refusalIn(state: PageState, before: ReadonlySet<string>, echoes: Iterable<string> = []): string {
+  return messagesIn(state, echoes).find((line) => !!line.trim() && !before.has(line)) ?? '';
+}
+
+/** A site's message as compared with another: its letters and digits only, in small letters, a space between words. */
+export function messageWords(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** The words of the toast a look shows when it links anywhere (to a post, or with a link of any kind), as messageWords; '' for none. */
+export function linkedSaid(state: PageState | null | undefined): string {
+  const toast = state?.toast;
+  return toast && (toast.status || toast.linked) ? messageWords(toast.text) : '';
 }
 
 /**
- * Every alert and toast with no link that a look shows, for refusalIn to set
- * aside. The readers leave out alert areas that hold a link; an alert with
- * the very words of a toast that links (a site that says its "sent" in both)
- * is left out here too.
+ * Every alert, and the toast when it has no link, that a look shows, for
+ * refusalIn to set aside. The readers leave out alert areas that hold a link.
+ * A line whose words are a run of the words of a toast that links (the same
+ * words, in the same order, nothing between them; case and stops aside) is
+ * that toast said again, and is left out too: a site may say its
+ * "sent" in an alert as well, without the toast's "View" ("Your post was
+ * sent." beside "Your post was sent. View"), or keep saying it once the toast
+ * has gone. `echoes` are the words of every toast that links which the
+ * press's looks saw (linkedSaid); this look's own counts too.
  */
-export function messagesIn(state: PageState | null | undefined): string[] {
+export function messagesIn(state: PageState | null | undefined, echoes: Iterable<string> = []): string[] {
   if (!state) return [];
-  const toast = state.toast;
-  const linked = toast && (toast.status || toast.linked) ? toast.text.trim().slice(0, 200) : null;
-  const alerts = state.alerts.filter((line) => line.trim().slice(0, 200) !== linked);
-  return [...alerts, ...(toast && linked === null ? [toast.text] : [])];
+  const linked = linkedSaid(state);
+  const heard = [...echoes, linked].filter(Boolean);
+  const echo = (line: string) => {
+    const said = messageWords(line);
+    return !!said && heard.some((words) => ` ${words} `.includes(` ${said} `));
+  };
+  const toast = state.toast && !linked ? [state.toast.text] : [];
+  return [...state.alerts, ...toast].filter((line) => !echo(line));
+}
+
+/**
+ * What a site says around a press that may post (X, LinkedIn, Threads,
+ * Facebook), look by look: before the click, every message it shows, which
+ * is never its answer to the press; at every look, each toast that links
+ * anywhere, whose words a line may only say again (messagesIn). After the
+ * click (`click`), a look answers the words the site may have turned the
+ * post down with (refusalIn), and `linkedSince` notes a toast that links
+ * which no look before the click showed, and which may be about this press:
+ * the site said it did something, so nothing it says makes "didn't post it"
+ * (afterRefusal). A toast linking to a post the network's clock says was
+ * made before the press (`madeAt`, CLOCK_ALLOWANCE) is about that earlier
+ * post, and doesn't count.
+ */
+export class PressWords {
+  private readonly before = new Set<string>();
+  private readonly linkedBefore = new Set<string>();
+  private readonly echoes = new Set<string>();
+  private pressedAt: number | null = null;
+  /** A toast that links showed after the click, one no look before it showed (by its words and the post it links to), about no earlier post. */
+  linkedSince = false;
+
+  constructor(private readonly madeAt?: (id: string) => number) {}
+
+  /** Before the click: notes what the look shows, and answers ''. After it: the site's new words of refusal, or ''. */
+  look(state: PageState | null | undefined): string {
+    const linked = linkedSaid(state);
+    if (linked) {
+      this.echoes.add(linked);
+      const status = state?.toast?.status ?? '';
+      const key = `${status} ${linked}`;
+      if (this.pressedAt === null) this.linkedBefore.add(key);
+      else if (!this.linkedBefore.has(key) && !this.earlier(status)) this.linkedSince = true;
+    }
+    if (!state) return '';
+    if (this.pressedAt === null) {
+      for (const line of messagesIn(state, this.echoes)) this.before.add(line);
+      return '';
+    }
+    return refusalIn(state, this.before, this.echoes);
+  }
+
+  /** The press, at `pressedAt`: every look from now on is after it. */
+  click(pressedAt: number): void {
+    this.pressedAt = pressedAt;
+  }
+
+  /** Whether the post a toast links to was made before the press, as its id says where it carries a time. */
+  private earlier(status: string): boolean {
+    if (!status || !this.madeAt || this.pressedAt === null) return false;
+    const made = this.madeAt(status);
+    return made > 0 && made < this.pressedAt - CLOCK_ALLOWANCE;
+  }
 }
 
 /** How many times afterRefusal looks for the post, and how far apart. */
@@ -936,9 +1014,12 @@ const REFUSAL_LOOK_EVERY = 5000;
  * the looks read it as not there (each list reached back past the press, every
  * read of it settled) did the site not post it, in its own words. A look that
  * couldn't tell, even one among looks that read it as not there, leaves it
- * unsure: it may be there (with `ref`, what Check again asks with).
+ * unsure: it may be there (with `ref`, what Check again asks with). So does
+ * `linkedSince` (PressWords): a toast that links showed after the click, so
+ * the site said it did something, and a list that doesn't show the post yet
+ * may only be slow.
  */
-export async function afterRefusal(site: SiteFlow, said: string, look: () => Promise<Published | null | 'unknown'>, signal?: AbortSignal, ref?: string): Promise<Published> {
+export async function afterRefusal(site: SiteFlow, said: string, look: () => Promise<Published | null | 'unknown'>, signal?: AbortSignal, ref?: string, linkedSince = false): Promise<Published> {
   let notThere = 0;
   for (let attempt = 0; attempt < REFUSAL_LOOKS; attempt += 1) {
     if (attempt > 0) await sleep(REFUSAL_LOOK_EVERY, signal);
@@ -946,7 +1027,7 @@ export async function afterRefusal(site: SiteFlow, said: string, look: () => Pro
     if (answer && answer !== 'unknown') return answer;
     if (answer === null) notThere += 1;
   }
-  if (notThere === REFUSAL_LOOKS) throw new SocialSendError(`${site.name} didn't post it: ${said}`, { unsure: false });
+  if (notThere === REFUSAL_LOOKS && !linkedSince) throw new SocialSendError(`${site.name} didn't post it: ${said}`, { unsure: false });
   throw new SocialSendError(`${site.name} said "${said}" and the app couldn't tell from the profile whether the post went out, so it may be there`, { unsure: true, ...(ref ? { ref } : {}) });
 }
 
@@ -957,23 +1038,30 @@ const EMPTY_EVERY = 500;
 /**
  * The post box just before the post's files go in, after anything the flow
  * pressed to make a place for them (LinkedIn's Add media): it must show none,
- * in each of EMPTY_READS reads half a second apart, as a site can bring a
- * draft's pictures back a moment after that press. A picture or video
- * already in it (an earlier draft's, or an upload left in the site's window)
- * stops the post before anything goes in: the last look before the press
- * counts the files and can't tell them apart by what they show, so one of
- * those could stand in for a file of the post's that the site dropped.
+ * and none on its way, in each of EMPTY_READS reads half a second apart, as a
+ * site can bring a draft's pictures back a moment after that press. A picture
+ * or video already in it (an earlier draft's, or an upload left in the site's
+ * window) stops the post before anything goes in: the last look before the
+ * press counts the files and can't tell them apart by what they show, so one
+ * of those could stand in for a file of the post's that the site dropped.
  * `ready` is what else the page must show then (TikTok's and YouTube's upload
- * pages still asking for the file, with no other video on its way).
+ * pages still asking for the file). putFiles reads it all once more, in the
+ * same read that finds the file box.
  */
 export async function emptyOfFiles(site: SiteFlow, profile: string, ready: (state: PageState) => boolean = () => true, signal?: AbortSignal): Promise<void> {
   for (let look = 0; look < EMPTY_READS; look += 1) {
     if (look > 0) await sleep(EMPTY_EVERY, signal);
     const state = await pageState(profile);
     if (!state) throw new SocialSendError(`${possessive(site.name)} page didn't answer before the post's files went in. The app tries again in a few minutes`, { retry: true });
-    if (state.attached !== 0 || !ready(state)) throw new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
+    if (!emptyFor(state, ready)) throw notEmpty(site);
   }
 }
+
+/** A post box with no picture or video in it and none on its way, on a page `ready` takes. */
+const emptyFor = (state: PageState, ready: (state: PageState) => boolean) => state.attached === 0 && !state.uploading && ready(state);
+
+const notEmpty = (site: SiteFlow) =>
+  new SocialSendError(`${possessive(site.name)} post box holds a picture or video the post doesn't have (an earlier draft's). Click Open ${site.name} in Accounts and take it out`, { retry: true });
 
 /** How long a site may take to take the files: a slow line sends about 50 kB a second. */
 export function uploadWait(bytes: number): number {
@@ -993,13 +1081,24 @@ export async function stageMedia(profile: string, media: UploadFile[], context: 
   return paths;
 }
 
+/** What the reader answers for `file-box`: the file box, and the page as it was in that same read. */
+export interface FileBoxRead {
+  selector: string;
+  state?: PageState;
+}
+
 /**
- * Puts staged files into the site's file box: the one the reader points at
- * (`file-box`, by its exact place on the page), or `selector`.
+ * Puts staged files into the site's file box, the one the reader points at
+ * (`file-box`, by its exact place on the page), and only while the same read
+ * that found it shows the post box empty (no picture or video, none on its
+ * way) on a page `ready` takes, as emptyOfFiles asked a moment before: a
+ * draft the site brought back while the box was being found stops the post.
  */
-export async function putFiles(site: SiteFlow, profile: string, paths: string[], selector?: string): Promise<void> {
-  const box = selector ? { selector } : await read<{ selector: string }>(profile, { q: 'file-box' });
+export async function putFiles(site: SiteFlow, profile: string, paths: string[], ready: (state: PageState) => boolean = () => true): Promise<void> {
+  const box = await read<FileBoxRead>(profile, { q: 'file-box' });
   if (!box?.selector) throw new SocialSendError(`${possessive(site.name)} post box has no place for pictures right now. The app tries again in a few minutes`, { retry: true });
+  if (!box.state) throw new SocialSendError(`${possessive(site.name)} page didn't answer before the post's files went in. The app tries again in a few minutes`, { retry: true });
+  if (!emptyFor(box.state, ready)) throw notEmpty(site);
   await act(profile, [{ do: 'files', selector: box.selector, paths }]);
 }
 

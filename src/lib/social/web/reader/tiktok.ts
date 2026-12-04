@@ -101,7 +101,9 @@ export function state(): PageState {
   const asking = !!confirmButton();
   // A video on its way or in: TikTok's upload line (sending or done), its preview of the file (marked, or drawn from
   // the file itself), or with the details form, any video it shows. Any of them means the page holds a video already,
-  // its details drawn or not yet.
+  // its details drawn or not yet. It counts as in (`attached`) only once nothing says it is still being sent: a video
+  // on its way is `uploading`, which an empty page (site.ts emptyOfFiles) and a page ready to post (holdsFiles) both
+  // need to be false.
   const preview = !!one(document, '[data-e2e="video_preview"], video[src^="blob:"], video source[src^="blob:"], img[src^="blob:"]');
   const holds = upload.uploading || upload.done || preview || (!!caption && !!one(document, 'video'));
   return {
@@ -113,7 +115,7 @@ export function state(): PageState {
     inDialog: false,
     text: caption ? editorText(caption) : '',
     postButton: switchOf(button),
-    attached: holds ? 1 : 0,
+    attached: holds && !upload.uploading ? 1 : 0,
     uploading: upload.uploading,
     progress: upload.progress,
     alerts: alerts(),

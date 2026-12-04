@@ -38,6 +38,44 @@ export const drawn = (element: Element) => {
   return visible(element) && rect.width > 1 && rect.height > 1;
 };
 
+/** The ids an element names in one of its ARIA links (aria-controls, aria-labelledby), in order. */
+export const idsIn = (element: Element | null | undefined, attribute: string) => (element?.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
+
+/**
+ * Whether a link of the trigger's or the menu's says the menu is another
+ * trigger's: the trigger names the menus it controls (aria-controls) and
+ * this isn't one, or the menu is labelled (aria-labelledby) by an element
+ * that opens menus of its own (aria-haspopup) and isn't `trigger`: another
+ * post's button. A plain label (a heading) says nothing either way.
+ */
+export function claimedElsewhere(trigger: Element | null, menu: Element): boolean {
+  const controls = idsIn(trigger, 'aria-controls');
+  if (controls.length > 0 && !(menu.id && controls.includes(menu.id))) return true;
+  return idsIn(menu, 'aria-labelledby').some((id) => {
+    const element = menu.ownerDocument.getElementById(id);
+    return !!element && element !== trigger && element.hasAttribute('aria-haspopup');
+  });
+}
+
+/**
+ * Whether `menu` is the one `trigger` opened, as the two say in their own
+ * ARIA links: the trigger says its menu is open (aria-expanded="true"), and
+ * names this menu among the ones it controls (aria-controls), or the menu
+ * names the trigger as what labels it (aria-labelledby); and no link says
+ * the menu is another trigger's (claimedElsewhere). Base UI, which x.com's
+ * menus are built on, draws both links on an open menu: the trigger's
+ * aria-controls, and the menu's aria-labelledby naming the trigger unless the
+ * site labels it itself (Base UI 1.0 to 1.9, read in its source, December
+ * 2026).
+ */
+export function opened(trigger: Element, menu: Element): boolean {
+  if (trigger.getAttribute('aria-expanded') !== 'true') return false;
+  if (claimedElsewhere(trigger, menu)) return false;
+  const controlsIt = !!menu.id && idsIn(trigger, 'aria-controls').includes(menu.id);
+  const labelledByIt = !!trigger.id && idsIn(menu, 'aria-labelledby').includes(trigger.id);
+  return controlsIt || labelledByIt;
+}
+
 /**
  * Whether a toast holds a link of any kind, even one with no address yet: a
  * toast that offers to take the person somewhere tells them about something

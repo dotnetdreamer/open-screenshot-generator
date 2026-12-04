@@ -67,6 +67,18 @@ export function siteOf(host: string): string | null {
   return null;
 }
 
+/**
+ * The page's state, whichever site's reader answers: when this page began,
+ * which tells the page loaded for a step from the one before it
+ * (PageState.since); whether it is scrolled to its end with nothing over it
+ * (atBottom, covered); and whether it shows it is loading more, by the site's
+ * own reader where it knows (X) or by the page's own marks.
+ */
+function stateOf(reader: SiteReader | null): PageState {
+  const state = reader ? reader.state() : plainState();
+  return { ...state, since: performance.timeOrigin, atBottom: atBottom(), covered: dialogs().length > 0, loadingMore: state.loadingMore ?? loadingShown() };
+}
+
 export function read(query: ReadQuery): unknown {
   switch (query.q) {
     case 'markers':
@@ -85,19 +97,15 @@ export function read(query: ReadQuery): unknown {
   const site = siteOf(location.hostname);
   const reader = site ? READERS[site] : null;
   switch (query.q) {
-    case 'state': {
-      // When this page began, whichever site's reader answers: what tells the page loaded for a step from the one
-      // before it (PageState.since). Whether it is scrolled to its end with nothing over it (atBottom, covered), and
-      // whether it shows it is loading more, by the site's own reader where it knows (X) or by the page's own marks.
-      const state = reader ? reader.state() : plainState();
-      return { ...state, since: performance.timeOrigin, atBottom: atBottom(), covered: dialogs().length > 0, loadingMore: state.loadingMore ?? loadingShown() };
-    }
+    case 'state':
+      return stateOf(reader);
     case 'box':
       return reader ? reader.box(query.target, query.id, query.name) : boxOf(null);
     case 'articles':
       return reader?.articles?.() ?? [];
     case 'file-box':
-      return reader?.fileBox?.() ?? { selector: '' };
+      // With the page as it is in this same read: what the post box holds while its file box is found (site.ts putFiles).
+      return { ...(reader?.fileBox?.() ?? { selector: '' }), state: stateOf(reader) };
     case 'profile':
       return reader?.profile?.(query.handle) ?? { found: false, name: '' };
     case 'me':

@@ -663,9 +663,10 @@ test("Pinterest's Check again through its API: the one Pin since with the words 
   assert.equal((await ask('Launch day is here', 'Launch', { items: [pin('200002', 'Launch', 'Launch day is here', 9), pin('200001', 'Launch', 'Launch day is here', 5), older], bookmark: null })).found, 'unknown');
   // None with the words, in a list that reaches back past the send: not there.
   assert.equal((await ask('Launch day is here', 'Launch', { items: [pin('200001', 'Sunset', 'Sunset walk', 5), older], bookmark: null })).found, null);
-  // None in ten pages of Pins made since, with more to come: can't tell.
-  const full = { items: [pin('200009', 'Sunset', 'Sunset walk', 30)], bookmark: 'more' };
-  assert.deepEqual(await ask('Launch day is here', 'Launch', ...Array.from({ length: 10 }, () => full)), { found: 'unknown', asked: 10 });
+  // None in ten pages of Pins made since, with more to come: can't tell. Each page its own Pin and bookmark, as
+  // Pinterest's are (round 11: a page given again is the same page, and says nothing of where the list ends).
+  const full = (index: number) => ({ items: [pin(`20000${index}`, 'Sunset', 'Sunset walk', 30)], bookmark: `more-${index}` });
+  assert.deepEqual(await ask('Launch day is here', 'Launch', ...Array.from({ length: 10 }, (_, index) => full(index))), { found: 'unknown', asked: 10 });
   // No words to look for: can't tell, and Pinterest isn't asked.
   assert.deepEqual(await ask('  ', 'Launch'), { found: 'unknown', asked: 0 });
 });

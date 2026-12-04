@@ -664,13 +664,19 @@ export const x: Connector = {
     // Nothing to tell this post from another by (only a picture or video): only the person can say.
     if (!wanted) return 'unknown';
     // Every post made since, ten pages at most: X gives none from before start_time, so the list is whole once it
-    // has no next page.
+    // has no next page. Each page must be one further on (readSince's rule): a post read before, or a next page
+    // already asked for, is X giving a page again, which says nothing of where the list ends.
     const items: XPost[] = [];
+    const ids = new Set<string>();
+    const asked = new Set<string>();
     let whole = false;
     let token: string | undefined;
     for (let page = 0; page < 10 && !whole; page += 1) {
       const params: Record<string, string> = { max_results: '100', start_time: xTime(request.after - FIND_SLACK), exclude: 'retweets', 'tweet.fields': 'created_at,note_tweet,entities' };
-      if (token) params.pagination_token = token;
+      if (token) {
+        params.pagination_token = token;
+        asked.add(token);
+      }
       const body = await call<XPage | null>(context, session, `/2/users/${session.userId}/tweets`, { query: params });
       // X can answer a success that says some of it went wrong (its partial errors): such a page may be missing
       // posts, so neither "posted" nor "not there" can come from it. Nor can an answer that isn't a page of X's at
@@ -683,7 +689,17 @@ export const x: Connector = {
         console.error('Social: X answered the post list with something that is not a page of posts', body);
         return 'unknown';
       }
-      items.push(...(body.data ?? []));
+      const posts = body.data ?? [];
+      const readBefore = posts.some((post) => {
+        if (ids.has(post.id)) return true;
+        ids.add(post.id);
+        return false;
+      });
+      if (readBefore || (body.meta.next_token !== undefined && asked.has(body.meta.next_token))) {
+        console.error('Social: X gave a page of the post list again');
+        return 'unknown';
+      }
+      items.push(...posts);
       token = body.meta.next_token;
       whole = !token;
     }

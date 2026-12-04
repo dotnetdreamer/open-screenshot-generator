@@ -55,7 +55,8 @@ const NETWORKS: Network[] = [
     connector: pinterest,
     account: account('pinterest', {}),
     secrets: fresh,
-    page: (items, more) => json({ items: items.map((item) => ({ id: item.id, title: '', description: item.text, created_at: at(item) })), bookmark: more ? 'more' : null }),
+    // Each page's own bookmark, as Pinterest gives one (round 11: a page that leads back to one asked for is the list again).
+    page: (items, more, _url, index) => json({ items: items.map((item) => ({ id: item.id, title: '', description: item.text, created_at: at(item) })), bookmark: more ? `more-${index}` : null }),
     id: (item) => item.id,
   },
   {
@@ -63,10 +64,10 @@ const NETWORKS: Network[] = [
     connector: bluesky,
     account: account('bluesky', { did: 'did:plc:maker' }),
     secrets: { password: 'app-password' },
-    page: (items, more) =>
+    page: (items, more, _url, index) =>
       json({
         feed: items.map((item) => ({ post: { uri: `at://did:plc:maker/app.bsky.feed.post/${item.id}`, cid: `cid-${item.id}`, author: { did: 'did:plc:maker', handle: 'maker.bsky.social' }, record: { text: item.text, createdAt: at(item) } } })),
-        ...(more ? { cursor: 'more' } : {}),
+        ...(more ? { cursor: `more-${index}` } : {}),
       }),
     id: (item) => `at://did:plc:maker/app.bsky.feed.post/${item.id}`,
   },
@@ -111,11 +112,11 @@ const NETWORKS: Network[] = [
     connector: youtube,
     account: account('youtube', { channelId: 'UC1', uploads: 'UU1' }),
     secrets: fresh,
-    page: (items, more, url) =>
+    page: (items, more, url, index) =>
       // The video found, asked about by its id: public and processed, as the send asked.
       /\/videos\?/.test(url)
         ? json({ items: (new URL(url).searchParams.get('id') ?? '').split(',').map((id) => ({ id, status: { uploadStatus: 'processed', privacyStatus: 'public' } })) })
-        : json({ items: items.map((item) => ({ snippet: { publishedAt: at(item), description: item.text, resourceId: { videoId: item.id } }, contentDetails: { videoId: item.id } })), ...(more ? { nextPageToken: 'more' } : {}) }),
+        : json({ items: items.map((item) => ({ snippet: { publishedAt: at(item), description: item.text, resourceId: { videoId: item.id } }, contentDetails: { videoId: item.id } })), ...(more ? { nextPageToken: `more-${index}` } : {}) }),
     id: (item) => item.id,
   },
   {
@@ -124,7 +125,7 @@ const NETWORKS: Network[] = [
     account: account('x', { auth: 'keys', userId: '42' }),
     secrets: { apiKey: 'ck', apiSecret: 'cs', accessToken: 'at', accessSecret: 'as' },
     // A page as X sends one: its meta counts the posts on it (round 9: a page without the count says nothing).
-    page: (items, more) => json({ data: items.map((item) => ({ id: item.id, text: item.text, ...(item.minutes === null ? {} : { created_at: at(item) }) })), meta: { result_count: items.length, ...(more ? { next_token: 'more' } : {}) } }),
+    page: (items, more, _url, index) => json({ data: items.map((item) => ({ id: item.id, text: item.text, ...(item.minutes === null ? {} : { created_at: at(item) }) })), meta: { result_count: items.length, ...(more ? { next_token: `more-${index}` } : {}) } }),
     id: (item) => item.id,
   },
 ];
@@ -173,6 +174,38 @@ for (const network of NETWORKS) {
     assert.equal((await look(network, 'Launch day is here', [other, { ...mine, minutes: null }])).found, 'unknown');
     // No words to look for: can't tell, and the network isn't asked.
     assert.deepEqual(await look(network, '   ', [mine]), { found: 'unknown', asked: 0 });
+  });
+}
+
+/**
+ * Check again over `network` with the audit's replay: its first page (a post made since, one made before, and a
+ * next page), then that page's older post given again, naming the same next page, or with `ends`, none.
+ */
+async function replayed(network: Network, ends: boolean): Promise<{ found: Published | null | 'pending' | 'unknown'; asked: number }> {
+  let asked = 0;
+  const other: Item = { id: '2002', text: 'Something else', minutes: 5 };
+  const older: Item = { id: '1000', text: 'An older post', minutes: -180 };
+  const context: ConnectorContext = {
+    fetch: (async (input: RequestInfo | URL) => {
+      const index = asked;
+      asked += 1;
+      // Every answer after the first is the first page's own: its next page the one asked for already (index 0).
+      return index === 0 ? network.page([other, older], true, String(input), 0) : network.page([older], !ends, String(input), 0);
+    }) as typeof fetch,
+    saveSecrets: async () => {},
+  };
+  const found = await network.connector.find!({ account: network.account, secrets: network.secrets, text: 'Launch day is here', after: AFTER, ...(network.name === 'YouTube' ? { privacy: 'public' } : {}) }, context);
+  return { found, asked };
+}
+
+for (const network of NETWORKS) {
+  test(`the audit's case: ${possessive(network.name)} Check again through its API never takes a page given again for the list's end: "can't tell", never "not there" (round 11)`, async () => {
+    // The six that stop a page past the first older post get the first page's older post and next page again (round 10:
+    // "not there"). Pinterest reads its list to the end, and X's holds nothing older: for them, the page given again ends it.
+    const ends = network.name === 'Pinterest' || network.name === 'X';
+    const { found, asked } = await replayed(network, ends);
+    assert.equal(found, 'unknown');
+    assert.equal(asked, 2, 'nothing read past the page given again');
   });
 }
 

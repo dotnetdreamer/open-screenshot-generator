@@ -309,7 +309,8 @@ class StandInX {
         if (this.listing && /^\/[A-Za-z0-9_]+$/.test(new URL(this.url).pathname)) return this.listing();
         return /\/(i\/status\/\d+|[A-Za-z0-9_]+(\/with_replies)?)$/.test(new URL(this.url).pathname) ? this.timeline : [];
       case 'file-box':
-        return { selector: this.composer ? FILE_BOX_PATH : '' };
+        // With the page as that same read finds it, as reader.ts answers since round 11.
+        return { selector: this.composer ? FILE_BOX_PATH : '', state: this.state() };
       case 'profile':
         return { found: true, name: 'Pebble Notes', avatar: 'https://pbs.twimg.com/a_400x400.jpg', followers: 310 };
       case 'me':
@@ -1428,4 +1429,73 @@ test("the audit's case: X's \"Your post was sent. View\" said as both a toast th
     stand.alerts = ['Your post was sent. View'];
   };
   await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message));
+});
+
+// --- round 11: a "sent" said again is never a refusal, nor is anything said once a toast that links has shown ----------
+
+test("X: a picture or video still on its way into the post box before the post's own go in stops the post, as one already in does: whose it is can't be told (round 11)", async () => {
+  // An upload left going in the box: X shows its progress, with nothing drawn yet.
+  page.uploading = 1000;
+  await assert.rejects(post({ media: [picture(1000)] }), (error: SocialSendError) => error.retry === true && !error.unsure && /an earlier draft's/.test(error.message));
+  assert.equal(page.pressed, 0);
+  assert.ok(!page.calls.includes('act:files'), "the post's files never went in beside it");
+});
+
+/** The account's timeline, which shows the post a send made only a minute after Post was pressed (a slow list). */
+function slowTimeline(old: PageArticle) {
+  const sent = { at: 0, id: '' };
+  page.timeline = [old];
+  page.listing = () => (sent.at && Date.now() - sent.at > 60_000 ? [{ ...old, id: sent.id, text: 'Pebble Notes turns voice memos into notes.\nTry it today.', postedAt: sent.at + 1000 }, old] : [old]);
+  return sent;
+}
+
+test("the audit's case: X's \"Your post was sent.\" in an alert beside its toast \"Your post was sent. View\" is never \"didn't post it\", with a timeline slow to show the post: it is found once it shows (round 11)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  const sent = slowTimeline(old);
+  page.onPost = (stand) => {
+    sent.at = Date.now();
+    sent.id = freshId();
+    // X made the post and kept the words in the box, saying so in a toast whose link it hasn't filled in, and in an
+    // alert without the toast's View (round 10 left out only an alert with the very same words).
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '', linked: true };
+    stand.alerts = ['Your post was sent.'];
+  };
+  const published = await post();
+  assert.equal(published.remoteId, sent.id);
+});
+
+test("X: its \"sent\" said again in an alert once its toast has gone is never X's word against the post: the post is found once the timeline shows it (round 11)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  const sent = slowTimeline(old);
+  page.onPost = (stand) => {
+    sent.at = Date.now();
+    sent.id = freshId();
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '', linked: true };
+    // Three seconds on, the toast goes and the alert saying the same comes.
+    setTimeout(() => {
+      stand.toast = null;
+      stand.alerts = ['Your post was sent.'];
+    }, 3000);
+  };
+  const published = await post();
+  assert.equal(published.remoteId, sent.id);
+});
+
+test("X: words of refusal after a toast that links, new after the click and about no earlier post, are never \"didn't post it\": X said it did something, and a timeline without the post may only be slow (round 11)", async () => {
+  const old: PageArticle = { id: '1800000000000000000', handle: 'pebble', text: 'An old one', links: [], postedAt: Date.now() - 86_400_000, replies: 0, reposts: 0, likes: 0, reposted: false, pinned: false };
+  page.timeline = [old];
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: '', href: '', linked: true };
+    stand.alerts = ['Something went wrong. Try reloading.'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => error.unsure === true && !/didn't post it/.test(error.message));
+  // A toast linking to a post made before the press is about that one: X's words are its "no" to this post (round 9).
+  const earlier = (BigInt(Date.now() - 2 * 60_000 - 1288834974657) << BigInt(22)).toString();
+  page = new StandInX();
+  page.timeline = [{ ...old, id: earlier, text: 'An earlier post', postedAt: Date.now() - 2 * 60_000 }];
+  page.onPost = (stand) => {
+    stand.toast = { text: 'Your post was sent. View', status: earlier, href: `/pebble/status/${earlier}` };
+    stand.alerts = ['Something went wrong. Try reloading.'];
+  };
+  await assert.rejects(post(), (error: SocialSendError) => !error.unsure && error.message === "X didn't post it: Something went wrong. Try reloading.");
 });

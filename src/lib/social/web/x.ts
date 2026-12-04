@@ -41,17 +41,16 @@ import {
   listEnded,
   ListSeen,
   lookIn,
-  messagesIn,
   newToast,
   pageReady as sitePageReady,
   pageState,
   plainWords,
   press,
+  PressWords,
   profileOf as siteProfileOf,
   putFiles,
   reachesBack,
   readyToPress,
-  refusalIn,
   setWords,
   showSiteWindow,
   stageMedia,
@@ -156,21 +155,22 @@ async function pressPost(profile: string, account: Account, text: string, media:
   };
   await bringIntoView(profile, 'post');
   // Every toast the page shows before the click: none of them is the new post's. Nor is any alert or word of X's
-  // shown before it X's answer to this post.
+  // shown before it X's answer to this post (PressWords).
   const toasts = new Set<string>();
-  const messages = new Set<string>();
+  const words = new PressWords(timeOfId);
   const first = await readyToPress(profile, ready);
   if (first.state.toast?.status) toasts.add(first.state.toast.status);
-  for (const line of messagesIn(first.state)) messages.add(line);
+  words.look(first.state);
   const pressedAt = Date.now();
   await context.createSending?.();
   // Read again once that's written: words X put back meanwhile stop the post.
   const { state: before, button } = await readyToPress(profile, ready);
   if (before.toast?.status) toasts.add(before.toast.status);
-  for (const line of messagesIn(before)) messages.add(line);
+  words.look(before);
   // The compose window closes once X has made the post; a post's own reply box empties instead.
   const inDialog = before.inDialog;
   try {
+    words.click(pressedAt);
     await act(profile, [{ do: 'click', x: button.x, y: button.y }]);
     const video = media.some((file) => file.kind === 'video');
     // Since when X has kept the words in the box with Post on again: how it says no.
@@ -183,6 +183,8 @@ async function pressPost(profile: string, account: Account, text: string, media:
       async (): Promise<{ id: string } | { refused: string } | { gone: true } | null> => {
         const state = await pageState(profile);
         if (!state) return null;
+        // Every look counts for what X says (PressWords): a toast that links, said again in an alert, is never a "no".
+        const said = words.look(state);
         if (!linked && state.toast && ownLink(state.toast.href, account)) linked = newToast(state, toasts, pressedAt, timeOfId);
         // Sent (the window closed, or X emptied the box): with X's link, that post; without, it is looked for on the timeline.
         const sent = (inDialog && !state.inDialog) || (!plainWords(state.text) && state.attached === 0);
@@ -199,7 +201,6 @@ async function pressPost(profile: string, account: Account, text: string, media:
         // Only X's own words, said after the click, can make it "didn't post it", and only once the timeline says the
         // post isn't there (afterRefusal). A box that just stays as it was says nothing: the post may still be on its
         // way, so it is looked for once the wait ends.
-        const said = refusalIn(state, messages);
         return Date.now() - keptSince > 15_000 && said ? { refused: said } : null;
       },
       { timeout: video ? 5 * 60_000 : 2 * 60_000, every: 600, late: 'timeout' }
@@ -208,7 +209,7 @@ async function pressPost(profile: string, account: Account, text: string, media:
       throw error;
     });
     if ('id' in outcome) return { remoteId: outcome.id, url: postUrl(account.handle, outcome.id) };
-    if ('refused' in outcome) return await afterRefusal(X_SITE, outcome.refused, () => lookOnTimeline(profile, account, text, pressedAt, reply, context.signal), context.signal);
+    if ('refused' in outcome) return await afterRefusal(X_SITE, outcome.refused, () => lookOnTimeline(profile, account, text, pressedAt, reply, context.signal), context.signal, undefined, words.linkedSince);
     const found = await lookOnTimeline(profile, account, text, pressedAt, reply, context.signal, 3);
     if (found && found !== 'unknown') return found;
     throw new SocialSendError("X didn't show the post after Post was pressed, so it may be there", { unsure: true });
