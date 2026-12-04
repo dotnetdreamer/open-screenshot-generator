@@ -567,6 +567,31 @@ test('a screenshot being read when the page goes to the background stops there, 
   expect(count('image')).toBe(2);
 });
 
+test('a model left loaded after a match is let go when the page goes to the background, and loads again for the next search', async ({ page, context }) => {
+  const { app, log, setHidden } = await setUp(page, context, { steps: 2, shotPick: 'template_kassa-money' });
+  const dialog = await openQuickStart(app, page, 1);
+  await page.mouse.move(2, 2);
+  await expect(firstCard(dialog)).toHaveText(inGroup(MONEY), { timeout: 30_000 });
+  const count = (type: string) => log.filter((entry) => entry.type === type).length;
+  expect(count('load')).toBe(1);
+  await page.evaluate(() => {
+    const w = window as unknown as { __ended: number };
+    w.__ended = 0;
+    const end = Worker.prototype.terminate;
+    Worker.prototype.terminate = function (this: Worker) {
+      w.__ended++;
+      return end.call(this);
+    };
+  });
+  await setHidden(true);
+  // Behind other windows WebKit ends a page at a lower mark, and the model is most of it.
+  expect(await page.evaluate(() => (window as unknown as { __ended: number }).__ended), 'the loaded model stays in memory in the background').toBe(1);
+  await setHidden(false);
+  await dialog.getByLabel('App category or keywords').fill('money');
+  await expect.poll(() => count('texts'), { timeout: 15_000 }).toBe(1);
+  expect(count('load'), 'the model loaded again, in a new worker').toBe(2);
+});
+
 test('when the model fails after leaving the order as it was, the line names no button that is not there', async ({ page, context }) => {
   // Screenshots answered by a vector no design is closer to than another.
   const { app } = await setUp(page, context, { steps: 2, shotPick: 'none', failWords: ['zqxfail'] });

@@ -8,6 +8,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { db } from '@/database';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 
 /**
  * Prefix that marks an element image source (imageSrc, screenshotSrc,
@@ -152,9 +153,11 @@ export async function saveAudio(
 }
 
 /** Store a recording and return its media id (plus the probed metadata). */
+/** `call`: an agent's tool call storing it, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
 export async function saveMedia(
   file: Blob,
-  name: string
+  name: string,
+  call?: McpCall
 ): Promise<{ id: string; probe: VideoProbeResult }> {
   const probe = await probeVideoBlob(file);
   const id = `media_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -168,7 +171,7 @@ export async function saveMedia(
     duration: probe.duration,
     createdAt: new Date(),
   };
-  await db.media.put(asset);
+  await writeForCall(call, db, [db.media], () => db.media.put(asset));
   return { id, probe };
 }
 

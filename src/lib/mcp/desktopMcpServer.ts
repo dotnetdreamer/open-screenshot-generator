@@ -17,6 +17,7 @@
 // (createSerialMcpRunner) and runMcpRequest().
 
 import { withBasePath } from '@/lib/basePath';
+import { isWebPicture } from '@/lib/templatePictures';
 import { isTauri } from '@/lib/desktop';
 import {
   launchApp as launchCaptureApp,
@@ -52,14 +53,17 @@ import {
   type LibraryKind,
 } from '@/lib/mcp/assetLibrary';
 import {
+  AGENT_PICTURE_WAIT_MS,
   deleteImageAsset,
   isAssetRef,
   listImageAssets,
   pictureSize,
   validateAssetProps,
   saveImageAsset,
+  webPictureProblem,
   type StoredAsset,
 } from '@/lib/mcp/assetStore';
+import { McpCallStopped, createMcpCall, type McpCall, type RunningMcpCall } from '@/lib/mcp/call';
 import {
   listSupportedLocales,
   resolveCatalogLocale,
@@ -347,6 +351,13 @@ export interface McpProjectImage {
   height: number | null;
 }
 
+/**
+ * What the tools work through: the editor, built by the layout on every
+ * render. A method that writes after a wait of its own takes the tool call's
+ * `call` last and checks it before each write, so a call the watchdog has
+ * answered for changes nothing more (src/lib/mcp/call.ts). The editor's own
+ * buttons leave it out.
+ */
 export interface McpDesignApi {
   /**
    * Lightweight list of every artboard on the canvas. A locale reads that
@@ -500,7 +511,7 @@ export interface McpDesignApi {
     fileName?: string;
     includeImage?: boolean;
     locale?: string | null;
-  }): Promise<McpExportResult>;
+  }, call?: McpCall): Promise<McpExportResult>;
   /** Render every artboard, normally straight to a folder. */
   exportAll(input: {
     scale?: number;
@@ -508,7 +519,7 @@ export interface McpDesignApi {
     directory?: string;
     includeImage?: boolean;
     locale?: string | null;
-  }): Promise<McpExportResult[]>;
+  }, call?: McpCall): Promise<McpExportResult[]>;
 
   // -- Templates and projects -------------------------------------------------
 
@@ -525,7 +536,7 @@ export interface McpDesignApi {
     name?: string;
     texts?: Array<{ elementId: string; content: string }>;
     screenshots?: Array<{ elementId: string; src: string }>;
-  }): Promise<McpProjectResult>;
+  }, call?: McpCall): Promise<McpProjectResult>;
   /**
    * Swap every artboard of the OPEN project for a filled copy of a template, as
    * one undo step. The project keeps its id, its place in Recent projects and
@@ -537,16 +548,16 @@ export interface McpDesignApi {
     texts?: Array<{ elementId: string; content: string }>;
     screenshots?: Array<{ elementId: string; src: string }>;
     projectName?: string;
-  }): Promise<McpProjectResult>;
+  }, call?: McpCall): Promise<McpProjectResult>;
   /** Saved projects, newest first (the Recent projects list). */
   listProjects(): Promise<McpProjectSummary[]>;
   /** Open a saved project in the editor. Null when the id is unknown. */
-  openProject(projectId: string): Promise<McpProjectResult | null>;
+  openProject(projectId: string, call?: McpCall): Promise<McpProjectResult | null>;
   /**
    * Rename the OPEN project, through the same handler as the project name
    * field. Throws when no project is open or the new name was not saved.
    */
-  renameProject(name: string): Promise<{ projectId: string; name: string }>;
+  renameProject(name: string, call?: McpCall): Promise<{ projectId: string; name: string }>;
 
   // -- Languages --------------------------------------------------------------
 
@@ -592,7 +603,7 @@ export interface McpDesignApi {
     autoFont?: boolean;
     autoFit?: boolean;
     machineTranslate?: boolean;
-  }): Promise<McpLocaleConfigResult & { translation?: McpTranslateRunResult }>;
+  }, call?: McpCall): Promise<McpLocaleConfigResult & { translation?: McpTranslateRunResult }>;
   /** Remove export languages and every translation stored under them. */
   removeLocales(input: { locales: string[] }): McpLocaleConfigResult;
   /**
@@ -616,7 +627,7 @@ export interface McpDesignApi {
     guidance?: string;
     artboardIds?: string[];
     elementIds?: string[];
-  }): Promise<McpTranslateRunResult>;
+  }, call?: McpCall): Promise<McpTranslateRunResult>;
   /** The translator's spreadsheet, as text. */
   exportTranslationsCsv(input: { locales?: string[] }): McpCsvExport;
   /** Read a filled-in spreadsheet back. `dryRun` reports without writing. */
@@ -667,12 +678,12 @@ export interface McpDesignApi {
     locale?: string | null;
     /** Fetch the model first when it is not here (the Properties panel's button). The tool never does. */
     download?: boolean;
-  }): Promise<McpCutoutResult>;
+  }, call?: McpCall): Promise<McpCutoutResult>;
   /** The user's own pictures, the palette's Custom tab, newest first. */
-  listMyImages(): Promise<McpMyImageSummary[]>;
+  listMyImages(call?: McpCall): Promise<McpMyImageSummary[]>;
   /** Add a picture to the user's own pictures as it is. */
-  saveToMyImages(input: { source: string; name?: string }): Promise<McpMyImageSummary>;
-  deleteMyImage(id: string): Promise<boolean>;
+  saveToMyImages(input: { source: string; name?: string }, call?: McpCall): Promise<McpMyImageSummary>;
+  deleteMyImage(id: string, call?: McpCall): Promise<boolean>;
 
   // -- The Claude Code agent's code folders (desktop) --------------------------
 
@@ -682,7 +693,7 @@ export interface McpDesignApi {
    * folders a running agent process was started with. Throws a short sentence
    * the agent can act on.
    */
-  importProjectImage(path: string, name?: string): Promise<McpProjectImage>;
+  importProjectImage(path: string, name?: string, call?: McpCall): Promise<McpProjectImage>;
   /** The app's Claude Code process can read a code folder now, so import_project_image has one to read from. */
   agentReadsFolders(): boolean;
   /**
@@ -746,8 +757,12 @@ interface ToolDef {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  /** `ctx` says who called. Only a tool that is not for everyone reads it. */
-  run: (args: Record<string, any>, api: McpDesignApi, ctx: McpCallContext) => Promise<ToolResult> | ToolResult;
+  /**
+   * `ctx` says who called. Only a tool that is not for everyone reads it.
+   * `call` is this call's own: a tool that writes after a wait of its own
+   * checks it first (src/lib/mcp/call.ts).
+   */
+  run: (args: Record<string, any>, api: McpDesignApi, ctx: McpCallContext, call: McpCall) => Promise<ToolResult> | ToolResult;
 }
 
 const SHAPE_TYPES = [
@@ -1111,7 +1126,8 @@ const ELEMENT_SUBTYPE_DESCRIPTION =
  * validates exactly like a single call.
  */
 async function buildElementSpec(
-  args: Record<string, any>
+  args: Record<string, any>,
+  until?: number
 ): Promise<{ ok: true; spec: McpElementSpec } | { ok: false; message: string }> {
   let { type, subType } = args;
   let libraryProps: Record<string, unknown> = {};
@@ -1137,7 +1153,7 @@ async function buildElementSpec(
   // The library item's own size, with the width and height the call gave over
   // it. One left out, null, zero or negative keeps the item's own.
   const size = libraryProps.size ? { size: sizeWith(libraryProps.size as Size, own.size as Partial<Size> | undefined) } : {};
-  const props = await withStoredMediaDetails(await validateAssetProps({ ...libraryProps, ...own, ...size }));
+  const props = await withStoredMediaDetails(await validateAssetProps({ ...libraryProps, ...own, ...size }, until));
   return { ok: true, spec: { type, subType, props } };
 }
 
@@ -1366,13 +1382,13 @@ async function withStoredMediaDetails(
  * what catches an agent passing a file path from its own computer. An http(s)
  * URL is passed through unchecked.
  */
-async function screenshotSrcProblem(src: string): Promise<string | null> {
+async function screenshotSrcProblem(src: string, until?: number): Promise<string | null> {
   // Through an unknown, because isAssetRef is a type guard and would narrow
   // `src` itself to never for the rest of the function.
   const ref: unknown = src;
   if (isAssetRef(ref)) {
     try {
-      await validateAssetProps({ screenshotSrc: ref });
+      await validateAssetProps({ screenshotSrc: ref }, until);
       return null;
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
@@ -1385,6 +1401,10 @@ async function screenshotSrcProblem(src: string): Promise<string | null> {
   }
   // Probed only when it stays on this site: the probe is a real request.
   if (isOwnSitePath(src)) {
+    // A library or template picture may have to download first (the desktop
+    // app fetches it the first time it's used), which can take longer than the
+    // probe's 10 seconds, so it gets the same wait an export gives it.
+    if (isWebPicture(src)) return webPictureProblem(src, until);
     if (await siteServesImage(src)) return null;
     return `"${shortValue(src)}" is not an image this app serves. A file on this computer has to go through upload_asset first: send its bytes as base64, then pass the asset:<id> ref it returns.`;
   }
@@ -1398,7 +1418,7 @@ async function screenshotSrcProblem(src: string): Promise<string | null> {
  * Read and check the fills before any template is copied, so a bad entry
  * refuses the whole call instead of landing half a design.
  */
-async function readTemplateFills(args: Record<string, any>): Promise<TemplateFills | { error: string }> {
+async function readTemplateFills(args: Record<string, any>, until?: number): Promise<TemplateFills | { error: string }> {
   const { texts, screenshots } = args;
   if (texts !== undefined && !Array.isArray(texts)) {
     return { error: 'texts must be an array of { elementId, content }. Nothing was changed.' };
@@ -1426,7 +1446,7 @@ async function readTemplateFills(args: Record<string, any>): Promise<TemplateFil
     // Side by side: each check can take a moment to load its picture, and one
     // after another they could add up past the watchdog.
     const sources: string[] = entries.map((entry) => entry.src.trim());
-    const problems = await Promise.all(sources.map((src) => screenshotSrcProblem(src)));
+    const problems = await Promise.all(sources.map((src) => screenshotSrcProblem(src, until)));
     const bad = problems.findIndex((problem) => problem !== null);
     if (bad >= 0) {
       return { error: `screenshots[${bad}] (${entries[bad].elementId}): ${problems[bad]} Nothing was changed.` };
@@ -1716,9 +1736,9 @@ const TOOLS: ToolDef[] = [
       },
       required: ['source'],
     },
-    run: async (args) => {
+    run: async (args, _api, _ctx, call) => {
       try {
-        const stored = await saveRecordingAsset(String(args.source ?? ''), { name: args.name, mimeType: args.mimeType });
+        const stored = await saveRecordingAsset(String(args.source ?? ''), { name: args.name, mimeType: args.mimeType, call });
         return textResult({
           ...stored,
           next: `Put it in the phone with update_element { elementId: "<the video-device layer>", mediaId: "${stored.mediaId}", keepAudio: true }. Pass keepAudio: false instead for a silent recording, since a layer that already plays sound keeps it otherwise.`,
@@ -1791,7 +1811,7 @@ const TOOLS: ToolDef[] = [
         tidyStatusBar: { type: 'boolean', description: 'Draw the status bar at 9:41 with full signal and battery. Default true.' },
       },
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       if (!isTauri()) return { ...textResult('capture_screenshot needs the desktop app, which reaches the Simulator and adb.'), isError: true };
       try {
         const elementId = args.elementId ? String(args.elementId) : null;
@@ -1838,13 +1858,15 @@ const TOOLS: ToolDef[] = [
         const warnings: string[] = [];
         if (app) {
           await ensureTidy(device, tidy);
+          call.check();
           await launchCaptureApp(device.platform, device.id, app, locale ? appLanguageFor(locale, device.platform) : null, link);
           const preview = () => takeDeviceScreenshot(device.platform, device.id, true);
           if (!(await waitUntilStill(preview, { minMs: 1000, maxMs: 15_000 }))) {
             warnings.push('The screen kept moving for 15 seconds and was taken anyway.');
           }
         }
-        const shot = await shootDevice(device, locale, tidy);
+        call.check();
+        const shot = await shootDevice(device, locale, tidy, call);
         const difference = target ? shapeDifference(target.screenAspect, shot.width, shot.height) : null;
         if (target && difference !== null && difference >= SHAPE_WARNING) {
           warnings.push(
@@ -1907,8 +1929,8 @@ const TOOLS: ToolDef[] = [
         ...ELEMENT_PROP_SCHEMA,
       },
     },
-    run: async (args, api) => {
-      const built = await buildElementSpec(args);
+    run: async (args, api, _ctx, call) => {
+      const built = await buildElementSpec(args, call.pictureDeadline);
       if (!built.ok) return { ...textResult(built.message), isError: true };
       const { id } = api.addElement({
         artboardId: args.artboardId,
@@ -1943,14 +1965,18 @@ const TOOLS: ToolDef[] = [
       },
       required: ['elements'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const list = Array.isArray(args.elements) ? args.elements : [];
       if (list.length === 0) {
         return { ...textResult('Pass a non-empty `elements` array.'), isError: true };
       }
+      // Side by side, so the pictures download together within the call's
+      // one picture deadline; told about in order, as one after another would.
+      const results = await Promise.allSettled(list.map((entry: unknown) => buildElementSpec(entry ?? {}, call.pictureDeadline)));
       const specs: McpElementSpec[] = [];
-      for (const [index, entry] of list.entries()) {
-        const built = await buildElementSpec(entry ?? {});
+      for (const [index, result] of results.entries()) {
+        if (result.status === 'rejected') throw result.reason;
+        const built = result.value;
         if (!built.ok) {
           return { ...textResult(`elements[${index}]: ${built.message} Nothing was added.`), isError: true };
         }
@@ -1972,7 +1998,7 @@ const TOOLS: ToolDef[] = [
       },
       required: ['elementId'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const props = collectElementProps(args);
       const font = resolveFontFamily(props.fontFamily);
       if (font.error) return { ...textResult(font.error), isError: true };
@@ -1980,7 +2006,7 @@ const TOOLS: ToolDef[] = [
       // The element as it is, to tell new media from what it shows already.
       const putsMedia = typeof props.screenshotSrc === 'string' || typeof props.mediaId === 'string';
       const current = putsMedia ? api.getArtboard(args.artboardId)?.elements?.find((el) => el.id === args.elementId) ?? null : null;
-      const resolved = await withStoredMediaDetails(await validateAssetProps(props), current);
+      const resolved = await withStoredMediaDetails(await validateAssetProps(props, call.pictureDeadline), current);
       const ok = api.updateElement({ artboardId: args.artboardId, elementId: args.elementId, props: resolved });
       return ok ? textResult({ ok }) : { ...textResult('No such element.'), isError: true };
     },
@@ -2359,7 +2385,7 @@ const TOOLS: ToolDef[] = [
       },
       required: ['locales'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const requested: string[] = Array.isArray(args.locales) ? args.locales.map(String) : [];
       if (requested.length === 0) {
         return { ...textResult('Pass at least one locale. Call list_supported_locales for the codes.'), isError: true };
@@ -2388,7 +2414,7 @@ const TOOLS: ToolDef[] = [
         autoFont: args.autoFont,
         autoFit: args.autoFit,
         machineTranslate: args.machineTranslate === true,
-      });
+      }, call);
       return textResult(
         unknown.length > 0
           ? { ...result, ignored: [...result.ignored, ...unknown.map((code) => ({ code, reason: 'Not a language this app knows.' }))] }
@@ -2570,7 +2596,7 @@ const TOOLS: ToolDef[] = [
       },
       required: ['locales'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const state = api.listLocales();
       const requested: unknown[] = Array.isArray(args.locales) ? args.locales : [];
       const locales: string[] = [];
@@ -2593,7 +2619,7 @@ const TOOLS: ToolDef[] = [
         guidance: typeof args.guidance === 'string' ? args.guidance : undefined,
         artboardIds: args.artboardIds,
         elementIds: args.elementIds,
-      });
+      }, call);
       if (!result.engine) {
         return {
           ...textResult(
@@ -2690,7 +2716,7 @@ const TOOLS: ToolDef[] = [
       },
       required: ['elementId', 'locale'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const state = api.listLocales();
       const locale = matchLocale(args.locale, state);
       if (!locale) {
@@ -2724,7 +2750,7 @@ const TOOLS: ToolDef[] = [
       // localized screenshot is uploaded once and never expands into state.
       // What describes a new screenshot or recording comes off the stored file,
       // and this language keeps it with the media (applyLocaleOverride).
-      const resolved = await withStoredMediaDetails(await validateAssetProps(props));
+      const resolved = await withStoredMediaDetails(await validateAssetProps(props, call.pictureDeadline));
       return textResult(api.setLocaleOverride({ artboardId, elementId: String(elementId), locale, props: resolved }));
     },
   },
@@ -2818,11 +2844,11 @@ const TOOLS: ToolDef[] = [
       },
       required: ['templateId'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       if (typeof args.templateId !== 'string' || !args.templateId.trim()) {
         return { ...textResult('Pass a templateId from list_templates.'), isError: true };
       }
-      const fills = await readTemplateFills(args);
+      const fills = await readTemplateFills(args, call.pictureDeadline);
       if ('error' in fills) return { ...textResult(fills.error), isError: true };
       const projectName = typeof args.projectName === 'string' ? args.projectName.trim() : '';
       const result = await api.applyTemplate({
@@ -2830,7 +2856,7 @@ const TOOLS: ToolDef[] = [
         texts: fills.texts,
         screenshots: fills.screenshots,
         projectName: projectName || undefined,
-      });
+      }, call);
       return textResult(result);
     },
   },
@@ -2847,15 +2873,15 @@ const TOOLS: ToolDef[] = [
       },
       required: ['templateId'],
     },
-    run: async (args, api) => {
-      const fills = await readTemplateFills(args);
+    run: async (args, api, _ctx, call) => {
+      const fills = await readTemplateFills(args, call.pictureDeadline);
       if ('error' in fills) return { ...textResult(fills.error), isError: true };
       const result = await api.createProjectFromTemplate({
         templateId: args.templateId,
         name: args.name,
         texts: fills.texts,
         screenshots: fills.screenshots,
-      });
+      }, call);
       return textResult(result);
     },
   },
@@ -2873,8 +2899,8 @@ const TOOLS: ToolDef[] = [
       properties: { projectId: { type: 'string' } },
       required: ['projectId'],
     },
-    run: async (args, api) => {
-      const result = await api.openProject(args.projectId);
+    run: async (args, api, _ctx, call) => {
+      const result = await api.openProject(args.projectId, call);
       if (!result) return { ...textResult('No such project. Call list_projects for valid ids.'), isError: true };
       return textResult(result);
     },
@@ -2888,10 +2914,10 @@ const TOOLS: ToolDef[] = [
       properties: { name: { type: 'string', description: 'The new name, e.g. "Droply screenshots".' } },
       required: ['name'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const name = typeof args.name === 'string' ? args.name.trim() : '';
       if (!name) return { ...textResult('Pass the new name.'), isError: true };
-      return textResult(await api.renameProject(name));
+      return textResult(await api.renameProject(name, call));
     },
   },
   {
@@ -2941,7 +2967,7 @@ const TOOLS: ToolDef[] = [
         locale: { type: 'string', description: 'Render this language (a code from list_locales). The canvas is switched, captured, and switched back.' },
       },
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const locale = exportLocale(args.locale, api);
       if ('error' in locale) return { ...textResult(locale.error), isError: true };
       const result = await api.exportPng({
@@ -2952,7 +2978,7 @@ const TOOLS: ToolDef[] = [
         fileName: args.fileName,
         includeImage: args.includeImage,
         locale: locale.locale,
-      });
+      }, call);
       return exportResultContent([result]);
     },
   },
@@ -2970,7 +2996,7 @@ const TOOLS: ToolDef[] = [
         locale: { type: 'string', description: 'Render this language (a code from list_locales). The canvas is switched, captured, and switched back.' },
       },
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       const locale = exportLocale(args.locale, api);
       if ('error' in locale) return { ...textResult(locale.error), isError: true };
       const results = await api.exportAll({
@@ -2979,7 +3005,7 @@ const TOOLS: ToolDef[] = [
         directory: args.directory,
         includeImage: args.includeImage,
         locale: locale.locale,
-      });
+      }, call);
       if (results.length === 0) return { ...textResult('There are no artboards to export.'), isError: true };
       return exportResultContent(results);
     },
@@ -3037,8 +3063,8 @@ const TOOLS: ToolDef[] = [
       },
       required: ['source'],
     },
-    run: async (args) => {
-      const asset = await saveImageAsset(args.source, { name: args.name, mimeType: args.mimeType });
+    run: async (args, _api, _ctx, call) => {
+      const asset = await saveImageAsset(args.source, { name: args.name, mimeType: args.mimeType, call });
       return textResult(asset);
     },
   },
@@ -3059,8 +3085,8 @@ const TOOLS: ToolDef[] = [
       properties: { assetId: { type: 'string', description: 'The id (or "asset:<id>" reference) from upload_asset.' } },
       required: ['assetId'],
     },
-    run: async (args) => {
-      const ok = await deleteImageAsset(args.assetId);
+    run: async (args, _api, _ctx, call) => {
+      const ok = await deleteImageAsset(args.assetId, call);
       return ok ? textResult({ ok }) : { ...textResult('No such asset.'), isError: true };
     },
   },
@@ -3079,7 +3105,7 @@ const TOOLS: ToolDef[] = [
         saveToMyImages: { type: 'boolean', description: "Also keep it in the user's pictures. Default true." },
       },
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       if (!args.source && !args.elementId) return { ...textResult('Pass source (a picture) or elementId (an image element).'), isError: true };
       try {
         const result = await api.removeBackground({
@@ -3089,7 +3115,7 @@ const TOOLS: ToolDef[] = [
           name: typeof args.name === 'string' ? args.name : undefined,
           trim: typeof args.trim === 'boolean' ? args.trim : undefined,
           saveToMyImages: typeof args.saveToMyImages === 'boolean' ? args.saveToMyImages : undefined,
-        });
+        }, call);
         return textResult({
           ...result,
           ...(result.replaced ? {} : { next: `Place it with add_element { type: "image", imageSrc: "${result.ref}", width: ${result.width}, height: ${result.height} }, scaled to fit.` }),
@@ -3104,8 +3130,8 @@ const TOOLS: ToolDef[] = [
     description:
       "The user's own pictures, newest first: what they cut out in Remove background or added to the palette's Custom tab (people, products, logos). Each has a ref to pass as imageSrc, its size, and whether it is still being cut. Look here before asking the user for a picture they may already have.",
     inputSchema: { type: 'object', properties: {} },
-    run: async (_args, api) => {
-      const images = await api.listMyImages();
+    run: async (_args, api, _ctx, call) => {
+      const images = await api.listMyImages(call);
       return textResult({ images, count: images.length });
     },
   },
@@ -3121,9 +3147,9 @@ const TOOLS: ToolDef[] = [
       },
       required: ['source'],
     },
-    run: async (args, api) => {
+    run: async (args, api, _ctx, call) => {
       try {
-        return textResult(await api.saveToMyImages({ source: String(args.source), name: typeof args.name === 'string' ? args.name : undefined }));
+        return textResult(await api.saveToMyImages({ source: String(args.source), name: typeof args.name === 'string' ? args.name : undefined }, call));
       } catch (error) {
         return { ...textResult(error instanceof Error ? error.message : String(error)), isError: true };
       }
@@ -3137,8 +3163,8 @@ const TOOLS: ToolDef[] = [
       properties: { id: { type: 'string', description: 'The id from list_my_images.' } },
       required: ['id'],
     },
-    run: async (args, api) => {
-      const ok = await api.deleteMyImage(String(args.id));
+    run: async (args, api, _ctx, call) => {
+      const ok = await api.deleteMyImage(String(args.id), call);
       return ok ? textResult({ ok }) : { ...textResult('No such picture. Call list_my_images.'), isError: true };
     },
   },
@@ -3154,7 +3180,7 @@ const TOOLS: ToolDef[] = [
       },
       required: ['path'],
     },
-    run: async (args, api, ctx) => {
+    run: async (args, api, ctx, call) => {
       // Any client can list this tool, and with the Settings switch on any
       // local client can call it. Only the agent whose chat holds the folder
       // may read from it.
@@ -3173,7 +3199,7 @@ const TOOLS: ToolDef[] = [
           isError: true,
         };
       }
-      const image = await api.importProjectImage(args.path.trim(), typeof args.name === 'string' ? args.name : undefined);
+      const image = await api.importProjectImage(args.path.trim(), typeof args.name === 'string' ? args.name : undefined, call);
       return textResult(image);
     },
   },
@@ -3417,7 +3443,8 @@ function rpcError(id: unknown, code: number, message: string) {
 export async function handleMcpMessage(
   message: JsonRpcMessage,
   api: McpDesignApi | null,
-  ctx: McpCallContext = OTHER_CLIENT
+  ctx: McpCallContext = OTHER_CLIENT,
+  call: McpCall = createMcpCall(Date.now() + AGENT_PICTURE_WAIT_MS)
 ): Promise<unknown> {
   const { id, method, params } = message;
   switch (method) {
@@ -3455,7 +3482,7 @@ export async function handleMcpMessage(
         return rpcResult(id, { content: [{ type: 'text', text: WEB_LINKS_OFF }], isError: true });
       }
       try {
-        const result = await tool.run(args, api, ctx);
+        const result = await tool.run(args, api, ctx, call);
         return rpcResult(id, result);
       } catch (e) {
         return rpcResult(id, {
@@ -3500,7 +3527,13 @@ export async function runMcpRequest(
     // The transport drops the call at its own (longer) deadline either way, but
     // replying here frees the client sooner and names the tool that misbehaved
     // instead of just going quiet.
-    return await withWatchdog(handleMcpMessage(message, api, ctx), message, timing.receivedAt ?? Date.now());
+    // Once the watchdog has answered, the call may not change anything more:
+    // the api refuses it, and so does every write it makes after a wait of
+    // its own (src/lib/mcp/call.ts).
+    const receivedAt = timing.receivedAt ?? Date.now();
+    const call = createMcpCall(receivedAt + AGENT_PICTURE_WAIT_MS);
+    const guarded = api && untilAbandoned(api, call);
+    return await withWatchdog(handleMcpMessage(message, guarded, ctx, call), message, receivedAt, call);
   } catch (e) {
     return rpcError(message?.id, -32603, e instanceof Error ? e.message : String(e));
   }
@@ -3625,7 +3658,27 @@ function budgetFor(message: JsonRpcMessage): number {
   return name && SLOW_TOOLS.has(name) ? SLOW_HANDLER_TIMEOUT_MS : HANDLER_TIMEOUT_MS;
 }
 
-function withWatchdog(work: Promise<unknown>, message: JsonRpcMessage, receivedAt: number): Promise<unknown> {
+/**
+ * The api one call works through, refusing every use once the watchdog has
+ * answered for the call. A tool still waiting on something then, a picture
+ * downloading say, would otherwise change the design after the client was
+ * told the call failed, and a retry would do it twice. A method already
+ * running checks `call` itself before it writes.
+ */
+function untilAbandoned(api: McpDesignApi, call: McpCall): McpDesignApi {
+  return new Proxy(api, {
+    get(target, key, receiver) {
+      const value = Reflect.get(target, key, receiver);
+      if (typeof value !== 'function') return value;
+      return (...args: unknown[]) => {
+        if (call.stopped) throw new McpCallStopped();
+        return (value as (...params: unknown[]) => unknown).apply(target, args);
+      };
+    },
+  });
+}
+
+function withWatchdog(work: Promise<unknown>, message: JsonRpcMessage, receivedAt: number, call?: RunningMcpCall): Promise<unknown> {
   const label = toolNameOf(message) ?? message?.method ?? 'The request';
   const budget = budgetFor(message);
   const queued = Math.max(0, Date.now() - receivedAt);
@@ -3633,14 +3686,19 @@ function withWatchdog(work: Promise<unknown>, message: JsonRpcMessage, receivedA
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expiry = new Promise<unknown>((resolve) => {
     timer = setTimeout(
-      () =>
-        resolve(
-          rpcError(
-            message?.id,
-            -32001,
-            `${label} did not finish within ${Math.round(budget / 1000)}s${behind} and was abandoned. The app is still running, check whether it is waiting on a dialog.`
+      () => {
+        // A write the database is running finishes first, and the call can
+        // still answer for itself meanwhile. Then nothing more is written.
+        void (call?.stop() ?? Promise.resolve()).then(() =>
+          resolve(
+            rpcError(
+              message?.id,
+              -32001,
+              `${label} did not finish within ${Math.round(budget / 1000)}s${behind}, so it was stopped and changes nothing more. Check what it had done before sending it again. The app is still running, check whether it is waiting on a dialog.`
+            )
           )
-        ),
+        );
+      },
       Math.max(0, budget - queued)
     );
   });

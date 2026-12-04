@@ -514,6 +514,16 @@ export function tauriInitScript(config: TauriMockConfig): string {
       // dev server serves every picture itself, so none is missing.
       case 'abs_web_files_missing':
         return [];
+      // The background remover's Stop ends a download of its engine there too,
+      // and holds it until the page asks for the engine again. A request that
+      // ended lets go of it.
+      case 'abs_web_files_stop':
+      case 'abs_web_files_resume':
+      case 'abs_web_files_release':
+        return null;
+      // The page's name for those calls, which a reload changes.
+      case 'abs_web_files_page':
+        return '1';
       case 'abs_mcp_status':
         return { running: false, port: null, url: null };
       case 'abs_mcp_respond':

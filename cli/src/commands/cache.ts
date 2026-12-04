@@ -165,32 +165,37 @@ async function warm(ctx: CommandContext, manifest: AssetManifest): Promise<numbe
   }
 
   let faces = 0;
+  let fontProblem: string | null = null;
   if (wantsFonts) {
-    faces = await warmFonts(ctx);
+    ({ faces, problem: fontProblem } = await warmFonts(ctx));
   }
 
   if (ctx.json) {
     emit({
-      ok: failures.length === 0,
+      ok: failures.length === 0 && !fontProblem,
       tier: tierLabel,
       fetched,
       alreadyCached: alreadyHad,
       bytes,
       fonts: faces,
+      ...(fontProblem ? { fontsError: fontProblem } : {}),
       failed: failures,
     });
   } else {
     if (wantsAssets) {
       ok(`artwork: ${fetched} fetched, ${alreadyHad} already here, ${humanBytes(bytes)} downloaded`);
     }
-    if (wantsFonts) ok(`fonts: ${faces} faces cached`);
+    if (wantsFonts) {
+      if (fontProblem) warn(`fonts: ${fontProblem}`);
+      else ok(`fonts: ${faces} faces cached`);
+    }
     for (const failure of failures.slice(0, 5)) warn(`${failure.path}: ${failure.error}`);
     if (failures.length > 5) warn(`and ${failures.length - 5} more`);
   }
 
   // A partial warm is still a broken offline run later, so it is a failure now
   // rather than a surprise in the middle of a render.
-  return failures.length ? EXIT.driver : EXIT.ok;
+  return failures.length || fontProblem ? EXIT.driver : EXIT.ok;
 }
 
 /**
@@ -200,29 +205,71 @@ async function warm(ctx: CommandContext, manifest: AssetManifest): Promise<numbe
  * this bundle asks Google for, including the per-subset slices of the CJK
  * families that a Japanese render needs and an English one never touches.
  */
-async function warmFonts(ctx: CommandContext): Promise<number> {
+/** How long the warm waits for the editor's Google Fonts sheet to arrive. */
+const SHEET_WAIT_MS = 60_000;
+/** How many times the warm asks for the sheet itself when the editor's request failed. */
+const SHEET_TRIES = 3;
+
+/** What a font warm got: the faces it cached, or why it couldn't cache any. */
+interface FontWarm {
+  faces: number;
+  problem: string | null;
+}
+
+async function warmFonts(ctx: CommandContext): Promise<FontWarm> {
   const session = await ctx.session();
   step('fonts: reading the face list from the editor');
 
-  const urls = await session.evaluate<string[]>(`(async () => {
-    const style = document.getElementById('google-font-faces');
-    let css = style && style.textContent ? style.textContent : '';
-    if (!css) {
-      // fontService falls back to a <link> when it cannot inline the sheet.
-      const link = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-        .find((node) => String(node.href).includes('fonts.googleapis.com'));
-      if (link) css = await fetch(link.href).then((r) => r.text()).catch(() => '');
+  // The editor puts an empty <style> in at once and fills it when its fetch of
+  // the sheet comes back (preloadGoogleFonts): read straight away, it named no
+  // faces, and the warm cached none. So it's read once it holds the sheet.
+  // When the editor's fetch failed it puts a <link> in, and the warm asks for
+  // the sheet itself, a few times, never past the deadline: a request Google
+  // didn't answer had kept the warm waiting after it.
+  const sheet = await session.evaluate<{ urls: string[]; read: boolean; status: number }>(`(async () => {
+    const deadline = Date.now() + ${SHEET_WAIT_MS};
+    let css = '';
+    let status = 0;
+    let tries = 0;
+    for (;;) {
+      const style = document.getElementById('google-font-faces');
+      css = style && style.textContent ? style.textContent : '';
+      const link = css
+        ? null
+        : Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find((node) => String(node.href).includes('fonts.googleapis.com'));
+      if (link && tries < ${SHEET_TRIES}) {
+        tries++;
+        const stop = new AbortController();
+        const timer = setTimeout(() => stop.abort(), Math.max(0, deadline - Date.now()));
+        try {
+          const response = await fetch(link.href, { signal: stop.signal });
+          // An error page is not the sheet.
+          if (response.ok) css = await response.text();
+          else status = response.status;
+        } catch (error) {
+          // No answer before the deadline, or none at all.
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      if (css || Date.now() >= deadline || (link && tries >= ${SHEET_TRIES})) break;
+      await new Promise((resolve) => setTimeout(resolve, link ? 2000 : 200));
     }
     const found = new Set();
     const pattern = /url\\((['"]?)(https:\\/\\/fonts\\.gstatic\\.com\\/[^)'"]+)\\1\\)/g;
     let match;
     while ((match = pattern.exec(css))) found.add(match[2]);
-    return Array.from(found);
+    return { urls: Array.from(found), read: !!css, status };
   })()`);
 
+  const urls = sheet.urls;
   if (!urls.length) {
-    warn('The editor declared no Google faces, so there was nothing to warm.');
-    return 0;
+    const why = sheet.read
+      ? "The editor's Google Fonts sheet named no faces"
+      : sheet.status
+        ? `Google Fonts answered ${sheet.status} for the list of faces`
+        : `The list of faces didn't come from Google Fonts in ${SHEET_WAIT_MS / 1000} seconds`;
+    return { faces: 0, problem: `${why}, so no faces were cached. Try again in a few minutes` };
   }
 
   let done = 0;
@@ -249,8 +296,9 @@ async function warmFonts(ctx: CommandContext): Promise<number> {
     info(dim(`  fonts ${Math.min(index + batch.length, urls.length)} of ${urls.length}`));
   }
 
+  if (!done) return { faces: 0, problem: `None of the ${urls.length} faces came from Google Fonts. Try again in a few minutes` };
   if (done < urls.length) debug(`${urls.length - done} faces did not come back and were skipped`);
-  return done;
+  return { faces: done, problem: null };
 }
 
 // --- prune ------------------------------------------------------------------

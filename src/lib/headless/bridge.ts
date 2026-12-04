@@ -59,6 +59,8 @@ export interface HeadlessStatus {
   locales: string[];
   baseLocale: string | null;
   activeArtboardId: string | null;
+  /** The background remover's model: its phase, bytes of a download under way, and why it failed. */
+  cutout?: { phase: string; received: number; total: number; error: string | null };
 }
 
 export interface HeadlessCapturedImage {

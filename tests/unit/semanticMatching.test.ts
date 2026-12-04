@@ -12,8 +12,15 @@ import { SEMANTIC_MODEL } from '@/lib/intake/semanticModel';
 const { build } = createRequire(path.join(process.cwd(), 'package.json'))('esbuild') as { build: typeof Esbuild };
 
 // The real controller, with the model's file store controlled by each test.
+// The module, and the engine's own engineHere beside it as the background
+// remover calls it, in the same page: one copy of src/lib/onnxEngine.ts for both.
 const source = build({
-  entryPoints: ['src/lib/intake/semanticMatching.ts'],
+  stdin: {
+    contents: "export * from './src/lib/intake/semanticMatching'; export { engineHere } from './src/lib/onnxEngine';",
+    resolveDir: process.cwd(),
+    loader: 'ts',
+    sourcefile: 'matching-test-entry.ts',
+  },
   absWorkingDir: process.cwd(),
   bundle: true,
   format: 'cjs',
@@ -87,6 +94,10 @@ interface Options {
   gpu?: boolean;
   /** The engine's brand, as navigator.userAgentData reports it; null for an engine without one. */
   engine?: string | null;
+  /** navigator.userAgent, for an engine without userAgentData (Safari, Firefox). */
+  userAgent?: string;
+  /** navigator.maxTouchPoints: an iPad says it is a Mac, and has these. */
+  touchPoints?: number;
   online?: boolean;
   hidden?: boolean;
   /** Downloads answer only when the test says so. */
@@ -100,6 +111,17 @@ interface Options {
   bankFetch?: (cache: string | undefined) => unknown;
   /** The worker fails to start (its script did not load) when the model is asked for. */
   workerFails?: () => boolean;
+  /** A model load answers that it failed, as onnxruntime's does when its engine didn't load. */
+  loadFails?: () => boolean;
+  /**
+   * The desktop app, where onnxruntime's engine is downloaded the first time
+   * (src/lib/onnxEngine.ts): 'here' once kept, 'offline' while it can't be had,
+   * 'held' while its download waits for releaseEngine. The test changes it
+   * with setEngine.
+   */
+  desktop?: 'here' | 'offline' | 'held';
+  /** The browser's Data Saver is on. */
+  saveData?: boolean;
 }
 
 async function controller(options: Options = {}) {
@@ -108,6 +130,16 @@ async function controller(options: Options = {}) {
   if (options.enabled !== undefined) stored.set('open-screenshot-generator.template-matching', options.enabled ? '1' : '0');
   const requests: WorkerRequest[] = [];
   const workers: TestWorker[] = [];
+  let desktopEngine = options.desktop;
+  const engineFetches: string[] = [];
+  let releaseEngine: () => void = () => undefined;
+  const engineArrives = new Promise<void>((resolve) => (releaseEngine = () => resolve()));
+  /** The commands sent to the desktop app, and whether an engine request was ended. */
+  const invokes: string[] = [];
+  let engineAborted = false;
+  /** While set, the desktop app's answer to which engine files are missing waits for answerMissing. */
+  let missingHeld = false;
+  const missingWaiters: Array<() => void> = [];
   const fetches: Array<{ url: string; cache?: string }> = [];
   let finishDownload: (() => void) | undefined;
   const heldAnswers: Array<() => void> = [];
@@ -153,6 +185,10 @@ async function controller(options: Options = {}) {
           done(null);
           break;
         case 'load':
+          if (options.loadFails?.()) {
+            this.reply({ id: request.id, type: 'failed', error: 'no available backend found' });
+            break;
+          }
           if (options.workerFails?.()) {
             queueMicrotask(() => this.onerror?.({ message: 'net::ERR_INTERNET_DISCONNECTED' }));
             break;
@@ -175,7 +211,7 @@ async function controller(options: Options = {}) {
   const listeners: Record<string, Array<() => void>> = {};
   const listen = (name: string, listener: () => void) => void (listeners[name] ??= []).push(listener);
   const fire = (name: string) => (listeners[name] ?? []).forEach((listener) => listener());
-  const window = {
+  const window: Record<string, unknown> = {
     localStorage: {
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => void stored.set(key, value),
@@ -183,6 +219,15 @@ async function controller(options: Options = {}) {
     },
     addEventListener: listen,
   };
+  if (options.desktop) {
+    window.__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string) => {
+        invokes.push(cmd);
+        if (cmd === 'abs_web_files_missing' && missingHeld) await new Promise<void>((answer) => missingWaiters.push(answer));
+        return cmd === 'abs_web_files_missing' && desktopEngine !== 'here' ? ['/cutout/ort/ort-wasm-simd-threaded.asyncify.wasm'] : cmd === 'abs_web_files_missing' ? [] : null;
+      },
+    };
+  }
   const document = { visibilityState: options.hidden ? 'hidden' : 'visible', addEventListener: listen };
   const navigator: Record<string, unknown> = { onLine: options.online ?? true };
   if (options.gpu !== false) {
@@ -195,6 +240,9 @@ async function controller(options: Options = {}) {
   }
   const engine = options.engine === undefined ? 'Chromium' : options.engine;
   if (engine) navigator.userAgentData = { brands: [{ brand: 'Not A;Brand' }, { brand: engine }] };
+  if (options.userAgent) navigator.userAgent = options.userAgent;
+  if (options.touchPoints !== undefined) navigator.maxTouchPoints = options.touchPoints;
+  if (options.saveData) navigator.connection = { saveData: true };
 
   const module = { exports: {} as Record<string, unknown> };
   const context = {
@@ -210,7 +258,23 @@ async function controller(options: Options = {}) {
     window,
     document,
     navigator,
-    fetch: async (url: string, init?: { cache?: string }) => {
+    AbortController,
+    fetch: async (url: string, init?: { cache?: string; signal?: AbortSignal }) => {
+      if (url.endsWith('/cutout/ort/ort-wasm-simd-threaded.asyncify.wasm')) {
+        engineFetches.push(url);
+        if (desktopEngine === 'held') {
+          await new Promise<void>((resolve, reject) => {
+            void engineArrives.then(resolve);
+            init?.signal?.addEventListener('abort', () => {
+              engineAborted = true;
+              reject(new Error('aborted'));
+            });
+          });
+          desktopEngine = 'here';
+        }
+        if (desktopEngine !== 'here') throw new TypeError('Failed to fetch');
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) };
+      }
       fetches.push({ url, cache: init?.cache });
       await bankArrives;
       const body = options.bankFetch ? options.bankFetch(init?.cache) : options.bankFile === undefined ? bank() : options.bankFile;
@@ -240,6 +304,23 @@ async function controller(options: Options = {}) {
     types: () => requests.map((r) => r.type),
     holds: () => requests.filter((r): r is Extract<WorkerRequest, { type: 'hold' }> => r.type === 'hold').map((r) => r.held),
     finishDownload: () => finishDownload?.(),
+    engineFetches,
+    invokes,
+    engineAborted: () => engineAborted,
+    /** The desktop app's engine: kept now, or out of reach. */
+    setEngine: (state: 'here' | 'offline') => {
+      desktopEngine = state;
+    },
+    /** The held engine download finishes, and the engine is kept. */
+    releaseEngine: () => releaseEngine(),
+    /** From now on the desktop app answers which engine files are missing only at answerMissing. */
+    holdMissing: () => {
+      missingHeld = true;
+    },
+    answerMissing: () => {
+      missingHeld = false;
+      missingWaiters.splice(0).forEach((answer) => answer());
+    },
     /** Answers the held requests to the model; one whose worker ended meanwhile stays unanswered. */
     answerModel: () => heldAnswers.splice(0).forEach((answer) => answer()),
     releaseBank: () => releaseBank(),
@@ -396,6 +477,22 @@ test('an engine it was not measured in keeps ordinary matching, unless asked to 
   tried.stored.set(tried.api.ANY_ENGINE_KEY, '1');
   tried.open();
   await until(() => tried.types().includes('download'), 'the download');
+});
+
+test("Safari, the Mac app, an iPad saying it is a Mac and Firefox keep ordinary matching: WebKit's compiler runs out of memory on the model", async () => {
+  const agents = {
+    'Safari on a Mac': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15', 0],
+    "the Mac app's web view": ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)', 0],
+    'an iPad': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15', 5],
+    'Firefox on a Mac': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 15.7; rv:146.0) Gecko/20100101 Firefox/146.0', 0],
+  } as const;
+  for (const [who, [userAgent, touchPoints]] of Object.entries(agents)) {
+    const { api, types, open } = await controller({ enabled: true, engine: null, userAgent, touchPoints });
+    open();
+    await until(() => api.getMatchingStatus().phase === 'unsupported', `${who}: unsupported`);
+    assert.match(api.getMatchingStatus().error ?? '', /isn't available in this browser yet/, who);
+    assert.deepEqual(types(), [], `${who}: no worker, nothing downloaded`);
+  }
 });
 
 test('offline it waits and says why', async () => {
@@ -575,6 +672,24 @@ test("a screenshot being read when the page goes to the background stops there, 
   assert.ok(signals!.shots!.get('template_fitness')! > 0.99);
 });
 
+test('a model left loaded after a match is let go when the page goes to the background, and loads again for the next match', async () => {
+  const { api, types, workers, setHidden, open } = await controller({ enabled: true, complete: true });
+  open();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+  await api.computeSignals({ query: 'money', shots: [], catalog: CATALOG });
+  assert.equal(api.getMatchingStatus().model, 'ready');
+  assert.equal(workers[0].terminated, false, 'kept for the next match while the page is in front');
+  setHidden(true);
+  // Behind other windows WebKit ends a page at a lower mark, and the model is most of it.
+  assert.equal(workers[0].terminated, true, 'the loaded model stays in memory behind other windows');
+  assert.equal(api.getMatchingStatus().model, 'idle');
+  setHidden(false);
+  const signals = await api.computeSignals({ query: 'sleep', shots: [], catalog: CATALOG });
+  assert.equal(workers.length, 2);
+  assert.deepEqual(types(), ['load', 'texts', 'load', 'texts']);
+  assert.ok(signals!.query!.get('template_sleep')! > 0.99);
+});
+
 test('with Quick start open, a hidden page stops only the model: a download goes on', async () => {
   const { api, types, holds, workers, setHidden, open } = await controller({ enabled: true, holdDownload: true });
   open();
@@ -665,4 +780,163 @@ test('design data that cannot be read at all says so, and is tried again back on
   fire('online');
   await until(() => types().includes('download'), 'the download', 3000);
   assert.equal(api.getMatchingStatus().bank, 'ok');
+});
+
+/** How a search ends within `ms`: answered, refused, or still waiting (bounded, so a search stuck on a download fails here). */
+function searchedWithin(api: typeof import('@/lib/intake/semanticMatching'), ms: number): Promise<string> {
+  return Promise.race([
+    api.computeSignals({ query: 'money app', shots: [], catalog: CATALOG }).then(
+      () => 'answered',
+      () => 'refused'
+    ),
+    wait(ms).then(() => 'still waiting'),
+  ]);
+}
+
+test('in the desktop app a model without its engine is not ready: offline nothing downloads, back online the engine does, then it loads', async () => {
+  const { api, types, open, engineFetches, releaseEngine, navigator, fire } = await controller({ enabled: true, complete: true, desktop: 'held', online: false });
+  open();
+  await until(() => api.getMatchingStatus().waitReason === 'offline', 'waiting, offline');
+  assert.equal(api.getMatchingStatus().phase, 'waiting', 'not ready with the files alone');
+  // A search meanwhile neither downloads the engine nor starts the model: it
+  // answers at once.
+  assert.equal(await searchedWithin(api, 2_000), 'refused');
+  assert.equal(engineFetches.length, 0);
+  assert.deepEqual(types(), []);
+
+  navigator.onLine = true;
+  fire('online');
+  await until(() => engineFetches.length === 1, 'the engine downloads back online', 3000);
+  assert.equal(api.getMatchingStatus().phase, 'downloading');
+  releaseEngine();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready once the engine is here');
+  await api.computeSignals({ query: 'money app', shots: [], catalog: CATALOG });
+  assert.deepEqual(types(), ['load', 'texts']);
+});
+
+test('with Data Saver on, a search downloads no engine; it downloads when told to', async () => {
+  const { api, types, open, engineFetches, releaseEngine } = await controller({ enabled: true, complete: true, desktop: 'held', saveData: true });
+  open();
+  await until(() => api.getMatchingStatus().waitReason === 'save-data', 'waiting for Data Saver');
+  assert.equal(await searchedWithin(api, 2_000), 'refused', 'the search answers at once');
+  await wait(300);
+  assert.equal(engineFetches.length, 0, 'the first search requested nothing');
+  assert.deepEqual(types(), []);
+
+  api.downloadDespiteDataSaver();
+  await until(() => engineFetches.length === 1, 'the engine once told to', 3000);
+  releaseEngine();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+});
+
+test('switching matching off or pausing stops the engine download, in the desktop app too', async () => {
+  for (const how of ['off', 'pause'] as const) {
+    const { api, open, engineFetches, invokes, engineAborted } = await controller({ enabled: true, complete: true, desktop: 'held' });
+    open();
+    await until(() => engineFetches.length === 1, `the engine download (${how})`, 3000);
+    assert.equal(api.getMatchingStatus().phase, 'downloading');
+    if (how === 'off') api.disableMatching();
+    else api.pauseDownload();
+    await until(() => invokes.includes('abs_web_files_stop'), `the desktop app told to stop (${how})`);
+    assert.equal(engineAborted(), true, `the request was ended (${how})`);
+    assert.equal(api.getMatchingStatus().phase, how === 'off' ? 'off' : 'paused');
+  }
+});
+
+test('Pause or Data Saver just as the files finish keeps the engine from downloading, until they allow it', async () => {
+  for (const how of ['pause', 'save-data'] as const) {
+    const { api, types, open, engineFetches, finishDownload, navigator, releaseEngine } = await controller({ enabled: true, desktop: 'held', holdDownload: true });
+    open();
+    await until(() => types().includes('download'), `the files download (${how})`);
+    finishDownload();
+    // At once, before the end of the files' download is handled.
+    if (how === 'pause') api.pauseDownload();
+    else navigator.connection = { saveData: true };
+    await wait(600);
+    assert.equal(engineFetches.length, 0, `no engine request (${how})`);
+    if (how === 'pause') {
+      assert.equal(api.getMatchingStatus().phase, 'paused');
+      api.resumeDownload();
+    } else {
+      assert.equal(api.getMatchingStatus().waitReason, 'save-data');
+      api.downloadDespiteDataSaver();
+    }
+    await until(() => engineFetches.length === 1, `the engine once allowed (${how})`, 3000);
+    releaseEngine();
+    await until(() => api.getMatchingStatus().phase === 'ready', `ready (${how})`);
+  }
+});
+
+test('matching switched off while the engine is looked up, as the files finish, downloads no engine', async () => {
+  const { api, types, open, engineFetches, finishDownload, invokes, holdMissing, answerMissing } = await controller({ enabled: true, desktop: 'held', holdDownload: true });
+  open();
+  await until(() => types().includes('download'), 'the files download');
+  const lookups = () => invokes.filter((cmd) => cmd === 'abs_web_files_missing').length;
+  const before = lookups();
+  holdMissing();
+  finishDownload();
+  await until(() => lookups() > before, 'the engine looked up once the files are here');
+  api.disableMatching();
+  answerMissing();
+  await wait(600);
+  assert.equal(engineFetches.length, 0, 'no engine request');
+  assert.ok(!invokes.includes('abs_web_files_resume'), 'and no word to the desktop app that it is wanted');
+  assert.equal(api.getMatchingStatus().phase, 'off');
+});
+
+test("a model whose files are here is ready once the background remover has brought the engine, with nothing more asked of it", async () => {
+  // Data Saver keeps Quick start from fetching the engine itself.
+  const { api, open, engineFetches, releaseEngine } = await controller({ enabled: true, complete: true, desktop: 'held', saveData: true });
+  open();
+  await until(() => api.getMatchingStatus().waitReason === 'save-data', 'waiting, with the engine to come');
+  assert.equal(api.getMatchingStatus().phase, 'waiting');
+  // The background remover downloads it, in the same page.
+  const remover = (api as unknown as { engineHere: () => Promise<boolean> }).engineHere();
+  await until(() => engineFetches.length === 1, "the remover's download");
+  releaseEngine();
+  assert.equal(await remover, true);
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+  assert.equal(engineFetches.length, 1, 'Quick start asked for nothing');
+});
+
+test('the download counts the engine, so it does not show done while the engine is still to come', async () => {
+  const { api, types, open, engineFetches, finishDownload, releaseEngine } = await controller({ enabled: true, desktop: 'held', holdDownload: true });
+  open();
+  await until(() => types().includes('download'), 'the files download');
+  finishDownload();
+  await until(() => engineFetches.length === 1, 'the engine');
+  const { received, total } = api.getMatchingStatus();
+  assert.equal(total - received, 28_747_738, 'the engine is what is left');
+  releaseEngine();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+});
+
+test('a model download that finishes brings its engine in the same go, so a search works offline after', async () => {
+  const { api, types, open, engineFetches, releaseEngine, finishDownload, navigator, fire } = await controller({ enabled: true, desktop: 'held', holdDownload: true });
+  open();
+  await until(() => types().includes('download'), 'the files download');
+  finishDownload();
+  await until(() => engineFetches.length === 1, 'the engine after the files');
+  assert.equal(api.getMatchingStatus().phase, 'downloading', 'not ready with the files alone');
+  releaseEngine();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+  navigator.onLine = false;
+  fire('offline');
+  await api.computeSignals({ query: 'money app', shots: [], catalog: CATALOG });
+  assert.ok(types().includes('load'), 'the model loaded offline');
+});
+
+test('a model load that failed gets a new worker on the next try, since onnxruntime never starts again in the old one', async () => {
+  let failing = true;
+  const { api, open, workers, types } = await controller({ enabled: true, complete: true, loadFails: () => failing });
+  open();
+  await until(() => api.getMatchingStatus().phase === 'ready', 'ready');
+  await assert.rejects(api.computeSignals({ query: 'money app', shots: [], catalog: CATALOG }));
+  const first = workers.at(-1)!;
+  assert.equal(first.terminated, true, 'the worker the load failed in was ended');
+
+  failing = false;
+  await api.computeSignals({ query: 'money app', shots: [], catalog: CATALOG });
+  assert.notEqual(workers.at(-1), first, 'the next load ran in a new worker');
+  assert.deepEqual(types().slice(-2), ['load', 'texts']);
 });

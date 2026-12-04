@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import type { ElementType, ShapeType, DeviceType } from '@/types/artboard';
 import { ELEMENT_CATEGORIES, type ElementCategory, type LibraryElementDef } from '@/lib/elementLibrary';
-import { IMAGE_CATEGORIES, type LibraryImageDef } from '@/lib/imageLibrary';
+import { IMAGE_CATEGORIES, libraryThumbnail, type LibraryImageDef } from '@/lib/imageLibrary';
 // 3D pose tables and colored flat presets live in lib/ so the MCP asset library
 // lists exactly what these tiles drop (see lib/mcp/assetLibrary.ts).
 import {
@@ -301,7 +301,7 @@ const ImageLibraryTile: React.FC<{
         aria-label={`Add ${item.label} (${libraryId})`}
       >
         <span className="aspect-square w-full rounded-lg bg-accent/10 group-hover:bg-accent/25 transition-colors flex items-center justify-center p-2 overflow-hidden">
-          <img src={withBasePath(item.src)} alt="" className="max-w-full max-h-full object-contain pointer-events-none" draggable={false} />
+          <img src={withBasePath(libraryThumbnail(item.src))} alt="" className="max-w-full max-h-full object-contain pointer-events-none" draggable={false} />
         </span>
         <span className="text-[10px] text-muted-foreground group-hover:text-foreground transition-colors text-center leading-tight">{item.label}</span>
       </button>
@@ -1184,7 +1184,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                       label={category.label}
                       onOpen={() => setOpenImageCategoryId(category.id)}
                       previews={category.items.slice(0, 6).map(item => (
-                        <img key={item.id} src={withBasePath(item.src)} alt="" className="max-w-full max-h-full object-contain" draggable={false} />
+                        <img key={item.id} src={withBasePath(libraryThumbnail(item.src))} alt="" className="max-w-full max-h-full object-contain" draggable={false} />
                       ))}
                     />
                   ))}

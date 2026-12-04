@@ -29,6 +29,12 @@ export interface AssetEntry {
   path: string;
   bytes: number;
   sha256: string;
+  /**
+   * Where to fetch it before the asset host: a copy pinned to this version
+   * that no later deploy changes (the background remover's engine, from its
+   * npm package on jsDelivr). Missing from older manifests.
+   */
+  url?: string;
 }
 
 export interface AssetManifest {
@@ -114,40 +120,58 @@ export async function hydrate(requestPath: string, options: HydrateOptions): Pro
     });
   }
 
-  const url = `${options.assetsBaseUrl.replace(/\/+$/, '')}${requestPath}`;
-  debug(`asset fetch ${url}`);
+  const hosted = `${options.assetsBaseUrl.replace(/\/+$/, '')}${requestPath}`;
   options.onFetch?.(entry);
+  // A pinned copy first when the entry names one; the asset host otherwise,
+  // or when the pinned copy can't be had. The last failure is the one told.
+  let failure: OsgError | null = null;
+  for (const url of entry.url ? [entry.url, hosted] : [hosted]) {
+    debug(`asset fetch ${url}`);
+    let response: Response;
+    try {
+      response = await fetch(url);
+    } catch (error) {
+      failure = new OsgError(`Could not fetch ${requestPath}: ${(error as Error).message}`, {
+        code: EXIT.driver,
+        fix: `Check the network, or point --assets-base-url at a mirror of ${options.assetsBaseUrl}.`,
+      });
+      continue;
+    }
+    if (!response.ok) {
+      failure = new OsgError(`Could not fetch ${requestPath}: HTTP ${response.status}`, {
+        code: EXIT.driver,
+        fix: 'The asset host may be mid-deploy. Retry, or use --assets-base-url to point elsewhere.',
+      });
+      continue;
+    }
 
-  let response: Response;
-  try {
-    response = await fetch(url);
-  } catch (error) {
-    throw new OsgError(`Could not fetch ${requestPath}: ${(error as Error).message}`, {
-      code: EXIT.driver,
-      fix: `Check the network, or point --assets-base-url at a mirror of ${options.assetsBaseUrl}.`,
-    });
-  }
-  if (!response.ok) {
-    throw new OsgError(`Could not fetch ${requestPath}: HTTP ${response.status}`, {
-      code: EXIT.driver,
-      fix: 'The asset host may be mid-deploy. Retry, or use --assets-base-url to point elsewhere.',
-    });
-  }
+    // Reading can fail too: a host that answers and then drops the connection.
+    let body: Buffer;
+    try {
+      body = Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      failure = new OsgError(`Could not fetch ${requestPath}: ${(error as Error).message}`, {
+        code: EXIT.driver,
+        fix: `Check the network, or point --assets-base-url at a mirror of ${options.assetsBaseUrl}.`,
+      });
+      continue;
+    }
+    const actual = digestOf(body);
+    if (actual !== entry.sha256) {
+      // A digest mismatch means the deployment moved on from the packaged
+      // manifest. Serving it anyway would render a design nobody authored.
+      failure = new OsgError(`Asset digest mismatch for ${requestPath}`, {
+        code: EXIT.driver,
+        fix: 'The asset host is a different version than this CLI. Upgrade with `npm i -g open-screenshot-generator@latest`.',
+        detail: { expected: entry.sha256, actual },
+      });
+      continue;
+    }
 
-  const body = Buffer.from(await response.arrayBuffer());
-  const actual = digestOf(body);
-  if (actual !== entry.sha256) {
-    // A digest mismatch means the deployment moved on from the packaged
-    // manifest. Serving it anyway would render a design nobody authored.
-    throw new OsgError(`Asset digest mismatch for ${requestPath}`, {
-      code: EXIT.driver,
-      fix: 'The asset host is a different version than this CLI. Upgrade with `npm i -g open-screenshot-generator@latest`.',
-      detail: { expected: entry.sha256, actual },
-    });
+    writeCached(entry.sha256, body);
+    return body;
   }
-
-  writeCached(entry.sha256, body);
-  return body;
+  throw failure!;
 }
 
 /** Copy a local public/ checkout into the cache, so nothing is fetched at all. */

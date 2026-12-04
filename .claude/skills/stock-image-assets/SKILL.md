@@ -75,6 +75,11 @@ user's connected Adobe account so there is a real license record on file.
      the PNG's aspect ratio.
    A new group only needs a new entry in `IMAGE_CATEGORIES`; the palette
    (`ElementPalette.tsx` Images tab) renders groups generically.
+   Then run `node scripts/library-thumbnails.mjs` and commit what it writes
+   under `public/elements/image-thumbs`: the tab shows those small copies, and
+   the desktop app downloads the picture itself only when it's added
+   (`tests/unit/libraryThumbnails.test.ts` fails without one). A picture that
+   has shipped is never renamed, replaced or deleted (AGENTS.md rule 89).
 
 8. **Update the license record** — append rows to
    `docs/image-asset-licenses.md` (file, Stock ID, exact Stock title, license

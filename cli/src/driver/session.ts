@@ -17,7 +17,8 @@ import { loadManifest, type AssetManifest } from '../editor/assets.js';
 import { startEditorServer, type EditorServer } from '../editor/server.js';
 import { launchBrowser, type LaunchedBrowser } from '../browser/launch.js';
 import { OsgError, EXIT, driverError } from '../errors.js';
-import { debug, step, humanMs } from '../log.js';
+import { debug, step, humanBytes, humanMs } from '../log.js';
+import { callWaitingForModel } from './cutoutWait.js';
 import { ensureDir } from '../paths.js';
 
 /** Must match HEADLESS_PROTOCOL in src/lib/headless/bridge.ts. */
@@ -44,6 +45,8 @@ const SLOW_TOOLS = new Set([
 
 const HANDLER_TIMEOUT_MS = 30_000;
 const SLOW_HANDLER_TIMEOUT_MS = 180_000;
+/** How long a one-off command waits for the background remover's model to download. */
+const CUTOUT_DOWNLOAD_WAIT_MS = 20 * 60_000;
 
 export interface SessionOptions {
   editorUrl?: string;
@@ -76,6 +79,8 @@ export interface SessionStatus {
   locales: string[];
   baseLocale: string | null;
   activeArtboardId: string | null;
+  /** The background remover's model: its phase, bytes of a download under way, and why it failed. */
+  cutout?: { phase: string; received: number; total: number; error?: string | null };
 }
 
 export interface SavedFile {
@@ -247,6 +252,46 @@ export async function startSession(options: SessionOptions): Promise<Session> {
       );
     });
 
+  /** One tools/call: its parsed answer, or an OsgError with the app's own words. */
+  const callTool = async (tool: string, args: Record<string, unknown>): Promise<unknown> => {
+    const response = (await rpc({
+      jsonrpc: '2.0',
+      id: ++jsonRpcId,
+      method: 'tools/call',
+      params: { name: tool, arguments: args },
+    })) as {
+      error?: { code: number; message: string };
+      result?: { content?: { type: string; text?: string }[]; isError?: boolean };
+    };
+
+    if (response?.error) {
+      throw new OsgError(`${tool}: ${response.error.message}`, {
+        code: EXIT.driver,
+        detail: { tool, jsonRpcCode: response.error.code },
+      });
+    }
+    const text = response?.result?.content?.map((part) => part.text ?? '').join('') ?? '';
+    if (response?.result?.isError) {
+      throw new OsgError(`${tool}: ${text || 'the tool reported an error'}`, {
+        code: EXIT.driver,
+        detail: { tool },
+      });
+    }
+    // Most tools answer with a JSON document in a text part. Hand back the
+    // parsed value where there is one and the raw text where there is not,
+    // rather than forcing every caller to guess.
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  };
+
+  const readStatus = () =>
+    serialize(() =>
+      page.evaluate(() => (window as unknown as { __osg: { status: () => SessionStatus } }).__osg.status())
+    ) as Promise<SessionStatus>;
+
   const session: Session = {
     origin,
     page,
@@ -257,37 +302,15 @@ export async function startSession(options: SessionOptions): Promise<Session> {
     rpc,
 
     async call(tool, args = {}) {
-      const response = (await rpc({
-        jsonrpc: '2.0',
-        id: ++jsonRpcId,
-        method: 'tools/call',
-        params: { name: tool, arguments: args },
-      })) as {
-        error?: { code: number; message: string };
-        result?: { content?: { type: string; text?: string }[]; isError?: boolean };
-      };
-
-      if (response?.error) {
-        throw new OsgError(`${tool}: ${response.error.message}`, {
-          code: EXIT.driver,
-          detail: { tool, jsonRpcCode: response.error.code },
-        });
-      }
-      const text = response?.result?.content?.map((part) => part.text ?? '').join('') ?? '';
-      if (response?.result?.isError) {
-        throw new OsgError(`${tool}: ${text || 'the tool reported an error'}`, {
-          code: EXIT.driver,
-          detail: { tool },
-        });
-      }
-      // Most tools answer with a JSON document in a text part. Hand back the
-      // parsed value where there is one and the raw text where there is not,
-      // rather than forcing every caller to guess.
-      try {
-        return JSON.parse(text);
-      } catch {
-        return text;
-      }
+      if (tool !== 'remove_background') return callTool(tool, args);
+      // A one-off command's browser closes with it, and a model download with
+      // that: it waits for the download instead (cutoutWait.ts).
+      return callWaitingForModel(() => callTool(tool, args), async () => (await readStatus()).cutout, {
+        limitMs: CUTOUT_DOWNLOAD_WAIT_MS,
+        pollMs: 1_000,
+        onProgress: (received, total) => step(`Downloading the background remover's model, ${humanBytes(received)} of ${humanBytes(total)}`),
+        failed: (reason) => new OsgError(`${tool}: ${reason}`, { code: EXIT.driver, detail: { tool } }),
+      });
     },
 
     async listTools() {
@@ -297,10 +320,7 @@ export async function startSession(options: SessionOptions): Promise<Session> {
       return response?.result?.tools ?? [];
     },
 
-    status: () =>
-      serialize(() =>
-        page.evaluate(() => (window as unknown as { __osg: { status: () => SessionStatus } }).__osg.status())
-      ) as Promise<SessionStatus>,
+    status: readStatus,
 
     exportImages: (selection) =>
       serialize(() =>

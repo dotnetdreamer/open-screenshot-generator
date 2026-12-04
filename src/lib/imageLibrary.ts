@@ -14,8 +14,23 @@
  * docs/image-asset-licenses.md.
  *
  * Each item becomes an image element with imageSrc pointing at the asset;
- * defaultSize preserves the asset's aspect ratio.
+ * defaultSize preserves the asset's aspect ratio. The tab shows each picture's
+ * small copy (`libraryThumbnail`); the desktop app downloads the picture
+ * itself only when it's added (scripts/desktop-files.mjs).
  */
+
+/**
+ * The small copy the Images tab shows for a library picture, made by
+ * scripts/library-thumbnails.mjs: under elements/image-thumbs by the same
+ * name, and a picture the library shares with a template under its _projects
+ * folder. An SVG badge is its own thumbnail.
+ */
+export function libraryThumbnail(src: string): string {
+  if (!/\.(png|jpe?g|webp)$/i.test(src)) return src;
+  if (src.startsWith('/elements/images/')) return `/elements/image-thumbs/${src.slice('/elements/images/'.length)}`;
+  if (src.startsWith('/data/projects/')) return `/elements/image-thumbs/_projects/${src.slice('/data/projects/'.length)}`;
+  return src;
+}
 
 export interface LibraryImageDef {
   id: string;

@@ -16,6 +16,7 @@
 import type { ArtboardState, ArtboardElement } from '@/types/artboard';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import { saveMedia } from '@/lib/mediaStore';
+import type { McpCall } from '@/lib/mcp/call';
 
 /** Element/override props that can carry an inline image. */
 const IMAGE_KEYS = ['imageSrc', 'screenshotSrc', 'customFrameSrc', 'posterSrc'] as const;
@@ -46,7 +47,8 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
 async function externalizeImageKeys(
   record: Record<string, unknown>,
   name: string,
-  keys: readonly string[] = IMAGE_KEYS
+  keys: readonly string[] = IMAGE_KEYS,
+  call?: McpCall
 ): Promise<Record<string, unknown> | null> {
   let out: Record<string, unknown> | null = null;
   for (const key of keys) {
@@ -54,10 +56,12 @@ async function externalizeImageKeys(
     if (!isInlineImage(value)) continue;
     try {
       const blob = await dataUrlToBlob(value);
-      const asset = await saveImageBlobAsset(blob, { name: `${name}-${key}`, strict: false });
+      const asset = await saveImageBlobAsset(blob, { name: `${name}-${key}`, strict: false, call });
       out = out ?? { ...record };
       out[key] = asset.ref;
     } catch (error) {
+      // An agent's call that ran out of time writes nothing more.
+      if (call?.stopped) throw error;
       console.error(`Could not externalize ${key}; keeping it inline.`, error);
     }
   }
@@ -65,9 +69,9 @@ async function externalizeImageKeys(
 }
 
 /** Externalize one element: image props plus an inline data: recording. */
-async function externalizeElement(el: ArtboardElement): Promise<ArtboardElement | null> {
+async function externalizeElement(el: ArtboardElement, call?: McpCall): Promise<ArtboardElement | null> {
   const record = el as unknown as Record<string, unknown>;
-  let out = await externalizeImageKeys(record, el.type);
+  let out = await externalizeImageKeys(record, el.type, undefined, call);
 
   // Recordings embedded as data: URLs (template demo clips, MCP-supplied
   // footage) move into the media table exactly like an uploaded recording.
@@ -80,7 +84,7 @@ async function externalizeElement(el: ArtboardElement): Promise<ArtboardElement 
   ) {
     try {
       const blob = await dataUrlToBlob(videoSrc);
-      const { id, probe } = await saveMedia(blob, `${el.type}-migrated`);
+      const { id, probe } = await saveMedia(blob, `${el.type}-migrated`, call);
       out = out ?? { ...record };
       out.mediaId = id;
       out.videoSrc = undefined;
@@ -88,6 +92,7 @@ async function externalizeElement(el: ArtboardElement): Promise<ArtboardElement 
       if (out.naturalVideoWidth === undefined) out.naturalVideoWidth = probe.width;
       if (out.naturalVideoHeight === undefined) out.naturalVideoHeight = probe.height;
     } catch (error) {
+      if (call?.stopped) throw error;
       console.error('Could not externalize an inline recording; keeping it inline.', error);
     }
   }
@@ -97,9 +102,11 @@ async function externalizeElement(el: ArtboardElement): Promise<ArtboardElement 
 
 /**
  * Sweep inline media out of every element and locale override.
- * Returns the input array by reference when nothing changed.
+ * Returns the input array by reference when nothing changed. `call`: an
+ * agent's tool call doing it, which writes nothing once it ran out of time
+ * (src/lib/mcp/call.ts).
  */
-export async function externalizeInlineMedia(artboards: ArtboardState[]): Promise<ArtboardState[]> {
+export async function externalizeInlineMedia(artboards: ArtboardState[], call?: McpCall): Promise<ArtboardState[]> {
   let changed = false;
   const next: ArtboardState[] = [];
 
@@ -110,13 +117,14 @@ export async function externalizeInlineMedia(artboards: ArtboardState[]): Promis
     const board = await externalizeImageKeys(
       artboard as unknown as Record<string, unknown>,
       `${artboard.id}-board`,
-      BOARD_IMAGE_KEYS
+      BOARD_IMAGE_KEYS,
+      call
     );
     if (board) boardChanged = true;
 
     const elements: ArtboardElement[] = [];
     for (const el of artboard.elements ?? []) {
-      const migrated = await externalizeElement(el);
+      const migrated = await externalizeElement(el, call);
       elements.push(migrated ?? el);
       if (migrated) boardChanged = true;
     }
@@ -134,7 +142,9 @@ export async function externalizeInlineMedia(artboards: ArtboardState[]): Promis
           if (!override) continue;
           const migrated = await externalizeImageKeys(
             override as unknown as Record<string, unknown>,
-            `${locale}-override`
+            `${locale}-override`,
+            undefined,
+            call
           );
           nextByElement[elementId] = (migrated as typeof override) ?? override;
           if (migrated) elChanged = true;

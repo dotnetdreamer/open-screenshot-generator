@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { artboardBackground } from '@/lib/artboardBackground';
+import { artboardBacking, artboardPaint } from '@/lib/artboardBackground';
 import { ArtboardBackgroundImage } from './ArtboardBackgroundImage';
 import { elementVisualStyle } from '@/lib/elementStyle';
 import { TextElement } from './elements/TextElement';
@@ -32,9 +32,18 @@ import { isDevice3dStyle } from '@/lib/devicePerspective';
 const noop = () => {};
 
 // Shared with the canvas and the PNG export so the preview cannot disagree
-// with what actually renders (including for a half-filled gradient).
-export const getArtboardBackgroundStyle = (artboard: ArtboardState): React.CSSProperties =>
-  artboardBackground(artboard);
+// with what actually renders (including for a half-filled gradient). Laid
+// over white, as the export lays it, except an app icon (artboardBacking).
+// The white is this box's bottom layer, not a parent's colour, so the edge of
+// a scaled board can't show a white line.
+export const getArtboardBackgroundStyle = (artboard: ArtboardState): React.CSSProperties => {
+  const { backgroundColor, backgroundImage } = artboardPaint(artboard);
+  const layers = [backgroundImage, backgroundColor === 'transparent' ? 'none' : `linear-gradient(${backgroundColor}, ${backgroundColor})`];
+  return {
+    backgroundColor: artboardBacking(artboard),
+    backgroundImage: layers.filter((layer) => layer !== 'none').join(', ') || 'none',
+  };
+};
 
 /**
  * How many WebGL contexts a board costs. Every 3D device element builds its own

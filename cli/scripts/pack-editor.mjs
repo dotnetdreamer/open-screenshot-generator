@@ -29,6 +29,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { ENGINE, engineAddressFor } from '../../scripts/desktop-files.mjs';
+import { missingPictures, missingThumbnails } from '../../scripts/library-thumbnails.mjs';
 
 const cliRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repo = path.resolve(cliRoot, '..');
@@ -45,6 +47,24 @@ const REQUIRED_FILES = ['index.html', '404.html'];
 const ICON_FILES = ['favicon.ico', 'icon.svg', 'logo.svg', 'apple-icon.png', 'apple-touch-icon.png'];
 
 const sha256 = (body) => crypto.createHash('sha256').update(body).digest('hex');
+
+/**
+ * A file that can change from one deploy to the next, so it goes in the
+ * tarball with the shell: the site serves only its newest deploy's copy,
+ * which a CLI packed before it would refuse by its digest. Everything at the
+ * top (Next's index.txt payload, the splash page, CNAME), the workers the
+ * build bundles and the template data the AI reads. What stays to download is
+ * what never changes once shipped (pictures, AGENTS.md rule 89) and the
+ * engine, from its pinned copy.
+ */
+function isBuildOutput(requestPath) {
+  if (/^\/[^/]+$/.test(requestPath)) return true;
+  if (requestPath.startsWith('/data/ai/')) return true;
+  return /^\/(cutout|template-matching)\/.+\.m?js$/.test(requestPath);
+}
+
+/** Finder's .DS_Store and the like: never packed, never fetched. */
+const isHidden = (requestPath) => requestPath.split('/').some((part) => part.startsWith('.'));
 
 /** Root absolute request path for a file under out/, as the page asks for it. */
 const requestPathOf = (file) => `/${path.relative(outDir, file).split(path.sep).join('/')}`;
@@ -73,7 +93,8 @@ function copyFile(relative) {
  */
 function tierOf(requestPath) {
   if (requestPath.startsWith('/elements/device-3d/')) return 'device3d';
-  if (requestPath.startsWith('/elements/images/')) return 'images';
+  // The Images tab's small copies go with the pictures: a render never shows the tab.
+  if (requestPath.startsWith('/elements/images/') || requestPath.startsWith('/elements/image-thumbs/')) return 'images';
   if (requestPath.startsWith('/data/projects/previews/')) return 'previews';
   return 'templates';
 }
@@ -112,10 +133,31 @@ if (!fs.existsSync(outDir) || !fs.existsSync(path.join(outDir, 'index.html'))) {
     take(name);
   }
 
+  // The Images tab shows a thumbnail per library picture, from the manifest
+  // like the pictures: one missing from the export would be a 404 in every
+  // `osg` session, and nothing published would say so. So would a picture
+  // the library lists that the export doesn't have, with its tile still there.
+  const absent = missingRequired ? [] : await missingPictures(outDir);
+  const unthumbed = missingRequired || absent.length ? [] : await missingThumbnails(outDir);
+
   if (missingRequired) {
     fail(
       `out/${missingRequired} is missing, the export is incomplete`,
       'Run `npm run build` in the repository root again.'
+    );
+  } else if (absent.length) {
+    fail(
+      absent.length === 1
+        ? `src/lib/imageLibrary.ts lists ${absent[0]}, and out/ doesn't have it`
+        : `src/lib/imageLibrary.ts lists ${absent.length} pictures out/ doesn't have, ${absent.slice(0, 3).join(', ')} among them`,
+      'Put the picture back in public/ or take it out of the library, then build again.'
+    );
+  } else if (unthumbed.length) {
+    fail(
+      unthumbed.length === 1
+        ? `${unthumbed[0]} has no thumbnail in out/elements/image-thumbs`
+        : `${unthumbed.length} library pictures have no thumbnail in out/elements/image-thumbs, ${unthumbed.slice(0, 3).join(', ')} among them`,
+      'Run `node scripts/library-thumbnails.mjs`, commit what it writes, and build again.'
     );
   } else {
     for (const name of ICON_FILES) {
@@ -147,12 +189,24 @@ if (!fs.existsSync(outDir) || !fs.existsSync(path.join(outDir, 'index.html'))) {
     const tiers = {};
     let manifestBytes = 0;
 
+    for (const file of walk(outDir)) {
+      const requestPath = requestPathOf(file);
+      if (!copied.has(file) && !isHidden(requestPath) && isBuildOutput(requestPath)) take(path.relative(outDir, file));
+    }
+
+    // The engine comes from its npm package on jsDelivr first, pinned to the
+    // version this build uses, as the desktop app's does (desktop-files.mjs).
+    const engine = `/${ENGINE}`;
+    const engineUrl = fs.existsSync(path.join(outDir, ENGINE)) ? engineAddressFor(repo) : null;
+
     // Sorted, so an unchanged out/ produces a byte identical manifest.
     for (const file of walk(outDir).sort()) {
       if (copied.has(file)) continue;
-      const body = fs.readFileSync(file);
       const requestPath = requestPathOf(file);
+      if (isHidden(requestPath)) continue;
+      const body = fs.readFileSync(file);
       entries[requestPath] = { path: requestPath, bytes: body.length, sha256: sha256(body) };
+      if (requestPath === engine && engineUrl) entries[requestPath].url = engineUrl;
       manifestBytes += body.length;
       const tier = tierOf(requestPath);
       (tiers[tier] ??= []).push(requestPath);
@@ -163,7 +217,8 @@ if (!fs.existsSync(outDir) || !fs.existsSync(path.join(outDir, 'index.html'))) {
       `${JSON.stringify({ version: pkg.version, tiers, entries }, null, 2)}\n`
     );
 
-    const mb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    // Decimal megabytes, as npm and the stores count them.
+    const mb = (bytes) => `${(bytes / 1e6).toFixed(2)} MB`;
     const byTier = Object.entries(tiers)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([tier, paths]) => `${tier} ${paths.length}`)
@@ -202,7 +257,7 @@ if (!fs.existsSync(outDir) || !fs.existsSync(path.join(outDir, 'index.html'))) {
     const skills = copyTree(skillsSource, skillsTarget);
     fs.copyFileSync(path.join(repo, 'THIRD-PARTY-ASSETS.md'), path.join(cliRoot, 'THIRD-PARTY-ASSETS.md'));
 
-    console.log(`pack-editor: cli/editor ${mb(packedBytes)} (${templates.length} templates, ${copied.size} files)`);
+    console.log(`pack-editor: cli/editor ${mb(packedBytes)} unpacked (${templates.length} templates, ${copied.size} files)`);
     console.log(`pack-editor: cli/skills ${skills.count} files, plus THIRD-PARTY-ASSETS.md`);
     console.log(
       `pack-editor: cli/assets.manifest.json ${Object.keys(entries).length} entries, ${mb(manifestBytes)} hydrated on demand (${byTier})`

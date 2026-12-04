@@ -3,8 +3,8 @@
 // App Store Connect rejects a screenshot whose PNG carries an alpha channel,
 // even one where every pixel is fully opaque: "Images can't contain alpha
 // channels or transparencies". Our exports were always opaque (the capture
-// fills the artboard's own background colour first) and still carried the
-// channel, because a canvas is RGBA and its PNG encoder writes what it has.
+// goes over white, exportRaster.ts) and still carried the channel, because a
+// canvas is RGBA and its PNG encoder writes what it has.
 //
 // Measured, rather than assumed, on a 400x400 fill:
 //   Chromium  toDataURL            -> colour type 6 (RGBA)
@@ -73,9 +73,9 @@ function ihdr(width: number, height: number): Uint8Array {
 /**
  * RGBA pixels to filtered PNG scanlines, dropping the alpha byte.
  *
- * Dropping rather than compositing: the caller draws onto an opaque canvas, so
- * the colour bytes are already the flattened result and an alpha byte here is
- * always 255.
+ * Dropping rather than compositing: the caller lays the capture over white
+ * first, so the colour bytes are already the flattened result and an alpha
+ * byte here is always 255.
  */
 function filteredScanlines(data: Uint8ClampedArray, width: number, height: number): Uint8Array {
   const stride = width * BYTES_PER_PIXEL;
@@ -106,6 +106,12 @@ function filteredScanlines(data: Uint8ClampedArray, width: number, height: numbe
 
 /** zlib stream for the IDAT chunk. CompressionStream('deflate') IS zlib. */
 async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
+  // Safari before 16.4 has none, and that's the Mac app on Catalina. fflate,
+  // which three.js carries, writes the same stream in script, only slower.
+  if (typeof CompressionStream === 'undefined') {
+    const { zlibSync } = await import('three/examples/jsm/libs/fflate.module.js');
+    return zlibSync(bytes);
+  }
   const stream = new CompressionStream('deflate');
   const writer = stream.writable.getWriter();
   // Not awaited before close(): the reader below is what drains the stream, and
@@ -140,16 +146,15 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 /**
- * `canvas` as a PNG data URL with no alpha channel, or null when this browser
- * cannot do it (no CompressionStream) or the canvas cannot be read (a tainted
- * one, which nothing in the export path produces). Null means "use the
- * browser's own encoder", which is what every export did before.
+ * `canvas` as a PNG data URL with no alpha channel, or null when the canvas
+ * cannot be read (a tainted one, which nothing in the export path produces).
+ * Null means "use the browser's own encoder", which is what every export did
+ * before.
  *
- * The canvas must have been drawn through an `{ alpha: false }` context, or
- * anything semi-transparent in it is silently flattened against black.
+ * The canvas must be opaque: the alpha byte is dropped, not composited, so
+ * anything see-through keeps its colour at full strength.
  */
 export async function encodeOpaquePngDataUrl(canvas: HTMLCanvasElement): Promise<string | null> {
-  if (typeof CompressionStream === 'undefined') return null;
   try {
     const context = canvas.getContext('2d');
     if (!context) return null;

@@ -16,7 +16,9 @@
 // the project row.
 
 import { db } from '@/database';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 import { withBasePath } from '@/lib/basePath';
+import { waitForPicture } from '@/lib/templatePictures';
 import { ASSET_REF_PREFIX, isAssetRef, assetIdFromRef, type MediaAsset } from '@/lib/mediaStore';
 
 export { ASSET_REF_PREFIX, isAssetRef } from '@/lib/mediaStore';
@@ -82,11 +84,20 @@ function blobToDataUrl(blob: Blob): Promise<string> {
  */
 export async function saveImageBlobAsset(
   blob: Blob,
-  options: { name?: string; mimeType?: string; strict?: boolean } = {}
+  options: {
+    name?: string;
+    mimeType?: string;
+    strict?: boolean;
+    /** Its size when the picture says so itself (an SVG's attributes), over what the browser measures. */
+    size?: { width: number; height: number } | null;
+    /** An agent's tool call storing it, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
+    call?: McpCall;
+  } = {}
 ): Promise<StoredAsset> {
   if (blob.size === 0) throw new Error('That image was empty.');
-  const { width, height } = await probeImageBlob(blob);
-  if (width === 0 && height === 0 && options.strict !== false) {
+  const probed = await probeImageBlob(blob);
+  const { width, height } = options.size ?? probed;
+  if (probed.width === 0 && probed.height === 0 && options.strict !== false) {
     throw new Error('That data did not decode as an image (PNG, JPEG, WebP, GIF or SVG).');
   }
 
@@ -100,7 +111,7 @@ export async function saveImageBlobAsset(
     height: height || undefined,
     createdAt: new Date(),
   };
-  await db.media.put(row);
+  await writeForCall(options.call, db, [db.media], () => db.media.put(row));
   return summarize(row);
 }
 
@@ -111,7 +122,7 @@ export async function saveImageBlobAsset(
  */
 export async function saveImageAsset(
   source: string,
-  options: { name?: string; mimeType?: string } = {}
+  options: { name?: string; mimeType?: string; call?: McpCall } = {}
 ): Promise<StoredAsset> {
   const trimmed = source.trim();
   if (!trimmed) throw new Error('upload_asset needs a data: URL, an image URL, or base64 data.');
@@ -140,12 +151,14 @@ export async function listImageAssets(): Promise<StoredAsset[]> {
     .map(summarize);
 }
 
-export async function deleteImageAsset(assetId: string): Promise<boolean> {
+export async function deleteImageAsset(assetId: string, call?: McpCall): Promise<boolean> {
   const id = assetId.startsWith(ASSET_REF_PREFIX) ? assetId.slice(ASSET_REF_PREFIX.length) : assetId;
-  const row = await db.media.get(id);
-  if (!row || !row.id.startsWith(ASSET_ID_PREFIX)) return false;
-  await db.media.delete(id);
-  return true;
+  return writeForCall(call, db, [db.media], async () => {
+    const row = await db.media.get(id);
+    if (!row || !row.id.startsWith(ASSET_ID_PREFIX)) return false;
+    await db.media.delete(id);
+    return true;
+  });
 }
 
 /** Resolve one `asset:<id>` reference to a data URL, for callers that must
@@ -159,6 +172,27 @@ export async function resolveAssetRef(ref: string): Promise<string> {
   return blobToDataUrl(row.blob);
 }
 
+/**
+ * How long a call waits for the library and template pictures it uses to
+ * download, all of them together, counted from when it arrived: within the 10
+ * seconds a tool call gets (desktopMcpServer.ts), so it answers in time with
+ * what happened.
+ */
+export const AGENT_PICTURE_WAIT_MS = 8_000;
+
+/**
+ * Why a library or template picture can't go on an element yet, or null when
+ * it can. The wait ends at `until` (Date.now() time), the call's own deadline.
+ */
+export async function webPictureProblem(src: string, until = Date.now() + AGENT_PICTURE_WAIT_MS): Promise<string | null> {
+  const wait = await waitForPicture(src, Math.max(0, until - Date.now()));
+  if (wait === 'ready') return null;
+  if (wait === 'waiting') {
+    return `"${src}" is still downloading: library and template pictures download the first time they're used. Nothing was changed, so send the call again in a moment.`;
+  }
+  return `"${src}" didn't load. Library and template pictures download the first time they're used, so check the internet connection and try again. If it keeps failing, the path may be wrong: list_library gives each picture's path.`;
+}
+
 /** Every element prop that can carry an image source. */
 const IMAGE_SOURCE_PROPS = ['imageSrc', 'screenshotSrc', 'customFrameSrc', 'posterSrc', 'src'] as const;
 
@@ -168,13 +202,19 @@ const IMAGE_SOURCE_PROPS = ['imageSrc', 'screenshotSrc', 'customFrameSrc', 'post
  * instead of rendering an empty element. References are kept as-is — elements
  * hold them and renderers resolve them at draw time (src/lib/mediaStore.ts),
  * which is what keeps multi-MB base64 out of project state, undo history and
- * autosave (issue #19).
+ * autosave (issue #19). A library or template picture is loaded first, which
+ * downloads it in the desktop app, so an agent's call waits for it as a
+ * palette click does and fails when it can't be had, instead of adding an
+ * empty layer (templatePictures.ts).
  */
 export async function validateAssetProps(
-  props: Record<string, unknown>
+  props: Record<string, unknown>,
+  until?: number
 ): Promise<Record<string, unknown>> {
   for (const key of IMAGE_SOURCE_PROPS) {
     const value = props[key];
+    const problem = typeof value === 'string' ? await webPictureProblem(value, until) : null;
+    if (problem) throw new Error(problem);
     if (!isAssetRef(value)) continue;
     const id = assetIdFromRef(value);
     const row = await db.media.get(id);

@@ -36,12 +36,14 @@ serde_json = "1"
 # `export_png { save: true }` writes files on every desktop platform.
 base64 = "0.22"
 
-# The template pictures the build leaves out are downloaded when the page first
-# asks for one (web_files.rs): reqwest fetches them, and tokio lets a download
-# wait without holding one of Tauri's runtime threads. Both are in the build
-# already, through tauri-plugin-http and tauri, with these same features.
+# The files the build leaves out (pictures, and the background remover's
+# engine) are downloaded when the page first asks for one (web_files.rs):
+# reqwest fetches them, and tokio lets a download wait without holding one of
+# Tauri's runtime threads (rt-multi-thread) and end the moment the page stops
+# it (sync, macros). Both are in the build already, through tauri-plugin-http
+# and tauri; tokio's macros crate is in Cargo.lock already.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-tokio = { version = "1", features = ["rt-multi-thread"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros"] }
 # Each downloaded picture must be exactly the bytes the build listed (its
 # sha256 in web-files.json). Also in the build already.
 sha2 = "0.10"

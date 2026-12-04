@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
 import { captureNodeToPng } from '@/lib/exportRaster';
-import { MissingPicturesError, collectTemplatePictures, pendingTemplatePictures, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
+import { MissingPicturesError, collectTemplatePictures, isWebPicture, pendingTemplatePictures, pictureReadyToAdd, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
@@ -117,6 +117,7 @@ import type { LocaleOverrideState } from './LayersPanel';
 import { ExportDialog, type ExportSelection, type VideoExportRequest, type VideoExportProgress } from './ExportDialog';
 import { installHeadlessBridge, type HeadlessHost } from '@/lib/headless/bridge';
 import { canOpenAsProject, canvasStillHolds, sameDocument, type RenderedCanvas } from '@/lib/projectCanvas';
+import { pngSize } from '@/lib/pngSize';
 import { createProjectSaveQueue } from '@/lib/projectSaveQueue';
 import { useProjectTabs } from '@/lib/tabs/useProjectTabs';
 import { summarizeProject } from '@/lib/tabs/summary';
@@ -213,7 +214,7 @@ import { CreativeAssetsDialog } from './creative/CreativeAssetsDialog';
 import { CreativeBoardActionsContext } from './creative/CreativeBoardBadge';
 import { onFontsSettled } from '@/lib/fontsSettled';
 import { StoreArtSourceContext, type StoreArtSource } from './creative/StoreArtPaletteTab';
-import { artboardBackground, normalizeBackgroundImage } from '@/lib/artboardBackground';
+import { artboardBackground, artboardPaint, normalizeBackgroundImage } from '@/lib/artboardBackground';
 import {
   startDesktopMcpBridge,
   getMcpStatus,
@@ -247,7 +248,9 @@ import { CutoutWorkspace, type CutoutRequest } from './cutout/CutoutWorkspace';
 import { placementProps } from './cutout/CustomPaletteTab';
 import { markLibraryImagePlaced, refOf, type LibraryImageRow } from '@/lib/cutout/library';
 import { deleteMyImageForMcp, listMyImagesForMcp, removeBackgroundForMcp, saveToMyImagesForMcp } from '@/lib/cutout/mcp';
-import { detectCutout, getCutoutStatus } from '@/lib/cutout/engine';
+import { detectCutout, getCutoutStatus, recheckCutout } from '@/lib/cutout/engine';
+import { ENGINE_PATH, onnxRunsHere, prefetchSavedWork } from '@/lib/onnxEngine';
+import { storedModels } from '@/lib/cutout/modelStore';
 import { megabytes } from '@/lib/cutout/models';
 import { CUSTOM_PREFIX, customLibraryId } from '@/lib/libraryIds';
 import { flushWebsiteSaves } from '@/lib/website/store';
@@ -279,6 +282,7 @@ import { GraphicsPromoCard } from './start/graphics/GraphicsPromoCard';
 import { GraphicsStartScreen } from './start/graphics/GraphicsStartScreen';
 import { DialogDropLayer } from './start/quickstart/DialogDropLayer';
 import { pictureSize, saveImageAsset, saveImageBlobAsset } from '@/lib/mcp/assetStore';
+import { McpCallStopped, writeForCall, type McpCall } from '@/lib/mcp/call';
 import type { UploadedScreenshot } from '@/lib/ai/imageUtils';
 import { claudeAgent, useClaudeAgent } from '@/lib/claudeCode/store';
 import { buildAttachmentNote, buildFirstRunBrief, defaultStartText } from '@/lib/claudeCode/prompt';
@@ -544,6 +548,20 @@ const TOOL_COMMIT_REFUSALS: Record<CommitRefusal, string> = {
     'Another project was opened while this call ran, so nothing was changed. Check list_projects for the one open now before you send it again.',
   empty: 'That would leave the project with no artboards, so nothing was changed. A project keeps at least one.',
 };
+
+/**
+ * What an agent's export answers when the person put another project or
+ * another language on the canvas while it ran: its captures read the canvas,
+ * so they would have handed back that artwork under the asked-for boards.
+ */
+/** The language on the canvas, and how many language switches had been made by then (localeSwitchesRef). */
+interface CanvasLanguage {
+  locale: string | null;
+  switches: number;
+}
+
+const EXPORT_CANVAS_CHANGED =
+  'Another project or language came onto the canvas while this was exporting, so it stopped. Send it again once the canvas shows the project you want exported.';
 
 /** Why work the user waited for (a translation, images being read) was not saved. */
 const UNSAVED_RESULT_REASONS: Record<CommitRefusal, string> = {
@@ -1600,6 +1618,10 @@ export function OpenScreenshotGeneratorLayout() {
   const pendingOpensRef = useRef(
     new Map<string, Set<{ stop: () => void; settled: Promise<void>; tabRead: boolean }>>()
   );
+  // The agent's open_project behind a tab's read, by project: the read checks
+  // the call too, and stores nothing once the call ran out of time
+  // (src/lib/mcp/call.ts).
+  const openCallsRef = useRef(new Map<string, McpCall>());
   /**
    * Stop the opens of the project under way here. Resolves once they have
    * stopped. A tab that closes stops only its own read: an open somebody asked
@@ -2241,25 +2263,35 @@ export function OpenScreenshotGeneratorLayout() {
   useEffect(() => watchForReconnect(), []);
 
   // The desktop app downloads, once per launch and after start-up, the
-  // template pictures that saved projects use. A project made in a version
-  // that carried every picture then keeps working offline after an update,
-  // once the app has been opened online.
+  // template and library pictures that saved projects use, and the background
+  // remover's engine when its model is here (someone who has removed a
+  // background before). What worked in a version that carried those files
+  // then keeps working offline after an update, once the app has been opened
+  // online.
   useEffect(() => {
     if (!isTauri()) return;
     let cancelled = false;
+    // The engine's download is this page's want (engineHere), let go of when
+    // the editor goes; the app ends it if the window closes first.
+    const engineWant = new AbortController();
     const timer = setTimeout(() => {
       void (async () => {
         const paths = new Set<string>();
         await db.projects.each((project) => collectTemplatePictures(project, paths));
+        // Not in Apple's WebKit, the Mac app's: it never runs the model (onnxRunsHere).
+        if (onnxRunsHere() && (await storedModels().catch(() => [])).some((model) => model.complete)) paths.add(ENGINE_PATH);
         if (cancelled || !paths.size) return;
         const { invoke } = await import('@tauri-apps/api/core');
-        const missing = await invoke<string[]>('abs_web_files_missing', { paths: [...paths] });
-        if (!cancelled) await prefetchTemplatePictures(missing);
+        const missing = await invoke<unknown>('abs_web_files_missing', { paths: [...paths] });
+        if (!cancelled && Array.isArray(missing)) await prefetchSavedWork(missing, prefetchTemplatePictures, engineWant.signal);
+        // The background remover said Download while its engine was missing.
+        if (Array.isArray(missing) && missing.includes(ENGINE_PATH)) await recheckCutout();
       })().catch((error) => console.warn('Could not download the pictures saved projects use', error));
     }, 10_000);
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      engineWant.abort();
     };
   }, []);
 
@@ -2321,7 +2353,8 @@ export function OpenScreenshotGeneratorLayout() {
     // here, not left to this effect's cleanup, which can run after the read.
     let superseded = false;
     const open = beginOpen(projectId, { tabRead: true });
-    const isStale = () => superseded || open.stopped() || loadedProjectIdRef.current === projectId;
+    const call = openCallsRef.current.get(projectId);
+    const isStale = () => superseded || open.stopped() || loadedProjectIdRef.current === projectId || call?.stopped === true;
     // Until this open settles, the lock it takes is its own.
     pinLock(projectId);
 
@@ -2365,7 +2398,7 @@ export function OpenScreenshotGeneratorLayout() {
           // aliased; normalizeLocalization re-stamps the language config and
           // sweeps overrides whose element or language is gone. All return
           // their input by reference when there is nothing to fix.
-          const externalized = await externalizeInlineMedia(migrateVideoDevices(project.projectData));
+          const externalized = await externalizeInlineMedia(migrateVideoDevices(project.projectData), call);
           if (isStale()) return;
           const projectData = calculateArtboardPositions(
             normalizeLocalization(ensureUniqueElementIds(externalized))
@@ -2374,9 +2407,12 @@ export function OpenScreenshotGeneratorLayout() {
             // Persist the slimmed row now, so the multi-MB base64 version is
             // gone even if the user closes without editing. Timestamp kept:
             // opening is not a modification.
-            await db.projects.put({
-              ...project,
-              projectData: JSON.parse(JSON.stringify(projectData)),
+            await writeForCall(call, db, [db.projects], async () => {
+              if (isStale()) return;
+              await db.projects.put({
+                ...project,
+                projectData: JSON.parse(JSON.stringify(projectData)),
+              });
             });
           }
           if (isStale()) return;
@@ -3326,11 +3362,19 @@ export function OpenScreenshotGeneratorLayout() {
     }
   }, [handleArtboardsUpdate, toast]);
 
+  // Every language switch, counted, so a capture that switched the canvas for
+  // a moment can tell whether anyone chose a language since (withLocaleOnCanvas).
+  const localeSwitchesRef = useRef(0);
+  // The language an export has put on the canvas for the moment, the project
+  // it put it on, and the language that project had: a tab left meanwhile
+  // keeps the user's language, not the export's (currentTabView).
+  const exportLocaleRef = useRef<{ projectId: string | null; previous: string | null; switched: number } | null>(null);
   // Switching language commits nothing: the view is a memo over `artboards`.
   const handleSelectLocale = useCallback((locale: string | null) => {
     // The ref first, so a commit already in flight lands in the language it
     // was started in rather than the one being switched to.
     activeLocaleRef.current = locale;
+    localeSwitchesRef.current += 1;
     setActiveLocale(locale);
     // The selection deliberately survives: element ids are identical in every
     // projection, and "select the headline, switch to German, type it" is the
@@ -4447,7 +4491,12 @@ export function OpenScreenshotGeneratorLayout() {
 
   // Handler for renaming the current project. True when the project has the
   // new name.
-  const handleRenameProject = async (newName: string): Promise<boolean> => {
+  /**
+   * `call`: an agent's rename_project (src/lib/mcp/call.ts). Its name shows
+   * once it's saved, so a call that runs out of time while the database is
+   * busy leaves the name as it was, on screen and saved.
+   */
+  const handleRenameProject = async (newName: string, call?: McpCall | null): Promise<boolean> => {
     const trimmedName = newName.trim();
     if (!activeProjectId || !trimmedName) return false;
     if (trimmedName === currentProjectName) return true;
@@ -4460,27 +4509,47 @@ export function OpenScreenshotGeneratorLayout() {
       toast({ title: 'The project was not renamed', description: PROJECT_STILL_OPENING, variant: 'destructive' });
       return false;
     }
-    setCurrentProjectName(trimmedName);
+    if (!call) setCurrentProjectName(trimmedName);
 
     // Update the project in the database. Flush any debounced save first:
     // a pending row still carries the old name and would win the race.
+    const projectId = activeProjectId;
     try {
+      call?.check();
       flushProjectSave();
-      const project = await db.projects.get(activeProjectId);
-      if (project) {
-        await db.projects.put({
-          ...project,
-          name: trimmedName,
+      // Read and written in one transaction: a save that came in between the
+      // two would otherwise be written over with the row as it was read.
+      const rename = () =>
+        db.transaction('rw', db.projects, async () => {
+          const project = await db.projects.get(projectId);
+          if (!project) return false;
+          await db.projects.put({
+            ...project,
+            name: trimmedName,
+          });
+          return true;
         });
+      const saved = await writeForCall(call, db, [db.projects], rename);
+      if (saved) {
+        if (call) {
+          setCurrentProjectName(trimmedName);
+          // An edit made while the row was busy queued a save with the old
+          // name. This one, with the new name, replaces it or comes after it.
+          if (loadedProjectIdRef.current === projectId) {
+            projectSaves.schedule({ id: projectId, name: trimmedName, artboards: artboardsRef.current });
+          }
+        }
         // A rename writes the row without going through handleArtboardsUpdate,
         // so both savers have to be told about it here or they would keep the
         // old name until the next edit to the design itself.
-        noteCloudChange(activeProjectId);
-        noteAccountChange(activeProjectId);
+        noteCloudChange(projectId);
+        noteAccountChange(projectId);
         toast({ title: 'Project renamed', description: `It is called "${trimmedName}" now.` });
         return true;
       }
     } catch (error) {
+      // The agent's call ran out of time: it was told so, and the name stays.
+      if (call?.stopped || error instanceof McpCallStopped) throw new McpCallStopped();
       console.error("Error renaming project:", error);
       toast({ title: 'The new name was not saved', description: 'Try again.', variant: 'destructive' });
     }
@@ -4490,19 +4559,48 @@ export function OpenScreenshotGeneratorLayout() {
   const handleAddElementToArtboard = useCallback((artboardId: string, type: ElementType, subType?: ShapeType | DeviceType, dropPosition?: Point, styleProps?: Record<string, any>) => {
     // The component adds and announces the element itself (see canvasTakesCommits).
     if (!canvasTakesCommits()) return;
-    const artboardComponent = artboardRefs.current[artboardId];
-    if (artboardComponent && typeof artboardComponent.addElement === 'function') {
-      const newElementId = artboardComponent.addElement(type, subType, dropPosition, styleProps);
-      if (newElementId) {
-        if (type === 'image' && typeof styleProps?.libraryId === 'string' && styleProps.libraryId.startsWith(CUSTOM_PREFIX)) {
-          void markLibraryImagePlaced(styleProps.libraryId.slice(CUSTOM_PREFIX.length));
+    const place = (boardPosition?: Point) => {
+      const artboardComponent = artboardRefs.current[artboardId];
+      if (artboardComponent && typeof artboardComponent.addElement === 'function') {
+        const newElementId = artboardComponent.addElement(type, subType, boardPosition ? undefined : dropPosition, styleProps, boardPosition);
+        if (newElementId) {
+          if (type === 'image' && typeof styleProps?.libraryId === 'string' && styleProps.libraryId.startsWith(CUSTOM_PREFIX)) {
+            void markLibraryImagePlaced(styleProps.libraryId.slice(CUSTOM_PREFIX.length));
+          }
+          setSelectedElementIdOnActiveArtboard(newElementId);
+          setActiveArtboardId(artboardId);
         }
-        setSelectedElementIdOnActiveArtboard(newElementId);
-        setActiveArtboardId(artboardId);
+      } else {
+        toast({ title: "Nothing was added", description: "That artboard isn't on the canvas anymore. Select an artboard and try again.", variant: "destructive" });
       }
-    } else {
-      toast({ title: "Error", description: "Could not add element. Artboard not found or not active.", variant: "destructive" });
+    };
+    // A library or template picture downloads the first time it's used (in the
+    // desktop app; templatePictures.ts), so the layer is added once its picture
+    // is here and a click or a drop never leaves an empty one. Offline, nothing
+    // is added and the toast says why. Another document on the canvas by then,
+    // a commit refused or the board gone, and the add is dropped.
+    const src = type === 'image' && typeof styleProps?.imageSrc === 'string' ? styleProps.imageSrc : null;
+    if (src && isWebPicture(src)) {
+      const serial = canvasSerialRef.current;
+      // Where on the artboard it was dropped, read now: zooming or scrolling
+      // while the picture downloads would move a screen point.
+      const boardPosition = dropPosition ? artboardRefs.current[artboardId]?.boardPointAt?.(dropPosition) ?? undefined : undefined;
+      void pictureReadyToAdd(src).then((ready) => {
+        if (canvasSerialRef.current !== serial || !canvasTakesCommits()) return;
+        if (!ready) {
+          const name = typeof styleProps?.name === 'string' && styleProps.name ? styleProps.name : '';
+          toast({
+            title: name ? `"${name}" wasn't added` : "The picture wasn't added",
+            description: 'Library pictures download the first time you use them. Check your internet connection and try again.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        if (artboardRefs.current[artboardId]) place(boardPosition);
+      });
+      return;
     }
+    place();
   }, [toast, canvasTakesCommits]);
 
   // Sound layers are added with their file, so both doors (the timeline's
@@ -5437,6 +5535,8 @@ export function OpenScreenshotGeneratorLayout() {
       screenshots?: Array<{ elementId: string; src: string }>;
       /** Opened from the gallery to look at: its tab is a preview until edited. */
       preview?: boolean;
+      /** An agent's create_project_from_template (src/lib/mcp/call.ts). */
+      call?: McpCall;
     }
   ): Promise<{ projectId: string; name: string; artboards: ArtboardState[]; warnings: string[] } | null> => {
     if (!template.projectData || !Array.isArray(template.projectData) || template.projectData.length === 0) {
@@ -5458,18 +5558,22 @@ export function OpenScreenshotGeneratorLayout() {
     // Screenshots handed in as data URLs (the AI build path) and any inline
     // media a template carries move into the Dexie media table before the row
     // is written, so the project starts life reference-only (issue #19).
-    const externalizedArtboards = await externalizeInlineMedia(updatedArtboards);
+    options?.call?.check();
+    const externalizedArtboards = await externalizeInlineMedia(updatedArtboards, options?.call);
 
-    await db.projects.put({
+    const row = {
       id: newProjectId,
       name: projectName,
       description: template.description,
       timestamp: new Date(),
       projectData: JSON.parse(JSON.stringify(externalizedArtboards)),
-    });
+    };
+    await writeForCall(options?.call, db, [db.projects], () => db.projects.put(row));
+    // Saved, and only opened while the agent's call still runs.
+    options?.call?.check();
 
     if (options?.preview) previewProjectIdRef.current = newProjectId;
-    const success = await loadProjectFromData(externalizedArtboards, projectName, newProjectId);
+    const success = await loadProjectFromData(externalizedArtboards, projectName, newProjectId, options?.call);
     if (!success) return null;
     return { projectId: newProjectId, name: projectName, artboards: externalizedArtboards, warnings };
   };
@@ -6420,7 +6524,7 @@ export function OpenScreenshotGeneratorLayout() {
     // to its CLONE: the live node used to be blown up to scale(1) in place for
     // the whole async capture, briefly overlapping neighboring boards on
     // screen, which is the background-bleed half of the issue #19 glitch.
-    const { backgroundColor, backgroundImage } = artboardBackground(artboard);
+    const { backgroundColor, backgroundImage } = artboardPaint(artboard);
     return await captureNodeToPng(artboardElement, {
       width: artboard.size.width,
       height: artboard.size.height,
@@ -7351,12 +7455,21 @@ export function OpenScreenshotGeneratorLayout() {
   };
 
   /** How the canvas looks now: what a tab keeps of itself while it is not in front. */
-  const currentTabView = (): TabView => ({
-    activeArtboardId: activeArtboardIdRef.current,
-    zoom: canvasZoomRef.current,
-    scroll: readCanvasScroll(),
-    locale: activeLocaleRef.current,
-  });
+  const currentTabView = (): TabView => {
+    // A language an export put on for the moment is the export's: unless
+    // someone chose a language since, the tab keeps the one the user had.
+    const exporting = exportLocaleRef.current;
+    const lent =
+      exporting !== null &&
+      exporting.projectId === loadedProjectIdRef.current &&
+      exporting.switched === localeSwitchesRef.current;
+    return {
+      activeArtboardId: activeArtboardIdRef.current,
+      zoom: canvasZoomRef.current,
+      scroll: readCanvasScroll(),
+      locale: lent ? exporting.previous : activeLocaleRef.current,
+    };
+  };
   readActiveTabViewRef.current = () => {
     const projectId = loadedProjectIdRef.current;
     if (!projectId || projectId !== activeProjectIdRef.current) return null;
@@ -9988,7 +10101,7 @@ export function OpenScreenshotGeneratorLayout() {
       description:
         status.phase === 'ready' || !status.model
           ? 'This takes a few seconds.'
-          : `The first time takes a little longer: a one-time download (${megabytes(status.model.bytes)}) comes first.`,
+          : `The first time takes a little longer: a one-time download (${megabytes(status.total > 0 ? status.total : status.model.bytes)}) comes first.`,
     });
     try {
       const result = await api.removeBackground({ elementId, download: true, locale });
@@ -10452,8 +10565,10 @@ export function OpenScreenshotGeneratorLayout() {
   }, [openCanvasContextMenu]);
   
 
-  // Common function to load project data and apply positioning
-  const loadProjectFromData = async (projectData: ArtboardState[], projectName: string, projectId: string) => {
+  // Common function to load project data and apply positioning. `call`: an
+  // agent's open_project or create_project_from_template, which opens nothing
+  // and writes nothing once it ran out of time (src/lib/mcp/call.ts).
+  const loadProjectFromData = async (projectData: ArtboardState[], projectName: string, projectId: string, call?: McpCall) => {
     // A project keeps at least one artboard (see canOpenAsProject), so a
     // document with none is refused before anything is stored. The callers
     // report the false; the headless bridge returns it to the CLI.
@@ -10470,7 +10585,7 @@ export function OpenScreenshotGeneratorLayout() {
     // the open before it writes the row or reaches the canvas (stopOpening).
     const open = beginOpen(projectId);
     try {
-      return await openProjectData(projectData, projectName, projectId, open.stopped);
+      return await openProjectData(projectData, projectName, projectId, () => open.stopped() || call?.stopped === true, call);
     } finally {
       open.end();
       settleLock(projectId);
@@ -10481,7 +10596,8 @@ export function OpenScreenshotGeneratorLayout() {
     projectData: ArtboardState[],
     projectName: string,
     projectId: string,
-    stopped: () => boolean
+    stopped: () => boolean,
+    call?: McpCall
   ) => {
     try {
       // The outgoing project may still have a debounced save pending.
@@ -10493,7 +10609,7 @@ export function OpenScreenshotGeneratorLayout() {
       console.log("Loading project data with positioning for:", projectName);
       const finalArtboards = calculateArtboardPositions(
         normalizeLocalization(
-          ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(projectData)))
+          ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(projectData), call))
         )
       );
       console.log("Final artboards with positions:", finalArtboards.map((ab: ArtboardState) => ({ id: ab.id, position: ab.position })));
@@ -10504,15 +10620,25 @@ export function OpenScreenshotGeneratorLayout() {
       // from Recent projects and cannot be reopened. An existing row keeps its
       // timestamp and its other fields, because opening a project is not an
       // edit.
-      const stored = await db.projects.get(projectId);
-      if (stopped()) return false;
-      await db.projects.put({
-        ...stored,
-        id: projectId,
-        name: projectName,
-        timestamp: stored?.timestamp ?? new Date(),
-        projectData: JSON.parse(JSON.stringify(finalArtboards)),
+      // For an agent's call, read and written in a transaction its time is
+      // checked against (writeForCall); for anyone else, as it always was.
+      const written = await writeForCall(call, db, [db.projects], async () => {
+        const row = await db.projects.get(projectId);
+        if (stopped()) return null;
+        await db.projects.put({
+          ...row,
+          id: projectId,
+          name: projectName,
+          timestamp: row?.timestamp ?? new Date(),
+          projectData: JSON.parse(JSON.stringify(finalArtboards)),
+        });
+        return { row };
       });
+      if (!written) return false;
+      // An agent's call that ran out of time during that write leaves the
+      // canvas, its undo stack and its waiting save as they are.
+      if (call?.stopped) return false;
+      const stored = written.row;
       // The document is replaced and the undo stack starts over, so a stack
       // kept for the one it replaces has nothing left to undo into.
       if (stored) void undoStore.remove(projectId).catch(() => {});
@@ -11353,7 +11479,9 @@ const generateRandomProjectName = (): string => {
    *
    * The progress dialog and the abort ref are the ones the app's own translate
    * buttons use: a run started from outside the app still shows the user what
-   * is happening and still gives them the cancel button.
+   * is happening and still gives them the cancel button. `call`, the agent's
+   * tool call: once it runs out of time the run is cancelled, its requests
+   * and its dialog with it (src/lib/mcp/call.ts).
    */
   const runMcpTranslation = async (
     boards: ArtboardState[],
@@ -11364,10 +11492,12 @@ const generateRandomProjectName = (): string => {
       guidance?: string;
       artboardIds?: string[];
       elementIds?: string[];
-    }
+    },
+    call?: McpCall | null
   ): Promise<TranslateLocalesResult | null> => {
     const controller = new AbortController();
     translateAbortRef.current = controller;
+    const stopListening = call?.onStop(() => controller.abort());
     setIsCancellingTranslate(false);
     setTranslateProgress({
       localeLabel: locales.map(localeLabel).join(', '),
@@ -11397,6 +11527,7 @@ const generateRandomProjectName = (): string => {
       }
       return run;
     } finally {
+      stopListening?.();
       translateAbortRef.current = null;
       setTranslateProgress(null);
       setIsCancellingTranslate(false);
@@ -11447,7 +11578,9 @@ const generateRandomProjectName = (): string => {
   // reads the DOM, not the screen.
   /**
    * True once `projectId` is on the canvas, false once its open gave up (the
-   * loader puts activeProjectId back when it cannot open a project).
+   * loader puts activeProjectId back when it cannot open a project), never
+   * started (a switch turned down, during an export say), or ran past
+   * `timeoutMs`.
    */
   const waitForCanvas = (projectId: string, timeoutMs = 15_000) =>
     new Promise<boolean>((resolve) => {
@@ -11456,7 +11589,7 @@ const generateRandomProjectName = (): string => {
       const check = () => {
         if (loadedProjectIdRef.current === projectId) return resolve(true);
         if (activeProjectIdRef.current === projectId) seen = true;
-        else if (seen) return resolve(false);
+        else if (seen || Date.now() - started > 2_000) return resolve(false);
         if (Date.now() - started > timeoutMs) return resolve(false);
         window.setTimeout(check, 30);
       };
@@ -11485,21 +11618,44 @@ const generateRandomProjectName = (): string => {
    */
   const withLocaleOnCanvas = async <T,>(
     locale: string | null | undefined,
-    work: () => Promise<T>
+    work: (showing: CanvasLanguage) => Promise<T>,
+    call?: McpCall | null
   ): Promise<T> => {
-    if (locale === undefined) return work();
+    // `work` hears the language the canvas is in for it (null for the base),
+    // and how many switches had been made once it was.
+    if (locale === undefined) return work({ locale: activeLocaleRef.current, switches: localeSwitchesRef.current });
     const previous = activeLocaleRef.current;
     const target = !locale || locale === getBaseLocale(artboards) ? null : locale;
-    if (target === previous) return work();
+    if (target === previous) return work({ locale: previous, switches: localeSwitchesRef.current });
     if (target && !getProjectLocales(artboards).some((entry) => entry.code === target)) {
       throw new Error(`This project has no language "${target}".`);
     }
     handleSelectLocale(target);
+    const switched = localeSwitchesRef.current;
+    const lent = { projectId: loadedProjectIdRef.current, previous, switched };
+    const outer = exportLocaleRef.current;
+    exportLocaleRef.current = lent;
+    // Put back only if nobody chose a language since this switched it, even
+    // the same one again (their choice stays), and only on the project it was
+    // switched for: one opened meanwhile keeps its own language, and the one
+    // left kept the user's in its tab. An agent's call that runs out of time
+    // puts it back then, not whenever a stalled capture ends.
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      if (exportLocaleRef.current === lent) exportLocaleRef.current = outer;
+      if (localeSwitchesRef.current === switched && loadedProjectIdRef.current === lent.projectId) {
+        handleSelectLocale(previous);
+      }
+    };
+    const stopListening = call?.onStop(restore);
     await mcpNextPaint();
     try {
-      return await work();
+      return await work({ locale: target, switches: switched });
     } finally {
-      handleSelectLocale(previous);
+      stopListening?.();
+      restore();
     }
   };
 
@@ -11524,7 +11680,7 @@ const generateRandomProjectName = (): string => {
         const visibility = node.style.visibility;
         node.style.visibility = 'visible';
         try {
-          const { backgroundColor, backgroundImage } = artboardBackground(board);
+          const { backgroundColor, backgroundImage } = artboardPaint(board);
           const dataUrl = await captureNodeToPng(node, {
             width: board.size.width,
             height: board.size.height,
@@ -11567,6 +11723,28 @@ const generateRandomProjectName = (): string => {
   // SEO's "Set up with Ask AI" for Google: Growth's assistant, on its SEO job.
   const setUpGoogleForSeo = useCallback(() => showGrowth('ask', { setupGoal: 'seo' }), [showGrowth]);
 
+  /**
+   * For an agent's export: throws at once unless the canvas holds this
+   * render's boards, and returns the check its captures make before and after
+   * each one. Each capture finds its board on the live canvas by id, so a
+   * project put on the canvas meanwhile (a copy has the same ids) or another
+   * language chosen would be captured under the boards asked for. The export
+   * stops instead; what it saved before is right.
+   */
+  const mcpExportCanvas = () => {
+    const rendered = renderedCanvas;
+    const holds = () => canvasStillHolds(rendered, canvasSerialRef.current);
+    if (!holds()) throw new Error(EXPORT_CANVAS_CHANGED);
+    // Any switch since counts, even away and back to the same language: the
+    // boards were drawn again meanwhile, and a capture under way copies what
+    // it caught of that.
+    return (showing: CanvasLanguage) => {
+      if (!holds() || activeLocaleRef.current !== showing.locale || localeSwitchesRef.current !== showing.switches) {
+        throw new Error(EXPORT_CANVAS_CHANGED);
+      }
+    };
+  };
+
   // Render one artboard for the MCP export tools. Same capture recipe as the
   // Export dialog (unscale the node, drop editor chrome, restore afterwards),
   // plus the two things an external agent needs: an output scale, so a proof
@@ -11575,15 +11753,25 @@ const generateRandomProjectName = (): string => {
   // a dialog, and these exports are unattended.
   const captureArtboardForMcp = async (
     board: ArtboardState,
-    options: { scale?: number; save?: boolean; directory?: string; fileName?: string; includeImage?: boolean }
+    options: {
+      scale?: number;
+      save?: boolean;
+      directory?: string;
+      fileName?: string;
+      includeImage?: boolean;
+      call?: McpCall;
+      /** Throws once the canvas no longer shows what the export reads (mcpExportCanvas). */
+      stillShowing?: () => void;
+    }
   ): Promise<McpExportResult> => {
+    options.stillShowing?.();
     const node = document.querySelector(`[data-artboard-dom-id="${board.id}"]`) as HTMLElement | null;
     if (!node) throw new Error('That artboard is not on screen; open the project in the app first.');
     const scale = Math.min(4, Math.max(0.1, options.scale ?? 1));
 
     // Unscale via the clone (the `style` option), never the live node: see
     // captureArtboardDataUrl for the on-screen overlap this used to cause.
-    const { backgroundColor, backgroundImage } = artboardBackground(board);
+    const { backgroundColor, backgroundImage } = artboardPaint(board);
     const dataUrl = await captureNodeToPng(node, {
       width: board.size.width,
       height: board.size.height,
@@ -11605,12 +11793,19 @@ const generateRandomProjectName = (): string => {
       },
     });
 
+    // A canvas that changed while this captured gave it part of something
+    // else, and so did a board drawn anew: the node copied is no longer it.
+    options.stillShowing?.();
+    if (options.stillShowing && document.querySelector(`[data-artboard-dom-id="${board.id}"]`) !== node) {
+      throw new Error(EXPORT_CANVAS_CHANGED);
+    }
     const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+    const size = pngSize(base64);
     const result: McpExportResult = {
       artboardId: board.id,
       name: board.name,
-      width: Math.round(board.size.width * scale),
-      height: Math.round(board.size.height * scale),
+      width: size?.width ?? Math.round(board.size.width * scale),
+      height: size?.height ?? Math.round(board.size.height * scale),
       scale,
       // Decoded byte count of the PNG, so a caller can see what dropping the
       // scale actually saved.
@@ -11620,6 +11815,8 @@ const generateRandomProjectName = (): string => {
     if (options.save) {
       if (!isTauri()) throw new Error('Saving to a file needs the desktop app; ask for the image inline instead.');
       const { invoke } = await import('@tauri-apps/api/core');
+      // A call that ran out of time while the picture was made saves no file.
+      options.call?.check();
       result.path = await invoke<string>('abs_mcp_write_png', {
         directory: options.directory ?? null,
         fileName: sanitizeFileName(options.fileName?.trim() || board.name).replace(/\s+/g, '_'),
@@ -11661,8 +11858,12 @@ const generateRandomProjectName = (): string => {
   const commitForTool = (
     next: ArtboardState[],
     change?: HistoryChange,
-    commit: (boards: ArtboardState[], change?: HistoryChange) => boolean = handleArtboardsUpdate
+    commit: (boards: ArtboardState[], change?: HistoryChange) => boolean = handleArtboardsUpdate,
+    call?: McpCall | null
   ): void => {
+    // A tool that commits after a wait of its own passes its call: one that
+    // ran out of time meanwhile changes nothing (src/lib/mcp/call.ts).
+    call?.check();
     if (!commit(next, change)) throw toolCommitRefused();
   };
 
@@ -12257,21 +12458,27 @@ const generateRandomProjectName = (): string => {
       commitForTool(artboards.map((ab) => (ab.id === boardId ? { ...ab, ...patch } : ab)));
       return true;
     },
-    exportPng: async ({ artboardId, scale, save, directory, fileName, includeImage, locale }) => {
+    exportPng: async ({ artboardId, scale, save, directory, fileName, includeImage, locale }, call) => {
       const boardId = resolveBoardId(artboardId);
       const board = artboards.find((ab) => ab.id === boardId);
       if (!board) throw new Error('No such artboard.');
-      return withLocaleOnCanvas(locale, () =>
-        captureArtboardForMcp(board, {
-          scale,
-          save,
-          directory,
-          fileName,
-          includeImage: includeImage ?? !save,
-        })
+      const stillShowing = mcpExportCanvas();
+      return withLocaleOnCanvas(
+        locale,
+        (showing) =>
+          captureArtboardForMcp(board, {
+            scale,
+            save,
+            directory,
+            fileName,
+            includeImage: includeImage ?? !save,
+            call,
+            stillShowing: () => stillShowing(showing),
+          }),
+        call
       );
     },
-    exportAll: async ({ scale, save, directory, includeImage, locale }) => {
+    exportAll: async ({ scale, save, directory, includeImage, locale }, call) => {
       if (artboards.length === 0) return [];
       const shouldSave = save !== false;
       // Named the way the export dialog names them: the screenshots run 01..N,
@@ -12285,12 +12492,14 @@ const generateRandomProjectName = (): string => {
       // cannot predict a subfolder inside. A caller that wants the fastlane
       // layout passes a directory of its own per language.
       const token = locale ? `${locale}_` : '';
-      return withLocaleOnCanvas(locale, async () => {
+      const stillShowing = mcpExportCanvas();
+      return withLocaleOnCanvas(locale, async (showing) => {
         const results: McpExportResult[] = [];
         // The app icon is left out, as in the export dialog: a 1024 square
         // beside the screenshots reads as a wrong-sized screenshot to an
         // upload script and to `osg verify`. export_png takes it on its own.
         for (const board of artboards.filter((ab) => !isIconBoard(ab))) {
+          call?.check();
           results.push(
             await captureArtboardForMcp(board, {
               scale,
@@ -12298,11 +12507,13 @@ const generateRandomProjectName = (): string => {
               directory,
               fileName: `${token}${stems[board.id] ?? `${String(shots.indexOf(board) + 1).padStart(padTo, '0')}_${board.name}`}`,
               includeImage: includeImage ?? false,
+              call,
+              stillShowing: () => stillShowing(showing),
             })
           );
         }
         return results;
-      });
+      }, call);
     },
 
     // -- Templates and projects ----------------------------------------------
@@ -12336,7 +12547,7 @@ const generateRandomProjectName = (): string => {
         })),
       };
     },
-    createProjectFromTemplate: async ({ templateId, name, texts, screenshots }) => {
+    createProjectFromTemplate: async ({ templateId, name, texts, screenshots }, call) => {
       if (availableProjects.length === 0) {
         throw new Error('Templates are still loading. Try again in a moment.');
       }
@@ -12346,6 +12557,7 @@ const generateRandomProjectName = (): string => {
         nameOverride: name,
         texts,
         screenshots,
+        call,
       });
       if (!created) throw new Error('Could not create a project from that template.');
       return {
@@ -12355,7 +12567,7 @@ const generateRandomProjectName = (): string => {
         warnings: created.warnings,
       };
     },
-    applyTemplate: async ({ templateId, texts, screenshots, projectName }) => {
+    applyTemplate: async ({ templateId, texts, screenshots, projectName }, call) => {
       if (!activeProjectId) {
         throw new Error(
           'No project is open, so there is nothing to apply a template to. Use create_project_from_template to start a new project from it.'
@@ -12381,7 +12593,7 @@ const generateRandomProjectName = (): string => {
       );
       const warnings = await fillTemplateSlots(copy, { texts, screenshots });
       let boards = normalizeLocalization(
-        ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(copy)))
+        ensureUniqueElementIds(await externalizeInlineMedia(migrateVideoDevices(copy), call))
       );
 
       // The editor kept going during that await. The commit below goes
@@ -12408,8 +12620,9 @@ const generateRandomProjectName = (): string => {
 
       // Every board is replaced, and undo does not survive a reload, so the
       // outgoing design is kept as a version first.
+      call?.check();
       void writeVersion(artboardsRef.current, `Before ${template.name}`, 'safety');
-      commitForTool(boards, namedChange('Apply template', 'open', template.name), handleArtboardsUpdateRef.current);
+      commitForTool(boards, namedChange('Apply template', 'open', template.name), handleArtboardsUpdateRef.current, call);
       setActiveArtboardId(boards[0].id);
       setSelectedElementIds([]);
 
@@ -12417,7 +12630,7 @@ const generateRandomProjectName = (): string => {
       // scheduled, which still carries the old name, then writes the new one.
       // Renaming first would let that pending save put the old name back.
       const rename = projectName?.trim();
-      const renamed = rename ? await handleRenameProject(rename) : false;
+      const renamed = rename ? await handleRenameProject(rename, call) : false;
       if (rename && !renamed) {
         warnings.push('The template was applied, but the project kept its name. Call rename_project to rename it.');
       }
@@ -12445,11 +12658,12 @@ const generateRandomProjectName = (): string => {
         open: p.id === openId,
       }));
     },
-    openProject: async (projectId) => {
+    openProject: async (projectId, call) => {
       // Parked in a tab: bring that tab back as it was, undo history and all,
       // the way clicking it would.
       const parked = projectTabsParking.peek(projectId);
       if (parked && projectId !== loadedProjectIdRef.current) {
+        call?.check();
         activateTab(projectId);
         await mcpNextPaint();
         return {
@@ -12475,8 +12689,27 @@ const generateRandomProjectName = (): string => {
         // The way clicking it in Recent projects or on its tab would: the
         // loader takes its lock and reads it with the undo stack it was left
         // with, which loadProjectFromData would start over.
+        call?.check();
+        const showing = loadedProjectIdRef.current;
+        const hadTab = !!projectTabs.get(projectId);
+        if (call) openCallsRef.current.set(projectId, call);
+        // Out of time before the project is on the canvas: the read stops
+        // (it checks the call), and the editor goes back to the project it
+        // showed, without a tab this call made.
+        const stopListening = call?.onStop(() => {
+          if (loadedProjectIdRef.current === projectId || activeProjectIdRef.current !== projectId) return;
+          if (!hadTab) projectTabs.forget(projectId);
+          setActiveProjectId(showing);
+        });
         activateTab(projectId);
-        if (!(await waitForCanvas(projectId))) throw new Error('Could not open that project.');
+        try {
+          // The call's own time is the limit: given up on sooner, the read
+          // would go on and open the project after the call said it couldn't.
+          if (!(await waitForCanvas(projectId, call ? Infinity : undefined))) throw new Error('Could not open that project.');
+        } finally {
+          stopListening?.();
+          if (call && openCallsRef.current.get(projectId) === call) openCallsRef.current.delete(projectId);
+        }
         await mcpNextPaint();
         return {
           projectId: project.id,
@@ -12485,7 +12718,8 @@ const generateRandomProjectName = (): string => {
           warnings: [],
         };
       }
-      const success = await loadProjectFromData(project.projectData, name, project.id);
+      call?.check();
+      const success = await loadProjectFromData(project.projectData, name, project.id, call);
       if (!success) throw new Error('Could not open that project.');
       // Let React paint the reopened canvas before the next tool call, so an
       // export_png right after this finds the artboards in the DOM.
@@ -12497,14 +12731,16 @@ const generateRandomProjectName = (): string => {
         warnings: [],
       };
     },
-    renameProject: async (name) => {
+    renameProject: async (name, call) => {
       if (!activeProjectId) {
         throw new Error('No project is open, so there is nothing to rename. Open one with open_project first.');
       }
       const trimmed = name.trim();
-      await handleRenameProject(trimmed);
+      await handleRenameProject(trimmed, call);
       // A failed write is a toast in handleRenameProject, not a throw, so the
-      // saved row is what says whether the name landed.
+      // saved row is what says whether the name landed, read once the saves
+      // queued meanwhile are written.
+      await flushProjectSave();
       const saved = await db.projects.get(activeProjectId);
       if (saved?.name !== trimmed) throw new Error('The new name could not be saved. Try again.');
       return { projectId: activeProjectId, name: trimmed };
@@ -12536,7 +12772,7 @@ const generateRandomProjectName = (): string => {
       return applied.result;
     },
 
-    addLocales: async ({ locales, baseLocale, autoFont, autoFit, machineTranslate }) => {
+    addLocales: async ({ locales, baseLocale, autoFont, autoFit, machineTranslate }, call) => {
       const added = addProjectLocales(artboards, locales, { autoFont, autoFit, baseLocale });
       // The languages go in at once, as a step of their own, the way the
       // language manager adds them. Held back until the drafts came in, they
@@ -12556,10 +12792,11 @@ const generateRandomProjectName = (): string => {
       // second step, saved onto the project as it is when the engine answers.
       if (machineTranslate && added.result.added.length > 0) {
         const serial = canvasSerialRef.current;
-        const run = await runMcpTranslation(artboardsRef.current, added.result.added, { only: 'empty' });
+        const run = await runMcpTranslation(artboardsRef.current, added.result.added, { only: 'empty' }, call);
         if (!run) {
           translation = { engine: null, runs: [], completion: [] };
         } else {
+          call?.check();
           const landing = commitTranslationWrites(
             run.writes,
             serial,
@@ -12623,18 +12860,24 @@ const generateRandomProjectName = (): string => {
       }
       return applied.result;
     },
-    translateLocales: async ({ locales, only, includeManual, guidance, artboardIds, elementIds }) => {
+    translateLocales: async ({ locales, only, includeManual, guidance, artboardIds, elementIds }, call) => {
       // Saved onto the project as it is when the engine answers, as one step
       // (commitTranslationWrites), the way add_locales saves its drafts.
       const serial = canvasSerialRef.current;
-      const run = await runMcpTranslation(artboardsRef.current, locales, {
-        only: only ?? 'empty',
-        includeManual,
-        guidance,
-        artboardIds,
-        elementIds,
-      });
+      const run = await runMcpTranslation(
+        artboardsRef.current,
+        locales,
+        {
+          only: only ?? 'empty',
+          includeManual,
+          guidance,
+          artboardIds,
+          elementIds,
+        },
+        call
+      );
       if (!run) return { engine: null, runs: [], completion: [] };
+      call?.check();
       const landing = commitTranslationWrites(
         run.writes,
         serial,
@@ -12752,7 +12995,7 @@ const generateRandomProjectName = (): string => {
     // call began, so, like placeCapturedScreenshot, it reads the newest
     // document, commits through the newest handleArtboardsUpdate, and leaves an
     // element whose picture changed meanwhile alone.
-    removeBackground: (input) => {
+    removeBackground: (input, call) => {
       const projectAtStart = activeProjectIdRef.current;
       const locale = input.locale && input.locale !== getBaseLocale(artboardsRef.current) ? input.locale : null;
       const imageDocument = () => {
@@ -12791,19 +13034,19 @@ const generateRandomProjectName = (): string => {
               ? { ...candidate, elements: candidate.elements.map((el) => (el.id === element.id ? ({ ...el, imageSrc: ref } as ArtboardElement) : el)) }
               : candidate
           );
-          commitForTool(unprojectArtboards(base, locale, next), namedChange('Remove Background', 'image', detail), handleArtboardsUpdateRef.current);
+          commitForTool(unprojectArtboards(base, locale, next), namedChange('Remove Background', 'image', detail), handleArtboardsUpdateRef.current, call);
           return { artboardId: board.id, elementId: element.id };
         },
-      });
+      }, call);
     },
-    listMyImages: () => listMyImagesForMcp(),
-    saveToMyImages: (input) => saveToMyImagesForMcp(input),
-    deleteMyImage: (id) => deleteMyImageForMcp(id),
+    listMyImages: (call) => listMyImagesForMcp(call),
+    saveToMyImages: (input, call) => saveToMyImagesForMcp(input, call),
+    deleteMyImage: (id, call) => deleteMyImageForMcp(id, call),
 
     // The Claude Code agent's code folders. Rust reads the picture and checks
     // the path; the store knows whether the process can read a folder now, and
     // whether the chat's agent ever could.
-    importProjectImage: (path, name) => importProjectImage(path, name),
+    importProjectImage: (path, name, call) => importProjectImage(path, name, undefined, call),
     agentReadsFolders: () => claudeAgent.agentReadsFolders(),
     agentMayHoldFolderData: () => claudeAgent.agentMayHoldFolderData(),
 
@@ -12842,6 +13085,7 @@ const generateRandomProjectName = (): string => {
         locales: getProjectLocales(boards).map((entry) => entry.code),
         baseLocale: hasLocales(boards) ? getBaseLocale(boards) : null,
         activeArtboardId,
+        cutout: (({ phase, received, total, error }) => ({ phase, received, total, error }))(getCutoutStatus()),
       };
     },
   };

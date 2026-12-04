@@ -9,8 +9,27 @@
 
 import type { ArtboardState, Size } from '@/types/artboard';
 import { isScreenshotBoard } from '@/lib/creative/specs';
+import { isIconBoard } from '@/lib/appIcon/specs';
 
 export const DEFAULT_GRADIENT = { color1: '#00F260', color2: '#0575E6', angle: 45 };
+
+/**
+ * What a see-through background shows through it. A store screenshot can't be
+ * see-through (pngOpaque.ts), so the PNG export and the App Preview video lay
+ * the artboard over this, and the editor and the previews show it the same way.
+ * App icon layers and video sprites keep their transparency.
+ */
+export const ARTBOARD_BACKING = '#ffffff';
+
+/**
+ * What a board is laid over wherever it's drawn: ARTBOARD_BACKING, or nothing
+ * for an app icon. An icon's see-through parts stay see-through: its dark,
+ * tinted and themed looks draw the front layer alone over the system's own
+ * background, and Android's layer view draws the front over the back.
+ */
+export function artboardBacking(artboard: Pick<ArtboardState, 'appIcon'>): string | undefined {
+  return isIconBoard(artboard) ? undefined : ARTBOARD_BACKING;
+}
 
 export type PartialGradient = Partial<NonNullable<ArtboardState['backgroundGradient']>> | null | undefined;
 
@@ -45,19 +64,32 @@ export function artboardBackground(artboard: {
   if (artboard.backgroundType === 'gradient') {
     const { color1, color2, angle } = normalizeGradient(artboard.backgroundGradient);
     return {
-      // The first stop as the colour layer, so edge antialiasing blends into
-      // the gradient rather than into white.
+      // The first stop stands for the board's colour, for what reads one (the
+      // store mockup's icon and status bar, Discover's cover). The board
+      // itself paints the gradient alone: artboardPaint.
       backgroundColor: color1,
       backgroundImage: `linear-gradient(${angle}deg, ${color1}, ${color2})`,
     };
   }
-  const solid =
-    !artboard.backgroundColor ||
-    artboard.backgroundColor.toLowerCase().includes('var(') ||
-    artboard.backgroundColor.toLowerCase().includes('hsl(')
-      ? 'white'
-      : artboard.backgroundColor;
+  // A theme token (`hsl(var(--background))` in older projects) is white on a
+  // board; an `hsl()` colour of its own is a colour like any other, and was
+  // painted white too until December 2026.
+  const solid = !artboard.backgroundColor || artboard.backgroundColor.toLowerCase().includes('var(') ? 'white' : artboard.backgroundColor;
   return { backgroundColor: solid, backgroundImage: 'none' };
+}
+
+/**
+ * What a board's own box paints, on the canvas, in the previews and in every
+ * capture: as artboardBackground, with nothing under a gradient. The first
+ * stop used to go under it, so a stop that goes see-through showed that
+ * colour instead of the white boards are laid over (ARTBOARD_BACKING): a red
+ * to transparent gradient exported solid red, while the App Preview video,
+ * which draws the gradient alone, faded it to white. A capture still names a
+ * colour (`transparent`), which is what lays it over white (exportRaster.ts).
+ */
+export function artboardPaint(artboard: Parameters<typeof artboardBackground>[0]): { backgroundColor: string; backgroundImage: string } {
+  const background = artboardBackground(artboard);
+  return background.backgroundImage === 'none' ? background : { backgroundColor: 'transparent', backgroundImage: background.backgroundImage };
 }
 
 /**

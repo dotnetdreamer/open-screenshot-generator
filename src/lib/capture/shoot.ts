@@ -10,6 +10,7 @@
  */
 
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
+import type { McpCall } from '@/lib/mcp/call';
 import { listDevices, takeScreenshot, tidyStatusBar } from './desktop';
 import { bestRunningDevice, deviceFit } from './match';
 import type { CaptureTarget } from './frames';
@@ -48,11 +49,13 @@ export async function untidy(device: CaptureDevice): Promise<void> {
   await tidyStatusBar(device.platform, device.id, false);
 }
 
-export async function shootDevice(device: CaptureDevice, language: string | null, tidy?: boolean): Promise<CapturedShot> {
+/** `call`: an agent's capture_screenshot, which keeps nothing once it ran out of time (src/lib/mcp/call.ts). */
+export async function shootDevice(device: CaptureDevice, language: string | null, tidy?: boolean, call?: McpCall): Promise<CapturedShot> {
   await ensureTidy(device, tidy);
+  call?.check();
   const blob = await takeScreenshot(device.platform, device.id);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const asset = await saveImageBlobAsset(blob, { name: `${device.name} ${stamp}.png` });
+  const asset = await saveImageBlobAsset(blob, { name: `${device.name} ${stamp}.png`, call });
   const shot: CapturedShot = {
     ref: asset.ref,
     width: asset.width ?? 0,

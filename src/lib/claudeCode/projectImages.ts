@@ -5,8 +5,8 @@
 // same as any upload, and hands back the `asset:` reference, so the picture
 // never passes through the model or sits in a tool argument.
 
-import { db } from '@/database';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
+import type { McpCall } from '@/lib/mcp/call';
 import type { McpProjectImage } from '@/lib/mcp/desktopMcpServer';
 import { desktopTransport } from './desktopTransport';
 import { folderNameOf } from './folders';
@@ -81,7 +81,8 @@ function toBytes(data: unknown): Uint8Array<ArrayBuffer> {
 export async function importProjectImage(
   path: string,
   name?: string,
-  transport: Pick<ClaudeTransport, 'readProjectImage'> = desktopTransport
+  transport: Pick<ClaudeTransport, 'readProjectImage'> = desktopTransport,
+  call?: McpCall
 ): Promise<McpProjectImage> {
   const mimeType = projectImageMimeType(path);
   if (!mimeType) throw new Error(NOT_A_PICTURE);
@@ -97,12 +98,8 @@ export async function importProjectImage(
     // An SVG with no size of its own fails the browser's probe and is still a
     // good logo; its size comes from its attributes instead.
     strict: !svg,
+    size: ownSize,
+    call,
   });
-  let width = asset.width ?? null;
-  let height = asset.height ?? null;
-  if (ownSize && (ownSize.width !== width || ownSize.height !== height)) {
-    ({ width, height } = ownSize);
-    await db.media.update(asset.assetId, { width, height }).catch(() => undefined);
-  }
-  return { ref: asset.ref, name: asset.name, width, height };
+  return { ref: asset.ref, name: asset.name, width: asset.width ?? null, height: asset.height ?? null };
 }

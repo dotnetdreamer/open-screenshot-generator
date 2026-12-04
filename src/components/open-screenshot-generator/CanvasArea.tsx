@@ -994,6 +994,7 @@ export function CanvasArea({
               <Artboard
                 ref={el => { artboardRefs.current[artboard.id] = el; }}
                 artboard={artboard}
+                onDropPaletteElement={(type, subType, point, styleProps) => onAddElementToArtboard(artboard.id, type, subType, point, styleProps)}
                 isSelected={activeArtboardId === artboard.id}
                 onUpdateArtboardElements={(elements) => handleUpdateArtboardElements(artboard.id, elements)}
                 onUpdateArtboardDetails={(details) => handleUpdateArtboardDetails(artboard.id, details)}

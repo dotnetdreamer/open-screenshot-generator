@@ -15,7 +15,7 @@ import { GestureElement } from './elements/GestureElement';
 import { AudioElement } from './elements/AudioElement';
 import type { ArtboardState as ArtboardType, ArtboardElement, Point, ElementType, ShapeType, DeviceType, DeviceFrameElementProps, ImageElementProps, ShapeElementProps, TextElementProps, VideoElementProps, VideoDeviceElementProps, GestureElementProps, GestureType, AudioElementProps, ElementSelectModifiers } from '@/types/artboard';
 import { useToast } from '@/hooks/use-toast';
-import { artboardBackground } from '@/lib/artboardBackground';
+import { artboardBacking, artboardPaint } from '@/lib/artboardBackground';
 import { ArtboardBackgroundImage } from './ArtboardBackgroundImage';
 import { measureTextHeight } from '@/lib/textFit';
 import { cn } from '@/lib/utils';
@@ -78,6 +78,12 @@ const MARQUEE_THRESHOLD_PX = 3;
 
 interface ArtboardProps {
   artboard: ArtboardType;
+  /**
+   * A palette tile dropped on this board, handed to the layout so a drop adds
+   * the way a click does (handleAddElementToArtboard, which waits for a library
+   * picture to download first). Without it the board adds the element itself.
+   */
+  onDropPaletteElement?: (type: ElementType, subType: ShapeType | DeviceType | undefined, point: { x: number; y: number }, styleProps?: Record<string, any>) => void;
   isSelected: boolean; 
   onUpdateArtboardElements: (elements: ArtboardElement[]) => void;
   onUpdateArtboardDetails: (updatedDetails: Partial<ArtboardType>) => void;
@@ -126,7 +132,17 @@ interface ArtboardProps {
 }
 
 export interface ArtboardRef {
-  addElement: (type: ElementType, subType?: ShapeType | DeviceType, dropPosition?: Point, styleProps?: Record<string, any>) => string | undefined;
+  /**
+   * Adds an element at `dropPosition`, a point on the screen, or at
+   * `boardPosition`, a point on this artboard (boardPointAt), which wins.
+   */
+  addElement: (type: ElementType, subType?: ShapeType | DeviceType, dropPosition?: Point, styleProps?: Record<string, any>, boardPosition?: Point) => string | undefined;
+  /**
+   * A point on the screen as a point on this artboard, at the zoom and scroll
+   * of this moment. An add that waits for its picture keeps the drop this way,
+   * so zooming or scrolling meanwhile doesn't move where it lands.
+   */
+  boardPointAt: (clientPoint: Point) => Point | null;
   deleteElementByIdG: (elementId: string) => void;
   /**
    * Move the rest of this artboard's selection while a copy drawn on another
@@ -138,6 +154,7 @@ export interface ArtboardRef {
 
 export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({ 
   artboard, 
+  onDropPaletteElement,
   isSelected, 
   onUpdateArtboardElements,
   onUpdateArtboardDetails,
@@ -229,10 +246,10 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
   };
 
   // Function to get background style that handles CSS variables properly.
-  // artboardBackground also repairs a half-filled gradient: an incomplete one
+  // artboardPaint also repairs a half-filled gradient: an incomplete one
   // computes to background-image:none, which is how a board ends up rendering
   // (and exporting) flat white with nothing reporting an error.
-  const getBackgroundStyle = (): React.CSSProperties => artboardBackground(artboard);
+  const getBackgroundStyle = (): React.CSSProperties => artboardPaint(artboard);
 
   const [backgroundStyle, setBackgroundStyle] = useState<React.CSSProperties>(getBackgroundStyle());
 
@@ -243,7 +260,7 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
     setElements(artboard.elements);
 
     // Compute background style based on artboard settings
-    setBackgroundStyle(artboardBackground(artboard));
+    setBackgroundStyle(artboardPaint(artboard));
   }, [artboard.elements, artboard.backgroundType, artboard.backgroundColor, artboard.backgroundGradient]);
 
   // Our own handle on the API below. The drop handler needs it, and it cannot
@@ -255,15 +272,23 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
 
   useImperativeHandle(ref, () => {
     const api: ArtboardRef = {
-    addElement: (type: ElementType, subType?: ShapeType | DeviceType, dropPosition?: Point, styleProps?: Record<string, any>) => {
+    boardPointAt: (clientPoint: Point) => {
+      // The board's box on screen carries the 0.3 display scale and every
+      // canvas zoom above it, so its size against the artboard's is the scale.
       const artboardRect = artboardDivRef.current?.getBoundingClientRect();
-      let newElementX = artboard.size.width / 2 - 50; 
+      if (!artboardRect || artboardRect.width <= 0 || artboardRect.height <= 0) return null;
+      return {
+        x: ((clientPoint.x - artboardRect.left) * artboard.size.width) / artboardRect.width,
+        y: ((clientPoint.y - artboardRect.top) * artboard.size.height) / artboardRect.height,
+      };
+    },
+    addElement: (type: ElementType, subType?: ShapeType | DeviceType, dropPosition?: Point, styleProps?: Record<string, any>, boardPosition?: Point) => {
+      let newElementX = artboard.size.width / 2 - 50;
       let newElementY = artboard.size.height / 2 - 25;
-      
-      if (dropPosition && artboardRect) {
-        // Adjust drop position to account for scaling
-        newElementX = (dropPosition.x - artboardRect.left) / displayScaleFactor - 50;
-        newElementY = (dropPosition.y - artboardRect.top) / displayScaleFactor - 25;
+      const at = boardPosition ?? (dropPosition ? api.boardPointAt(dropPosition) : null);
+      if (at) {
+        newElementX = at.x - 50;
+        newElementY = at.y - 25;
       }
       
       newElementX = Math.max(0, Math.min(newElementX, artboard.size.width - 100));
@@ -1159,6 +1184,9 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
           position: 'relative',
           overflow: 'hidden', // Clip to artboard bounds so canvas matches the exported result
           marginTop: '1.25rem',
+          // What a see-through background exports over. An app icon's
+          // see-through parts stay see-through, so its board shows the canvas.
+          backgroundColor: artboardBacking(artboard),
         }}
       >
         <div
@@ -1213,7 +1241,9 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
             if (type) {
               // Client coords: addElement converts them against the board's own
               // rect and display scale.
-              selfRef.current?.addElement(type, subType || undefined, { x: e.clientX, y: e.clientY }, styleProps);
+              const point = { x: e.clientX, y: e.clientY };
+              if (onDropPaletteElement) onDropPaletteElement(type, subType || undefined, point, styleProps);
+              else selfRef.current?.addElement(type, subType || undefined, point, styleProps);
             }
           }}
           onDragOver={(e) => {

@@ -84,24 +84,47 @@ Mac App Store build signs with its own identity (`APPLE_SIGNING_IDENTITY`
 overrides the config) and keeps hardened runtime on in
 `tauri.appstore.conf.json`.
 
-### Template pictures come from the web
+### Pictures and the background remover's engine come from the web
 
-The desktop build carries everything the web editor has except the template
-pictures, the pictures under `public/data/projects`, which are most of its
-size. `scripts/desktop-files.mjs` copies `out/` to `out-desktop/` without them
-and lists them in `web-files.json`, and Tauri builds the app from
-`out-desktop/`. When the page asks for one of those pictures, the same way the
-web editor asks its server, `src-tauri/src/web_files.rs` answers with the copy
-kept in the app's local data folder (`web-files/` in
+The desktop build carries everything the web editor has except what is most of
+its size: the template pictures (under `public/data/projects`), the image
+library's pictures (under `public/elements/images`) and the background
+remover's engine (`cutout/ort/ort-wasm-simd-threaded.asyncify.wasm`, 29 MB).
+The App Store build keeps the engine inside, because Apple's guideline 2.5.2
+doesn't let an app download code: `tauri.appstore.conf.json` runs the same
+build with `--app-store`, and the mac-app-store-build script checks that the
+app downloads nothing but pictures. `scripts/desktop-files.mjs` copies `out/`
+to `out-desktop/` without those files and lists them in `web-files.json`, and
+Tauri builds the app from `out-desktop/`. When the page asks for one of them,
+the same way the web editor asks its server, `src-tauri/src/web_files.rs`
+answers with the copy kept in the app's local data folder (`web-files/` in
 `~/Library/Application Support/<identifier>` on a Mac,
-`%LOCALAPPDATA%\<identifier>` on Windows), or downloads it from
-editor.openscrgen.app first. Overlapping requests share a download and its
+`%LOCALAPPDATA%\<identifier>` on Windows), or downloads it first: a picture
+from editor.openscrgen.app, the engine from its npm package on jsDelivr (the
+address `web-files.json` gives, which never changes for a version, so an
+installed app keeps getting its own engine after the site moves on), with
+editor.openscrgen.app as the second place to try. A stalled download gives up
+after 30 seconds without data. Overlapping requests share a download and its
 failure. If the app cannot write to its cache, it can still serve the picture,
 but another request has to download it again. The build
 records each picture's sha256 in `web-files.json`, and a download or a kept
 copy counts only when it is exactly those bytes, so a damaged file is
 downloaded again. The downloads run on Tauri's background threads, never the
 window's.
+
+The Images tab shows small copies of the library's pictures, at most 192 px,
+from `public/elements/image-thumbs`, which the app carries; browsing it
+downloads nothing. `scripts/library-thumbnails.mjs` makes them, and a new
+library picture needs one (`tests/unit/libraryThumbnails.test.ts`). Adding a
+library picture, by click, by drop or through an agent, waits until it has
+downloaded, so no empty layer is added; offline, nothing is added and a toast
+says why. A drop lands where it was dropped even if the view zooms meanwhile.
+An agent's call waits at most 8 seconds and then says the picture is still
+downloading, and a call that ran out of time never changes the design later.
+The background remover and Quick start's matching both make sure of the engine
+before they load a model: offline they say it needs a one-time download, and
+nothing is left half started. The model download counts as done only once the
+engine is here too, and Stop ends both downloads.
 
 Offline, a picture that was never downloaded is missing, as it is on the web.
 Three things keep that from spoiling an export (`src/lib/templatePictures.ts`):
@@ -124,16 +147,17 @@ Three things keep that from spoiling an export (`src/lib/templatePictures.ts`):
   `scripts/patches-cache.mjs` clears `.next/cache/webpack` when those files
   change.
 - Once per launch, about ten seconds after start, the app downloads the
-  template pictures that saved projects use. A project made in a version that
-  carried every picture therefore keeps working offline after the update, as
+  template and library pictures that saved projects use, and the engine when a
+  background removal model is already here. What worked in a version that
+  carried those files therefore keeps working offline after the update, as
   long as the updated app has been opened online once. Opened offline before
-  that, its template pictures are missing until it goes online.
+  that, those pictures are missing until it goes online.
 
 Set `OSG_WEB_FILES_URL` to point a build at another copy of the site, such as
-a local server over `out/`. A template picture that has shipped is never
-renamed, deleted or edited in place, because older versions of the app still
-ask for it by name and a kept copy is never refreshed (`.agents/AGENTS.md`,
-rule 89).
+a local server over `out/`; it replaces jsDelivr for the engine too. A
+template or library picture that has shipped is never renamed, deleted or
+edited in place, because older versions of the app and the CLI still ask for
+it by name and a kept copy is never refreshed (`.agents/AGENTS.md`, rule 89).
 
 Do NOT set `NEXT_PUBLIC_BASE_PATH` when building for desktop. That variable is
 only for the GitHub Pages deploy; with it set, every asset in the bundle 404s.

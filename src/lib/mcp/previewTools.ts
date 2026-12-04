@@ -19,6 +19,7 @@ import type {
   GestureType,
 } from '@/types/artboard';
 import { db } from '@/database';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 import { probeVideoBlob, type VideoProbeResult } from '@/lib/mediaStore';
 import { ENTER_DURATION_DEFAULT, EXIT_DURATION_DEFAULT, animationEndTime } from '@/lib/video/animation';
 import { GESTURE_DURATION_DEFAULT, GESTURE_TRIGGER_DEFAULT, gestureEndTime } from '@/lib/video/gestures';
@@ -346,7 +347,7 @@ export interface StoredRecording {
  */
 export async function saveRecordingAsset(
   source: string,
-  options: { name?: string; mimeType?: string } = {}
+  options: { name?: string; mimeType?: string; call?: McpCall } = {}
 ): Promise<StoredRecording> {
   const trimmed = source.trim();
   if (!trimmed) {
@@ -372,7 +373,7 @@ export async function saveRecordingAsset(
     throw new Error('That data did not decode as a video. Use an MP4, MOV or WebM screen recording.');
   }
 
-  const { id } = await saveProbedRecording(blob, options.name?.trim() || 'recording', probe);
+  const { id } = await saveProbedRecording(blob, options.name?.trim() || 'recording', probe, options.call);
   return {
     mediaId: id,
     name: options.name?.trim() || 'recording',
@@ -392,19 +393,22 @@ export async function saveRecordingAsset(
 async function saveProbedRecording(
   blob: Blob,
   name: string,
-  probe: VideoProbeResult
+  probe: VideoProbeResult,
+  call?: McpCall
 ): Promise<{ id: string }> {
   const id = `media_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  await db.media.put({
-    id,
-    blob,
-    name,
-    mimeType: blob.type || 'video/mp4',
-    width: probe.width,
-    height: probe.height,
-    duration: probe.duration,
-    createdAt: new Date(),
-  });
+  await writeForCall(call, db, [db.media], () =>
+    db.media.put({
+      id,
+      blob,
+      name,
+      mimeType: blob.type || 'video/mp4',
+      width: probe.width,
+      height: probe.height,
+      duration: probe.duration,
+      createdAt: new Date(),
+    })
+  );
   return { id };
 }
 

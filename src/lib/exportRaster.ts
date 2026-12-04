@@ -30,8 +30,9 @@
 // (background-image: url(...), mask-image) carries no decoding attribute and
 // would quietly reopen the hole on macOS, so keep artboard art in elements.
 
-import { toPng, toSvg } from 'html-to-image';
+import { toSvg } from 'html-to-image';
 import type { Options } from 'html-to-image/lib/types';
+import { ARTBOARD_BACKING } from '@/lib/artboardBackground';
 import { resolveFontEmbedCss } from '@/lib/fontEmbed';
 import { encodeOpaquePngDataUrl } from '@/lib/pngOpaque';
 import { applyPerspectiveWarps, preparePerspectiveWarps } from '@/lib/perspectiveCapture';
@@ -67,6 +68,17 @@ function withSyncImageDecoding(svgDataUrl: string): string | null {
       `<img decoding="sync"${attributes.replace(/\sdecoding="[^"]*"/g, '')}`
   );
   return SVG_DATA_URL_PREFIX + encodeURIComponent(patched);
+}
+
+/** The next frame, or 100 ms where none comes: a covered window gets no frames. */
+function nextFrame(): Promise<void> {
+  return new Promise((done) => {
+    const timer = setTimeout(done, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      done();
+    });
+  });
 }
 
 function loadSvgImage(url: string): Promise<HTMLImageElement> {
@@ -143,6 +155,44 @@ async function withEmbeddedFonts(node: HTMLElement, options: Options): Promise<O
  * through here so none of them can quietly lose images on macOS again.
  */
 export async function captureNodeToPng(node: HTMLElement, options: Options = {}): Promise<string> {
+  const release = holdVisible(node);
+  try {
+    return await captureShownNode(node, options);
+  } finally {
+    release();
+  }
+}
+
+/** Nodes held visible by captures under way: how many hold each, and its own visibility to put back. */
+const heldVisible = new WeakMap<HTMLElement, { captures: number; visibility: string }>();
+
+/**
+ * Keeps `node` visible until the returned function runs. While another view
+ * is in front (Store compliance, Remove background) the editor is
+ * `invisible`, and the copy takes every computed style, that one too, so a
+ * board captured as it is comes out blank. The view can come to the front at
+ * any point of a capture, while it waits for a picture say, so the hold lasts
+ * the whole capture. The board sits under the view in front, so none of it
+ * shows. Captures of one node that overlap share the hold.
+ */
+function holdVisible(node: HTMLElement): () => void {
+  let held = heldVisible.get(node);
+  if (!held) {
+    held = { captures: 0, visibility: node.style.visibility };
+    heldVisible.set(node, held);
+    node.style.visibility = 'visible';
+  }
+  const hold = held;
+  hold.captures += 1;
+  return () => {
+    hold.captures -= 1;
+    if (hold.captures > 0) return;
+    heldVisible.delete(node);
+    node.style.visibility = hold.visibility;
+  };
+}
+
+async function captureShownNode(node: HTMLElement, options: Options): Promise<string> {
   // A picture still on its way is a hole in the capture (a phone's screen
   // stays hidden until its picture loads), and template pictures can be
   // downloading or out of reach (templatePictures.ts). Wait for every picture
@@ -175,16 +225,15 @@ export async function captureNodeToPng(node: HTMLElement, options: Options = {})
     prepared.release();
   }
   const warped = prepared.warps.length ? applyPerspectiveWarps(svgDataUrl, prepared.warps) ?? svgDataUrl : svgDataUrl;
-  const patched = withSyncImageDecoding(warped);
-  // A future html-to-image could serialize differently. Exporting through the
-  // library unchanged is the right failure: correct everywhere but macOS,
+  // A future html-to-image could serialize differently. Drawing what the
+  // library built is the right failure then: correct everywhere but macOS,
   // rather than blank everywhere.
-  if (!patched) return toPng(node, capture);
+  const markup = withSyncImageDecoding(warped) ?? warped;
 
   // Same fallback one step later. If the rewritten markup is somehow not
   // something this browser will parse, rasterize what the library built, so a
   // board that used to export still exports.
-  const image = await loadSvgImage(patched).catch(() => loadSvgImage(svgDataUrl));
+  const image = await loadSvgImage(markup).catch(() => loadSvgImage(svgDataUrl));
   // decode() is a hint some engines resolve early; onload has already fired, so
   // a rejection here means nothing beyond "no extra guarantee".
   try {
@@ -198,22 +247,35 @@ export async function captureNodeToPng(node: HTMLElement, options: Options = {})
   canvas.height = (options.canvasHeight || height) * ratio;
   if (!options.skipAutoScale) clampCanvas(canvas);
 
-  // A sprite capture wants the transparency; a board passes its own colour so
-  // edge antialiasing blends into the design instead of into nothing. That
-  // colour is also what makes the board's canvas opaque, which is the whole
-  // requirement App Store Connect states: no alpha channel, transparent pixels
-  // or not (see pngOpaque.ts).
-  const opaque = !!options.backgroundColor;
-  const context = canvas.getContext('2d', opaque ? { alpha: false } : undefined);
+  const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser could not prepare the export canvas.');
-  if (options.backgroundColor) {
-    context.fillStyle = options.backgroundColor;
-    context.fillRect(0, 0, canvas.width, canvas.height);
+  const paint = () => {
+    // Cleared each time, so the second draw below matches the first: drawn
+    // over the last one, a see-through background would come out darker.
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  };
+  paint();
+  // WebKit before 16 (Safari on macOS 10.15) decodes the pictures inside a
+  // capture only once it's drawn, decoding="sync" or not: the first draw has
+  // them blank and the one after the next frame has them whole (measured in
+  // WebKit 15.4, with pictures up to 22 MB). So it's drawn again then, or a
+  // Mac on Catalina would export a phone with an empty screen and say nothing.
+  if (markup.includes('data%3Aimage')) {
+    await nextFrame();
+    paint();
   }
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  if (opaque) {
-    const withoutAlpha = await encodeOpaquePngDataUrl(canvas);
-    if (withoutAlpha) return withoutAlpha;
-  }
-  return canvas.toDataURL();
+  // A video sprite or an app icon layer keeps its transparency. A capture
+  // that names a background colour (the board's own, or `transparent` under
+  // a gradient: artboardPaint) is a picture for a store, and App Store
+  // Connect takes no alpha channel, transparent pixels or not (pngOpaque.ts).
+  // So it goes over white, once and after the last draw: a see-through
+  // background comes out the same in every browser, and as the editor and
+  // the previews show it.
+  if (!options.backgroundColor) return canvas.toDataURL();
+  context.globalCompositeOperation = 'destination-over';
+  context.fillStyle = ARTBOARD_BACKING;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'source-over';
+  return (await encodeOpaquePngDataUrl(canvas)) ?? canvas.toDataURL();
 }

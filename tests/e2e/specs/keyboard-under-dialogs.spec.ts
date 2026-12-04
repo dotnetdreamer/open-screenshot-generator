@@ -80,6 +80,10 @@ async function openProject(page: Page, id: string): Promise<Editor> {
     { data: PROJECT, id }
   );
   await expect(page.locator('[data-element-id="caption"]')).toBeVisible({ timeout: 30_000 });
+  // An empty database opens the start dialog, and the load closes it with a
+  // fade. A click before it has gone lands on the gallery's first card and
+  // opens a copy of that template instead.
+  await expect(app.startDialog).toBeHidden({ timeout: 30_000 });
   return app;
 }
 
