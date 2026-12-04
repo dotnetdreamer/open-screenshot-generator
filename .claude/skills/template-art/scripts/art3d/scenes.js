@@ -4,9 +4,11 @@
 //           open eyes look), turn=<degrees>, tilt=<degrees>
 //   stage options for any scene: tone=aces|neutral|agx|none, exp=, env=, key=, rim= (light strengths), margin=, lift=
 //   sunscreen, juice, sunglasses, sunhat, beachball  props
+//   footballer, soccerball, goldboot, refcards, whistle  football art, see football.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { footballer, soccerball, goldboot, refcards, whistle } from './football.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -423,6 +425,11 @@ const SCENES = {
   sunscreen,
   juice,
   beachball,
+  footballer,
+  soccerball,
+  goldboot,
+  refcards,
+  whistle,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
     s.rotation.set(deg(12), deg(-24), deg(-6));

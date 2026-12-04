@@ -28,7 +28,7 @@ const MAX_SCREENS = 6;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
-  'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
+  'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
   'clacksum-calculator', 'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
   'repwell-fitness', 'peakready-training', 'dingly-reminders',
   'ringnote-calls', 'plumfolio-invest', 'echoline-recorder', 'lulu-wingwoman', 'hushwave-sleep', 'loopmate-gigs',

@@ -1,0 +1,3389 @@
+{
+  "id": "template_pawdive_focus",
+  "name": "Pawdive Focus Reef",
+  "description": "App Store & Play Store screenshots for a focus timer, screen time, app blocker, study or productivity app with a game twist. A hand drawn comic sea: Ranchers headlines in white and yellow with an ink outline, a navy ocean with light rays and bubbles, and outlined cartoon art: a cat in a brass diving helmet (sitting, swimming, waving, cheering), fish, a jellyfish, an octopus, corals, seaweed, rocks, pearls, a clam, a treasure chest, a dive log and a phone hanging on a fishing hook. Six boards: hooked on your phone, a porthole focus timer with apps floating away in bubbles, a dive with pearls and a log, a shop of mystery clams, an aquarium with fish swimming out and weekly dive stats. The cat and all the sea art are in the Images palette (Under the sea); headlines, pings, app bubbles, the badge, light rays, bubbles and the seabed are editable shapes and text. Counts, pings and log entries are samples, marked in the layer names, and the screens in the phones are pictures: swap them for your own.",
+  "previewImage": "/data/projects/previews/pawdive-focus.jpg",
+  "timestamp": "2026-12-04T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "pawdive_1",
+      "name": "Hooked on your phone",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd1_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd1_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd1_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd1_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 110,
+            "y": 1160
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd1_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 160,
+            "y": 1090
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd1_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 140,
+            "y": 1030
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd1_bubble_3",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1030,
+            "y": 1960
+          },
+          "size": {
+            "width": 50,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd1_bubble_4",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 990,
+            "y": 1900
+          },
+          "size": {
+            "width": 28,
+            "height": 28
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd1_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd1_hook",
+          "type": "image",
+          "name": "Phone on a hook",
+          "position": {
+            "x": 690,
+            "y": -40
+          },
+          "size": {
+            "width": 430,
+            "height": 1365.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_hook",
+          "groupName": "Phone on a hook",
+          "imageSrc": "/elements/images/reef/reef-hook-phone.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_head",
+          "groupName": "Headline",
+          "content": "HOOKED ON",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd1_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_head",
+          "groupName": "Headline",
+          "content": "YOUR PHONE?",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd1_badge",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 980,
+            "y": 860
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_hook",
+          "groupName": "Phone on a hook",
+          "shapeType": "circle",
+          "fillColor": "#FF4F5E",
+          "strokeColor": "#14122B",
+          "strokeWidth": 7
+        },
+        {
+          "id": "pd1_badge_text",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 980,
+            "y": 900
+          },
+          "size": {
+            "width": 150,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_hook",
+          "groupName": "Phone on a hook",
+          "content": "99+",
+          "fontSize": 18,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pd1_ping_1_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 70,
+            "y": 820
+          },
+          "size": {
+            "width": 330,
+            "height": 104
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_ping_1",
+          "groupName": "Ping",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 52
+        },
+        {
+          "id": "pd1_ping_1_text",
+          "type": "text",
+          "name": "Ping (sample)",
+          "position": {
+            "x": 70.3,
+            "y": 842
+          },
+          "size": {
+            "width": 330,
+            "height": 64
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pd1_ping_1",
+          "groupName": "Ping",
+          "content": "new reel!",
+          "fontSize": 14.4,
+          "color": "#14122B",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pd1_ping_2_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 300,
+            "y": 1010
+          },
+          "size": {
+            "width": 220,
+            "height": 104
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_ping_2",
+          "groupName": "Ping",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 52
+        },
+        {
+          "id": "pd1_ping_2_text",
+          "type": "text",
+          "name": "Ping (sample)",
+          "position": {
+            "x": 299.8,
+            "y": 1032
+          },
+          "size": {
+            "width": 220,
+            "height": 64
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "pd1_ping_2",
+          "groupName": "Ping",
+          "content": "ping!",
+          "fontSize": 14.4,
+          "color": "#14122B",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pd1_ping_3_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 40,
+            "y": 1220
+          },
+          "size": {
+            "width": 390,
+            "height": 104
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_ping_3",
+          "groupName": "Ping",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 52
+        },
+        {
+          "id": "pd1_ping_3_text",
+          "type": "text",
+          "name": "Ping (sample)",
+          "position": {
+            "x": 40.1,
+            "y": 1242
+          },
+          "size": {
+            "width": 390,
+            "height": 64
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "pd1_ping_3",
+          "groupName": "Ping",
+          "content": "2 more mins",
+          "fontSize": 14.4,
+          "color": "#14122B",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pd1_reef_0",
+          "type": "image",
+          "name": "Seaweed",
+          "position": {
+            "x": 930,
+            "y": 1977.8
+          },
+          "size": {
+            "width": 250,
+            "height": 542.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-seaweed.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_reef_1",
+          "type": "image",
+          "name": "Coral",
+          "position": {
+            "x": 1010,
+            "y": 2153.9
+          },
+          "size": {
+            "width": 260,
+            "height": 316.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-coral-pink.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_reef_2",
+          "type": "image",
+          "name": "Sea fan",
+          "position": {
+            "x": -60,
+            "y": 2108.2
+          },
+          "size": {
+            "width": 330,
+            "height": 371.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-sea-fan.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd1_front_0",
+          "type": "image",
+          "name": "Anemone",
+          "position": {
+            "x": 880,
+            "y": 2342
+          },
+          "size": {
+            "width": 330,
+            "height": 318
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-anemone.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_front_1",
+          "type": "image",
+          "name": "Starfish",
+          "position": {
+            "x": 60,
+            "y": 2496.8
+          },
+          "size": {
+            "width": 150,
+            "height": 143.3
+          },
+          "rotation": -16,
+          "scale": 1,
+          "groupId": "pd1_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-starfish.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_rocks",
+          "type": "image",
+          "name": "Rocks",
+          "position": {
+            "x": 40,
+            "y": 2089.2
+          },
+          "size": {
+            "width": 760,
+            "height": 310.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_cat",
+          "groupName": "Cat",
+          "imageSrc": "/elements/images/reef/reef-rocks.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_cat",
+          "type": "image",
+          "name": "Cat diver",
+          "position": {
+            "x": 120,
+            "y": 1403.5
+          },
+          "size": {
+            "width": 560,
+            "height": 886.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd1_cat",
+          "groupName": "Cat",
+          "imageSrc": "/elements/images/reef/pawdive-cat-sit.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd1_foot",
+          "type": "text",
+          "name": "Bottom line",
+          "position": {
+            "x": 40,
+            "y": 2380
+          },
+          "size": {
+            "width": 1126,
+            "height": 233
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd1_foot",
+          "groupName": "Bottom line",
+          "content": "TURN SCREEN TIME\nINTO REEF TIME",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.05,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pawdive_2",
+      "name": "Apps? Not today",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd2_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd2_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd2_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd2_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 80,
+            "y": 1500
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd2_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1100,
+            "y": 1180
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd2_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1060,
+            "y": 1250
+          },
+          "size": {
+            "width": 18,
+            "height": 18
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd2_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd2_head",
+          "groupName": "Headline",
+          "content": "APPS?",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd2_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd2_head",
+          "groupName": "Headline",
+          "content": "NOT TODAY.",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd2_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 73.5,
+            "y": 515.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 83
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pd2_head",
+          "groupName": "Headline",
+          "content": "Seal the hatch and lock in",
+          "fontSize": 16.8,
+          "color": "#E9E7FF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.15
+        },
+        {
+          "id": "pd2_reef_0",
+          "type": "image",
+          "name": "Coral",
+          "position": {
+            "x": -40,
+            "y": 2131.9
+          },
+          "size": {
+            "width": 300,
+            "height": 368.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-coral-orange.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd2_reef_1",
+          "type": "image",
+          "name": "Tube coral",
+          "position": {
+            "x": 930,
+            "y": 2152.7
+          },
+          "size": {
+            "width": 260,
+            "height": 327.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-tube-coral.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd2_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd2_front_0",
+          "type": "image",
+          "name": "Brain coral",
+          "position": {
+            "x": 820,
+            "y": 2468.6
+          },
+          "size": {
+            "width": 380,
+            "height": 191.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-brain-coral.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd2_front_1",
+          "type": "image",
+          "name": "Rocks",
+          "position": {
+            "x": -120,
+            "y": 2421
+          },
+          "size": {
+            "width": 560,
+            "height": 229
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-rocks.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 150,
+            "y": 860
+          },
+          "size": {
+            "width": 740,
+            "height": 1554
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(6,4,30,0.5)"
+          },
+          "groupId": "pd2_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pawdive-screen-timer.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14122B"
+        },
+        {
+          "id": "pd2_app_1_bubble",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 45,
+            "y": 795
+          },
+          "size": {
+            "width": 210,
+            "height": 210
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "groupId": "pd2_app_1",
+          "groupName": "App in a bubble",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7
+        },
+        {
+          "id": "pd2_app_1_tile",
+          "type": "shape",
+          "name": "App tile",
+          "position": {
+            "x": 93.5,
+            "y": 843.5
+          },
+          "size": {
+            "width": 113,
+            "height": 113
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pd2_app_1",
+          "groupName": "App in a bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#FF5FA8",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 32
+        },
+        {
+          "id": "pd2_app_1_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 116.1,
+            "y": 866.1
+          },
+          "size": {
+            "width": 67.8,
+            "height": 67.8
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pd2_app_1",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 88 C20 65 8 45 8 30 C8 16 19 8 30 8 C40 8 47 14 50 20 C53 14 60 8 70 8 C81 8 92 16 92 30 C92 45 80 65 50 88 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pd2_app_1_shine",
+          "type": "shape",
+          "name": "Bubble shine",
+          "position": {
+            "x": 59.7,
+            "y": 809.7
+          },
+          "size": {
+            "width": 105,
+            "height": 105
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "groupId": "pd2_app_1",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 9,
+          "customPath": "M10 60 Q14 20 52 10",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "pd2_app_2_bubble",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 968,
+            "y": 888
+          },
+          "size": {
+            "width": 184,
+            "height": 184
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "groupId": "pd2_app_2",
+          "groupName": "App in a bubble",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7
+        },
+        {
+          "id": "pd2_app_2_tile",
+          "type": "shape",
+          "name": "App tile",
+          "position": {
+            "x": 1010.5,
+            "y": 930.5
+          },
+          "size": {
+            "width": 99,
+            "height": 99
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "pd2_app_2",
+          "groupName": "App in a bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#21D3C4",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 28
+        },
+        {
+          "id": "pd2_app_2_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 1030.3,
+            "y": 950.3
+          },
+          "size": {
+            "width": 59.4,
+            "height": 59.4
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "pd2_app_2",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M28 14 L84 50 L28 86 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pd2_app_2_shine",
+          "type": "shape",
+          "name": "Bubble shine",
+          "position": {
+            "x": 980.9,
+            "y": 900.9
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "groupId": "pd2_app_2",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 9,
+          "customPath": "M10 60 Q14 20 52 10",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "pd2_app_3_bubble",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 36,
+            "y": 1316
+          },
+          "size": {
+            "width": 168,
+            "height": 168
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "groupId": "pd2_app_3",
+          "groupName": "App in a bubble",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7
+        },
+        {
+          "id": "pd2_app_3_tile",
+          "type": "shape",
+          "name": "App tile",
+          "position": {
+            "x": 74.5,
+            "y": 1354.5
+          },
+          "size": {
+            "width": 91,
+            "height": 91
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "pd2_app_3",
+          "groupName": "App in a bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#8E5CFF",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 25
+        },
+        {
+          "id": "pd2_app_3_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 92.7,
+            "y": 1372.7
+          },
+          "size": {
+            "width": 54.6,
+            "height": 54.6
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "pd2_app_3",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 20 Q12 12 20 12 H80 Q88 12 88 20 V60 Q88 68 80 68 H46 L28 88 L32 68 H20 Q12 68 12 60 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pd2_app_3_shine",
+          "type": "shape",
+          "name": "Bubble shine",
+          "position": {
+            "x": 47.8,
+            "y": 1327.8
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "groupId": "pd2_app_3",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 9,
+          "customPath": "M10 60 Q14 20 52 10",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "pd2_app_4_bubble",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 990,
+            "y": 1460
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "groupId": "pd2_app_4",
+          "groupName": "App in a bubble",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7
+        },
+        {
+          "id": "pd2_app_4_tile",
+          "type": "shape",
+          "name": "App tile",
+          "position": {
+            "x": 1036,
+            "y": 1506
+          },
+          "size": {
+            "width": 108,
+            "height": 108
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pd2_app_4",
+          "groupName": "App in a bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#FF8A2B",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "borderRadius": 30
+        },
+        {
+          "id": "pd2_app_4_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 1057.6,
+            "y": 1527.6
+          },
+          "size": {
+            "width": 64.8,
+            "height": 64.8
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pd2_app_4",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M10 30 Q10 24 16 24 H32 L40 14 H60 L68 24 H84 Q90 24 90 30 V78 Q90 84 84 84 H16 Q10 84 10 78 Z M34 54 A16 16 0 1 0 66 54 A16 16 0 1 0 34 54 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "pd2_app_4_shine",
+          "type": "shape",
+          "name": "Bubble shine",
+          "position": {
+            "x": 1004,
+            "y": 1474
+          },
+          "size": {
+            "width": 100,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "groupId": "pd2_app_4",
+          "groupName": "App in a bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 9,
+          "customPath": "M10 60 Q14 20 52 10",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "pd2_cat",
+          "type": "image",
+          "name": "Cat diver",
+          "position": {
+            "x": 850,
+            "y": 1950.5
+          },
+          "size": {
+            "width": 400,
+            "height": 649.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd2_cat",
+          "groupName": "Cat",
+          "imageSrc": "/elements/images/reef/pawdive-cat-wave.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pawdive_3",
+      "name": "Focus. Earn pearls",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd3_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1090,
+            "y": 900
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd3_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1120,
+            "y": 840
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd3_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 70,
+            "y": 1700
+          },
+          "size": {
+            "width": 36,
+            "height": 36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd3_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd3_head",
+          "groupName": "Headline",
+          "content": "FOCUS.",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd3_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd3_head",
+          "groupName": "Headline",
+          "content": "EARN PEARLS",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd3_reef_0",
+          "type": "image",
+          "name": "Sea fan",
+          "position": {
+            "x": 900,
+            "y": 2128.2
+          },
+          "size": {
+            "width": 330,
+            "height": 371.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-sea-fan.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_reef_1",
+          "type": "image",
+          "name": "Seaweed",
+          "position": {
+            "x": -30,
+            "y": 1956.1
+          },
+          "size": {
+            "width": 260,
+            "height": 563.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-seaweed.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd3_front_0",
+          "type": "image",
+          "name": "Anemone",
+          "position": {
+            "x": -60,
+            "y": 2332.3
+          },
+          "size": {
+            "width": 340,
+            "height": 327.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-anemone.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 80,
+            "y": 820
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(6,4,30,0.5)"
+          },
+          "groupId": "pd3_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pawdive-screen-dive.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14122B"
+        },
+        {
+          "id": "pd3_pearl_1_glow",
+          "type": "shape",
+          "name": "Pearl glow",
+          "position": {
+            "x": 834.5,
+            "y": 774.5
+          },
+          "size": {
+            "width": 221,
+            "height": 221
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 40,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "shapeType": "circle",
+          "fillColor": "#FFF6C8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_pearl_1",
+          "type": "image",
+          "name": "Pearl",
+          "position": {
+            "x": 880,
+            "y": 820
+          },
+          "size": {
+            "width": 130,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "imageSrc": "/elements/images/reef/reef-pearl.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_pearl_2_glow",
+          "type": "shape",
+          "name": "Pearl glow",
+          "position": {
+            "x": 976.4,
+            "y": 1096.4
+          },
+          "size": {
+            "width": 163.2,
+            "height": 163.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 40,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "shapeType": "circle",
+          "fillColor": "#FFF6C8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_pearl_2",
+          "type": "image",
+          "name": "Pearl",
+          "position": {
+            "x": 1010,
+            "y": 1130
+          },
+          "size": {
+            "width": 96,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "imageSrc": "/elements/images/reef/reef-pearl.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_pearl_3_glow",
+          "type": "shape",
+          "name": "Pearl glow",
+          "position": {
+            "x": 834.1,
+            "y": 1334.1
+          },
+          "size": {
+            "width": 125.8,
+            "height": 125.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 40,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "shapeType": "circle",
+          "fillColor": "#FFF6C8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd3_pearl_3",
+          "type": "image",
+          "name": "Pearl",
+          "position": {
+            "x": 860,
+            "y": 1360
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "imageSrc": "/elements/images/reef/reef-pearl.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_fish",
+          "type": "image",
+          "name": "Fish",
+          "position": {
+            "x": 860,
+            "y": 1500
+          },
+          "size": {
+            "width": 280,
+            "height": 167.2
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "pd3_pearls",
+          "groupName": "Pearls and fish",
+          "imageSrc": "/elements/images/reef/reef-fish-orange.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_log",
+          "type": "image",
+          "name": "Logbook",
+          "position": {
+            "x": 600,
+            "y": 1640
+          },
+          "size": {
+            "width": 560,
+            "height": 732.6
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "pd3_log",
+          "groupName": "Dive log",
+          "imageSrc": "/elements/images/reef/reef-logbook.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd3_log_title",
+          "type": "text",
+          "name": "Log title",
+          "position": {
+            "x": 748.2,
+            "y": 1732.6
+          },
+          "size": {
+            "width": 400,
+            "height": 93
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "pd3_log",
+          "groupName": "Dive log",
+          "content": "DIVE LOG",
+          "fontSize": 21,
+          "color": "#14122B",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pd3_log_text",
+          "type": "text",
+          "name": "Log entries (sample)",
+          "position": {
+            "x": 706.3,
+            "y": 1841.3
+          },
+          "size": {
+            "width": 440,
+            "height": 232
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "pd3_log",
+          "groupName": "Dive log",
+          "content": "Spotted a puffer fish\n25 min, phone shut\nPearls today: 12",
+          "fontSize": 14.4,
+          "color": "#2A3A8C",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.5
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pawdive_4",
+      "name": "Pearls in, fish out",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd4_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd4_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd4_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd4_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 90,
+            "y": 980
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd4_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1090,
+            "y": 1200
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd4_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1060,
+            "y": 1140
+          },
+          "size": {
+            "width": 20,
+            "height": 20
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd4_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd4_head",
+          "groupName": "Headline",
+          "content": "PEARLS IN,",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd4_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd4_head",
+          "groupName": "Headline",
+          "content": "FISH OUT!",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd4_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 73.5,
+            "y": 515.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 83
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pd4_head",
+          "groupName": "Headline",
+          "content": "Open mystery clams with what you earn",
+          "fontSize": 16.8,
+          "color": "#E9E7FF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.15
+        },
+        {
+          "id": "pd4_reef_0",
+          "type": "image",
+          "name": "Coral",
+          "position": {
+            "x": -40,
+            "y": 2115.3
+          },
+          "size": {
+            "width": 300,
+            "height": 364.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-coral-pink.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_reef_1",
+          "type": "image",
+          "name": "Tube coral",
+          "position": {
+            "x": 950,
+            "y": 2167.8
+          },
+          "size": {
+            "width": 240,
+            "height": 302.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-tube-coral.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd4_front_0",
+          "type": "image",
+          "name": "Rocks",
+          "position": {
+            "x": 640,
+            "y": 2406.5
+          },
+          "size": {
+            "width": 620,
+            "height": 253.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-rocks.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 860
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(6,4,30,0.5)"
+          },
+          "groupId": "pd4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pawdive-screen-shop.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14122B"
+        },
+        {
+          "id": "pd4_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -200,
+            "y": 1900
+          },
+          "size": {
+            "width": 760,
+            "height": 620
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.4,
+          "blur": 120,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "shapeType": "circle",
+          "fillColor": "#FFE97A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd4_clam",
+          "type": "image",
+          "name": "Clam",
+          "position": {
+            "x": -70,
+            "y": 2118.6
+          },
+          "size": {
+            "width": 560,
+            "height": 501.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "imageSrc": "/elements/images/reef/reef-clam.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_fish",
+          "type": "image",
+          "name": "Fish",
+          "position": {
+            "x": 40,
+            "y": 1880
+          },
+          "size": {
+            "width": 300,
+            "height": 264.4
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "imageSrc": "/elements/images/reef/reef-fish-puffer.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_fish_2",
+          "type": "image",
+          "name": "Fish",
+          "position": {
+            "x": 960,
+            "y": 1700
+          },
+          "size": {
+            "width": 200,
+            "height": 322.6
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "imageSrc": "/elements/images/reef/reef-fish-angel.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd4_pearl_1_glow",
+          "type": "shape",
+          "name": "Pearl glow",
+          "position": {
+            "x": 781.5,
+            "y": 2241.5
+          },
+          "size": {
+            "width": 187,
+            "height": 187
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 40,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "shapeType": "circle",
+          "fillColor": "#FFF6C8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd4_pearl_1",
+          "type": "image",
+          "name": "Pearl",
+          "position": {
+            "x": 820,
+            "y": 2280
+          },
+          "size": {
+            "width": 110,
+            "height": 110
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd4_clam",
+          "groupName": "Clam and fish",
+          "imageSrc": "/elements/images/reef/reef-pearl.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pawdive_5",
+      "name": "A reef in your pocket",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd5_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd5_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd5_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd5_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1080,
+            "y": 760
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd5_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1110,
+            "y": 700
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd5_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 60,
+            "y": 2040
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd5_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd5_head",
+          "groupName": "Headline",
+          "content": "A REEF IN",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd5_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd5_head",
+          "groupName": "Headline",
+          "content": "YOUR POCKET",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd5_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 73.5,
+            "y": 515.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 83
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pd5_head",
+          "groupName": "Headline",
+          "content": "Every fish you hatch lives here",
+          "fontSize": 16.8,
+          "color": "#E9E7FF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.15
+        },
+        {
+          "id": "pd5_reef_0",
+          "type": "image",
+          "name": "Seaweed",
+          "position": {
+            "x": 960,
+            "y": 1979.5
+          },
+          "size": {
+            "width": 240,
+            "height": 520.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd5_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-seaweed.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_reef_1",
+          "type": "image",
+          "name": "Sea fan",
+          "position": {
+            "x": -70,
+            "y": 2119.4
+          },
+          "size": {
+            "width": 320,
+            "height": 360.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd5_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-sea-fan.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd5_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd5_front_0",
+          "type": "image",
+          "name": "Brain coral",
+          "position": {
+            "x": 820,
+            "y": 2478.7
+          },
+          "size": {
+            "width": 360,
+            "height": 181.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd5_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-brain-coral.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_front_1",
+          "type": "image",
+          "name": "Starfish",
+          "position": {
+            "x": 140,
+            "y": 2506.8
+          },
+          "size": {
+            "width": 150,
+            "height": 143.3
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pd5_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-starfish.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 860
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(6,4,30,0.5)"
+          },
+          "groupId": "pd5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pawdive-screen-aquarium.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14122B"
+        },
+        {
+          "id": "pd5_octopus",
+          "type": "image",
+          "name": "Octopus",
+          "position": {
+            "x": 830,
+            "y": 1960
+          },
+          "size": {
+            "width": 400,
+            "height": 360.5
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "pd5_fish",
+          "groupName": "Fish swimming out",
+          "imageSrc": "/elements/images/reef/reef-octopus.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_fish_1",
+          "type": "image",
+          "name": "Fish",
+          "position": {
+            "x": -40,
+            "y": 1180
+          },
+          "size": {
+            "width": 330,
+            "height": 216.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pd5_fish",
+          "groupName": "Fish swimming out",
+          "imageSrc": "/elements/images/reef/reef-fish-violet.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_jelly",
+          "type": "image",
+          "name": "Jellyfish",
+          "position": {
+            "x": 1000,
+            "y": 1040
+          },
+          "size": {
+            "width": 190,
+            "height": 318.9
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "pd5_fish",
+          "groupName": "Fish swimming out",
+          "imageSrc": "/elements/images/reef/reef-jellyfish.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd5_fish_2",
+          "type": "image",
+          "name": "Fish",
+          "position": {
+            "x": 20,
+            "y": 2000
+          },
+          "size": {
+            "width": 300,
+            "height": 179.1
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "pd5_fish",
+          "groupName": "Fish swimming out",
+          "imageSrc": "/elements/images/reef/reef-fish-orange.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pawdive_6",
+      "name": "Streaks that go deep",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#24216F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pd6_ray_1",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 140,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1900
+          },
+          "rotation": 16,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd6_ray_2",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 560,
+            "y": -260
+          },
+          "size": {
+            "width": 200,
+            "height": 2000
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.05,
+          "blur": 30,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd6_ray_3",
+          "type": "shape",
+          "name": "Light ray",
+          "position": {
+            "x": 960,
+            "y": -200
+          },
+          "size": {
+            "width": 140,
+            "height": 1800
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.06,
+          "blur": 30,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pd6_bubble_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 1100,
+            "y": 900
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd6_bubble_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 80,
+            "y": 980
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd6_bubble_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 110,
+            "y": 930
+          },
+          "size": {
+            "width": 18,
+            "height": 18
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pd6_water",
+          "groupName": "Light and bubbles",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pd6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 26.8,
+            "y": 120.1
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd6_head",
+          "groupName": "Headline",
+          "content": "STREAKS THAT",
+          "fontSize": 54,
+          "color": "#FFFFFF",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd6_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 36.4,
+            "y": 303.8
+          },
+          "size": {
+            "width": 1146,
+            "height": 238
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#0B0928"
+          },
+          "groupId": "pd6_head",
+          "groupName": "Headline",
+          "content": "GO DEEP",
+          "fontSize": 54,
+          "color": "#FFD23F",
+          "fontFamily": "Ranchers",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#14122B",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "pd6_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 73.5,
+            "y": 515.6
+          },
+          "size": {
+            "width": 1086,
+            "height": 83
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pd6_head",
+          "groupName": "Headline",
+          "content": "See how far you dive each week",
+          "fontSize": 16.8,
+          "color": "#E9E7FF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.15
+        },
+        {
+          "id": "pd6_reef_0",
+          "type": "image",
+          "name": "Coral",
+          "position": {
+            "x": 960,
+            "y": 2161
+          },
+          "size": {
+            "width": 260,
+            "height": 319
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-coral-orange.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd6_reef_1",
+          "type": "image",
+          "name": "Anemone",
+          "position": {
+            "x": 780,
+            "y": 2210.9
+          },
+          "size": {
+            "width": 300,
+            "height": 289.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-anemone.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd6_sand",
+          "type": "shape",
+          "name": "Seabed",
+          "position": {
+            "x": 0,
+            "y": 2440
+          },
+          "size": {
+            "width": 1206,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_bed",
+          "groupName": "Reef",
+          "shapeType": "custom-svg",
+          "fillColor": "#1C1858",
+          "strokeColor": "#14122B",
+          "strokeWidth": 6,
+          "customPath": "M0 70 Q120 20 260 48 T540 40 T820 34 T1080 46 T1206 40 L1206 220 L0 220 Z",
+          "specialProps": {
+            "viewBox": "0 0 1206 220"
+          }
+        },
+        {
+          "id": "pd6_front_0",
+          "type": "image",
+          "name": "Rocks",
+          "position": {
+            "x": 560,
+            "y": 2406.5
+          },
+          "size": {
+            "width": 620,
+            "height": 253.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_bed",
+          "groupName": "Reef",
+          "imageSrc": "/elements/images/reef/reef-rocks.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 420,
+            "y": 860
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(6,4,30,0.5)"
+          },
+          "groupId": "pd6_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pawdive-screen-stats.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14122B"
+        },
+        {
+          "id": "pd6_angler",
+          "type": "image",
+          "name": "Angler fish",
+          "position": {
+            "x": 20,
+            "y": 840
+          },
+          "size": {
+            "width": 330,
+            "height": 277.7
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pd6_cat",
+          "groupName": "Cat and chest",
+          "imageSrc": "/elements/images/reef/reef-fish-angler.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd6_cat",
+          "type": "image",
+          "name": "Cat diver",
+          "position": {
+            "x": 0,
+            "y": 1670.3
+          },
+          "size": {
+            "width": 440,
+            "height": 709.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_cat",
+          "groupName": "Cat and chest",
+          "imageSrc": "/elements/images/reef/pawdive-cat-cheer.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pd6_chest",
+          "type": "image",
+          "name": "Treasure chest",
+          "position": {
+            "x": 10,
+            "y": 2163
+          },
+          "size": {
+            "width": 470,
+            "height": 457
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pd6_cat",
+          "groupName": "Cat and chest",
+          "imageSrc": "/elements/images/reef/reef-chest.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2F2C92",
+        "color2": "#15124A",
+        "angle": 180
+      }
+    }
+  ]
+}

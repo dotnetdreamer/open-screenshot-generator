@@ -45,6 +45,9 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'pawdive-focus.json',
+      'kikzo-football.json',
+      'pollnest-surveys.json',
       'tanzy-tan.json',
       'strutly-steps.json',
       'voxlark-voices.json',

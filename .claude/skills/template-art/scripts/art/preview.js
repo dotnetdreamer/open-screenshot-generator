@@ -9,6 +9,7 @@ const { POSES, CAST } = require('./walker-specs');
 const { STICKERS, renderLayers } = require('./stickers');
 const { FLAT } = require('./flat');
 const { COVERS } = require('./covers');
+const { REEF } = require('./reef');
 
 const SOURCES = {
   walkers: () => CAST.map((c) => [c.id, buildWalker({ ...c, pose: POSES[c.pose] }).body]),
@@ -16,6 +17,7 @@ const SOURCES = {
   stickers: () => Object.keys(STICKERS).map((id) => [id, renderLayers(STICKERS[id]())]),
   flat: () => Object.entries(FLAT).map(([id, d]) => [id, d.build()]),
   covers: () => Object.entries(COVERS).map(([id, fn]) => [id, fn(), '0 0 600 600']),
+  reef: () => Object.entries(REEF).map(([id, it]) => [id, it.build()]),
 };
 
 const args = process.argv.slice(2);
@@ -27,7 +29,7 @@ if (!SOURCES[kind]) {
 }
 const skip = new Set(['--bg', opt('--bg'), '--cell', opt('--cell')]);
 const ids = args.slice(1).filter((a) => !skip.has(a));
-const bg = opt('--bg', kind === 'flat' ? '#FDE7E1' : kind === 'covers' ? '#F4F4F4' : '#8ED8F5');
+const bg = opt('--bg', kind === 'flat' ? '#FDE7E1' : kind === 'covers' ? '#F4F4F4' : kind === 'reef' ? '#2A2770' : '#8ED8F5');
 const cell = Number(opt('--cell', 276));
 
 let cells = '';

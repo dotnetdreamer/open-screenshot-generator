@@ -414,3 +414,30 @@ set in Fredoka (SIL Open Font License). The code is in
 (`public/data/projects/tanzy-screen-*.png`) are HTML written for this project,
 set in Fredoka and Plus Jakarta Sans (SIL Open Font License), and show the
 mascot; the skin check screen also shows portrait-as203786863 from section 1.
+
+The footballers (mascot-footballer-point, mascot-footballer-cheer,
+mascot-footballer-fist, mascot-footballer-ready, mascot-footballer-rival and
+mascot-footballer-rival-wave) and the football, golden boot, referee cards and
+whistle (object-soccer-ball, object-golden-boot, object-referee-cards and
+object-whistle) are 3D models built in code for the Kikzo template and rendered
+the same way with three.js (MIT License). The players are invented characters
+in plain kits with a blank crest: no club, number, name or brand. The ball's
+panel pattern is computed from an icosahedron in code. The code is in
+`.claude/skills/template-art/scripts/art3d/football.js`.
+
+The "Under the sea" group (the four pawdive-cat-* poses and the reef-* fish,
+sea animals, corals, seaweed, rocks, pearl, clam, chest, dive log and phone on
+a hook) is drawn in code as SVG for the Pawdive template, in
+`.claude/skills/template-art/scripts/art/reef.js`, and exported as trimmed PNGs
+like the comic stickers. The cat diver is an invented character; the phone on
+the hook shows no real app.
+
+The Pollnest, Kikzo and Pawdive demo screens
+(`public/data/projects/pollnest-screen-*.png`, `kikzo-screen-*.png` and
+`pawdive-screen-*.png`) are HTML written for this project and set in Outfit,
+Oswald, Anton, Ranchers, Fredoka and Inter Tight (SIL Open Font License). They
+show only art from this section and section 1: the 3D coins, the footballers,
+the reef art and, on the Pollnest survey list, portrait-as555020605. The
+Pollnest boards also use girls-as479330034, touch-as499928144,
+portrait-as133944415, portrait-as244803340 and portrait-as555020605 from
+section 1. No screen or board shows a real brand, club, player or app logo.

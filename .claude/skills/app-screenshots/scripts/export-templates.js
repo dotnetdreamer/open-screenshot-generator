@@ -8,6 +8,9 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'pawdive-focus', card: 'Pawdive Focus Reef', boards: 6 },
+  { slug: 'kikzo-football', card: 'Kikzo Football Quiz', boards: 6 },
+  { slug: 'pollnest-surveys', card: 'Pollnest Paid Surveys', boards: 6 },
   { slug: 'tanzy-tan', card: 'Tanzy Tan Coach', boards: 6 },
   { slug: 'strutly-steps', card: 'Strutly Step Races', boards: 6 },
   { slug: 'voxlark-voices', card: 'Voxlark AI Voiceover', boards: 6 },
