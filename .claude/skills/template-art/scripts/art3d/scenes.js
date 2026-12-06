@@ -5,10 +5,13 @@
 //   stage options for any scene: tone=aces|neutral|agx|none, exp=, env=, key=, rim= (light strengths), margin=, lift=
 //   sunscreen, juice, sunglasses, sunhat, beachball  props
 //   footballer, soccerball, goldboot, refcards, whistle  football art, see football.js for their options
+//   poolring, watermelon, lollipop, discoball, cassette, headphones, kettlebell, microphone, icecream
+//           party and playlist props, see party.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { footballer, soccerball, goldboot, refcards, whistle } from './football.js';
+import { poolring, watermelon, lollipop, discoball, cassette, headphones, kettlebell, microphone, icecream, PARTY_FONTS } from './party.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -430,6 +433,15 @@ const SCENES = {
   goldboot,
   refcards,
   whistle,
+  poolring,
+  watermelon,
+  lollipop,
+  discoball,
+  cassette,
+  headphones,
+  kettlebell,
+  microphone,
+  icecream,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
     s.rotation.set(deg(12), deg(-24), deg(-6));
@@ -446,6 +458,7 @@ const SCENES = {
 // The font loads before the scene is built; a missing font is an error, never a silent fallback.
 const FONTS = {
   sunscreen: { css: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=block', face: '700 210px Fredoka' },
+  ...PARTY_FONTS,
 };
 
 async function loadFont({ css, face }) {

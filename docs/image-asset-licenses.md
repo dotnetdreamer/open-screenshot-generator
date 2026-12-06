@@ -441,3 +441,24 @@ the reef art and, on the Pollnest survey list, portrait-as555020605. The
 Pollnest boards also use girls-as479330034, touch-as499928144,
 portrait-as133944415, portrait-as244803340 and portrait-as555020605 from
 section 1. No screen or board shows a real brand, club, player or app logo.
+
+The pool ring, watermelon, heart lollipop, disco ball, cassette, headphones,
+kettlebells, microphone and ice cream (object-pool-ring, object-watermelon,
+object-heart-lollipop, object-disco-ball, object-cassette, object-headphones,
+object-kettlebell, object-kettlebell-black, object-microphone and
+object-ice-cream) are 3D models built in code for the Popsleeve template and
+rendered the same way with three.js (MIT License). The cassette's label is set
+in Permanent Marker (Apache License 2.0); the tape, the mirror tiles, the
+lollipop's swirl and the cone's waffle are drawn in code. The code is in
+`.claude/skills/template-art/scripts/art3d/party.js`.
+
+The Popsleeve demo screens (`public/data/projects/popsleeve-screen-*.jpg`) are
+HTML written for this project and set in Plus Jakarta Sans, Anton, Bungee,
+Titan One, Righteous, Alfa Slab One, Instrument Serif, DM Serif Display,
+Playfair Display and Pacifico (SIL Open Font License) and Luckiest Guy (Apache
+License 2.0). The playlist covers on the screens and boards are made from this
+section's 3D objects, three album covers (cover-night-drive, cover-golden-hour
+and cover-moon-sleep) and the confetti sticker; the photo covers and the review
+on the boards use family-as296936711, group-as398965262, portrait-as133944415
+and portrait-as572592392 from section 1. The award, the playlist names and the
+review are made up, and no screen or board shows a real award, brand or app.

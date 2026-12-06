@@ -79,11 +79,11 @@ Three localStorage keys carry the `open-screenshot-generator.` prefix (`.account
 
 ## Template system
 
-Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (141 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
+Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (142 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
 
 ### Where things live
 
-- [public/data/projects/](../public/data/projects/) `<slug>.json` template files, plus loose per-template art PNGs (no enforced naming: `calora-macros-screen-1.png`, `cvcraft-screen-home.png`, `breathora-bottom-fade.png` all coexist)
+- [public/data/projects/](../public/data/projects/) `<slug>.json` template files, plus loose per-template pictures (no enforced naming: `calora-macros-screen-1.png`, `cvcraft-screen-home.png`, `breathora-bottom-fade.png` all coexist). Older templates keep the PNGs they shipped, for backward compatibility. A new template adds no PNG here: its screens and photos are JPEG (quality 85, progressive, like `repwell-fitness-screen-today.jpg`), and see-through cut-outs go in the Images library under `public/elements/images/`.
 - [public/data/projects/previews/](../public/data/projects/previews/) contains one `<slug>.jpg` gallery thumbnail per template. The app-screenshots skill's gen-previews.js makes 1400 px previews. Feature Graphic previews are 1024×683 and are generated separately. The 130 `<slug>.png` files beside them are the originals from before the JPEGs: nothing points at them, but older desktop builds and published CLIs download them by name and check their SHA-256, so they stay unchanged (AGENTS.md rule 89).
 - [The Pages deploy](../.github/workflows/deploy.yml) also serves the original PNGs from a pinned commit. Older CLI and desktop builds request those URLs and check their bytes against their manifests.
 - `app-screens/`, `watch-screens/`, `mac-screens/`, `fg-screens/` reusable skeleton UI screens baked into device mockups
@@ -92,7 +92,7 @@ Templates are plain JSON project files under [public/data/projects/](../public/d
 - [OpenScreenshotGeneratorLayout.tsx](../src/components/open-screenshot-generator/OpenScreenshotGeneratorLayout.tsx) owns the picker: `TemplateGallery` (~line 229), the Radix tabs (~line 2340), and `createProjectFromTemplateData` (~line 1001)
 - [templateCatalog.ts](../src/lib/ai/templateCatalog.ts) compresses templates into the AI agent's index; [hostedCatalog.ts](../src/lib/ai/hostedCatalog.ts) assembles the published file and its token; [gen-ai-catalog.mjs](../scripts/gen-ai-catalog.mjs) writes `public/data/ai/catalog.txt`
 - Authoring/verification scripts live in [.claude/skills/app-screenshots/scripts/](../.claude/skills/app-screenshots/scripts/): `export-templates.js`, `gen-previews.js`, `compose-preview.js`, `gen-app-skeletons.js`, `gen-watch-skeletons.js`, `gen-mac-skeletons.js`, `wire-app-skeletons.js`
-- [.claude/skills/template-art/](../.claude/skills/template-art/) draws template art in code (cartoon people with avatars, comic stickers, flat people, album covers, an underwater comic set with a cat diver, and glossy 3D mascots, props and posable footballers with three.js), the demo app screens and the template JSON, and checks app names in the stores. Strutly, Voxlark, Mellowtape, Tanzy, Pollnest, Kikzo and Pawdive are built with it
+- [.claude/skills/template-art/](../.claude/skills/template-art/) draws template art in code (cartoon people with avatars, comic stickers, flat people, album covers, an underwater comic set with a cat diver, and glossy 3D mascots, props and posable footballers with three.js), the demo app screens and the template JSON, and checks app names in the stores. Strutly, Voxlark, Mellowtape, Tanzy, Pollnest, Kikzo, Pawdive and Popsleeve are built with it
 
 ### Template JSON shape
 
@@ -140,7 +140,7 @@ Each `TemplateCategory` is one tab. `defaultSize` is what "Start blank" produces
 
 | id | Tab label | Filename prefix | defaultSize | Files |
 |---|---|---|---|---|
-| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 102 |
+| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 103 |
 | `apple-watch` | Apple Watch | `watch-*` | 422 x 514 | 6 |
 | `mac` | Mac | `mac-*` | 2560 x 1600 | 12 |
 | `app-preview` | App Preview Videos | `pv-*` | 886 x 1920 | 6 |
