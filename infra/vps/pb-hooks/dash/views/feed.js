@@ -64,7 +64,9 @@
 
 import * as pb from '../pb.js';
 import {
+  POST_CATEGORIES,
   esc,
+  postCategoryLabel,
   n,
   node,
   toast,
@@ -96,23 +98,6 @@ const FIELDS = [
   'app_name,created,images,tags,author',
   'expand.author.id,expand.author.name,expand.author.display_name,expand.author.handle,expand.author.avatar',
 ].join(',');
-
-/**
- * The five surfaces, plus everything.
- *
- * The labels are the human names and the stored values are the slugs the schema
- * uses. Both are worth having on screen: the operator picks by label and the
- * card's surface chip shows the raw value, so the mapping between the two is
- * never a thing anybody has to hold in their head.
- */
-const SURFACES = [
-  { value: '', label: 'All surfaces' },
-  { value: 'screenshots', label: 'App Store screenshots' },
-  { value: 'apple-watch', label: 'Apple Watch' },
-  { value: 'mac', label: 'Mac' },
-  { value: 'app-preview', label: 'App preview' },
-  { value: 'play-feature-graphic', label: 'Play feature graphic' },
-];
 
 /**
  * Visibility, which is three states and a fourth thing that is not one.
@@ -158,10 +143,8 @@ const BULK_ACTIONS = {
     past: 'Hid',
     danger: false,
     body:
-      '<p>They stop appearing in the feed straight away. Nothing is deleted: the images, ' +
-      'the comments and the likes stay exactly as they are.</p>' +
-      '<p>No counter is touched by this. A hidden post still has its likes, and they are ' +
-      'still real. Unhide puts it back as it was.</p>',
+      '<p>These posts disappear from the Discover feed. Their images, comments and likes are kept. ' +
+      'Choose Unhide to show them again.</p>',
   },
   unhide: {
     label: 'Unhide',
@@ -169,7 +152,7 @@ const BULK_ACTIONS = {
     running: 'Unhiding',
     past: 'Unhid',
     danger: false,
-    body: '<p>They go back into the feed straight away, with the likes and comments they already had.</p>',
+    body: '<p>These posts return to the Discover feed with their likes and comments.</p>',
   },
   feature: {
     label: 'Feature',
@@ -178,17 +161,16 @@ const BULK_ACTIONS = {
     past: 'Featured',
     danger: false,
     body:
-      '<p>They get the featured boost in the feed ranking. How strong that boost is comes ' +
-      'from <strong>feed_featured_boost</strong> on the Settings page, so this is louder on ' +
-      'some boxes than on others.</p>',
+      '<p>These posts get a featured badge and can appear higher in the Discover feed. ' +
+      'You can change the ranking boost in Settings.</p>',
   },
   unfeature: {
-    label: 'Unfeature',
-    confirmLabel: 'Unfeature',
-    running: 'Unfeaturing',
-    past: 'Unfeatured',
+    label: 'Stop featuring',
+    confirmLabel: 'Stop featuring',
+    running: 'Removing featured status',
+    past: 'Stopped featuring',
     danger: false,
-    body: '<p>They stay in the feed and keep their likes. They just stop getting the featured boost.</p>',
+    body: '<p>These posts lose their featured badge and ranking boost.</p>',
   },
   delete: {
     label: 'Delete',
@@ -197,11 +179,8 @@ const BULK_ACTIONS = {
     past: 'Deleted',
     danger: true,
     body:
-      '<p><strong>This cannot be undone.</strong> The posts go, and their images, comments, ' +
-      'likes and saves go with them.</p>' +
-      '<p>Each author has their post count corrected as each one goes, so no account is left ' +
-      'reading one too high. If you only want them out of the feed, Hide does that and is ' +
-      'reversible.</p>',
+      '<p><strong>This cannot be undone.</strong> Deleting these posts also deletes their images, comments, likes and saves. ' +
+      'Each author\'s post count updates.</p>',
   },
 };
 
@@ -297,19 +276,20 @@ export async function render(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h2>Feed</h2>
-        <div class="sub">Every post on the box, and the place hiding, featuring and deleting happens</div>
+        <h2>Posts</h2>
+        <div class="sub">Find, hide, feature or delete posts in Discover</div>
       </div>
       <div class="page-tools"><span class="muted tiny" id="feed-total" role="status"></span></div>
     </div>
 
     <div class="filter-row" id="feed-filters">
       <input id="feed-q" class="input" type="search" spellcheck="false" autocomplete="off"
-             placeholder="Title, tag, app name or post id" aria-label="Search posts" />
-      <select id="feed-surface" aria-label="Surface">
-        ${SURFACES.map((item) => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join('')}
+             placeholder="Title, tag, app name or post ID" aria-label="Search posts" />
+      <select id="feed-surface" aria-label="Post category">
+        <option value="">All categories</option>
+        ${[...POST_CATEGORIES].map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}
       </select>
-      <div class="segmented" data-filter="visibility" role="group" aria-label="Visibility">
+      <div class="segmented" data-filter="visibility" role="group" aria-label="Which posts to show">
         ${VISIBILITY.map(
           (item, i) =>
             `<button type="button" data-value="${esc(item.value)}" aria-pressed="${i === 0}">${esc(item.label)}</button>`
@@ -321,9 +301,9 @@ export async function render(root) {
             `<button type="button" data-value="${esc(item.value)}" aria-pressed="${i === 0}">${esc(item.label)}</button>`
         ).join('')}
       </div>
-      <label class="check-inline tiny" title="Ticks every post on this page, and nothing beyond it">
-        <input type="checkbox" data-pick-page aria-label="Select every post on this page" />
-        Select page
+      <label class="check-inline tiny" title="Select all posts on this page">
+        <input type="checkbox" data-pick-page aria-label="Select all posts on this page" />
+        Select all on this page
       </label>
     </div>
 
@@ -331,15 +311,15 @@ export async function render(root) {
       <span><strong id="feed-bulk-count">0</strong> selected</span>
       <span class="tiny" id="feed-bulk-progress" hidden></span>
       <span class="spacer"></span>
-      <button class="btn btn-sm" type="button" data-bulk="clear">Clear</button>
+      <button class="btn btn-sm" type="button" data-bulk="clear">Clear selection</button>
       <button class="btn btn-sm" type="button" data-bulk="hide">Hide</button>
       <button class="btn btn-sm" type="button" data-bulk="unhide">Unhide</button>
       <button class="btn btn-sm" type="button" data-bulk="feature">Feature</button>
-      <button class="btn btn-sm" type="button" data-bulk="unfeature">Unfeature</button>
+      <button class="btn btn-sm" type="button" data-bulk="unfeature">Stop featuring</button>
       <button class="btn btn-sm btn-danger" type="button" data-bulk="delete">Delete</button>
     </div>
 
-    <h3 class="section-title">Posts</h3>
+    <h3 class="section-title">Post list</h3>
     <div id="feed-list"></div>
     <div class="pager" id="feed-pager"></div>`;
 
@@ -564,7 +544,7 @@ export async function render(root) {
       if (err?.name === 'AbortError' || mine !== loadToken || !mounted()) return;
       firstPaint = false;
       shown = [];
-      box.innerHTML = errorState('Could not load the feed', err);
+      box.innerHTML = errorState('Could not load posts', err);
       pager.innerHTML = '';
       // Guarded even though `mounted()` has just answered yes. A held reference
       // to a detached node is a write nobody sees; a null is a thrown error in
@@ -674,8 +654,7 @@ export async function render(root) {
    */
   function describeScope() {
     const bits = [];
-    const item = SURFACES.find((s) => s.value === surface);
-    if (item && item.value) bits.push(item.label);
+    if (surface) bits.push(postCategoryLabel(surface));
     const vis = VISIBILITY.find((v) => v.value === visibility);
     if (vis && vis.value) bits.push(vis.label.toLowerCase());
     return bits.length ? `, ${bits.join(', ')}` : '';
@@ -695,25 +674,25 @@ export async function render(root) {
       // everything out. Saying "no posts match that search" here would send the
       // operator to retype a search that was working.
       return emptyState(
-        `That search matched ${n(searchedRaw)}, and the filters excluded all of them`,
-        'Set the surface or the visibility filter back to All to see what it found'
+        `The search found ${countWord(searchedRaw)} outside these filters`,
+        'Choose All categories and All to see the matches'
       );
     }
     if (searched) {
       return emptyState(
         'No posts match that search',
-        'The box matches on title, tag, app name, template id and the post id itself. Two characters is the minimum'
+        'Enter at least 2 characters from a title, tag, app name, template ID or post ID'
       );
     }
     if (surface || visibility) {
       return emptyState(
         'No posts match these filters',
-        'Widen the surface or the visibility filter above, or set both back to All'
+        'Try a different category or change which posts are shown'
       );
     }
     return emptyState(
       'No posts yet',
-      'A post lands here when somebody shares a board from the editor to the community feed'
+      'Posts appear here when someone shares to Discover'
     );
   }
 
@@ -728,8 +707,8 @@ export async function render(root) {
   function paintPager() {
     if (searched) {
       pager.innerHTML =
-        '<span class="muted">Search shows up to 20 posts from the whole table, newest first. ' +
-        'Clear the search to page through everything</span>';
+        '<span class="muted">Search shows up to 20 matching posts, newest first. ' +
+        'Clear the search to browse all posts</span>';
       return;
     }
 
@@ -922,7 +901,7 @@ export async function render(root) {
        */
       progress.hidden = false;
       progress.textContent =
-        `${n(failures.length)} failed and stayed selected${tail}. ` +
+        `${n(failures.length)} failed and are still selected${tail}. ` +
         `First: ${first.row.title || first.row.id}: ${first.message}`;
 
       toast(`${spec.past} ${n(done)} of ${n(targets.length)}, ${n(failures.length)} failed`, 'bad');
@@ -1103,7 +1082,7 @@ export async function render(root) {
 
     let changed = false;
 
-    if (SURFACES.some((item) => item.value && item.value === head)) {
+    if (POST_CATEGORIES.has(head)) {
       changed = point(() => {
         surface = head;
       });

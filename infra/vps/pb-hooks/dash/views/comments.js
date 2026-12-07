@@ -241,7 +241,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Comments</h2>
-        <div class="sub">Every comment on the box, newest first, with the hidden ones one click away</div>
+        <div class="sub">Review comments on Discover posts, newest first</div>
       </div>
       <div class="page-tools"><span class="muted tiny" data-total role="status"></span></div>
     </div>
@@ -257,7 +257,7 @@ export async function render(root) {
     <div class="bulk-bar" data-bulk-bar hidden>
       <span><strong data-bulk-count>0</strong> selected</span>
       <span class="spacer"></span>
-      <button class="btn btn-sm btn-ghost" data-bulk="clear" type="button">Clear</button>
+      <button class="btn btn-sm btn-ghost" data-bulk="clear" type="button">Clear selection</button>
       <button class="btn btn-sm" data-bulk="unhide" type="button">Unhide</button>
       <button class="btn btn-sm" data-bulk="hide" type="button">Hide</button>
       <button class="btn btn-sm btn-danger" data-bulk="delete" type="button">Delete</button>
@@ -266,8 +266,8 @@ export async function render(root) {
     <div class="card" data-card>
       <div class="card-head">
         <div>
-          <h3>The queue</h3>
-          <div class="sub">Hiding takes a comment out of its thread and leaves its likes alone. Deleting also drops the comment count on the post it was on</div>
+          <h3>Comment list</h3>
+          <div class="sub">Hidden comments keep their likes and can be shown again</div>
         </div>
       </div>
 
@@ -275,12 +275,12 @@ export async function render(root) {
 
       <div class="table-wrap" data-table hidden><table class="data">
         <thead><tr>
-          <th class="check"><input type="checkbox" data-pick-page aria-label="Select every comment on this page" /></th>
+          <th class="check"><input type="checkbox" data-pick-page aria-label="Select all comments on this page" /></th>
           <th>Comment</th>
           <th>Author</th>
-          <th>On post</th>
+          <th>Post</th>
           <th class="num">Likes</th>
-          <th>When</th>
+          <th>Posted</th>
           <th class="nowrap">Actions</th>
         </tr></thead>
         <tbody data-body></tbody>
@@ -581,7 +581,7 @@ export async function render(root) {
        * different fixes, and the only place the difference is written down is in
        * the sentence the server sent.
        */
-      body.innerHTML = `<tr><td colspan="${COLUMNS}">${errorState('Could not load the comment queue', err)}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${COLUMNS}">${errorState('Could not load comments', err)}</td></tr>`;
       revealTable();
       pagerWrap.hidden = true;
     } finally {
@@ -622,19 +622,17 @@ export async function render(root) {
   function emptyForFilter() {
     if (only === 'hidden') {
       return emptyState(
-        'Nothing is hidden',
-        'Hiding a comment from this page, or from the comment list inside a post, puts it here'
+        'No hidden comments'
       );
     }
     if (only === 'visible') {
       return emptyState(
-        'Nothing is visible',
-        'Every comment on the box is hidden right now. Switch to Hidden to see them'
+        'No visible comments',
+        'Choose Hidden to see comments that were hidden'
       );
     }
     return emptyState(
-      'No comments yet',
-      'A comment written under any post in the community feed lands here within seconds'
+      'No comments yet'
     );
   }
 
@@ -850,7 +848,7 @@ export async function render(root) {
 
   /** The confirm for a single row, which names the comment it is about. */
   async function confirmOne(action, row) {
-    const quoted = `<p class="dim">“${esc(clampText(row.body, 160) || 'no text')}”</p>`;
+    const quoted = `<p class="dim">&#34;${esc(clampText(row.body, 160) || 'no text')}&#34;</p>`;
 
     if (action === 'hide') {
       return confirmAction({
@@ -860,8 +858,7 @@ export async function render(root) {
         to: 'Hidden',
         body:
           quoted +
-          '<p>It comes out of the thread for everyone. Nothing is deleted, its likes stay real, ' +
-          'and the comment count on the post does not move.</p>',
+          '<p>The comment is hidden from the thread and keeps its likes. Choose Unhide to show it again.</p>',
       });
     }
 
@@ -871,7 +868,7 @@ export async function render(root) {
         confirmLabel: 'Unhide',
         from: 'Hidden',
         to: 'In the thread',
-        body: quoted + '<p>It goes back into its thread exactly as it was.</p>',
+        body: quoted + '<p>The comment returns to the thread with its likes.</p>',
       });
     }
 
@@ -881,9 +878,7 @@ export async function render(root) {
       danger: true,
       body:
         quoted +
-        '<p>The row goes, the likes on it go with it, and the post it was on has its comment ' +
-        'count dropped by one.</p>' +
-        '<p class="dim">This cannot be undone. Hiding is the reversible one.</p>',
+        '<p><strong>This cannot be undone.</strong> Deleting the comment also removes its likes and updates the post\'s comment count.</p>',
     });
   }
 
@@ -901,7 +896,7 @@ export async function render(root) {
      */
     const sample = chosen
       .slice(0, 3)
-      .map((item) => `<li>“${esc(item.body || 'no text')}”</li>`)
+      .map((item) => `<li>&#34;${esc(item.body || 'no text')}&#34;</li>`)
       .join('');
     const rest = count > 3 ? `<p class="dim">and ${n(count - 3)} more</p>` : '';
     const listed = `<ul>${sample}</ul>${rest}`;
@@ -911,9 +906,8 @@ export async function render(root) {
         title: `Hide ${n(count)} ${word}?`,
         confirmLabel: `Hide ${n(count)}`,
         body:
-          `<p>They come out of their threads for everyone. Nothing is deleted, their likes stay ` +
-          `real, and no post's comment count moves.</p>` +
-          (already ? `<p class="dim">${n(already)} of them ${already === 1 ? 'is' : 'are'} already hidden, so nothing changes there.</p>` : '') +
+          '<p>These comments are hidden from their threads and keep their likes.</p>' +
+          (already ? `<p class="dim">${n(already)} of them ${already === 1 ? 'is' : 'are'} already hidden.</p>` : '') +
           listed,
       });
     }
@@ -923,8 +917,8 @@ export async function render(root) {
         title: `Unhide ${n(count)} ${word}?`,
         confirmLabel: `Unhide ${n(count)}`,
         body:
-          '<p>They go back into their threads exactly as they were.</p>' +
-          (already ? `<p class="dim">${n(already)} of them ${already === 1 ? 'is' : 'are'} already visible, so nothing changes there.</p>` : '') +
+          '<p>These comments return to their threads with their likes.</p>' +
+          (already ? `<p class="dim">${n(already)} of them ${already === 1 ? 'is' : 'are'} already visible.</p>` : '') +
           listed,
       });
     }
@@ -934,9 +928,7 @@ export async function render(root) {
       confirmLabel: `Delete ${n(count)}`,
       danger: true,
       body:
-        `<p>Each row goes, the likes on it go with it, and every post involved has its comment ` +
-        `count dropped by one.</p>` +
-        '<p class="dim">This cannot be undone. Hiding is the reversible one.</p>' +
+        '<p><strong>This cannot be undone.</strong> Deleting these comments also removes their likes and updates each post\'s comment count.</p>' +
         listed,
     });
   }

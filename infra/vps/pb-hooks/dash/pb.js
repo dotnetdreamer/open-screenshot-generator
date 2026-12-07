@@ -100,7 +100,7 @@ export function onExpired(fn) {
  */
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.message || body?.error || `Request failed with status ${status}`);
+    super(body?.message || body?.error || 'The server could not complete the request');
     this.name = 'ApiError';
     this.status = status;
     this.body = body;

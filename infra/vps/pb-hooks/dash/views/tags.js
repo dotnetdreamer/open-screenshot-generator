@@ -55,7 +55,9 @@
 import * as pb from '../pb.js';
 import { barList, donut } from '../charts.js';
 import {
+  POST_CATEGORIES,
   esc,
+  postCategoryLabel,
   n,
   compact,
   pct,
@@ -338,24 +340,6 @@ function countTemplates(posts, limit) {
 }
 
 /**
- * The five surface slugs the Feed can actually filter to.
- *
- * Copied rather than imported, and that is the lesser of two evils: the list
- * lives as a module-private `SURFACES` const inside feed.js, importing that
- * module would pull the whole Feed view in as a side effect of drawing a table
- * on this page, and reaching into another view's internals is worse coupling
- * than a five line list with a note on it. If a sixth surface ships, it goes in
- * both places, and the worst a stale copy here does is leave a row unlinked.
- */
-const FEED_SURFACES = new Set([
-  'screenshots',
-  'apple-watch',
-  'mac',
-  'app-preview',
-  'play-feature-graphic',
-]);
-
-/**
  * The hash a row navigates to, in a shape the Feed's own hash reader accepts.
  *
  * Path segments rather than a query string, and that is forced rather than
@@ -405,7 +389,7 @@ function feedLink(kind, value) {
   // A bare slug. `#/feed/mac` sets the surface filter; `#/feed/surface/mac` sets
   // nothing, because "surface" is not a slug, a visibility, "all", or one of the
   // four query heads.
-  if (kind === 'surface') return FEED_SURFACES.has(text) ? `#/feed/${encodeURIComponent(text)}` : '';
+  if (kind === 'surface') return POST_CATEGORIES.has(text) ? `#/feed/${encodeURIComponent(text)}` : '';
 
   // A search, because there is no template filter on the Feed. The search route
   // ORs `template_project_id LIKE` in with the title and tag columns, so a full
@@ -502,8 +486,8 @@ export async function render(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h2>Tags and surfaces</h2>
-        <div class="sub">What people are actually making: the tags they reach for, the surfaces they build for, and which templates keep coming back</div>
+        <h2>Tags and categories</h2>
+        <div class="sub">See what people post to Discover and which templates they use</div>
       </div>
     </div>
 
@@ -537,7 +521,7 @@ export async function render(root) {
         <div class="card">
           <div class="card-head">
             <div><h3>Posts with no tags</h3>
-              <div class="sub">A post with an empty tags column never matches a tag filter in the feed, so nobody browsing by tag will ever reach it</div></div>
+              <div class="sub">People browsing Discover by tag will only see posts with that tag</div></div>
             <span class="spacer"></span>
             <span id="tags-untagged-count"></span>
           </div>
@@ -545,18 +529,18 @@ export async function render(root) {
         </div>
       </div>
 
-      <div class="section-title">Surfaces</div>
+      <div class="section-title">Categories</div>
       <div class="grid grid-2 grid-top">
         <div class="card">
           <div class="card-head">
-            <div><h3>Surface split</h3><div class="sub" id="tags-surface-sub">Counting</div></div>
+            <div><h3>Posts by category</h3><div class="sub" id="tags-surface-sub">Counting</div></div>
           </div>
           <div class="card-body" id="tags-surface">${skeleton('rows', 5)}</div>
         </div>
         <div class="card">
           <div class="card-head">
             <div><h3>App names</h3>
-              <div class="sub" id="tags-apps-sub">Whose apps these screenshots are of, folded so that one spelling of a name is one app</div></div>
+              <div class="sub" id="tags-apps-sub">Names people give their apps when they post</div></div>
           </div>
           <div class="card-body" id="tags-apps">${skeleton('rows', 6)}</div>
         </div>
@@ -566,7 +550,7 @@ export async function render(root) {
       <div class="card">
         <div class="card-head">
           <div><h3>Templates behind these posts</h3>
-            <div class="sub" id="tags-templates-sub">Eight posts from one person and eight from eight people are the same count and different facts, so the author column sits beside it</div></div>
+            <div class="sub" id="tags-templates-sub">See how many posts and authors used each template</div></div>
         </div>
         <div class="card-body" id="tags-templates">${skeleton('rows', 6)}</div>
       </div>
@@ -637,7 +621,7 @@ export async function render(root) {
       // The row already carries a `title` with the count and the share in it.
       // An aria-label replaces that for a screen reader rather than adding to
       // it, so it has to repeat the number as well as say where the row goes.
-      row.setAttribute('aria-label', `${label}, ${value}. Opens the Feed filtered to this tag`);
+      row.setAttribute('aria-label', `${label}, ${value}. View posts with this tag`);
     }
   }
   hosts.top.addEventListener('click', (ev) => {
@@ -719,12 +703,12 @@ export async function render(root) {
     const windowTotal = sample.totalItems;
     const tiles = [
       {
-        label: 'Posts in this window',
+        label: 'Posts in this date range',
         value: compact(windowTotal),
-        meta: loaded === windowTotal ? 'all of them counted below' : `${n(loaded)} of them counted below`,
+        meta: loaded === windowTotal ? 'All posts counted below' : `${n(loaded)} posts counted below`,
       },
       {
-        label: 'Distinct tags',
+        label: 'Different tags',
         value: compact(counts.tagKinds),
         meta: `${n(counts.tagUses)} tag uses across ${n(counts.taggedPosts)} posts`,
       },
@@ -739,18 +723,18 @@ export async function render(root) {
         value: untaggedTotal === null ? 'unknown' : compact(untaggedTotal),
         meta:
           untaggedTotal === null
-            ? 'the count could not be read, see the panel below'
-            : `${pct(untaggedTotal, windowTotal)} of this window`,
+            ? 'Could not count posts without tags'
+            : `${pct(untaggedTotal, windowTotal)} of posts in this date range`,
       },
       {
         label: 'App names',
         value: compact(counts.appKinds),
-        meta: `${n(counts.unnamed)} posts named no app`,
+        meta: `${n(counts.unnamed)} posts without an app name`,
       },
       {
         label: 'Made from a template',
         value: compact(counts.fromTemplate),
-        meta: `${n(counts.templateKinds)} distinct templates`,
+        meta: `${n(counts.templateKinds)} different templates`,
       },
     ];
     hosts.kpis.innerHTML = tiles
@@ -793,8 +777,8 @@ export async function render(root) {
      */
     const population = scope === 'all' ? 'hidden posts included' : 'hidden posts excluded';
     hosts.topSub.textContent = serverCanAnswer
-      ? 'Counted by the database over every post published in the last 30 days, hidden posts included'
-      : `Counted in the browser from the ${n(sample.items.length)} posts loaded for this window, ${population}`;
+      ? 'All posts from the last 30 days, including hidden posts'
+      : `Based on ${n(sample.items.length)} posts in this date range, ${population}`;
 
     /*
      * The JSON1 notice. This is the case the whole panel is arranged around: a
@@ -810,8 +794,8 @@ export async function render(root) {
       pieces.push(
         node(
           errorState(
-            'The database cannot answer this',
-            'The SQLite build on this box has no JSON1 functions, so the server cannot look inside the tags column and its own ranking came back with nothing in it. That is not the same as there being no tags. Anything below this line was counted in the browser instead'
+            'Full tag totals unavailable',
+            'The server could not count tags. Any counts below come from the posts loaded on this page'
           )
         )
       );
@@ -825,8 +809,8 @@ export async function render(root) {
       pieces.push(
         node(
           emptyState(
-            'No tags in this window',
-            'A tag is counted when somebody publishes a post with the tag field filled in, so widening the range or waiting for the next post is what fills this'
+            'No tags in this date range',
+            'Choose a longer date range to check earlier posts'
           )
         )
       );
@@ -860,15 +844,14 @@ export async function render(root) {
     // The same two-branch sentence as the tag panel above, and for the same
     // reason: the population is what makes a count comparable to anything else.
     hosts.surfaceSub.textContent = serverCanAnswer
-      ? 'Counted by the database over every post on the box, hidden posts included'
-      : `Counted in the browser from the ${n(sample.items.length)} posts loaded for this window, ${
+      ? 'All posts, including hidden posts'
+      : `Based on ${n(sample.items.length)} posts in this date range, ${
           scope === 'all' ? 'hidden posts included' : 'hidden posts excluded'
         }`;
 
     if (!use.length) {
       hosts.surface.innerHTML = emptyState(
-        'No posts in this window',
-        'Every post carries a surface, so this fills as soon as there is one post inside the range'
+        'No posts in this date range'
       );
       return;
     }
@@ -876,23 +859,24 @@ export async function render(root) {
     const shell = document.createElement('div');
     shell.className = 'stack';
 
-    const ring = donut({ rows: use });
+    const ring = donut({ rows: use.map((row) => ({ ...row, label: postCategoryLabel(row.k) })) });
     // See `nameChart`. Without this the ring reads out as five bare percentages
     // and a total, and the table under it is where the answer actually is.
     nameChart(
       ring,
-      `Posts by surface, ${n(use.reduce((sum, row) => sum + (Number(row.n) || 0), 0))} in this window. ` +
-        'Every surface is listed with its own count in the table under the ring'
+      `Posts by category, ${n(use.reduce((sum, row) => sum + (Number(row.n) || 0), 0))} in this date range. ` +
+        'The table below shows the count for each category'
     );
     shell.append(ring);
 
     const table = document.createElement('div');
     table.className = 'table-wrap';
     table.innerHTML = `<table class="data">
-      <thead><tr><th>Surface</th><th class="num">Posts</th><th>Last posted</th></tr></thead>
+      <thead><tr><th>Category</th><th class="num">Posts</th><th>Last posted</th></tr></thead>
       <tbody>${use
         .map((row) => {
           const key = String(row.k || 'unknown');
+          const label = postCategoryLabel(key);
           /*
            * Linkable is now decided by the LINK, not by the label.
            *
@@ -915,14 +899,14 @@ export async function render(root) {
           return `<tr${known ? ` class="clickable" data-go="${esc(hash)}"` : ''}>
             <td>${
               known
-                ? cellLink(hash, key)
+                ? cellLink(hash, label)
                 : `<span class="muted" title="${esc(
-                    `The Feed has no filter for ${key}, so there is nowhere for this row to go`
-                  )}">${esc(key)}</span>`
+                    `No post filter is available for ${label}`
+                  )}">${esc(label)}</span>`
             }</td>
             <td class="num">${esc(n(row.n))}</td>
             <td class="nowrap muted tiny"${last ? ` title="${esc(stamp(last))}"` : ''}>${
-              last ? esc(ago(last)) : 'not in the counted posts'
+              last ? esc(ago(last)) : 'No date in loaded posts'
             }</td>
           </tr>`;
         })
@@ -935,12 +919,12 @@ export async function render(root) {
   function paintApps(sample, apps) {
     const loaded = sample.items.length;
     hosts.appsSub.textContent =
-      `Counted in the browser from the ${n(loaded)} posts loaded for this window, folded so that one spelling of a name is one app`;
+      `Based on ${n(loaded)} posts. Names are grouped regardless of capitalization`;
 
     if (!apps.rows.length) {
       hosts.apps.innerHTML = emptyState(
-        'No app names in this window',
-        `The app name is optional when a post is published and ${n(apps.unnamed)} of the posts counted here left it empty`
+        'No app names in this date range',
+        'The app name is optional when posting'
       );
       return;
     }
@@ -973,13 +957,12 @@ export async function render(root) {
   function paintTemplates(sample, templates) {
     const loaded = sample.items.length;
     hosts.templatesSub.textContent =
-      `Counted in the browser from the ${n(loaded)} posts loaded for this window. ` +
-      'Eight posts from one person and eight from eight people are the same count and different facts, so the author column sits beside it';
+      `Based on ${n(loaded)} posts. ` +
+      'See how many posts and authors used each template';
 
     if (!templates.rows.length) {
       hosts.templates.innerHTML = emptyState(
-        'No template was recorded on any of these posts',
-        'A post carries a template id when it was exported from a template in the editor, so this fills as those are published'
+        'No templates listed for these posts'
       );
       return;
     }
@@ -987,12 +970,12 @@ export async function render(root) {
     const shown = templates.rows.length;
     const note = [];
     if (templates.total > shown) note.push(`Top ${n(shown)} of ${n(templates.total)} templates`);
-    note.push(`${n(templates.none)} of the posts counted here recorded no template`);
+    note.push(`${n(templates.none)} posts with no template listed`);
     // The Feed has no template filter, so a template row opens a Feed SEARCH on
     // the id instead. That search is capped at twenty posts by the route, and an
     // operator who clicks a row showing 40 posts and lands on 20 deserves to
     // have been told which of the two numbers is the incomplete one.
-    note.push('A template id opens the Feed as a search, which answers the newest 20 posts built from it');
+    note.push('Select a template ID to see up to 20 of its newest matching posts');
 
     hosts.templates.innerHTML = `<div class="stack">
       <div class="table-wrap"><table class="data">
@@ -1041,8 +1024,7 @@ export async function render(root) {
 
     if (!page.items.length) {
       hosts.untagged.innerHTML = emptyState(
-        'Every post in this window carries a tag',
-        'A post published with the tag field left empty lands here, because the feed matches a tag filter against the tags column and an empty one never matches'
+        'No posts without tags in this date range'
       );
       return;
     }
@@ -1054,7 +1036,7 @@ export async function render(root) {
 
     hosts.untagged.innerHTML = `<div class="stack">
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Post</th><th>Author</th><th>Surface</th><th>Published</th></tr></thead>
+        <thead><tr><th>Post</th><th>Author</th><th>Category</th><th>Published</th></tr></thead>
         <tbody>${page.items
           .map((post) => {
             const author = post.expand?.author || null;
@@ -1069,7 +1051,7 @@ export async function render(root) {
                   ? `<span class="identity">${avatar(author, 'sm')}<span class="muted tiny">${esc(nameOf(author))}${handle ? ` ${esc(handle)}` : ''}</span></span>`
                   : '<span class="muted tiny">account deleted</span>'
               }</td>
-              <td><span class="surface-chip">${esc(post.surface || 'unknown')}</span></td>
+              <td><span class="surface-chip">${esc(postCategoryLabel(post.surface || 'unknown'))}</span></td>
               <td class="nowrap muted tiny" title="${esc(stamp(post.created))}">${esc(ago(post.created))}</td>
             </tr>`;
           })
@@ -1135,7 +1117,7 @@ export async function render(root) {
     inflight = null;
 
     if (sampleResult.error) {
-      const message = errorState('Could not read the posts in this window', sampleResult.error);
+      const message = errorState('Could not load posts in this date range', sampleResult.error);
       /*
        * The tile strip is cleared rather than filled with a sixth copy of the
        * same red box. A `.grid-kpi` column is 200px wide, so an error state
@@ -1148,14 +1130,14 @@ export async function render(root) {
       hosts.surface.innerHTML = message;
       hosts.apps.innerHTML = message;
       hosts.templates.innerHTML = message;
-      hosts.coverage.textContent = 'The post list could not be read, so nothing below it could be counted';
+      hosts.coverage.textContent = 'Could not load posts for these totals';
       // The subtitles name a source, and after a failure there is no source. A
       // card head still reading "Counting" over a body that has already given up
       // is the kind of small lie that makes an operator distrust the rest.
-      hosts.topSub.textContent = 'Nothing could be counted for this window';
-      hosts.surfaceSub.textContent = 'Nothing could be counted for this window';
-      hosts.appsSub.textContent = 'Nothing could be counted for this window';
-      hosts.templatesSub.textContent = 'Nothing could be counted for this window';
+      hosts.topSub.textContent = 'Counts unavailable';
+      hosts.surfaceSub.textContent = 'Counts unavailable';
+      hosts.appsSub.textContent = 'Counts unavailable';
+      hosts.templatesSub.textContent = 'Counts unavailable';
     } else {
       const sample = { items: sampleResult.value.items || [], totalItems: sampleResult.value.totalItems || 0 };
       const loaded = sample.items.length;
@@ -1171,8 +1153,8 @@ export async function render(root) {
        */
       hosts.coverage.textContent =
         loaded >= sample.totalItems
-          ? `All ${n(sample.totalItems)} ${scopeWord} in this window were counted`
-          : `The newest ${n(loaded)} of ${n(sample.totalItems)} ${scopeWord} in this window were counted, so every count below is a floor`;
+          ? `Counts use all ${n(sample.totalItems)} ${scopeWord} in this date range`
+          : `Some counts use only the newest ${n(loaded)} of ${n(sample.totalItems)} ${scopeWord} in this date range`;
 
       const tagRows = countTags(sample.items, 14);
       const surfaceRows = countSurfaces(sample.items);
@@ -1211,7 +1193,7 @@ export async function render(root) {
 
     if (untaggedResult.error) {
       hosts.untaggedCount.innerHTML = '';
-      hosts.untagged.innerHTML = errorState('Could not count the untagged posts', untaggedResult.error);
+      hosts.untagged.innerHTML = errorState('Could not count posts without tags', untaggedResult.error);
     } else {
       paintUntagged({
         items: untaggedResult.value.items || [],
@@ -1228,9 +1210,9 @@ export async function render(root) {
      */
     if (statsError && !sampleResult.error) {
       hosts.topSub.textContent =
-        `The database ranking could not be read (${statsError.message || 'no detail was returned'}), so this is counted in the browser from the ${n(
+        `Full tag totals unavailable. Based on ${n(
           sampleResult.value.items?.length || 0
-        )} posts loaded for this window`;
+        )} posts in this date range`;
     }
 
     painted = true;

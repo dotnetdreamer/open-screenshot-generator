@@ -61,6 +61,7 @@ import {
   nameOf,
   newRef,
   openDrawer,
+  postCategoryLabel,
   rawJson,
   skeleton,
   stamp,
@@ -90,19 +91,17 @@ const RECOUNT_LIMIT = 500;
 const DRIFT_SPECS = [
   {
     scope: 'post_count',
-    label: 'Posts published',
-    button: 'Recount post counts',
+    label: 'Post count',
+    button: 'Fix post counts',
     stored: 'post_count_stored',
     actual: 'post_count_actual',
-    source: 'counted from the posts table',
   },
   {
     scope: 'followers',
     label: 'Followers',
-    button: 'Recount follower counts',
+    button: 'Fix follower counts',
     stored: 'followers_stored',
     actual: 'followers_actual',
-    source: 'counted from the follows table',
   },
 ];
 
@@ -298,7 +297,7 @@ function countsGrid(counts) {
         'Followers',
         n(c.followers_actual),
         [`following ${n(c.following)}`],
-        'Counted from the follows table, not read from the stored column'
+        'Number of accounts that follow this account'
       )}
       ${tile('Likes received', n(c.received_likes), [
         `${n(c.received_comments)} comments`,
@@ -339,10 +338,10 @@ function driftCard(drift) {
   if (!off.length) {
     return `<div class="finding">
         <div class="finding-head">
-          <h3>Stored counters</h3>
-          <div class="sub">post_count and followers on this row, checked against the posts and follows tables</div>
+          <h3>Post and follower counts</h3>
+          <div class="sub">Counts shown on the profile</div>
         </div>
-        <div class="finding-clear">${chip('agree', 'good')} Both cached counters match the join tables</div>
+        <div class="finding-clear">${chip('up to date', 'good')} Both counts match</div>
       </div>`;
   }
 
@@ -353,11 +352,10 @@ function driftCard(drift) {
       const gap = stored - actual;
       return `<div class="setting">
           <div>
-            <div class="setting-key">${esc(spec.scope)}</div>
-            <div class="setting-desc">${esc(spec.label)}, ${esc(spec.source)}</div>
+            <div class="setting-key">${esc(spec.label)}</div>
           </div>
           <div class="setting-val">
-            ${chip(`stored ${n(stored)}`, 'warn')}
+            ${chip(`shown ${n(stored)}`, 'warn')}
             ${chip(`actual ${n(actual)}`, 'good')}
             <span class="muted tiny">${esc(
               gap > 0 ? `reads ${n(gap)} too high` : `reads ${n(-gap)} too low`
@@ -373,19 +371,14 @@ function driftCard(drift) {
 
   return `<div class="finding is-active">
       <div class="finding-head">
-        ${chip(off.length === 1 ? '1 counter is wrong' : `${n(off.length)} counters are wrong`, 'warn')}
-        <h3>Stored counters disagree with the join tables</h3>
-        <div class="sub">Nothing recomputes these columns. A cascade delete takes the join rows and leaves the
-          cached number behind, so this is what that looks like afterwards</div>
+        ${chip(off.length === 1 ? '1 count is off' : `${n(off.length)} counts are off`, 'warn')}
+        <h3>Post and follower counts</h3>
+        <div class="sub">The counts shown on the profile can fall out of date after an account is deleted</div>
       </div>
       <div class="finding-body">
         ${rows}
         <div class="card-body">
-          <p class="note muted">Recount rebuilds the column from the join
-            table for up to ${n(RECOUNT_LIMIT)} drifting rows across the whole table, not only this account, and
-            it writes only the rows that are actually wrong. If more than that have drifted it says so and you
-            run it again. The stored number is what the app shows on a profile, so until this is run the person
-            and everybody reading their page sees the wrong one</p>
+          <p class="note muted">Fix counts updates up to ${n(RECOUNT_LIMIT)} incorrect counts across all accounts. Run the same action again if counts still need fixing</p>
         </div>
       </div>
     </div>`;
@@ -397,35 +390,34 @@ function identityCard(account) {
   const providers = providersOf(a);
 
   return `<div class="card">
-      <div class="card-head"><h3>Identity</h3><span class="spacer"></span>
-        <span class="muted tiny">the row as it is stored</span></div>
+      <div class="card-head"><h3>Account details</h3></div>
       <div class="card-body">
         <dl class="kv">
-          <dt>Account id</dt><dd class="mono">${esc(a.id)}</dd>
+          <dt>Account ID</dt><dd class="mono">${esc(a.id)}</dd>
           <dt>Display name</dt><dd>${esc(a.display_name || a.name || 'none set')}</dd>
-          <dt>Handle</dt><dd>${
+          <dt>Username</dt><dd>${
             a.handle
               ? `<span class="mono">${esc(handleOf(a))}</span>`
-              : '<span class="muted">never claimed one</span>'
+              : '<span class="muted">No username</span>'
           }</dd>
-          <dt>Email</dt><dd>${esc(a.email || 'none on the row')}</dd>
+          <dt>Email</dt><dd>${esc(a.email || 'No email address')}</dd>
           <dt>Bio</dt><dd>${a.bio ? esc(a.bio) : '<span class="muted">empty</span>'}</dd>
           <dt>Signed in with</dt><dd><span class="chip-row">${providerChips(a)}</span></dd>
           ${
             a.google_sub
-              ? `<dt>Google subject</dt><dd class="mono">${esc(a.google_sub)}</dd>`
+              ? `<dt>Google account ID</dt><dd class="mono">${esc(a.google_sub)}</dd>`
               : ''
           }
-          ${a.github_id ? `<dt>GitHub id</dt><dd class="mono">${esc(a.github_id)}</dd>` : ''}
+          ${a.github_id ? `<dt>GitHub account ID</dt><dd class="mono">${esc(a.github_id)}</dd>` : ''}
           <dt>Badge</dt><dd>${
             a.verified_badge ? chip('verified badge', 'good') : '<span class="muted">no badge</span>'
           }</dd>
           <dt>Status</dt><dd>${a.banned ? chip('banned', 'bad') : chip('active', 'good')}</dd>
-          <dt>Stored counters</dt><dd class="num">post_count ${n(a.post_count)}, followers ${n(
+          <dt>Profile counts</dt><dd class="num">${n(a.post_count)} posts, ${n(
             a.followers
-          )}</dd>
+          )} followers</dd>
           <dt>Joined</dt><dd>${esc(stamp(a.created))} <span class="muted">(${esc(ago(a.created))})</span></dd>
-          <dt>Row last written</dt><dd>${esc(stamp(a.updated))} <span class="muted">(${esc(
+          <dt>Last updated</dt><dd>${esc(stamp(a.updated))} <span class="muted">(${esc(
             ago(a.updated)
           )})</span></dd>
         </dl>
@@ -517,7 +509,7 @@ function postRows(posts) {
               ].join(', ')
             )}</div>
           </td>
-          <td><span class="surface-chip">${esc(post.surface || 'no surface')}</span></td>
+          <td><span class="surface-chip">${esc(postCategoryLabel(post.surface))}</span></td>
           <td class="num">${n(post.likes)}</td>
           <td class="num">${n(post.comments)}</td>
           <td class="num">${n(post.views)}</td>
@@ -546,7 +538,7 @@ function commentRows(comments) {
         ? `<a href="#/post/${esc(row.post)}" data-go="#/post/${esc(row.post)}">${esc(
             row.post_title || 'Untitled post'
           )}</a>`
-        : '<span class="muted">its post is gone</span>';
+        : '<span class="muted">Post unavailable</span>';
 
       return `<tr${row.post ? ` class="clickable" data-go="#/post/${esc(row.post)}"` : ''}>
           <td>
@@ -590,7 +582,7 @@ function projectRows(projects) {
           </td>
           <td class="num">${n(project.boards)}</td>
           <td class="num" title="${esc(
-            `document ${bytes(project.doc_bytes)}, assets ${bytes(project.asset_bytes)}`
+            `Project file ${bytes(project.doc_bytes)}, attachments ${bytes(project.asset_bytes)}`
           )}">${esc(bytes(total))}</td>
           <td><span class="chip-row">${marks}</span></td>
           <td class="num">${n(project.format_version)}</td>
@@ -627,19 +619,19 @@ function renderAccount(data) {
       <div class="identity-text">
         <h3 class="truncate">${esc(name)}</h3>
         <div class="sub truncate">${esc(
-          [handle, account.email].filter(Boolean).join(' · ') || 'no handle and no email'
+          [handle, account.email].filter(Boolean).join(' · ') || 'No username or email'
         )}</div>
       </div>
       ${account.banned ? chip('banned', 'bad') : ''}
       <span class="spacer"></span>
       <button class="btn btn-sm" type="button" data-act="${account.banned ? 'unban' : 'ban'}">${
-        account.banned ? 'Unban' : 'Ban'
+        account.banned ? 'Lift ban' : 'Ban'
       }</button>
       <button class="btn btn-sm" type="button" data-act="${
         account.verified_badge ? 'unverify' : 'verify'
-      }">${account.verified_badge ? 'Remove badge' : 'Verify badge'}</button>
-      <button class="btn btn-sm" type="button" data-copy="${esc(account.id)}">Copy id</button>
-      <button class="btn btn-sm btn-danger" type="button" data-act="delete">Delete</button>`
+      }">${account.verified_badge ? 'Remove badge' : 'Give badge'}</button>
+      <button class="btn btn-sm" type="button" data-copy="${esc(account.id)}">Copy account ID</button>
+      <button class="btn btn-sm btn-danger" type="button" data-act="delete">Delete account</button>`
   );
 
   return `${head}
@@ -652,11 +644,11 @@ function renderAccount(data) {
         title: 'Posts',
         count: shownOf(data.posts, counts.posts),
         rows: postRows(data.posts),
-        head: '<th>Post</th><th>Surface</th><th class="num">Likes</th><th class="num">Comments</th><th class="num">Views</th><th>Published</th>',
-        note: 'Open one to see its images, its comment thread and who liked it',
+        head: '<th>Post</th><th>Category</th><th class="num">Likes</th><th class="num">Comments</th><th class="num">Views</th><th>Published</th>',
+        note: 'Open a post to see its images, comments and likes',
         empty: emptyState(
-          'Nothing published',
-          'Posts this account shares to the community feed land here, newest first'
+          'No posts yet',
+          'Posts this account publishes to Discover appear here'
         ),
       })}
 
@@ -665,10 +657,10 @@ function renderAccount(data) {
         count: shownOf(data.comments, counts.comments),
         rows: commentRows(data.comments),
         head: '<th>Comment</th><th>On</th><th class="num">Likes</th><th>Written</th>',
-        note: 'A comment opens the post it is on, which is where it can be hidden or deleted',
+        note: 'Open the post to hide or delete a comment',
         empty: emptyState(
           'No comments written',
-          'Anything this account writes under a post in the feed shows up here, newest first'
+          'Comments from this account appear here'
         ),
       })}
 
@@ -676,16 +668,16 @@ function renderAccount(data) {
         title: 'Cloud projects',
         count: shownOf(data.projects, counts.projects),
         rows: projectRows(data.projects),
-        head: '<th>Project</th><th class="num">Boards</th><th class="num">Size</th><th>Visibility</th><th class="num">Format</th><th>Updated</th>',
-        note: 'Size is the project document plus every asset saved with it. Open one for the asset list and the share link',
+        head: '<th>Project</th><th class="num">Artboards</th><th class="num">Size</th><th>Visibility</th><th class="num">File version</th><th>Updated</th>',
+        note: 'Size includes the project file and its attachments. Open a project to see its files and sharing options',
         empty: emptyState(
           'Nothing saved to the cloud',
           'Projects appear once this account turns on cloud saving in the editor'
         ),
       })}
 
-      <div class="card"><div class="card-body">${rawJson('Raw account row', account)}${rawJson(
-        'Raw counts',
+      <div class="card"><div class="card-body">${rawJson('Technical account details', account)}${rawJson(
+        'Technical count details',
         counts
       )}</div></div>
     </div>`;
@@ -801,7 +793,7 @@ export async function openAccount(id) {
     if (failure) {
       drawer.innerHTML = `${headShell('<h3>Account</h3>')}
         <div class="drawer-body" data-body>
-          ${errorState('Could not read this account', failure)}
+          ${errorState('Could not load this account', failure)}
           <div><button class="btn" type="button" data-retry>Try again</button></div>
         </div>`;
     } else if (data) {
@@ -874,32 +866,24 @@ export async function openAccount(id) {
       ok = await confirmAction({
         title: action === 'ban' ? `Ban ${name}?` : `Lift the ban on ${name}?`,
         danger: action === 'ban',
-        confirmLabel: action === 'ban' ? 'Ban' : 'Unban',
+        confirmLabel: action === 'ban' ? 'Ban' : 'Lift ban',
         from: account.banned ? 'banned' : 'active',
         to: action === 'ban' ? 'banned' : 'active',
         body:
           action === 'ban'
-            ? `<p><strong>${safeName}</strong> is refused at every route that checks the flag, and every token
-                 they are holding stops working on their next request rather than at expiry.</p>
-               <p class="muted">Their ${plural(counts.posts, 'post', 'posts')} and ${plural(
-                 counts.comments,
-                 'comment',
-                 'comments'
-               )} stay in the feed. Nothing is deleted and this is reversible from here.</p>`
+            ? `<p><strong>${safeName}</strong> will lose access the next time they use the app online. Their posts, comments and cloud projects stay in place. You can lift the ban later.</p>`
             : `<p><strong>${safeName}</strong> can sign in, post and comment again.</p>`,
       });
     } else if (action === 'verify' || action === 'unverify') {
       ok = await confirmAction({
-        title: action === 'verify' ? `Give ${name} the badge?` : `Take the badge off ${name}?`,
-        confirmLabel: action === 'verify' ? 'Verify badge' : 'Remove badge',
+        title: action === 'verify' ? `Give ${name} a verified badge?` : `Remove the verified badge from ${name}?`,
+        confirmLabel: action === 'verify' ? 'Give badge' : 'Remove badge',
         from: account.verified_badge ? 'verified badge' : 'no badge',
         to: action === 'verify' ? 'verified badge' : 'no badge',
         body:
           action === 'verify'
-            ? `<p>The badge shows next to <strong>${safeName}</strong> everywhere their posts appear. It is a
-                 claim this box is making about them, not something they earned by a rule.</p>`
-            : `<p>The badge stops showing next to <strong>${safeName}</strong>. Nothing else about the account
-                 changes.</p>`,
+            ? `<p>The app will show a verified badge next to <strong>${safeName}</strong> in the feed.</p>`
+            : `<p>The app will remove the verified badge next to <strong>${safeName}</strong> in the feed.</p>`,
       });
     } else {
       /*
@@ -921,15 +905,15 @@ export async function openAccount(id) {
         title: `Delete ${name}?`,
         danger: true,
         confirmLabel: 'Delete account',
-        body: `<p>Deleting <strong>${safeName}</strong> removes, by cascade:</p>
+        body: `<p>Deleting <strong>${safeName}</strong> permanently removes the following.</p>
           <ul>
             <li>${plural(counts.posts, 'post', 'posts')} and every screenshot uploaded with them</li>
             <li>${plural(counts.comments, 'comment', 'comments')}</li>
             <li>${plural(counts.projects, 'cloud project', 'cloud projects')}, ${plural(
               counts.assets,
-              'saved asset',
-              'saved assets'
-            )} and every file behind them</li>
+              'saved file',
+              'saved files'
+            )}</li>
             <li>${plural(counts.likes_given, 'like', 'likes')}, ${plural(
               counts.saves,
               'save',
@@ -939,18 +923,11 @@ export async function openAccount(id) {
               'comment like',
               'comment likes'
             )} they gave</li>
-            <li>${plural(counts.following, 'follow', 'follows')} out and ${plural(
-              counts.followers_actual,
-              'follower',
-              'followers'
-            )} in</li>
-            <li>their avatar, their handle and the row itself</li>
+            <li>${n(counts.following)} accounts they follow and ${plural(counts.followers_actual, 'follower', 'followers')}</li>
+            <li>their profile, profile picture and username</li>
           </ul>
-          <p><strong>This cannot be undone.</strong> There is no soft delete on this box and no backup this
-             dashboard can reach. Ban is the reversible version of this decision.</p>
-          <p class="muted">Like and follower counts on other people's rows may read high afterwards, because the
-             join rows go and the cached columns on those rows do not. Recount rebuilds them, from the Integrity
-             page or from any drawer that shows drift.</p>`,
+          <p><strong>This cannot be undone.</strong> Use Ban if you only need to block access.</p>
+          <p class="muted">Like, comment and follower counts can be too high after deletion. Use Fix counts in Data checks to update them.</p>`,
       });
     }
 
@@ -975,7 +952,7 @@ export async function openAccount(id) {
     } catch (err) {
       if (mine !== session) return;
       setBusy(false);
-      toast(err.message || 'That did not go through', 'bad');
+      toast(err.message || 'Could not update this account', 'bad');
     }
   };
 
@@ -1020,17 +997,9 @@ export async function openAccount(id) {
     if (!spec) return;
 
     const ok = await confirmAction({
-      title: `Rebuild the ${spec.label.toLowerCase()} counter?`,
-      confirmLabel: 'Rebuild counters',
-      body:
-        `<p>This rewrites <strong>${esc(spec.scope)}</strong>, ${esc(spec.source)}, for up to ` +
-        `<strong>${n(RECOUNT_LIMIT)}</strong> rows that disagree with it.</p>` +
-        '<ul>' +
-        '<li>Every drifting row in the table is in scope, not only this account</li>' +
-        '<li>Rows that already agree are not written, so nothing correct is restamped</li>' +
-        '<li>No account, post, comment or project is created, hidden or deleted</li>' +
-        '</ul>' +
-        '<p class="muted">If more than that have drifted it says so and you run it again</p>',
+      title: `${spec.button}?`,
+      confirmLabel: spec.button,
+      body: `<p>This updates up to ${n(RECOUNT_LIMIT)} incorrect counts across all accounts. Choose ${esc(spec.button)} again if more counts need fixing.</p>`,
     });
     if (!ok) return;
     if (mine !== session) return;
@@ -1044,20 +1013,20 @@ export async function openAccount(id) {
 
       if (left > 0) {
         toast(
-          `Rebuilt ${plural(fixed, 'row', 'rows')}, ${n(left)} still disagree. Run it again`,
+          `Fixed ${plural(fixed, 'count', 'counts')}. ${n(left)} still need fixing`,
           ''
         );
       } else if (fixed > 0) {
-        toast(`Rebuilt ${plural(fixed, 'row', 'rows')}, none left disagreeing`, 'good');
+        toast(`Fixed ${plural(fixed, 'count', 'counts')}`, 'good');
       } else {
-        toast('Nothing needed rebuilding, the columns already agree', 'good');
+        toast('All counts are up to date', 'good');
       }
 
       await load(true);
     } catch (err) {
       if (mine !== session) return;
       setBusy(false);
-      toast(err.message || 'The recount did not run', 'bad');
+      toast(err.message || 'Could not fix counts', 'bad');
     }
   };
 

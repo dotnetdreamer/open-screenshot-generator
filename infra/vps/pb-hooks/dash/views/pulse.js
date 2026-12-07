@@ -67,6 +67,7 @@ import {
   skeleton,
   clock,
   stamp,
+  postCategoryLabel,
 } from '../ui.js';
 
 /**
@@ -111,92 +112,70 @@ const WALL_MAX = 60;
 const ID_RE = /^[a-z0-9]{15}$/;
 
 /**
- * The seven loud settings, in the order the services panel reads best, with
- * what each one means when it is not in its usual position.
- *
- * `stats.switches` hands back the RAW stored string, unparsed, so a value of
- * `"ture"` stays visible as `ture` rather than being quietly folded into false.
- * That is deliberate on the server and this panel keeps the bargain: a value
- * that is neither `true` nor `false` gets no colour at all and says plainly that
- * the box will fall back to its built in default, which is the only honest
- * reading of a typo in a settings row.
- *
- * `on` and `off` are the chip kinds, and they are NOT symmetric. `enabled`
- * being false closes every community route on the box, which is serious.
- * `github_allow_pat` being TRUE is the loose one, because it lets a pasted
- * personal access token stand in for an OAuth round trip. Colouring both by the
- * literal boolean would say the opposite of what an operator needs to see.
- *
- * `whenOn` and `whenOff` are two sentences rather than one for the same reason.
- * A single note has to be written about one of the two positions, and the first
- * version of this panel wrote them all about the OFF position, so a healthy box
- * read `Community API [true] off closes every community route on this box`.
- * That is a true sentence sitting under a chip that says the opposite, and at a
- * glance it is an outage notice. Say what IS, and let the other state be found
- * by flipping the switch on the Settings page. `about` is the neutral form, for
- * the three cases where there is no position to describe: a missing row, a value
- * that is neither true nor false, and the one setting here that holds text.
+ * The settings shown in the service status panel. The chip color reflects the
+ * effect of a setting. For example, allowing GitHub access tokens gets a
+ * warning. The panel shows unfamiliar saved values as entered.
  */
 const SWITCHES = [
   {
     k: 'enabled',
-    label: 'Community API',
+    label: 'Discover',
     on: 'good',
     off: 'bad',
-    whenOn: 'every community route on this box is answering',
-    whenOff: 'every community route is closed, and the app sees the community as turned off',
-    about: 'the master switch over every community route on this box',
+    whenOn: 'People can open Discover',
+    whenOff: 'Discover is unavailable in the app',
+    about: 'Controls access to Discover',
   },
   {
     k: 'writes_enabled',
-    label: 'Writes',
+    label: 'Posting and saving',
     on: 'good',
     off: 'warn',
-    whenOn: 'posts, comments, likes and follows are all being accepted',
-    whenOff: 'the feed stays readable and nothing new can land on it',
-    about: 'whether anything new may be written to the community',
+    whenOn: 'People can post, comment, like, follow and save cloud projects',
+    whenOff: 'People can read Discover. Posting, commenting, liking, following and cloud saves are paused',
+    about: 'Controls changes to Discover and new cloud saves',
   },
   {
     k: 'signin_enabled',
-    label: 'Sign in',
+    label: 'Account sign-in',
     on: 'good',
     off: 'warn',
-    whenOn: 'a new session can be started with Google or GitHub',
-    whenOff: 'no new session can be started, tokens already issued keep working',
-    about: 'whether a new session may be started at all',
+    whenOn: 'People can sign in using an available sign-in method',
+    whenOff: 'People who are already signed in can keep using their accounts. New sign-ins are paused',
+    about: 'Controls whether people can sign in',
   },
   {
     k: 'cloud_projects_enabled',
     label: 'Cloud projects',
     on: 'good',
     off: 'warn',
-    whenOn: 'projects can be saved to and loaded from this box',
-    whenOff: 'saving and loading are both refused, nothing already stored is removed',
-    about: 'whether the editor may use this box as its project storage',
+    whenOn: 'People can save and open cloud projects',
+    whenOff: 'Existing cloud projects are kept. Opening and saving them is paused',
+    about: 'Controls whether people can save and open cloud projects',
   },
   {
     k: 'github_allow_pat',
-    label: 'GitHub personal tokens',
+    label: 'Sign in with a GitHub access token',
     on: 'warn',
     off: 'good',
-    whenOn: 'a pasted personal access token signs somebody in with no OAuth round trip',
-    whenOff: 'GitHub sign in has to go through OAuth, which is the tighter of the two',
-    about: 'whether a pasted GitHub token counts as a sign in',
+    whenOn: 'People can sign in by pasting a GitHub access token',
+    whenOff: 'People sign in through GitHub directly',
+    about: 'Controls whether people can sign in with a GitHub access token',
   },
   {
     k: 'avatar_fetch_enabled',
-    label: 'Avatar fetch',
+    label: 'Profile pictures from Google and GitHub',
     on: 'good',
     off: '',
-    whenOn: 'a new account keeps the picture its provider handed over',
-    whenOff: 'a new account keeps its initials instead of the provider picture',
-    about: 'whether the provider picture is fetched at sign in',
+    whenOn: 'Uses the profile picture from Google or GitHub when available',
+    whenOff: 'New accounts show initials',
+    about: 'Controls whether the app copies profile pictures from Google or GitHub',
   },
   {
     k: 'moderation_note',
-    label: 'Moderation note',
+    label: 'Message in Discover',
     text: true,
-    about: 'shown to somebody whose post was hidden',
+    about: 'Shown at the top of Discover',
   },
 ];
 
@@ -270,8 +249,8 @@ export async function render(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h2>Pulse</h2>
-        <div class="sub">What the community looks like right now, and the shape of the window behind it</div>
+        <h2>Overview</h2>
+        <div class="sub">See Discover activity, cloud projects and service status</div>
       </div>
       <div class="page-tools">
         <span class="chip" id="pulse-live-chip" hidden></span>
@@ -281,7 +260,7 @@ export async function render(root) {
 
     <div id="pulse-hero"></div>
 
-    <div class="section-title">Trend</div>
+    <div class="section-title">Activity over time</div>
     <div class="filter-row">
       <div class="segmented" id="pulse-range" role="group" aria-label="Time range">
         ${RANGES.map(
@@ -289,7 +268,7 @@ export async function render(root) {
             `<button type="button" data-range="${esc(r.id)}" aria-pressed="${r.id === range.id}">${esc(r.label)}</button>`
         ).join('')}
       </div>
-      <span class="muted tiny" id="pulse-range-note">Buckets are UTC, and the tiles and the charts describe the same window</span>
+      <span class="muted tiny" id="pulse-range-note">Charts and totals use the same time range and show times in UTC</span>
     </div>
     <div class="stack">
       <div id="pulse-kpis"></div>
@@ -301,8 +280,8 @@ export async function render(root) {
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>Surface split</h3>
-            <div class="sub">every post ever, by the canvas it was made for</div>
+            <h3>Posts by category</h3>
+            <div class="sub">All posts, including hidden posts</div>
           </div>
         </div>
         <div class="card-body" id="pulse-surface"></div>
@@ -311,7 +290,7 @@ export async function render(root) {
         <div class="card-head">
           <div>
             <h3>Top tags</h3>
-            <div class="sub">the tags on every post published in the last 30 days, hidden ones included</div>
+            <div class="sub">Tags used in the last 30 days, including those on hidden posts</div>
           </div>
         </div>
         <div class="card-body" id="pulse-tags"></div>
@@ -323,7 +302,7 @@ export async function render(root) {
       <div class="card-head">
         <div>
           <h3>Top authors</h3>
-          <div class="sub">by posts published in the last 30 days, with the likes and views those posts have collected since</div>
+          <div class="sub">People who posted most in the last 30 days, with likes and views on those posts</div>
         </div>
       </div>
       <div class="card-body" id="pulse-authors"></div>
@@ -334,8 +313,8 @@ export async function render(root) {
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>PocketBase and posture</h3>
-            <div class="sub">what the box says about itself, and the switches that decide what it will answer</div>
+            <h3>Service status</h3>
+            <div class="sub">Check sign-in, backups and other service settings</div>
           </div>
         </div>
         <div class="card-body" id="pulse-services"></div>
@@ -343,20 +322,20 @@ export async function render(root) {
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>Rows on disk</h3>
-            <div class="sub">every collection, counted in SQL rather than listed and measured in the browser</div>
+            <h3>Database row counts</h3>
+            <div class="sub">Number of saved rows in each database table</div>
           </div>
         </div>
         <div class="card-body" id="pulse-tables"></div>
       </div>
     </div>
 
-    <div class="section-title">Arriving now</div>
+    <div class="section-title">Live activity</div>
     <div class="card">
       <div class="card-head">
         <div>
-          <h3>Live wall</h3>
-          <div class="sub">posts and comments as they are written, newest first, the last ${n(WALL_MAX)} kept</div>
+          <h3>New posts and comments</h3>
+          <div class="sub">Shows the latest ${n(WALL_MAX)} since you opened this page</div>
         </div>
         <span class="spacer"></span>
         <span class="muted tiny" id="pulse-wall-count"></span>
@@ -459,7 +438,7 @@ export async function render(root) {
   function nameChart(chart, title, sub) {
     if (!chart) return;
     chart.setAttribute('role', 'group');
-    chart.setAttribute('aria-label', `${title} chart, ${sub}. Table view below it lists every value`);
+    chart.setAttribute('aria-label', `${title} chart. ${sub}. Choose Table view for the numbers`);
   }
 
   hidePlots(chartHost);
@@ -487,8 +466,7 @@ export async function render(root) {
   servicesHost.innerHTML = skeleton('rows', 5);
   tablesHost.innerHTML = skeleton('rows', 6);
   wallHost.innerHTML = emptyState(
-    'Listening',
-    'Nothing has been posted or commented since this page opened. A new post or comment on the live box appears here within a second of being written'
+    'No new posts or comments yet'
   );
 
   // ------------------------------------------------------------ the hero ---
@@ -522,15 +500,14 @@ export async function render(root) {
             <div class="hero-figure">${esc(n(posts.visible))}</div>
           </div>
           <div class="hero-note">
-            ${esc(n(posts.hidden))} more are hidden and never reach it, and ${esc(n(posts.featured))} are featured.
-            ${esc(n(posts.silent))} of the visible ones have collected neither a like nor a comment,
-            which is the number that says whether the feed is answering the people posting to it.
+            ${esc(n(posts.hidden))} hidden and ${esc(n(posts.featured))} featured.
+            ${esc(n(posts.silent))} visible posts have no likes or comments.
           </div>
           <div>
             <div class="kpi-label">Accounts</div>
             <div class="kpi-value">${esc(compact(accounts.total))}</div>
             <div class="kpi-meta">${esc(
-              `${n(accounts.banned)} banned, ${n(accounts.verified)} with a badge`
+              `${n(accounts.banned)} banned, ${n(accounts.verified)} with a verified badge`
             )}</div>
           </div>
           <div>
@@ -621,13 +598,13 @@ export async function render(root) {
         color: 'var(--series-2)',
       },
       {
-        label: 'Cloud projects saved',
+        label: 'New cloud projects',
         // `projects` is the one series with a second column: `bytes` is the sum
         // of `doc_bytes + asset_bytes` for the projects created in that bucket,
         // which is the only place on this page that says how fast the disk is
         // filling rather than how full it already is.
         value: sum(buckets.projects),
-        note: `${bytes(sum(buckets.projects, 'bytes'))} written, ${n(projects.total)} in all`,
+        note: `${bytes(sum(buckets.projects, 'bytes'))} used by new projects, ${n(projects.total)} projects in all`,
         spark: buckets.projects,
         color: 'var(--series-1)',
       },
@@ -681,7 +658,7 @@ export async function render(root) {
      * "30 days" is a request and not a promise, and writing this line from
      * `range.label` would state a span the data underneath it might not cover.
      */
-    rangeNote.textContent = `Buckets are UTC. The tiles and the charts both count the last ${n(data.span)} ${
+    rangeNote.textContent = `UTC time range for charts and totals is the last ${n(data.span)} ${
       unit === 'hour' ? 'hours' : 'days'
     }`;
 
@@ -702,34 +679,34 @@ export async function render(root) {
     chartHost.replaceChildren(
       chartCard(
         'Posts published',
-        `one column per ${unit}, counted from the row's created stamp, hidden posts included`,
+        `Posts published per ${unit}, including hidden posts`,
         columnChart({ data: buckets.posts, title: 'Posts published', unit: 'posts' })
       ),
       chartCard(
         'New accounts',
-        `one column per ${unit}, counted from the account's created stamp, which is its first sign in`,
+        `Accounts created per ${unit}`,
         columnChart({ data: buckets.signups, color: 'var(--series-2)', title: 'New accounts', unit: 'accounts' })
       ),
       chartCard(
-        'Engagement',
-        'likes, saves and comments on one scale, so the three can be read against each other rather than against three different axes',
+        'Likes, saves and comments',
+        'Compare each count over the same time range',
         lineChart({
           series: [
             { key: 'likes', label: 'Likes', data: buckets.likes },
             { key: 'saves', label: 'Saves', data: buckets.saves },
             { key: 'comments', label: 'Comments', data: buckets.comments },
           ],
-          title: 'Engagement',
+          title: 'Likes, saves and comments',
           unit: 'events',
         })
       ),
       chartCard(
-        'Cloud projects saved',
-        `one column per ${unit}, counted when the project row was first written and not when it was last edited`,
+        'New cloud projects',
+        `Projects first saved to the cloud per ${unit}`,
         columnChart({
           data: buckets.projects,
           color: 'var(--series-4)',
-          title: 'Cloud projects saved',
+          title: 'New cloud projects',
           unit: 'projects',
         })
       )
@@ -746,8 +723,7 @@ export async function render(root) {
     const rows = (stats.posts && stats.posts.by_surface) || [];
     if (!rows.length) {
       surfaceHost.innerHTML = emptyState(
-        'No posts yet',
-        'The first post published on this box puts its surface here, and a post saved without one is counted as unknown'
+        'No posts yet'
       );
       return;
     }
@@ -755,11 +731,14 @@ export async function render(root) {
     // a value the group-by missed. It sums to `posts.total` today, and a donut
     // handed a total SMALLER than its rows ignores it, so there is no way for
     // this to draw a ring that overflows itself.
-    const ring = donut({ rows, total: stats.posts.total });
+    const ring = donut({
+      rows: rows.map((row) => ({ ...row, label: postCategoryLabel(row.k) })),
+      total: stats.posts.total,
+    });
     // The card head above this host carries the same two lines, and the donut
     // is the only thing in the host, so it is named from them for the same
     // reason the four trend charts are.
-    nameChart(ring, 'Surface split', 'every post ever, by the canvas it was made for');
+    nameChart(ring, 'Posts by category', 'All posts, including hidden posts');
     surfaceHost.replaceChildren(ring);
   }
 
@@ -779,15 +758,14 @@ export async function render(root) {
         `<div class="chip-row">${chip('could not run', 'warn')}</div>` +
         emptyState(
           'Tags could not be counted',
-          'Tags live in a JSON column and this box answered without the JSON1 extension, so the count did not run. This is not a claim that there are no tags'
+          'See Tags and categories for counts from recently loaded posts'
         );
       return;
     }
     const rows = stats.top_tags || [];
     if (!rows.length) {
       tagsHost.innerHTML = emptyState(
-        'No tags in the last 30 days',
-        'A post published in the last 30 days with at least one tag on it puts that tag here'
+        'No tags in the last 30 days'
       );
       return;
     }
@@ -809,8 +787,7 @@ export async function render(root) {
     const rows = stats.top_authors || [];
     if (!rows.length) {
       authorsHost.innerHTML = emptyState(
-        'Nobody has posted in the last 30 days',
-        'A post published in the last 30 days puts its author in this table'
+        'No posts in the last 30 days'
       );
       return;
     }
@@ -871,33 +848,33 @@ export async function render(root) {
     const rows = [];
 
     if (health === null) {
-      rows.push(['PocketBase', chip('not asked yet', ''), 'the liveness endpoint has not answered yet']);
+      rows.push(['PocketBase', chip('Checking', ''), '']);
     } else if (health instanceof Error) {
       rows.push([
         'PocketBase',
-        chip('did not answer', 'bad'),
-        health.message || 'the liveness endpoint could not be reached',
+        chip('Unavailable', 'bad'),
+        health.message || 'Could not contact PocketBase',
       ]);
     } else {
       const data = health.data || {};
       const ok = Number(health.code) === 200;
       rows.push([
         'PocketBase',
-        chip(ok ? 'answering' : `code ${health.code}`, ok ? 'good' : 'warn'),
+        chip(ok ? 'Online' : `Status ${health.code}`, ok ? 'good' : 'warn'),
         health.message || '',
       ]);
       rows.push([
         'Backups',
-        chip(data.canBackup ? 'possible' : 'blocked', data.canBackup ? 'good' : 'warn'),
+        chip(data.canBackup ? 'Available' : 'Unavailable', data.canBackup ? 'good' : 'warn'),
         data.canBackup
-          ? 'the data directory is writable, so a backup can be taken'
-          : 'PocketBase says it cannot write a backup right now, which is usually a full or read only disk',
+          ? 'PocketBase can save backups'
+          : 'PocketBase cannot save a backup right now. Check available disk space and write permissions',
       ]);
       if (data.possibleProxyHeader) {
         rows.push([
-          'Proxy header',
+          'Visitor IP addresses',
           chip(String(data.possibleProxyHeader), 'warn'),
-          'PocketBase sees a forwarding header it is not configured to trust, so the client IP it records may be the proxy and not the visitor',
+          'PocketBase may be recording the address of the server handling the connection. Ask your server administrator to check the proxy settings',
         ]);
       }
     }
@@ -906,14 +883,14 @@ export async function render(root) {
     // kept a second time here, so the two can never disagree.
     const state = pb.realtime.status;
     rows.push([
-      'Realtime',
+      'Live updates',
       chip(
-        state === 'live' ? 'connected' : state === 'connecting' ? 'connecting' : state === 'down' ? 'dropped' : 'idle',
+        state === 'live' ? 'Connected' : state === 'connecting' ? 'Connecting' : state === 'down' ? 'Disconnected' : 'Waiting',
         state === 'live' ? 'good' : state === 'down' ? 'bad' : ''
       ),
       state === 'live'
-        ? 'the live wall below is being fed by this stream'
-        : 'the wall stops filling while this is not connected, and it reconnects on its own',
+        ? 'New posts and comments appear as they arrive'
+        : 'Live updates resume when the connection returns',
     ]);
 
     /*
@@ -924,9 +901,9 @@ export async function render(root) {
      */
     if (statsError) {
       rows.push([
-        'Switch posture',
-        chip('not read', 'warn'),
-        'the stats route did not answer, so the seven loud settings could not be read here. The Settings page reads them straight off the collection',
+        'Service settings',
+        chip('Unavailable', 'warn'),
+        'Open Settings to review the saved values',
       ]);
     }
 
@@ -940,7 +917,7 @@ export async function render(root) {
         // The route flags a setting whose row is missing. That is a safe state
         // on this box, since the hooks fall back to `DEFAULTS`, but it is worth
         // saying out loud: the value on screen is not stored anywhere.
-        rows.push([spec.label, chip('not set', 'warn'), `${spec.about}. No row is stored, so the built in default applies`]);
+        rows.push([spec.label, chip('Using default', 'warn'), spec.about]);
         continue;
       }
 
@@ -951,14 +928,14 @@ export async function render(root) {
 
       if (value === 'true' || value === 'false') {
         const on = value === 'true';
-        rows.push([spec.label, chip(value, on ? spec.on : spec.off), on ? spec.whenOn : spec.whenOff]);
+        rows.push([spec.label, chip(on ? 'On' : 'Off', on ? spec.on : spec.off), on ? spec.whenOn : spec.whenOff]);
         continue;
       }
 
       rows.push([
         spec.label,
         chip(value || 'empty', ''),
-        `${spec.about}. That value is neither true nor false, so the box reads it as its built in default`,
+        `${spec.about}. Check the saved value in Settings`,
       ]);
     }
 
@@ -983,8 +960,7 @@ export async function render(root) {
     const rows = stats.tables || [];
     if (!rows.length) {
       tablesHost.innerHTML = emptyState(
-        'No collections were counted',
-        'The stats route counts every collection in one query, so an empty list here means that query did not run'
+        'Could not count database rows'
       );
       return;
     }
@@ -993,7 +969,7 @@ export async function render(root) {
       barList(rows, { color: 'var(--series-2)' }),
       node(
         `<p class="muted tiny">${esc(
-          `${n(total)} rows across ${n(rows.length)} collections. Join tables grow with every like, save and follow, and they are the ones worth watching`
+          `${n(total)} rows across ${n(rows.length)} database tables`
         )}</p>`
       )
     );
@@ -1091,8 +1067,7 @@ export async function render(root) {
   function paintWall() {
     if (!wall.length) {
       wallHost.innerHTML = emptyState(
-        'Listening',
-        'Nothing has been posted or commented since this page opened. A new post or comment on the live box appears here within a second of being written'
+        'No new posts or comments yet'
       );
       wallCount.textContent = '';
       return;
@@ -1104,7 +1079,7 @@ export async function render(root) {
         const kind =
           item.kind === 'post'
             ? `<span class="surface-chip">post</span>${
-                item.surface ? `<span class="surface-chip">${esc(item.surface)}</span>` : ''
+                item.surface ? `<span class="surface-chip">${esc(postCategoryLabel(item.surface))}</span>` : ''
               }`
             : '<span class="surface-chip">comment</span>';
         return `<tr class="clickable${fresh ? ' is-new' : ''}" data-post="${esc(item.post || '')}">
@@ -1122,8 +1097,8 @@ export async function render(root) {
     wallHost.innerHTML = `<div class="table-wrap"><table class="data">
       <thead><tr>
         <th>Time</th>
-        <th>What</th>
-        <th>Who</th>
+        <th>Type</th>
+        <th>Author</th>
         <th>Detail</th>
         <th>Post</th>
       </tr></thead>
@@ -1131,7 +1106,7 @@ export async function render(root) {
     </table></div>`;
 
     for (const item of wall) flashed.add(item.key);
-    wallCount.textContent = wall.length >= WALL_MAX ? `${n(WALL_MAX)} kept, older ones dropped` : `${n(wall.length)} so far`;
+    wallCount.textContent = wall.length >= WALL_MAX ? `Latest ${n(WALL_MAX)}` : `${n(wall.length)} since you opened this page`;
   }
 
   /**
@@ -1229,8 +1204,8 @@ export async function render(root) {
     stats = answer;
     statsError = null;
 
-    asOf.textContent = `as of ${clock(new Date().toISOString())}`;
-    asOf.title = `Standing totals last read at ${stamp(new Date().toISOString())}`;
+    asOf.textContent = `Updated at ${clock(new Date().toISOString())}`;
+    asOf.title = `Totals last updated at ${stamp(new Date().toISOString())}`;
 
     const rail = window.__dash && window.__dash.setRailCount;
     if (rail) {
@@ -1316,7 +1291,7 @@ export async function render(root) {
     loadSeries()
       .catch((err) => {
         chartHost.className = '';
-        chartHost.innerHTML = errorState('The trend could not be loaded', err);
+        chartHost.innerHTML = errorState('Could not load activity charts', err);
       })
       .finally(() => {
         kpiHost.classList.remove('is-stale');
@@ -1359,11 +1334,11 @@ export async function render(root) {
       liveChip.hidden = false;
       liveChip.className = `chip${state === 'live' ? ' chip-good' : state === 'down' ? ' chip-bad' : ''}`;
       liveChip.textContent =
-        state === 'live' ? 'live' : state === 'connecting' ? 'connecting' : state === 'down' ? 'stream down' : 'idle';
+        state === 'live' ? 'Live' : state === 'connecting' ? 'Connecting' : state === 'down' ? 'Disconnected' : 'Waiting';
       liveChip.title =
         state === 'live'
-          ? 'New posts and comments are arriving on the live wall'
-          : 'The live wall is not being fed right now. The connection retries on its own';
+          ? 'New posts and comments appear as they arrive'
+          : 'Live updates resume when the connection returns';
       paintServices();
     })
   );
@@ -1405,10 +1380,10 @@ export async function render(root) {
     loadStats().catch((err) => {
       if (!isLive()) return;
       heroHost.innerHTML = `<div class="card"><div class="card-body">${errorState(
-        'The standing numbers could not be loaded',
+        'Could not load overview totals',
         err
       )}</div></div>`;
-      const message = errorState('Not loaded', err);
+      const message = errorState('Could not load this section', err);
       surfaceHost.innerHTML = message;
       tagsHost.innerHTML = message;
       authorsHost.innerHTML = message;
@@ -1420,11 +1395,10 @@ export async function render(root) {
     loadSeries().catch((err) => {
       if (!isLive()) return;
       chartHost.className = '';
-      chartHost.innerHTML = errorState('The trend could not be loaded', err);
+      chartHost.innerHTML = errorState('Could not load activity charts', err);
       kpiHost.className = '';
       kpiHost.innerHTML = errorState(
-        'The window totals could not be counted',
-        'The tiles are summed from the same buckets the charts are drawn from, so they cannot be filled without them'
+        'Could not load totals for this date range'
       );
     }),
     loadHealth(),

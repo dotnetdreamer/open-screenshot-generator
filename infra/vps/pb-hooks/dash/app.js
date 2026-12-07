@@ -20,7 +20,7 @@
 
 import * as pb from './pb.js';
 import * as theme from './theme.js';
-import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, errorState } from './ui.js';
+import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, errorState, postCategoryLabel } from './ui.js';
 
 // ---------- the icon set ----------
 
@@ -76,9 +76,9 @@ const ICON = {
  * not tell them what it is now going to do.
  */
 const THEME_SAID = {
-  light: 'Theme: light',
-  system: 'Theme now follows the system',
-  dark: 'Theme: dark',
+  light: 'Light theme',
+  system: 'Theme matches your device',
+  dark: 'Dark theme',
 };
 
 // ---------- routes ----------
@@ -100,17 +100,17 @@ const THEME_SAID = {
  * to Feed is a number an operator has to guess at.
  */
 const ROUTES = [
-  { id: 'pulse', label: 'Pulse', load: () => import('./views/pulse.js') },
-  { id: 'feed', label: 'Feed', badge: 'hidden posts', load: () => import('./views/feed.js') },
+  { id: 'pulse', label: 'Overview', load: () => import('./views/pulse.js') },
+  { id: 'feed', label: 'Posts', badge: 'hidden posts', load: () => import('./views/feed.js') },
   { id: 'comments', label: 'Comments', badge: 'hidden comments', load: () => import('./views/comments.js') },
   { id: 'accounts', label: 'Accounts', load: () => import('./views/accounts.js') },
   { id: 'projects', label: 'Cloud projects', load: () => import('./views/projects.js') },
   { id: 'growth', label: 'Growth', load: () => import('./views/growth.js') },
-  { id: 'tags', label: 'Tags and surfaces', load: () => import('./views/tags.js') },
+  { id: 'tags', label: 'Tags and categories', load: () => import('./views/tags.js') },
   { id: 'storage', label: 'Storage', load: () => import('./views/storage.js') },
-  { id: 'risk', label: 'Integrity', badge: 'findings', load: () => import('./views/risk.js') },
+  { id: 'risk', label: 'Data checks', badge: 'issues to review', load: () => import('./views/risk.js') },
   { id: 'settings', label: 'Settings', load: () => import('./views/settings.js') },
-  { id: 'tables', label: 'Tables', load: () => import('./views/tables.js') },
+  { id: 'tables', label: 'Database tables', load: () => import('./views/tables.js') },
 ];
 
 /**
@@ -440,7 +440,7 @@ async function mount(routeId, params) {
 
     // A middle dot and not a dash, and the section first, because a tab strip
     // truncates from the right and the section is the half worth keeping.
-    document.title = `${route.label} · Open Screenshot Generator Control`;
+    document.title = `${route.label} · Open Screenshot Generator admin dashboard`;
 
     // Published before the first await, so anything that tears the session down
     // while this is running can find out that a render is still in progress.
@@ -476,7 +476,7 @@ async function mount(routeId, params) {
       // The message goes in the view area, never to a blank page. Nine times
       // out of ten it is the message from the route that failed, and that is
       // the fastest thing an operator can hand back to whoever is on the box.
-      view.innerHTML = errorState('That view did not load', err);
+      view.innerHTML = errorState(`Could not load ${route.label.toLowerCase()}`, err);
     } finally {
       // In a `finally` because half the branches above return from the middle
       // of the try, and a promise nobody ever resolves is a sign out that never
@@ -506,7 +506,7 @@ async function mount(routeId, params) {
       await open(params.id);
     } catch (err) {
       console.error(err);
-      toast(err.message || 'Could not open that record', 'bad');
+      toast(err.message || 'Could not open those details', 'bad');
     }
   } else {
     closeDrawer();
@@ -698,7 +698,7 @@ function wireSearch() {
       result = await pb.search(q);
     } catch (err) {
       if (mine !== seq) return;
-      show(`<div class="search-group" role="presentation">${esc(err.message || 'Search did not answer')}</div>`);
+      show(`<div class="search-group" role="presentation">${esc(err.message || 'Could not search. Try again.')}</div>`);
       return;
     }
     if (mine !== seq) return;
@@ -723,10 +723,10 @@ function wireSearch() {
        * to follow than a class in the sheet that exists for one string.
        */
       show(
-        '<div class="search-group" role="presentation">No match</div>' +
+        '<div class="search-group" role="presentation">No results</div>' +
           '<p class="muted tiny" role="presentation" style="margin:0;padding:0 9px 8px;line-height:1.45">' +
-          'This looks at names, handles, emails and ids for accounts, titles, app names and tags for posts, ' +
-          'and names and ids for projects. A share link has to be pasted whole, since half of one matches nothing' +
+          'Try a name, username or email for an account, a title, app name or tag for a post, or a project name. ' +
+          'You can also paste a full share link or an ID.' +
           '</p>'
       );
       return;
@@ -750,7 +750,7 @@ function wireSearch() {
            */
           const marks = [
             account.banned ? chip('banned', 'bad') : '',
-            account.verified_badge ? chip('badge', 'good') : '',
+            account.verified_badge ? chip('verified badge', 'good') : '',
           ].join('');
           return hit(
             index++,
@@ -771,7 +771,7 @@ function wireSearch() {
             index++,
             `#/post/${post.id}`,
             esc(post.title || 'Untitled'),
-            esc([post.surface || '', post.author_name || ''].filter(Boolean).join(' · ')),
+            esc([postCategoryLabel(post.surface), post.author_name || ''].filter(Boolean).join(' · ')),
             (post.hidden ? chip('hidden', 'warn') : '') + `<span>${esc(ago(post.created))}</span>`
           )
         )
@@ -779,7 +779,7 @@ function wireSearch() {
     }
 
     if (projects.length) {
-      html += group('Projects');
+      html += group('Cloud projects');
       html += projects
         .map((project) =>
           hit(
@@ -966,8 +966,8 @@ function showChecking() {
     host.dataset.checking = '';
     host.innerHTML =
       '<div class="gate-card">' +
-      '<h1>Open Screenshot Generator Control</h1>' +
-      '<p class="gate-sub" role="status">Checking your session</p>' +
+      '<h1>Open Screenshot Generator admin dashboard</h1>' +
+      '<p class="gate-sub" role="status">Checking if you are signed in</p>' +
       '</div>';
     document.body.append(host);
   }, CHECKING_DELAY_MS);
@@ -999,7 +999,7 @@ function showApp() {
   hideChecking();
   $('#gate').hidden = true;
   $('#app').hidden = false;
-  $('#rail-who').textContent = pb.auth.email || 'superuser';
+  $('#rail-who').textContent = pb.auth.email || 'Admin';
   pb.realtime.connect();
   onRoute();
   // Started after the route, never awaited. The first view's own fetch is the
@@ -1025,9 +1025,9 @@ function wireGate() {
       // the address was wrong, which is the one thing this screen can prevent.
       const message =
         err.status === 400
-          ? 'Wrong email or password'
+          ? 'Check your admin email and password'
           : err.status === 404
-            ? 'That server has no superuser API. Check the address'
+            ? 'Could not sign in at that server address. Check the address and try again.'
             : err.message || 'Could not reach the server';
       showGate(message);
     } finally {
@@ -1046,7 +1046,7 @@ function wireGate() {
   pb.onExpired(() => {
     pb.realtime.disconnect();
     endSession();
-    showGate('That session expired. Sign in again');
+    showGate('Your sign-in expired. Sign in again.');
   });
 }
 
@@ -1101,7 +1101,7 @@ function wireLive() {
     // "reconnecting" rather than "down", because EventSource retries by itself
     // and the honest word for that second is not "broken".
     text.textContent =
-      status === 'live' ? 'live' : status === 'down' ? 'reconnecting' : status === 'connecting' ? 'connecting' : 'idle';
+      status === 'live' ? 'Live' : status === 'down' ? 'Reconnecting' : status === 'connecting' ? 'Connecting' : 'Paused';
   });
 }
 

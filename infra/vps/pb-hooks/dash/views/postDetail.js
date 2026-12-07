@@ -78,6 +78,7 @@ import {
   n,
   nameOf,
   newRef,
+  postCategoryLabel,
   openDrawer,
   rawJson,
   skeleton,
@@ -294,7 +295,7 @@ export function postCard(post, opts = {}) {
   }
 
   const surface = post?.surface
-    ? `<span class="surface-chip">${esc(post.surface)}</span>`
+    ? `<span class="surface-chip">${esc(postCategoryLabel(post.surface))}</span>`
     : '';
   const chips = surface + stateChips(post, images);
 
@@ -661,7 +662,7 @@ function render(data, id) {
  */
 function renderHead(post, images) {
   const bits = [];
-  if (post.surface) bits.push(post.surface);
+  if (post.surface) bits.push(postCategoryLabel(post.surface));
   bits.push(`${n(images.length)} ${images.length === 1 ? 'image' : 'images'}`);
   bits.push(ago(post.created));
 
@@ -725,7 +726,7 @@ function renderImages(post, images, collection) {
       '<div class="card"><div class="card-body">' +
       emptyState(
         'No images on this post',
-        'A post with no images is almost always an upload that failed halfway. The Integrity page lists them under empty posts'
+        'Check the Data checks page for posts with missing images'
       ) +
       '</div></div>'
     );
@@ -745,9 +746,9 @@ function renderImages(post, images, collection) {
     .join('');
 
   return (
-    `<div class="post-thumb-strip" tabindex="0" role="group" aria-label="Every image on this post">${strip}</div>` +
+    `<div class="post-thumb-strip" tabindex="0" role="group" aria-label="All images on this post">${strip}</div>` +
     `<div class="tiny muted">${n(images.length)} ${images.length === 1 ? 'image' : 'images'}, in the order they are stored. ` +
-    'The strip scrolls sideways inside its own box, so the drawer never does</div>'
+    'Scroll sideways to see more images</div>'
   );
 }
 
@@ -775,19 +776,19 @@ function renderFacts(post, images) {
 
   return (
     '<div class="card">' +
-    '<div class="card-head"><h3>The post</h3></div>' +
+    '<div class="card-head"><h3>Post details</h3></div>' +
     '<div class="card-body">' +
     (chips ? `<div class="chip-row">${chips}</div>` : '') +
     '<dl class="kv">' +
     `<dt>Caption</dt><dd>${post.caption ? esc(post.caption) : '<span class="muted">none</span>'}</dd>` +
     `<dt>Tags</dt><dd>${tagRow}</dd>` +
-    `<dt>Surface</dt><dd>${post.surface ? `<span class="surface-chip">${esc(post.surface)}</span>` : '<span class="muted">not set</span>'}</dd>` +
+    `<dt>Category</dt><dd>${post.surface ? `<span class="surface-chip">${esc(postCategoryLabel(post.surface))}</span>` : '<span class="muted">not set</span>'}</dd>` +
     `<dt>App name</dt><dd>${post.app_name ? esc(post.app_name) : '<span class="muted">not given</span>'}</dd>` +
     `<dt>Template</dt><dd>${post.template_project_id ? `<span class="mono">${esc(post.template_project_id)}</span>` : '<span class="muted">started from a blank artboard</span>'}</dd>` +
-    `<dt>Screens</dt><dd class="num">${n(post.screens)}</dd>` +
+    `<dt>Screenshots</dt><dd class="num">${n(post.screens)}</dd>` +
     `<dt>Posted</dt><dd>${esc(stamp(post.created))} <span class="muted">(${esc(ago(post.created))})</span></dd>` +
     `<dt>Last edited</dt><dd>${esc(stamp(post.updated))}</dd>` +
-    `<dt>Row id</dt><dd class="mono">${esc(post.id)}</dd>` +
+    `<dt>Post ID</dt><dd class="mono">${esc(post.id)}</dd>` +
     '</dl>' +
     '</div></div>'
   );
@@ -815,13 +816,12 @@ function renderActions(post, id) {
     '<div class="card">' +
     '<div class="card-head">' +
     '<h3>Actions</h3>' +
-    '<span class="sub">Every one of these asks first, and says what it did afterwards</span>' +
     '</div>' +
     '<div class="card-body">' +
     '<div class="btn-row">' +
     `<button class="btn btn-sm" data-act="${post.hidden ? 'unhide' : 'hide'}" type="button">${post.hidden ? 'Unhide' : 'Hide'}</button>` +
-    `<button class="btn btn-sm" data-act="${post.featured ? 'unfeature' : 'feature'}" type="button">${post.featured ? 'Unfeature' : 'Feature'}</button>` +
-    '<button class="btn btn-sm" data-copy-id type="button">Copy id</button>' +
+    `<button class="btn btn-sm" data-act="${post.featured ? 'unfeature' : 'feature'}" type="button">${post.featured ? 'Stop featuring' : 'Feature'}</button>` +
+    '<button class="btn btn-sm" data-copy-id type="button">Copy post ID</button>' +
     `<a class="btn btn-sm" href="${esc(adminUrl)}" target="_blank" rel="noopener noreferrer">Open in PocketBase</a>` +
     '<span class="spacer"></span>' +
     '<button class="btn btn-sm btn-danger" data-act="delete" type="button">Delete post</button>' +
@@ -859,7 +859,7 @@ function renderEngagement(post, data) {
     const delta = Number(stored) - Number(actual);
     const status = off
       ? chip(delta > 0 ? `${n(delta)} too high` : `${n(-delta)} too low`, 'warn')
-      : chip('agrees', 'good');
+      : chip('Matches', 'good');
     return (
       '<tr>' +
       `<td>${esc(label)}</td>` +
@@ -877,27 +877,25 @@ function renderEngagement(post, data) {
   return (
     '<div class="card">' +
     '<div class="card-head">' +
-    '<h3>Engagement</h3>' +
-    '<span class="sub">Stored is the column the feed reads. Actual is a live count of the join table</span>' +
+    '<h3>Post activity</h3>' +
+    '<span class="sub">Compare the counts shown in Discover with a fresh count</span>' +
     '</div>' +
     '<div class="card-body">' +
     '<div class="table-wrap"><table class="data">' +
-    '<thead><tr><th>Counter</th><th class="num">Stored</th><th class="num">Actual</th><th>Status</th></tr></thead>' +
+    '<thead><tr><th>Activity</th><th class="num">In Discover</th><th class="num">Current count</th><th>Status</th></tr></thead>' +
     '<tbody>' +
     row('Likes', drift.likes_stored, drift.likes_actual) +
     row('Comments', drift.comments_stored, drift.comments_actual) +
     '</tbody></table></div>' +
     (anyDrift
-      ? '<div class="tiny muted">A difference here is normally an account that was deleted: the cascade removed its like and comment rows and left these columns alone. ' +
-        'Integrity has a Fix button that rebuilds them from the join tables</div>'
+      ? '<div class="tiny muted">Deleting an account can leave counts out of date. Choose Fix counts in Data checks.</div>'
       : '') +
     '<dl class="kv">' +
     `<dt>Views</dt><dd class="num">${n(post.views)}</dd>` +
     `<dt>Remixes</dt><dd class="num">${n(post.remixes)}</dd>` +
     `<dt>Saves</dt><dd class="num">${n(data?.savers)}</dd>` +
     '</dl>' +
-    '<div class="tiny muted">Views, remixes and saves have no join table behind them, so there is nothing to check them against. ' +
-    'Who saved a post is deliberately not shown anywhere: a save is private and nobody agreed to publish it</div>' +
+    '<div class="tiny muted">Saves are private. Only the total is shown.</div>' +
     '</div></div>'
   );
 }
@@ -920,10 +918,10 @@ function renderAuthor(post, author) {
       '<div class="card-head"><h3>Author</h3></div>' +
       '<div class="card-body">' +
       emptyState(
-        'The account behind this post is gone',
-        'The post row still holds the id it was written with. Everything that account owned went with it when it was deleted, and counters elsewhere may still be counting it'
+        'Author account unavailable',
+        'The post still shows the original author\'s account ID'
       ) +
-      (post.author ? `<dl class="kv"><dt>Author id</dt><dd class="mono">${esc(post.author)}</dd></dl>` : '') +
+      (post.author ? `<dl class="kv"><dt>Author ID</dt><dd class="mono">${esc(post.author)}</dd></dl>` : '') +
       '</div></div>'
     );
   }
@@ -956,11 +954,11 @@ function renderAuthor(post, author) {
     (chips ? `<span class="chip-row">${chips}</span>` : '') +
     '</div>' +
     '<dl class="kv">' +
-    `<dt>Email</dt><dd>${author.email ? esc(author.email) : '<span class="muted">none on the row</span>'}</dd>` +
+    `<dt>Email</dt><dd>${author.email ? esc(author.email) : '<span class="muted">No email address</span>'}</dd>` +
     `<dt>Posts</dt><dd class="num">${n(author.post_count)}</dd>` +
     `<dt>Followers</dt><dd class="num">${n(author.followers)}</dd>` +
     `<dt>Joined</dt><dd>${esc(stamp(author.created))}</dd>` +
-    `<dt>Account id</dt><dd class="mono">${esc(author.id)}</dd>` +
+    `<dt>Account ID</dt><dd class="mono">${esc(author.id)}</dd>` +
     '</dl>' +
     '</div></div>'
   );
@@ -990,7 +988,7 @@ function renderComments(comments) {
       '<div class="card">' +
       '<div class="card-head"><h3>Comments</h3></div>' +
       '<div class="card-body">' +
-      emptyState('Nothing has been said on this post', 'Comments people leave in the app show up here, hidden ones included') +
+      emptyState('No comments yet') +
       '</div></div>'
     );
   }
@@ -1030,7 +1028,7 @@ function renderComments(comments) {
     '<div class="card">' +
     '<div class="card-head">' +
     '<h3>Comments</h3>' +
-    `<span class="sub">Oldest first, the order the thread reads in${hidden ? `. ${n(hidden)} hidden` : ''}</span>` +
+    `<span class="sub">Oldest first${hidden ? `. ${n(hidden)} hidden` : ''}</span>` +
     `<span class="spacer"></span><span class="muted tiny">${n(list.length)} shown${list.length >= 50 ? ', the route stops at 50' : ''}</span>` +
     '</div>' +
     '<div class="card-body">' +
@@ -1039,7 +1037,7 @@ function renderComments(comments) {
     // every drawer card on this page is headed "Actions", so the abbreviation
     // here was the only one of its kind and read as a verb telling the operator
     // to do something rather than as a label for the column under it.
-    '<thead><tr><th>Comment</th><th>Author</th><th class="num">Likes</th><th>When</th><th>Actions</th></tr></thead>' +
+    '<thead><tr><th>Comment</th><th>Author</th><th class="num">Likes</th><th>Posted</th><th>Actions</th></tr></thead>' +
     `<tbody>${rows}</tbody>` +
     '</table></div>' +
     '</div></div>'
@@ -1066,7 +1064,7 @@ function renderLikers(likers, savers) {
       '<div class="card">' +
       '<div class="card-head"><h3>Likes</h3></div>' +
       '<div class="card-body">' +
-      emptyState('Nobody has liked this post', 'Every like in the app writes a row here, and the newest 40 of them show up in this list') +
+      emptyState('No likes yet') +
       '</div></div>'
     );
   }
@@ -1089,7 +1087,7 @@ function renderLikers(likers, savers) {
     '<div class="card">' +
     '<div class="card-head">' +
     '<h3>Likes</h3>' +
-    '<span class="sub">Newest first. Saves are counted but never listed, because a save is private</span>' +
+    '<span class="sub">Shows up to 40 of the latest likes</span>' +
     `<span class="spacer"></span><span class="muted tiny">${n(list.length)} shown${list.length >= 40 ? ', the route stops at 40' : ''}, ${n(savers)} saved</span>` +
     '</div>' +
     '<div class="card-body">' +
@@ -1112,7 +1110,7 @@ function renderLikers(likers, savers) {
  * concatenated without leaving an empty disclosure behind.
  */
 function renderRaw(post) {
-  const blocks = rawJson('image_meta as stored', post.image_meta) + rawJson('tags as stored', post.tags);
+  const blocks = rawJson('Image settings', post.image_meta) + rawJson('Tag data', post.tags);
   if (!blocks) return '';
   return `<div class="card"><div class="card-body">${blocks}</div></div>`;
 }
@@ -1230,16 +1228,15 @@ function wireDrawer(drawer, data, id, { refresh, moderate, once }) {
     hide: {
       title: 'Hide this post?',
       body:
-        `<p><strong>${esc(title)}</strong> comes out of every feed, every tag count and its author's page.</p>` +
-        '<p class="muted">Nothing is deleted, no counter moves, the images stay on the disk and this is one press to undo. ' +
-        'Hiding is the right answer to almost every report, because the evidence is still attached when somebody asks about it next week</p>',
+        `<p><strong>${esc(title)}</strong> is hidden from the Discover feed, tag counts and the author's page.</p>` +
+        '<p>Choose Unhide to show the post again with its images, likes and comments.</p>',
       confirmLabel: 'Hide',
       from: 'visible',
       to: 'hidden',
     },
     unhide: {
-      title: 'Put this post back?',
-      body: `<p><strong>${esc(title)}</strong> returns to the feed, to its tags and to its author's page.</p>`,
+      title: 'Unhide this post?',
+      body: `<p><strong>${esc(title)}</strong> returns to the Discover feed, tag counts and the author's page.</p>`,
       confirmLabel: 'Unhide',
       from: 'hidden',
       to: 'visible',
@@ -1247,16 +1244,15 @@ function wireDrawer(drawer, data, id, { refresh, moderate, once }) {
     feature: {
       title: 'Feature this post?',
       body:
-        `<p><strong>${esc(title)}</strong> carries the featured badge and gets the ranking boost from <span class="mono">feed_featured_boost</span>.</p>` +
-        '<p class="muted">It will be seen by people who were not looking for it, so it is worth reading the caption and the comments first</p>',
+        `<p><strong>${esc(title)}</strong> gets a featured badge and can appear higher in the Discover feed.</p>`,
       confirmLabel: 'Feature',
       from: 'ordinary',
       to: 'featured',
     },
     unfeature: {
       title: 'Stop featuring this post?',
-      body: `<p><strong>${esc(title)}</strong> loses the badge and the ranking boost. It stays in the feed.</p>`,
-      confirmLabel: 'Unfeature',
+      body: `<p><strong>${esc(title)}</strong> loses the featured badge and ranking boost.</p>`,
+      confirmLabel: 'Stop featuring',
       from: 'featured',
       to: 'ordinary',
     },
@@ -1284,13 +1280,13 @@ function wireDrawer(drawer, data, id, { refresh, moderate, once }) {
        * zero instead of falling through to the stored column.
        */
       body:
-        `<p><strong>${esc(title)}</strong> and everything attached to it go: ` +
+        `<p><strong>${esc(title)}</strong> will be permanently deleted, along with ` +
         `<strong>${n(drift.comments_actual ?? post.comments)}</strong> comments, ` +
         `<strong>${n(drift.likes_actual ?? post.likes)}</strong> likes, every save, and ` +
         `<strong>${n(imagesOf(post).length)}</strong> uploaded images.</p>` +
         (driftNote ? `<p class="muted">${driftNote}</p>` : '') +
-        "<p class=\"muted\">The author's post count is decremented in the same write. This cannot be undone and Hide does the same job reversibly</p>",
-      confirmLabel: 'Delete it',
+        "<p class=\"muted\">This cannot be undone. The author's post count updates.</p>",
+      confirmLabel: 'Delete',
     },
   };
 
@@ -1355,7 +1351,7 @@ function wireDrawer(drawer, data, id, { refresh, moderate, once }) {
             ? {
                 title: 'Delete this comment?',
                 danger: true,
-                confirmLabel: 'Delete it',
+                confirmLabel: 'Delete',
                 /*
                  * "This cannot be undone" is stated outright, because every
                  * other delete confirm in this dashboard states it and this one
@@ -1369,17 +1365,17 @@ function wireDrawer(drawer, data, id, { refresh, moderate, once }) {
                  */
                 body:
                   `<p><strong>${esc(body)}</strong></p>` +
-                  "<p class=\"muted\"><strong>This cannot be undone.</strong> It goes with its likes, and the post's comment count is decremented in the same write. Hiding takes it out of the thread and keeps it</p>",
+                  "<p class=\"muted\"><strong>This cannot be undone.</strong> Deleting the comment also removes its likes and updates the post's comment count.</p>",
               }
             : {
-                title: action === 'hide' ? 'Hide this comment?' : 'Put this comment back?',
+                title: action === 'hide' ? 'Hide this comment?' : 'Unhide this comment?',
                 confirmLabel: action === 'hide' ? 'Hide' : 'Unhide',
                 from: action === 'hide' ? 'in the thread' : 'hidden',
                 to: action === 'hide' ? 'hidden' : 'in the thread',
                 body:
                   `<p><strong>${esc(body)}</strong></p>` +
                   (action === 'hide'
-                    ? '<p class="muted">Nothing is deleted and no counter moves. It stays readable from here</p>'
+                    ? '<p class="muted">The comment is hidden from the thread and keeps its likes. Choose Unhide to show it again.</p>'
                     : ''),
               };
 

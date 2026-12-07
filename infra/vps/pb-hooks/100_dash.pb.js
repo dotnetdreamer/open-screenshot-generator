@@ -773,7 +773,7 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
   // 400 rather than 404 for a malformed id: nothing was looked up, so this is a
   // bad argument. Never 403, on any path in this file: the browser client signs
   // out on 401 and 403 alike.
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This account ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -801,7 +801,7 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
   // there, which is what a pasted link to a deleted account looks like. The
   // record routes on this box answer the same way and the client shows the
   // message rather than signing out.
-  if (!account.length) return e.json(404, { error: 'no such account' });
+  if (!account.length) return e.json(404, { error: 'Account not found' });
 
   const postsActual = of('SELECT COUNT(*) AS n FROM posts WHERE author = {:id}');
   const followersActual = of('SELECT COUNT(*) AS n FROM follows WHERE author = {:id}');
@@ -937,7 +937,7 @@ routerAdd('GET', '/api/openscreengen/dash/post', (e) => {
   }
 
   const id = String(query.id || '').trim();
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This post ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -960,7 +960,7 @@ routerAdd('GET', '/api/openscreengen/dash/post', (e) => {
       views: 0, remixes: 0, hidden: false, featured: false,
     }
   );
-  if (!found.length) return e.json(404, { error: 'no such post' });
+  if (!found.length) return e.json(404, { error: 'Post not found' });
   const post = found[0];
 
   /*
@@ -1092,7 +1092,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
   }
 
   const id = String(query.id || '').trim();
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This project ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -1111,7 +1111,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
       visibility: '', share_slug: '', hidden: false,
     }
   );
-  if (!found.length) return e.json(404, { error: 'no such project' });
+  if (!found.length) return e.json(404, { error: 'Project not found' });
   const project = found[0];
 
   const owner = rows(
@@ -1851,7 +1851,7 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const body = openscreengen.readBody(e);
-  if (!body) return e.json(400, { error: 'unreadable body' });
+  if (!body) return e.json(400, { error: 'Could not read the request. Refresh the page and try again.' });
 
   /*
    * The allowed actions per target, as data rather than as a switch.
@@ -1878,11 +1878,11 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
   const action = String(body.action || '');
   const id = String(body.id || '');
 
-  if (!ACTIONS[target]) return e.json(400, { error: 'that is not something this can act on' });
+  if (!ACTIONS[target]) return e.json(400, { error: 'This change is unavailable here' });
   if (ACTIONS[target].indexOf(action) === -1) {
-    return e.json(400, { error: `${action || 'that'} is not an action for a ${target}` });
+    return e.json(400, { error: `This change is unavailable for this ${target}` });
   }
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: `This ${target} ID is invalid` });
 
   /*
    * The idempotency ref, checked only for shape.
@@ -1895,7 +1895,7 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
    * as one afterwards instead of read as two clicks.
    */
   const ref = String(body.ref || '');
-  if (ref && !/^dash_[a-z0-9]{6,40}$/.test(ref)) return e.json(400, { error: 'bad ref' });
+  if (ref && !/^dash_[a-z0-9]{6,40}$/.test(ref)) return e.json(400, { error: 'Could not submit the change. Refresh the page and try again.' });
 
   /*
    * Whitespace collapsed, control characters out, length clamped.
@@ -1993,13 +1993,13 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
           setFlag('posts', 'hidden', action === 'hide');
           note =
             action === 'hide'
-              ? 'out of every feed, tag count and author page. The row and its images are untouched'
-              : 'back in the feed';
+              ? 'hidden from the feed, tag counts and public profiles'
+              : 'visible in the feed again';
         } else if (action === 'feature' || action === 'unfeature') {
           setFlag('posts', 'featured', action === 'feature');
           note =
             action === 'feature'
-              ? 'featured, so it carries the badge and the ranking boost'
+              ? 'featured. The post has a featured badge and can appear higher in the feed.'
               : 'no longer featured';
         } else {
           const comments = dash.scalar(
@@ -2043,8 +2043,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
 
           txApp.delete(record);
           note = author
-            ? `deleted with ${comments} comments and ${likes} likes, the author's post count went from ${before} to ${after}`
-            : `deleted with ${comments} comments and ${likes} likes, the author was already gone`;
+            ? `deleted with ${comments} comments and ${likes} likes. The author's post count went from ${before} to ${after}.`
+            : `deleted with ${comments} comments and ${likes} likes. The author's account was already gone.`;
         }
       } else if (target === 'comment') {
         label = clamp(record.getString('body'), 160);
@@ -2054,8 +2054,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
           txApp.save(record);
           note =
             action === 'hide'
-              ? 'out of the thread. Nothing was deleted and no counter moved'
-              : 'back in the thread';
+              ? 'hidden from the discussion'
+              : 'visible in the discussion again';
         } else {
           // The same story one level down: `posts.comments` is a cache of this
           // table and deleting a row here does not touch it.
@@ -2076,8 +2076,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
 
           txApp.delete(record);
           note = post
-            ? `deleted, the post comment count went from ${before} to ${after}`
-            : 'deleted, the post it was on was already gone';
+            ? `deleted. The post's comment count went from ${before} to ${after}.`
+            : 'deleted. The post was already gone.';
         }
       } else if (target === 'account') {
         label = clamp(
@@ -2096,12 +2096,12 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
            */
           note =
             action === 'ban'
-              ? 'banned, every token they hold stops working on their next request. Their posts are still in the feed'
-              : 'unbanned, their tokens work again';
+              ? 'banned. The account can no longer use features that require sign-in. Its posts stay in the feed.'
+              : 'unbanned. The account can use the app again.';
         } else if (action === 'verify' || action === 'unverify') {
           record.set('verified_badge', action === 'verify');
           txApp.save(record);
-          note = action === 'verify' ? 'verified badge on' : 'verified badge off';
+          note = action === 'verify' ? 'verified badge added' : 'verified badge removed';
         } else {
           const posts = dash.scalar(
             txApp,
@@ -2137,9 +2137,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
            */
           txApp.delete(record);
           note =
-            `deleted with ${posts} posts, ${comments} comments and ${projects} cloud projects, ` +
-            'plus every uploaded file. Their likes and follows went by cascade, so like and follower ' +
-            'counts on other rows may now read high. Run Recount to rebuild them';
+            `deleted with ${posts} posts, ${comments} comments, ${projects} cloud projects and all uploaded files. ` +
+            'Some like, comment and follower counts may be too high. Go to Data checks and choose Fix counts.';
         }
       } else {
         label = clamp(record.getString('name') || record.getString('project_id'), 160);
@@ -2166,13 +2165,13 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
             )
             .bind({ id: id })
             .execute();
-          note = 'link revoked. The slug is cleared, so the URL that was passed around is dead';
+          note = 'project made private. The old share link no longer works.';
         } else if (action === 'hide' || action === 'unhide') {
           setFlag('cloud_projects', 'hidden', action === 'hide');
           note =
             action === 'hide'
-              ? 'hidden, the share link stops resolving and the owner still has the project'
-              : 'visible again';
+              ? 'project hidden. The owner keeps access, and the share link stops working.'
+              : 'project visible again. Its share link works again if link sharing is on.';
         } else {
           const assets = dash.scalar(
             txApp,
@@ -2181,16 +2180,16 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
             0
           );
           txApp.delete(record);
-          note = `deleted with ${assets} assets and every file they held`;
+          note = `project deleted with all ${assets} uploaded files`;
         }
       }
     });
   } catch (err) {
     console.warn(`openscreengen dash: ${action} on ${target} ${id} failed —`, err);
-    failed = 'that could not be done';
+    failed = `Could not change this ${target}`;
   }
 
-  if (missing) return e.json(404, { error: `no such ${target}` });
+  if (missing) return e.json(404, { error: `This ${target} could not be found` });
   // 400 rather than 500 on purpose: the operator can retry this and the client
   // shows the message, where a 500 reads as "the box is broken" for what is
   // usually a row that changed underneath.
@@ -2290,7 +2289,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const body = openscreengen.readBody(e);
-  if (!body) return e.json(400, { error: 'unreadable body' });
+  if (!body) return e.json(400, { error: 'Could not read the request. Refresh the page and try again.' });
 
   /*
    * The five scopes, each as the pair of statements that describes and repairs
@@ -2355,7 +2354,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
   const scope = String(body.scope || '');
   const names = scope === 'all' ? Object.keys(SCOPES) : [scope];
   for (const name of names) {
-    if (!SCOPES[name]) return e.json(400, { error: 'that is not something this can recount' });
+    if (!SCOPES[name]) return e.json(400, { error: 'These counts cannot be updated here' });
   }
 
   // Per scope, and floored at 1 so a client sending 0 does no work rather than
@@ -2399,7 +2398,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
     });
   } catch (err) {
     console.warn('openscreengen dash: recount failed —', err);
-    return e.json(400, { error: 'the recount could not be completed' });
+    return e.json(400, { error: 'Could not update the counts' });
   }
 
   let total = 0;

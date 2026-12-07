@@ -105,42 +105,8 @@ const DEFAULT_RANGE = '30d';
  * carrier of anything on this page, because each chart is alone on its own
  * scale with its own title and its own table view.
  *
- * ## `note` is the requirement, not the decoration
- *
- * Every one of these says what the number counts AND what it does not, and
- * none of them ends in a full stop, because no other page in this build ends
- * its equivalent line in one and nine cards each closing with a stray dot is
- * visible as an inconsistency long before anybody reads the words.
- *
- * The
- * second half is the half that gets left out everywhere else, and it is the
- * half that stops a chart being quoted at somebody as evidence for something it
- * never measured. Two of them are load bearing enough to call out: "Distinct
- * authors" says in as many words that it is a proxy for active accounts rather
- * than a measure of them, and the delete-and-unlike ones say that a past bucket
- * can FALL, because these are counts of rows that still exist rather than of
- * events that were logged. Nothing on this box records an unlike; it deletes
- * the like row, and the July bucket that held it quietly gets smaller. An
- * operator comparing a screenshot from last week against the same chart today
- * needs to know that before they go looking for a bug.
- *
- * ## `note` is authored markup, and it is the ONE string on this page that is
- * not run through `esc()`
- *
- * A column name is not prose. `post_likes` set in the body face inside a
- * sentence reads as a typo for two English words, and the rest of this
- * dashboard has already settled the question: Storage writes
- * `<span class="mono">posts.images</span>`, Settings puts every key in the
- * mono face, and only this page was still printing its identifiers as bare
- * prose. So the notes carry their own `<span class="mono">` and
- * `buildScaffold` writes them through rather than escaping them.
- *
- * That is safe HERE and nowhere else on this page, for one reason that has to
- * stay true: every character of every `note` is a literal in the array below.
- * Not one byte of it comes off the wire, out of the hash, or from anything an
- * operator can type. The moment somebody wants a note to interpolate a value
- * from `data`, that value goes through `esc()` on its way in, or this whole
- * field goes back to being escaped text. Nothing else in this file is exempt.
+ * Chart notes say what each count includes. Deletions can lower past totals
+ * because the charts count what is still saved in the database.
  */
 const CHARTS = [
   {
@@ -158,16 +124,14 @@ const CHARTS = [
     title: 'Posts published',
     unit: 'posts',
     color: 'var(--series-1)',
-    emptyTitle: 'No posts were published in this range',
-    emptyNote: 'Somebody sharing a board from the editor puts a bar here',
+    emptyTitle: 'No posts in this date range',
     note:
-      'Counts post rows by when they were created, hidden and featured ones included, because hiding is not deleting. ' +
-      'It does not count edits to an existing post, and a deleted post leaves the bucket it was created in',
+      'Posts count on the day or hour they were published, including hidden and featured posts. Deleted posts drop out of past totals',
   },
   {
     id: 'authors',
     wire: 'authors',
-    title: 'Distinct authors',
+    title: 'Accounts that posted',
     unit: 'authors',
     color: 'var(--series-3)',
     /*
@@ -180,12 +144,9 @@ const CHARTS = [
      * position on the card.
      */
     additive: false,
-    emptyTitle: 'No account published anything in this range',
-    emptyNote: 'One post from one account puts a bar here',
+    emptyTitle: 'No accounts posted in this date range',
     note:
-      'Counts how many different accounts published at least one post in that bucket, which is the honest proxy for active accounts ' +
-      'and not a measure of them: nothing on this box records a session, so somebody who signed in, read the feed and posted nothing ' +
-      'is not in this chart at all. The columns do not add up either, because an account that posted on three days is counted in three of them',
+      'Each column counts an account once, even if it posted several times in that hour or day',
   },
   {
     id: 'comments',
@@ -193,35 +154,29 @@ const CHARTS = [
     title: 'Comments',
     unit: 'comments',
     color: 'var(--series-2)',
-    emptyTitle: 'Nobody commented in this range',
-    emptyNote: 'A comment on any post, hidden or not, puts a bar here',
+    emptyTitle: 'No comments in this date range',
     note:
-      'Counts comment rows by when they were written, hidden ones included. ' +
-      'It does not count likes on comments, which are their own table, and a comment on a deleted post goes with it by cascade',
+      'Shows when comments were posted, including hidden comments. Deleting a post also removes its comments from past totals',
   },
   {
     id: 'likes',
     wire: 'likes',
-    title: 'Likes',
+    title: 'Post likes',
     unit: 'likes',
     color: 'var(--series-2)',
-    emptyTitle: 'Nothing was liked in this range',
-    emptyNote: 'A like on a post writes the row that puts a bar here',
+    emptyTitle: 'No post likes in this date range',
     note:
-      'Counts rows in <span class="mono">post_likes</span>, one per account per post, so liking the same post twice is still one row. ' +
-      'It does not include comment likes, and an unlike deletes the row rather than logging an event, so a past bucket can fall',
+      'Counts one like per account per post. When someone removes a like, it drops out of the total for when they gave it',
   },
   {
     id: 'saves',
     wire: 'saves',
-    title: 'Saves',
+    title: 'Post saves',
     unit: 'saves',
     color: 'var(--series-2)',
-    emptyTitle: 'Nothing was saved in this range',
-    emptyNote: 'Somebody saving a post to their own list puts a bar here',
+    emptyTitle: 'No post saves in this date range',
     note:
-      'Counts rows in <span class="mono">post_saves</span>, one per account per post. A save is private and never shown on the post, ' +
-      'so this is not a public engagement number, and un-saving deletes the row rather than logging an event',
+      'Counts posts people saved to their private lists. Removing a post from a list lowers its past save count',
   },
   {
     id: 'follows',
@@ -229,39 +184,31 @@ const CHARTS = [
     title: 'Follows',
     unit: 'follows',
     color: 'var(--series-3)',
-    emptyTitle: 'Nobody followed anybody in this range',
-    emptyNote: 'One account following another writes the row that puts a bar here',
+    emptyTitle: 'No follows in this date range',
     note:
-      'Counts follow rows by when they were created, one per follower and author pair. ' +
-      'It does not net out unfollows: an unfollow deletes the row, which shrinks the bucket it was created in ' +
-      'instead of showing up as a negative here',
+      'Shows when people followed an account. When someone unfollows, the count for that earlier date goes down',
   },
   {
     id: 'projects',
     wire: 'projects',
-    title: 'Cloud projects saved',
+    title: 'New cloud projects',
     unit: 'projects',
     color: 'var(--series-4)',
-    emptyTitle: 'No project was saved to the cloud in this range',
-    emptyNote: 'A first cloud save from the editor creates the project row that puts a bar here',
+    emptyTitle: 'No new cloud projects in this date range',
     note:
-      'Counts <span class="mono">cloud_projects</span> rows by when the project was first saved, private and link shared alike. ' +
-      'It does not count saves over a project that already exists, which update the same row, so this is new projects and not save traffic',
+      'Counts the first cloud save for each project, including private projects and projects shared by link',
   },
   {
     id: 'project-bytes',
     wire: 'projects',
     field: 'bytes',
     format: 'bytes',
-    title: 'Cloud project bytes',
+    title: 'Cloud project storage',
     unit: 'bytes',
     color: 'var(--series-4)',
-    emptyTitle: 'The projects in this range hold no bytes',
-    emptyNote: 'A project with a document or an uploaded asset in it puts a bar here',
+    emptyTitle: 'No storage used by projects created in this date range',
     note:
-      'Sums <span class="mono">doc_bytes</span> plus <span class="mono">asset_bytes</span> for the projects created in each bucket, measured as they are now rather than as they were on the day. ' +
-      'It is a second chart and not a second axis on the one above, because a byte count and a project count share no scale. ' +
-      'Post images are not in here: the database has no byte column for them, and the Storage page is the only place that can measure them',
+      'Shows how much space each group of projects uses now, grouped by when the projects were first saved. See Storage for images posted to Discover',
   },
 ];
 
@@ -297,7 +244,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Growth</h2>
-        <div class="sub">How each measure on this box has moved, one chart per measure over one shared range</div>
+        <div class="sub">See how posting, sign-ups and cloud storage change over time</div>
       </div>
       <div class="page-tools">
         <span class="muted tiny" id="growth-asof"></span>
@@ -311,7 +258,7 @@ export async function render(root) {
             `<button type="button" data-range="${esc(r.id)}" aria-pressed="${r.id === range.id}">${esc(r.label)}</button>`
         ).join('')}
       </div>
-      <span class="muted tiny">Buckets are UTC, and every chart on this page shares them</span>
+      <span class="muted tiny">All charts use the same time range and show times in UTC</span>
     </div>
 
     <div id="growth-note" role="status"></div>
@@ -342,12 +289,12 @@ export async function render(root) {
         <div class="card-head">
           <div>
             <h3>${esc(chart.title)}</h3>
-            <div class="sub" data-summary>counting</div>
+            <div class="sub" data-summary>Counting</div>
           </div>
         </div>
         <div class="card-body">
           <div data-plot>${skeleton('rows', 4)}</div>
-          <p class="muted tiny" data-note>${chart.note}</p>
+          <p class="muted tiny" data-note>${esc(chart.note)}</p>
         </div>
       </div>`
     ).join('')}</div>`;
@@ -375,7 +322,7 @@ export async function render(root) {
     // adds a `window.__dash.go` to this helper later.
     const tail = `in the last ${range.label}, one column per ${unit}, UTC`;
     if (chart.additive === false) {
-      return `${n(figures.peak)} at most in one ${unit}, on ${n(figures.live)} of the last ${range.label}, UTC`;
+      return `Up to ${n(figures.peak)} accounts posted in one ${unit}. ${n(figures.live)} ${unit}${figures.live === 1 ? '' : 's'} with posts`;
     }
     if (chart.format === 'bytes') return `${bytes(figures.total)} across the projects created ${tail}`;
     /*
@@ -448,7 +395,7 @@ export async function render(root) {
        */
       plot.removeAttribute('role');
       plot.removeAttribute('aria-label');
-      plot.innerHTML = emptyState(chart.emptyTitle, chart.emptyNote);
+      plot.innerHTML = emptyState(chart.emptyTitle);
       return false;
     }
 
@@ -476,7 +423,7 @@ export async function render(root) {
     plot.setAttribute('role', 'group');
     plot.setAttribute(
       'aria-label',
-      `${chart.title}, column chart. Use the Table view button inside it to read every bucket as figures`
+      `${chart.title}. Choose Table view for the numbers`
     );
 
     plot.replaceChildren(
@@ -529,8 +476,7 @@ export async function render(root) {
      */
     noteHost.innerHTML = anything
       ? ''
-      : `<p class="muted tiny">Not one row was written anywhere on this box in the last ${esc(range.label)}. ` +
-        `That is a real answer rather than a failure, and a wider range is the way to find where the last activity was</p>`;
+      : `<p class="muted tiny">No activity to show in the last ${esc(range.label)}. Choose a longer range to see earlier activity</p>`;
   }
 
   /** The it-broke card, with the retry that goes with it. */
@@ -539,13 +485,12 @@ export async function render(root) {
     body.innerHTML = `<div class="card">
       <div class="card-head">
         <div>
-          <h3>Trend</h3>
-          <div class="sub">Nothing on this page can be drawn until this request comes back</div>
+          <h3>Growth charts</h3>
         </div>
         <span class="spacer"></span>
         <button type="button" class="btn btn-sm" data-retry>Try again</button>
       </div>
-      <div class="card-body">${errorState(`The last ${range.label} did not load`, err)}</div>
+      <div class="card-body">${errorState(`Could not load growth data for the last ${range.label}`, err)}</div>
     </div>`;
   }
 
@@ -574,7 +519,7 @@ export async function render(root) {
       const data = await pb.series(range.query);
       if (!alive || seq !== token) return;
       paint(data);
-      asOf.textContent = `as of ${clock(new Date().toISOString())}`;
+      asOf.textContent = `Updated at ${clock(new Date().toISOString())}`;
     } catch (err) {
       if (!alive || seq !== token) return;
       /*

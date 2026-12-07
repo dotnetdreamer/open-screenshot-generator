@@ -151,9 +151,9 @@ const ID_SHAPE = /^[a-z0-9]{15}$/;
  * were in the row list.
  */
 const DETAIL_ROUTE = {
-  posts: { hash: 'post', label: 'Open in the post view' },
-  users: { hash: 'account', label: 'Open in the account view' },
-  cloud_projects: { hash: 'project', label: 'Open in the project view' },
+  posts: { hash: 'post', label: 'Open post' },
+  users: { hash: 'account', label: 'Open account' },
+  cloud_projects: { hash: 'project', label: 'Open project' },
 };
 
 /** A collection's fields, under either of the two names PocketBase has used for that key. */
@@ -334,8 +334,8 @@ export async function render(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h2>Tables</h2>
-        <div class="sub">Every collection on this box, row by row, exactly as the record API returns it. Read only, nothing on this page writes</div>
+        <h2>Database tables</h2>
+        <div class="sub">View the data stored by the app. This page is read-only</div>
       </div>
       <div class="page-tools">
         ${chip('read only', 'accent')}
@@ -351,15 +351,15 @@ export async function render(root) {
     collections = await pb.collections();
   } catch (err) {
     if (disposed) return;
-    boot.innerHTML = errorState('Could not list the collections on this box', err);
+    boot.innerHTML = errorState('Could not load database tables', err);
     return;
   }
   if (disposed) return;
 
   if (!collections.length) {
     boot.innerHTML = emptyState(
-      'No collections came back',
-      'The record API answered with an empty list, which on a working box should never happen. Check that this token is a superuser token'
+      'No database tables found',
+      'Check that you signed in with an administrator account'
     );
     return;
   }
@@ -415,10 +415,10 @@ export async function render(root) {
       truncated remainder still parsed as a script.
     -->
     <div class="filter-row">
-      <select id="tb-collection" aria-label="Collection"></select>
-      <button class="chip chip-btn" id="tb-system" type="button" aria-pressed="false">System collections</button>
-      <button class="chip chip-btn" id="tb-wide" type="button" aria-pressed="false">Wide columns</button>
-      <input id="tb-filter" type="text" class="mono" spellcheck="false" aria-label="PocketBase filter"
+      <select id="tb-collection" aria-label="Database table"></select>
+      <button class="chip chip-btn" id="tb-system" type="button" aria-pressed="false">System tables</button>
+      <button class="chip chip-btn" id="tb-wide" type="button" aria-pressed="false">Include large fields</button>
+      <input id="tb-filter" type="text" class="mono" spellcheck="false" aria-label="Filter rows"
              placeholder='Filter, for example hidden = true' />
       <button class="btn btn-sm" id="tb-run" type="button">Apply filter</button>
     </div>
@@ -502,9 +502,9 @@ export async function render(root) {
       `<option value="${esc(c.name)}"${c.name === current.name ? ' selected' : ''}>${esc(c.name)}</option>`;
 
     picker.innerHTML =
-      `<optgroup label="Collections">${app.map(option).join('')}</optgroup>` +
+      `<optgroup label="App tables">${app.map(option).join('')}</optgroup>` +
       (showSystem && system.length
-        ? `<optgroup label="System, PocketBase's own">${system.map(option).join('')}</optgroup>`
+        ? `<optgroup label="PocketBase system tables">${system.map(option).join('')}</optgroup>`
         : '');
 
     const systemToggle = root.querySelector('#tb-system');
@@ -581,9 +581,9 @@ export async function render(root) {
     const status = err && typeof err === 'object' ? err.status : 0;
     const hint =
       status === 400
-        ? 'A 400 here is almost always the filter text or the sort column. The box does not say which, so try clearing the filter first'
+        ? 'Clear the filter and try again. If the problem continues, try a different sort column'
         : status === 404
-          ? 'That collection is not on this box any more. Reload the page to pick up the current list'
+          ? 'That table is no longer available. Reload the page to see the current list'
           : '';
 
     // A `div` and not a `p`, here and everywhere else on this page. The sheet
@@ -609,11 +609,10 @@ export async function render(root) {
         filter
           ? emptyState(
               'Nothing matched that filter',
-              'Clear the filter to see every row again, or check the names in it against the column headers'
+              'Clear the filter to show all rows, or check that it uses the column names shown above'
             )
           : emptyState(
-              `Nothing in ${current.name} yet`,
-              'This collection fills as the app writes to it, so an empty one usually means the feature behind it has not been used on this box'
+              `No rows in ${current.name} yet`
             )
       }</div>`;
       return;
@@ -724,18 +723,18 @@ export async function render(root) {
    */
   function omittedNote(omitted, fromSample) {
     if (fromSample) {
-      return 'This collection returned no field list, so these columns are the keys of the first row. Open a row to see everything it holds';
+      return 'This table shows the fields from the first row. Open any row to see all its fields';
     }
     if (showWide) {
-      return 'Every column is being requested, wide ones included. Turn Wide columns off if the list feels slow';
+      return 'Includes all fields. Turn off Include large fields to load the table faster';
     }
     if (!omitted.length) {
-      return 'Every column on this collection fits in a table, so all of them are here';
+      return 'Showing all fields';
     }
     const one = omitted.length === 1;
     return (
-      `Left out of this list to keep the request small: ${omitted.join(', ')}. ` +
-      `Open a row to read ${one ? 'it' : 'them'} whole, or turn on Wide columns to pull ${one ? 'it' : 'them'} into the table`
+      `Large fields hidden to keep the table quick to load (${omitted.join(', ')}). ` +
+      `Open a row to see ${one ? 'this field' : 'these fields'} or turn on Include large fields`
     );
   }
 
@@ -751,7 +750,7 @@ export async function render(root) {
    * drawer opens immediately with a loading shape and fetches the record on its
    * own, which is one request against a primary key.
    *
-   * When that fetch fails, the trimmed row is shown rather than nothing, clearly
+   * When that fetch fails, the Partial row is shown rather than nothing, clearly
    * labelled as the trimmed one. A record that was deleted between the list and
    * the click is a real case on a box being moderated, and half an answer with a
    * reason beats an empty drawer.
@@ -769,7 +768,7 @@ export async function render(root) {
       <div class="drawer-head">
         <div>
           <h3>${esc(current.name)}</h3>
-          <div class="sub mono">${esc(id || 'no id on this row')}</div>
+          <div class="sub mono">${esc(id || 'No row ID')}</div>
         </div>
         <span class="spacer"></span>
         <button class="icon-btn" type="button" data-close aria-label="Close">✕</button>
@@ -785,13 +784,13 @@ export async function render(root) {
         <div class="chip-row">
           ${chip('read only', 'accent')}
           ${chip(`${columnCount} ${columnCount === 1 ? 'column' : 'columns'}`)}
-          ${kind === 'bad' ? chip('trimmed row', 'warn') : ''}
+          ${kind === 'bad' ? chip('Partial row', 'warn') : ''}
         </div>
         <div class="muted tiny">${esc(note)}</div>
         ${rawJson('Row', record)}
         <div class="btn-row">
           <button class="btn btn-sm" type="button" data-copy="json">Copy JSON</button>
-          ${id ? '<button class="btn btn-sm" type="button" data-copy="id">Copy id</button>' : ''}
+          ${id ? '<button class="btn btn-sm" type="button" data-copy="id">Copy row ID</button>' : ''}
           ${detail && id ? `<button class="btn btn-sm" type="button" data-detail="1">${esc(detail.label)}</button>` : ''}
         </div>`;
 
@@ -804,7 +803,7 @@ export async function render(root) {
         try {
           copyText(JSON.stringify(record, null, 2));
         } catch {
-          toast('That row could not be turned into JSON', 'bad');
+          toast('Could not copy this row as JSON', 'bad');
         }
       });
       body.querySelector('[data-copy="id"]')?.addEventListener('click', () => copyText(id));
@@ -815,14 +814,14 @@ export async function render(root) {
 
     if (!id) {
       // No primary key to refetch by, which should not happen and is survivable.
-      paint(listed, 'This row came back without an id, so it is shown exactly as the list returned it', 'bad');
+      paint(listed, 'This row has no ID. Showing the fields from the table', 'bad');
       return;
     }
 
     try {
       const record = await pb.one(current.name, id);
       if (disposed || mine !== drawerSeq) return;
-      paint(record, `Every column on this record, straight from the record API. ${current.name} is not editable from this page`, '');
+      paint(record, `Showing all fields from ${current.name}`, '');
     } catch (err) {
       if (disposed || mine !== drawerSeq) return;
       const body = drawer.querySelector('#tb-drawer-body');
@@ -830,7 +829,7 @@ export async function render(root) {
       const message = err?.message || 'No detail was returned';
       paint(
         listed,
-        `The full record could not be fetched, so this is the trimmed row from the list. The box said: ${message}`,
+        `Could not load all fields. Showing the fields from the table. ${message}`,
         'bad'
       );
     }
