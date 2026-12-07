@@ -176,6 +176,18 @@ export async function deleteCloudLink(projectId: string): Promise<void> {
   }
 }
 
+/** Forget every link one community account made, because that account and its cloud copies are deleted. */
+export async function deleteCloudLinksOfAccount(accountId: string): Promise<void> {
+  if (!accountId) return;
+  try {
+    const rows = await db.cloudLinks.toArray();
+    await db.cloudLinks.bulkDelete(rows.filter((row) => row.accountId === accountId).map((row) => row.projectId));
+  } catch {
+    // The table is unreachable. A link left behind names an account that no
+    // longer signs in, so getCloudLink already treats it as not saved.
+  }
+}
+
 /** Forget a link by the cloud record id, which is what the projects list knows. */
 export async function deleteCloudLinkByRecord(recordId: string): Promise<void> {
   try {

@@ -1963,6 +1963,17 @@ export function OpenScreenshotGeneratorLayout() {
   // settings row, so an operator can host the feed without hosting projects.
   const isCloudAvailable = HAS_DISCOVER && discoverCaps?.cloudProjects !== false;
   const isCloudSignedIn = !!discoverSession;
+  // Match the Account dialog when a connected storage profile has a different name.
+  const accountBadge = discoverSession?.provider === 'email'
+    ? {
+        name: discoverSession.needsName
+          ? discoverSession.email ?? discoverSession.viewer.name
+          : discoverSession.viewer.name,
+        avatarUrl: discoverSession.viewer.avatarUrl,
+      }
+    : accountSession
+      ? { name: accountSession.account.name, avatarUrl: accountSession.account.avatarUrl }
+      : null;
   // Desktop only: Help > About in the native menu bar opens the same dialog
   // as the sidebar's About option (settings.rs emits abs-open-about). In the
   // main window only, or every editor window would open one.
@@ -5662,7 +5673,7 @@ export function OpenScreenshotGeneratorLayout() {
     // through the dialog rather than showing a dead end.
     if (error instanceof AccountAuthError) {
       setSaveConflict(null);
-      openAccountDialog(error.message);
+      openAccountDialog(error.message, 'storage');
     } else {
       toast({
         title: "Could not save",
@@ -5731,7 +5742,7 @@ export function OpenScreenshotGeneratorLayout() {
    */
   const handleSaveToAccount = async () => {
     if (!isAccountConnected) {
-      openAccountDialog('Sign in to save this project to your own storage.');
+      openAccountDialog('Connect Google Drive or GitHub to save this project', 'storage');
       return;
     }
     if (!activeProjectId) {
@@ -5812,7 +5823,7 @@ export function OpenScreenshotGeneratorLayout() {
       } else if (error instanceof ProjectOpenElsewhereError) {
         askAboutProjectElsewhere(error);
       } else if (error instanceof AccountAuthError) {
-        openAccountDialog(error.message);
+        openAccountDialog(error.message, 'storage');
       } else {
         toast({
           title: "Could not open",
@@ -5882,8 +5893,9 @@ export function OpenScreenshotGeneratorLayout() {
 
   /**
    * Signed out, the way in is the same account dialog Discover uses, and it is
-   * now also where the cloud list lives: connecting storage there is what mints
-   * the community session the cloud routes need, so one door covers both.
+   * now also where the cloud list lives: a sign-in there (storage, or a code by
+   * email) is what mints the community session the cloud routes need, so one
+   * door covers both.
    */
   const requireCloudSignIn = (hint: string) => {
     openAccountDialog(hint, 'cloud');
@@ -12913,12 +12925,12 @@ const generateRandomProjectName = (): string => {
         bottomActions={[
           {
             id: 'account',
-            label: accountSession ? `Account, ${accountSession.account.name}` : 'Account',
+            label: accountBadge ? `Account, ${accountBadge.name}` : 'Account',
             name: 'Account',
-            icon: accountSession ? (
+            icon: accountBadge ? (
               <Avatar className="h-6 w-6">
-                {accountSession.account.avatarUrl && <AvatarImage src={accountSession.account.avatarUrl} alt="" />}
-                <AvatarFallback className="text-[10px]">{accountSession.account.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+                {accountBadge.avatarUrl && <AvatarImage src={accountBadge.avatarUrl} alt="" />}
+                <AvatarFallback className="text-[10px]">{accountBadge.name.slice(0, 1).toUpperCase()}</AvatarFallback>
               </Avatar>
             ) : (
               <UserIcon className="h-5 w-5" />
@@ -12989,24 +13001,24 @@ const generateRandomProjectName = (): string => {
                 <UpdateSidebarItem />
                 <SidebarMenuItem className="md:hidden">
                   <SidebarMenuButton
-                    tooltip={accountSession ? `Account, ${accountSession.account.name}` : 'Account'}
+                    tooltip={accountBadge ? `Account, ${accountBadge.name}` : 'Account'}
                     className="w-full"
                     onClick={() => openAccountDialog()}
                   >
-                    {accountSession ? (
+                    {accountBadge ? (
                       <Avatar className="h-4 w-4 shrink-0">
-                        {accountSession.account.avatarUrl && (
-                          <AvatarImage src={accountSession.account.avatarUrl} alt="" />
+                        {accountBadge.avatarUrl && (
+                          <AvatarImage src={accountBadge.avatarUrl} alt="" />
                         )}
                         <AvatarFallback className="text-[9px]">
-                          {accountSession.account.name.slice(0, 1).toUpperCase()}
+                          {accountBadge.name.slice(0, 1).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                     ) : (
                       <UserIcon />
                     )}
                     <span className="truncate group-data-[collapsible=icon]:hidden">
-                      {accountSession ? accountSession.account.name : 'Account'}
+                      {accountBadge ? accountBadge.name : 'Account'}
                     </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -13966,7 +13978,7 @@ const generateRandomProjectName = (): string => {
             onOpenChange={setIsTipsOpen}
             onConnectStorage={() => {
               setIsTipsOpen(false);
-              openAccountDialog('Connect Google Drive or GitHub to keep a copy of your projects.');
+              openAccountDialog('Connect Google Drive or GitHub to back up your projects', 'storage');
             }}
           />
 

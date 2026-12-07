@@ -25,4 +25,9 @@ RUN unzip /tmp/pb.zip -d /pb/ && rm /tmp/pb.zip
 
 EXPOSE 8090
 
-CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090"]
+# --encryptionEnv names the variable that holds the key for PocketBase's own
+# settings, which is where the email door's SMTP password lives. Empty, as it is
+# until PB_ENCRYPTION_KEY is put in /opt/openscreengen/.env, it changes nothing.
+# Once settings were saved with a key, PocketBase will not start without it:
+# see "Mail, for sign-in by email code" in ../README.md.
+CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--encryptionEnv=PB_ENCRYPTION_KEY"]

@@ -1,6 +1,6 @@
 "use client";
 
-// Connect an account, then browse what is stored in it.
+// Sign in, then browse what is stored for you.
 //
 // Two lists live here now, behind tabs, because "where are my projects" has two
 // answers and it is one question:
@@ -13,14 +13,20 @@
 //                      nothing on our side to delete. The copy in here should
 //                      keep saying that.
 //
-// One sign-in covers both: the community session the cloud list needs is minted
-// from whichever storage account is connected, so the connect buttons below are
-// the only door either list has.
+// Signed out, the dialog shows SignInScreen instead: Google, GitHub, or a code
+// sent by email. Google and GitHub connect storage and, with a backend, mint the
+// community session the cloud list needs. An email code gives that session on
+// its own, with no storage, so somebody signed in that way sees the cloud list
+// and a storage tab that offers to connect Drive or GitHub. When that email
+// session runs out with storage still connected, the account view offers a new
+// code rather than letting the storage account stand in for it.
+//
+// Delete account is here too, because this is where accounts are made: the
+// App Store asks for deletion inside any app that makes them (5.1.1(v)).
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   CloudIcon,
-  ExternalLinkIcon,
   FolderOpenIcon,
   Loader2Icon,
   LogOutIcon,
@@ -52,26 +58,44 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { isTauri, openExternal } from '@/lib/desktop';
 import { CloudProjectsPanel } from '../cloud/CloudProjectsPanel';
+import { InfoTip } from '../capture/InfoTip';
 import type { CloudProject } from '@/lib/cloud';
 import {
-  AccountCancelledError,
-  CLOUD_PROVIDERS,
   deleteAccountProject,
   getProvider,
   listAccountProjects,
-  setSession,
   useAccount,
   type CloudProjectSummary,
-  type CloudProviderId,
 } from '@/lib/account';
-import { hasGithubLogin } from '@/lib/account/providers/github';
+import { deleteMyAccount, type DeleteTarget } from '@/lib/discover/deleteAccount';
+import { readClocks } from '@/lib/discover/clocks';
+import {
+  EmailSignInError,
+  forgetLapsedEmailSignIn,
+  isDiscoverConfigured,
+  refreshDiscoverCapabilities,
+  requestEmailCode,
+  setDiscoverName,
+  signOutOfDiscover,
+  useDiscoverSession,
+} from '@/lib/discover/session';
 import { useEditorPreference } from '@/lib/editorPreferences';
-
-const TOKEN_HELP_URL = 'https://github.com/settings/tokens?type=beta';
+import { SignInScreen, sendErrorText, type SentCode } from './SignInScreen';
+import { StorageProviderButtons, StorageSignInInfo } from './StorageProviderButtons';
+import { useStorageSignIn } from './useStorageSignIn';
 
 type AccountTab = 'cloud' | 'storage';
+
+/** The account the delete confirmation names, as the dialog showed it when it opened. */
+interface AccountToDelete extends DeleteTarget {
+  name: string;
+  detail?: string;
+}
+
+function targetKey(target: DeleteTarget | null): string {
+  return target ? `${target.provider}:${target.accountId}:${target.viewerId}` : '';
+}
 
 interface AccountDialogProps {
   open: boolean;
@@ -106,6 +130,19 @@ export function AccountDialog({
   initialTab = 'cloud',
 }: AccountDialogProps) {
   const { session, isSignedIn, signOut } = useAccount();
+  const { session: community, capabilities, lapsed } = useDiscoverSession();
+  // A session from an email code. Google and GitHub sessions follow the
+  // storage account and need nothing from this dialog.
+  const emailSession = community?.provider === 'email' ? community : null;
+  // Keeps the sign-in screen up for its name step, after the session exists.
+  const [holdSignIn, setHoldSignIn] = useState(false);
+  // A code sent from the account view to somebody whose email sign-in ran out:
+  // the sign-in screen takes over on its code step until they finish or leave.
+  const [resume, setResume] = useState<SentCode | null>(null);
+  // Captured when the confirmation opens, so the delete and any retry go to the
+  // account it names even if the connection changes underneath.
+  const [accountToDelete, setAccountToDelete] = useState<AccountToDelete | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   // Lives here rather than in Settings because it is a fact about this storage,
   // not about the editor: it belongs next to the list of what is in there and
   // the account it belongs to. The value itself is still a shared preference
@@ -114,38 +151,37 @@ export function AccountDialog({
   const { toast } = useToast();
   const [tab, setTab] = useState<AccountTab>(initialTab);
 
-  const [busyProvider, setBusyProvider] = useState<CloudProviderId | null>(null);
-  const signInAttempt = useRef<AbortController | null>(null);
-  const [showTokenField, setShowTokenField] = useState(false);
-  const [token, setToken] = useState('');
-  const [deviceCode, setDeviceCode] = useState<{ userCode: string; verificationUri: string } | null>(null);
+  const storageSignIn = useStorageSignIn({
+    open,
+    /*
+     * Connecting Google or GitHub from the sign-in screen is choosing the
+     * account, so an email sign-in that ran out stops holding its place. Only
+     * once the provider has connected, so a cancelled or failed attempt keeps
+     * it, and before the session is stored, so the box hears of the new
+     * account straight away. Not from Save > To your own storage, which only
+     * connects somewhere to save.
+     */
+    beforeConnect: () => {
+      if (initialTab !== 'storage') forgetLapsedEmailSignIn();
+    },
+    // A hint means this dialog was opened by something the person was
+    // already trying to do (share a design, like a post, save a project).
+    // Hand them straight back to it: leaving them parked in a project list
+    // they never asked for makes signing in feel like a detour.
+    onConnected: () => {
+      if (hint) onOpenChange(false);
+    },
+  });
   const [projects, setProjects] = useState<CloudProjectSummary[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [isListing, setIsListing] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<CloudProjectSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const cancelSignIn = useCallback(() => {
-    const attempt = signInAttempt.current;
-    signInAttempt.current = null;
-    attempt?.abort();
-    setBusyProvider(null);
-    setDeviceCode(null);
-  }, []);
-
   const handleDialogOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) cancelSignIn();
+    if (!nextOpen) storageSignIn.cancel();
     onOpenChange(nextOpen);
   };
-
-  useLayoutEffect(() => {
-    if (!open) cancelSignIn();
-    return () => {
-      const attempt = signInAttempt.current;
-      signInAttempt.current = null;
-      attempt?.abort();
-    };
-  }, [open, cancelSignIn]);
 
   const refreshProjects = useCallback(async () => {
     if (!isSignedIn) return;
@@ -154,7 +190,7 @@ export function AccountDialog({
     try {
       setProjects(await listAccountProjects());
     } catch (error) {
-      setListError(error instanceof Error ? error.message : 'Could not list your projects.');
+      setListError(error instanceof Error ? error.message : "Couldn't load your projects");
     } finally {
       setIsListing(false);
     }
@@ -166,82 +202,74 @@ export function AccountDialog({
       // Reopening from a different entry point has to land on the list that
       // entry point meant, not on whichever tab was left showing last time.
       setTab(initialTab);
+      // Opened to connect storage, so not to a code step left from before.
+      if (initialTab === 'storage') setResume(null);
     }
     if (!open) {
-      setShowTokenField(false);
-      setToken('');
-      setDeviceCode(null);
       setProjectToDelete(null);
+      setHoldSignIn(false);
+      setAccountToDelete(null);
     }
   }, [open, isSignedIn, refreshProjects, initialTab]);
 
-  const handleSignIn = async (id: CloudProviderId) => {
-    if (signInAttempt.current) return;
-    const provider = getProvider(id);
+  // Which doors the box has open can change while the editor stays open: the
+  // email door shuts for a while when mail cannot go out.
+  useEffect(() => {
+    if (open) void refreshDiscoverCapabilities(5_000);
+  }, [open]);
 
-    // Without the sign-in Worker there is no secretless redirect flow on the
-    // web, so GitHub asks for a token instead. Reveal that field on the first
-    // click; with a Worker configured this is a real login and we go straight
-    // to the popup.
-    if (id === 'github' && !isTauri() && !hasGithubLogin() && !showTokenField) {
-      setShowTokenField(true);
-      return;
-    }
-    if (!provider.isConfigured()) {
-      toast({ title: `${provider.label} is not set up`, description: provider.configHint, variant: 'destructive' });
-      return;
-    }
-
-    const attempt = new AbortController();
-    signInAttempt.current = attempt;
-    setBusyProvider(id);
-    setDeviceCode(null);
+  /**
+   * Sign out of everything this dialog shows: the email session and the
+   * storage connection both, because one Sign out button that left half of it
+   * signed in would be a surprise. A lapsed email sign-in is forgotten too.
+   * Storage is dropped before its token is revoked, so nothing can sign in to
+   * the box with it while that request is out.
+   */
+  const handleSignOut = async () => {
+    const storage = session;
+    if (!storage && !emailSession && !lapsed) return;
+    signOutOfDiscover();
+    if (storage) signOut();
+    setProjects(null);
+    setResume(null);
     try {
-      const next = await provider.signIn({
-        signal: attempt.signal,
-        token: id === 'github' ? token : undefined,
-        onUserCode: (info) => {
-          if (signInAttempt.current === attempt && !attempt.signal.aborted) setDeviceCode(info);
-        },
-      });
-      if (signInAttempt.current !== attempt || attempt.signal.aborted) return;
-      setSession(next);
-      setToken('');
-      setShowTokenField(false);
-      setDeviceCode(null);
-      toast({ title: `Connected to ${provider.label}`, description: `Signed in as ${next.account.name}.` });
-      // A hint means this dialog was opened by something the person was
-      // already trying to do (share a design, like a post, save a project).
-      // Hand them straight back to it: leaving them parked in a project list
-      // they never asked for makes signing in feel like a detour.
-      if (hint) onOpenChange(false);
-    } catch (error) {
-      if (signInAttempt.current === attempt && !attempt.signal.aborted && !(error instanceof AccountCancelledError)) {
-        if (!(error instanceof Error)) console.error('Sign-in failed', error);
-        toast({
-          title: `Could not connect to ${provider.label}`,
-          description: error instanceof Error ? error.message : 'Try again in a moment.',
-          variant: 'destructive',
-        });
-      }
+      if (storage) await getProvider(storage.provider).signOut(storage);
     } finally {
-      if (signInAttempt.current === attempt) {
-        signInAttempt.current = null;
-        setBusyProvider(null);
-        setDeviceCode(null);
-      }
+      toast({ title: 'Signed out' });
     }
   };
 
-  const handleSignOut = async () => {
-    if (!session) return;
-    const provider = getProvider(session.provider);
+  const handleDeleteAccount = async (target: AccountToDelete) => {
+    setIsDeletingAccount(true);
     try {
-      await provider.signOut(session);
+      await deleteMyAccount(target);
+      setProjects(null);
+      setResume(null);
+      setAccountToDelete(null);
+      handleDialogOpenChange(false);
+      toast({ title: 'Account deleted', description: "You're signed out. Projects on this device are still here" });
+    } catch (error) {
+      if (!(error instanceof Error)) console.error('Could not delete the account', error);
+      toast({
+        title: "Couldn't delete your account",
+        description: error instanceof Error ? error.message : 'Try again in a minute',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
+
+  /** Drop only the storage connection, under an email session that stays. */
+  const handleDisconnectStorage = async () => {
+    if (!session) return;
+    const label = getProvider(session.provider).label;
+    try {
+      await getProvider(session.provider).signOut(session);
     } finally {
       signOut();
       setProjects(null);
-      toast({ title: 'Signed out', description: 'Your projects stay in your own storage.' });
+      toast({ title: `Disconnected from ${label}`, description: 'Your saved projects are still there' });
     }
   };
 
@@ -251,11 +279,11 @@ export function AccountDialog({
       await deleteAccountProject(project.remoteId);
       setProjects((current) => current?.filter((p) => p.remoteId !== project.remoteId) ?? null);
       setProjectToDelete(null);
-      toast({ title: 'Deleted', description: `"${project.name}" was removed from your storage.` });
+      toast({ title: `Deleted ${project.name}` });
     } catch (error) {
       toast({
-        title: 'Could not delete',
-        description: error instanceof Error ? error.message : 'Something went wrong.',
+        title: 'Could not delete project',
+        description: error instanceof Error ? error.message : 'Try again in a moment',
         variant: 'destructive',
       });
     } finally {
@@ -280,78 +308,264 @@ export function AccountDialog({
    */
   const effectiveTab: AccountTab = cloud ? tab : 'storage';
 
+  const showSignIn = holdSignIn || !!resume || (!isSignedIn && !emailSession);
+  /*
+   * The email form needs a box that can send mail, and an entry point that
+   * wanted an account rather than storage: "save to your own storage" opens on
+   * the storage tab, and a code would leave that person with no storage at all.
+   */
+  const emailOffered = isDiscoverConfigured() && initialTab !== 'storage';
+  const emailEnabled = emailOffered && capabilities?.email === true;
+  // The box paused sending codes after its mail server failed, and has not said
+  // otherwise since. A code already sent still works meanwhile.
+  const sendingPaused =
+    (emailOffered || !!resume) && capabilities?.email === false && !!capabilities.emailPausedUntil;
+  // An email sign-in that ran out while storage stayed connected.
+  const lapsedWithStorage = lapsed && !emailSession && isSignedIn ? lapsed : null;
+
+  // Signed in by email, the header is that account; storage, when connected
+  // under it, is shown on its own tab with its own Disconnect.
+  const emailAddress = emailSession?.email;
+  const accountName = emailSession
+    ? (emailSession.needsName ? emailAddress ?? 'Email account' : emailSession.viewer.name)
+    : session?.account.name ?? '';
+  const identityDetail = emailSession
+    ? (emailSession.needsName ? undefined : emailAddress)
+    : (session?.account.email || providerLabel);
+  const avatarUrl = emailSession ? emailSession.viewer.avatarUrl : session?.account.avatarUrl;
+
+  /*
+   * The account the header shows, which is the one Delete account deletes: the
+   * email account when signed in by code, otherwise the connected Google or
+   * GitHub account. Only once this device holds a session for that very account
+   * on our server, so the confirmation can pin the server's id for it: while a
+   * switch of accounts is still signing in, or after a lapsed email sign-in
+   * (a new code first), there is nothing to delete here yet.
+   */
+  const storageCommunity =
+    session && community && community.provider === session.provider && community.accountId === session.account.id
+      ? community
+      : null;
+  const shownAccount: AccountToDelete | null = emailSession
+    ? {
+        provider: 'email',
+        accountId: emailSession.accountId,
+        viewerId: emailSession.viewer.id,
+        name: accountName,
+        detail: identityDetail,
+      }
+    : session && storageCommunity
+      ? {
+          provider: session.provider,
+          accountId: session.account.id,
+          viewerId: storageCommunity.viewer.id,
+          name: accountName,
+          detail: identityDetail,
+        }
+      : null;
+  const shownKey = targetKey(shownAccount);
+  const canDeleteAccount = isDiscoverConfigured() && !!shownAccount;
+  // A confirmation for an account the dialog no longer shows is closed, never
+  // carried over to the new one.
+  useEffect(() => {
+    if (accountToDelete && !isDeletingAccount && targetKey(accountToDelete) !== shownKey) setAccountToDelete(null);
+  }, [accountToDelete, isDeletingAccount, shownKey]);
+  const avatarLetter = accountName.slice(0, 1).toUpperCase() || '?';
+
+  const description = cloud
+    ? 'Find your saved projects and manage your sign-in'
+    : session
+      ? `Find your projects in ${storageLabel}`
+      : 'Connect storage to save projects';
+
+  const storageList = (
+    <>
+      <div className="mb-2 flex items-center justify-between">
+        {/* The heading is redundant once the tab above says the same
+            thing, so it only appears when there are no tabs. */}
+        {!cloud && <h3 className="text-sm font-medium">Projects in your {providerLabel}</h3>}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cloud ? 'ml-auto' : undefined}
+          onClick={refreshProjects}
+          aria-label="Refresh projects"
+          disabled={isListing}
+        >
+          {isListing ? (
+            <Loader2Icon className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCwIcon className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+
+      {listError && <p className="text-sm text-destructive">{listError}</p>}
+
+      {!listError && isListing && !projects && (
+        <p className="py-6 text-center text-sm text-muted-foreground">Loading projects…</p>
+      )}
+
+      {!listError && projects?.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          To save a project here, go to Save &gt; To your own storage
+        </p>
+      )}
+
+      {!!projects?.length && (
+        <ul className="max-h-60 space-y-1 overflow-y-auto pr-1">
+          {projects.map((project) => (
+            <li
+              key={project.remoteId}
+              className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{project.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {project.modifiedAt.toLocaleString()}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Open this project"
+                onClick={() => {
+                  onOpenProject?.(project.remoteId, project.name);
+                  onOpenChange(false);
+                }}
+              >
+                <FolderOpenIcon className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Delete from your storage"
+                onClick={() => setProjectToDelete(project)}
+              >
+                <Trash2Icon className="h-4 w-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
+  /** Signed in by email with no storage yet: the way to add it. */
+  const connectStorage = (
+    <div className="space-y-3">
+      {hint && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{hint}</p>
+      )}
+      <div className="flex items-start gap-1">
+        <p className="text-sm text-muted-foreground">Save projects to your Google Drive or GitHub</p>
+        <StorageSignInInfo />
+      </div>
+      <StorageProviderButtons signIn={storageSignIn} variant="panel" />
+    </div>
+  );
+
   return (
     <>
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      {showSignIn ? (
+        <SignInScreen
+          storage={storageSignIn}
+          hint={hint}
+          // A code sent from the account view goes on to its code step
+          // whatever the entry point.
+          emailEnabled={emailEnabled || !!resume}
+          emailOffered={emailOffered || !!resume}
+          sendingPaused={sendingPaused}
+          hasBackend={isDiscoverConfigured()}
+          lapsedEmail={isSignedIn ? undefined : lapsed?.email}
+          resume={resume}
+          onLeaveResume={() => setResume(null)}
+          onHold={setHoldSignIn}
+          onEmailSignedIn={({ email, isNew }) => {
+            setResume(null);
+            toast({ title: isNew ? 'Account created' : 'Signed in', description: email });
+            // Same as a storage sign-in: back to whatever asked for it.
+            if (hint) onOpenChange(false);
+          }}
+        />
+      ) : (
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CloudIcon className="h-5 w-5" />
-            {isSignedIn ? 'Your account' : 'Save to your own storage'}
+            Your account
           </DialogTitle>
-          <DialogDescription>
-            {/* Signed in with both lists available, the description cannot claim
-                we keep no copy: one of the two tabs is a copy we keep. It says
-                which is which instead, and the storage tab's own copy still
-                makes the "your files, not ours" point. */}
-            {!isSignedIn
-              ? 'Connect an account and your projects are saved to storage you own. Nothing is stored on our servers.'
-              : cloud
-                ? `Cloud projects live on our backend and can be shared by link. Your ${storageLabel} is storage you own, and we never keep a copy of what is in it.`
-                : `Projects are saved to your own ${providerLabel} storage. We never keep a copy.`}
-          </DialogDescription>
+          <div className="flex items-center justify-center gap-1 sm:justify-start">
+            <DialogDescription>{description}</DialogDescription>
+            {cloud && (
+              <InfoTip label="Where projects are saved">
+                <p>Cloud projects are stored by Open Screenshot Generator and can be shared by link</p>
+                <p>Projects in Your storage stay in your Google Drive or GitHub</p>
+              </InfoTip>
+            )}
+          </div>
         </DialogHeader>
 
-        {hint && !isSignedIn && (
-          <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{hint}</p>
-        )}
-
-        {isSignedIn && session ? (
-          /*
-           * One Tabs root either way, with the list of triggers rendered only
-           * when there is a second list to switch to. That keeps the storage
-           * panel inside a Tabs context in both shapes — a bare TabsContent
-           * throws — and `effectiveTab` is what stops a build with no backend
-           * from sitting on a 'cloud' tab that does not exist.
-           */
-          <Tabs
-            value={effectiveTab}
-            onValueChange={(next) => setTab(next as AccountTab)}
-            className="space-y-4"
-          >
-            <div className="flex items-center gap-3 rounded-md border p-3">
-              <Avatar className="h-10 w-10">
-                {session.account.avatarUrl && <AvatarImage src={session.account.avatarUrl} alt="" />}
-                <AvatarFallback>{session.account.name.slice(0, 1).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">Welcome, {session.account.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {session.account.email ? `${session.account.email}, ` : ''}connected to {providerLabel}
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={handleSignOut}>
-                <LogOutIcon className="mr-1.5 h-4 w-4" />
-                Sign out
-              </Button>
+        {/*
+         * One Tabs root either way, with the list of triggers rendered only
+         * when there is a second list to switch to. That keeps the storage
+         * panel inside a Tabs context in both shapes (a bare TabsContent
+         * throws), and `effectiveTab` is what stops a build with no backend
+         * from sitting on a 'cloud' tab that does not exist.
+         */}
+        <Tabs
+          value={effectiveTab}
+          onValueChange={(next) => setTab(next as AccountTab)}
+          // A grid item, so without min-w-0 one long unbroken address in
+          // the header widens the whole dialog instead of truncating.
+          className="min-w-0 space-y-4"
+        >
+          <div className="flex items-center gap-3 rounded-md border p-3">
+            <Avatar className="h-10 w-10">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
+              <AvatarFallback>{avatarLetter}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{accountName}</p>
+              {identityDetail && <p className="truncate text-xs text-muted-foreground">{identityDetail}</p>}
             </div>
+            <Button variant="outline" size="sm" onClick={handleSignOut}>
+              <LogOutIcon className="mr-1.5 h-4 w-4" />
+              Sign out
+            </Button>
+          </div>
 
-            {/* Directly under the account and above the tabs, because it is a
-                fact about the connection rather than about whichever list is
-                showing: it applies to the projects in that storage no matter
-                which tab somebody happens to be on. It is also the only place
-                that answers "why has nothing synced", so burying it under a
-                scrolling list would be the wrong half of the dialog. */}
+          {lapsedWithStorage && (
+            <SignInAgainRow
+              email={lapsedWithStorage.email}
+              emailOpen={capabilities?.email === true}
+              onSent={setResume}
+            />
+          )}
+
+          {emailSession?.needsName && <AddNameRow />}
+
+          {/* Directly under the account and above the tabs, because it is a
+              fact about the connection rather than about whichever list is
+              showing: it applies to the projects in that storage no matter
+              which tab somebody happens to be on. It is also the only place
+              that answers "why has nothing synced", so burying it under a
+              scrolling list would be the wrong half of the dialog. */}
+          {session && (
             <div className="flex items-start justify-between gap-3 rounded-md border p-3">
               <div className="min-w-0">
-                <Label htmlFor="account-auto-sync" className="text-sm font-medium">
-                  Keep saved projects up to date
-                </Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="account-auto-sync" className="text-sm font-medium">
+                    Keep saved projects up to date
+                  </Label>
+                  <InfoTip label="How automatic updates work">
+                    <p>Edits are saved a few seconds after you stop working</p>
+                    <p>Use Save to upload a new project or remove unused files</p>
+                  </InfoTip>
+                </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Later edits go to your {providerLabel} on their own, shortly after you stop
-                  typing. Only projects already saved there are touched, nothing new is ever
-                  created for you, and files a project stopped using are cleaned up only when you
-                  save by hand
+                  Save edits automatically to {storageLabel}
                 </p>
               </div>
               <Switch
@@ -361,229 +575,117 @@ export function AccountDialog({
                 aria-label="Keep saved projects up to date"
               />
             </div>
+          )}
 
-            {/* Tabs only when there are two lists to choose between. With no
-                backend configured this renders exactly the single list it
-                always did. */}
-            {cloud && (
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="cloud">Cloud</TabsTrigger>
-                <TabsTrigger value="storage">{storageLabel}</TabsTrigger>
-              </TabsList>
-            )}
+          {/* Tabs only when there are two lists to choose between. With no
+              backend configured this renders exactly the single list it
+              always did. */}
+          {cloud && (
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="cloud">Cloud</TabsTrigger>
+              <TabsTrigger value="storage">{session ? storageLabel : 'Your storage'}</TabsTrigger>
+            </TabsList>
+          )}
 
-            {cloud && (
-              // No bare `flex` on TabsContent: it defeats [hidden]{display:none}
-              // and the inactive panel leaks its spacing into the active one.
-              <TabsContent value="cloud" className="mt-0">
-                <CloudProjectsPanel
-                  isVisible={open && tab === 'cloud'}
-                  isSignedIn={cloud.isSignedIn}
-                  activeProjectId={cloud.activeProjectId}
-                  activeProjectName={cloud.activeProjectName}
-                  isSaving={cloud.isSaving}
-                  onSave={cloud.onSave}
-                  onOpenProject={cloud.onOpenProject}
-                  localProjectIds={cloud.localProjectIds}
-                  onOpened={() => onOpenChange(false)}
-                />
-              </TabsContent>
-            )}
-
-            <TabsContent value="storage" className="mt-0">
-              <div className="mb-2 flex items-center justify-between">
-                {/* The heading is redundant once the tab above says the same
-                    thing, so it only appears when there are no tabs. */}
-                {!cloud && <h3 className="text-sm font-medium">Projects in your {providerLabel}</h3>}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={cloud ? 'ml-auto' : undefined}
-                  onClick={refreshProjects}
-                  disabled={isListing}
-                >
-                  {isListing ? (
-                    <Loader2Icon className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCwIcon className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-
-              {listError && <p className="text-sm text-destructive">{listError}</p>}
-
-              {!listError && isListing && !projects && (
-                <p className="py-6 text-center text-sm text-muted-foreground">Loading your projects...</p>
-              )}
-
-              {!listError && projects?.length === 0 && (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                  Nothing saved yet. Use Save &gt; To your own storage in the toolbar.
-                </p>
-              )}
-
-              {!!projects?.length && (
-                <ul className="max-h-60 space-y-1 overflow-y-auto pr-1">
-                  {projects.map((project) => (
-                    <li
-                      key={project.remoteId}
-                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{project.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {project.modifiedAt.toLocaleString()}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title="Open this project"
-                        onClick={() => {
-                          onOpenProject?.(project.remoteId, project.name);
-                          onOpenChange(false);
-                        }}
-                      >
-                        <FolderOpenIcon className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title="Delete from your storage"
-                        onClick={() => setProjectToDelete(project)}
-                      >
-                        <Trash2Icon className="h-4 w-4" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          {cloud && (
+            // No bare `flex` on TabsContent: it defeats [hidden]{display:none}
+            // and the inactive panel leaks its spacing into the active one.
+            <TabsContent value="cloud" className="mt-0">
+              <CloudProjectsPanel
+                isVisible={open && tab === 'cloud'}
+                isSignedIn={cloud.isSignedIn}
+                signedOutText={lapsedWithStorage ? 'Sign in again above to see your cloud projects' : undefined}
+                activeProjectId={cloud.activeProjectId}
+                activeProjectName={cloud.activeProjectName}
+                isSaving={cloud.isSaving}
+                onSave={cloud.onSave}
+                onOpenProject={cloud.onOpenProject}
+                localProjectIds={cloud.localProjectIds}
+                onOpened={() => onOpenChange(false)}
+              />
             </TabsContent>
-          </Tabs>
-        ) : (
-          <div className="space-y-3">
-            {(Object.keys(CLOUD_PROVIDERS) as CloudProviderId[]).map((id) => {
-              const provider = CLOUD_PROVIDERS[id];
-              const isBusy = busyProvider === id;
-              return (
-                <div key={id} className="space-y-2">
-                  <Button
-                    variant="outline"
-                    className="h-11 w-full justify-start"
-                    disabled={!!busyProvider}
-                    aria-busy={isBusy}
-                    onClick={() => handleSignIn(id)}
-                  >
-                    {isBusy ? (
-                      <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <ProviderMark id={id} />
-                    )}
-                    Continue with {provider.label}
-                    {!provider.supportsVideo && (
-                      <span className="ml-auto text-xs text-muted-foreground">no video</span>
-                    )}
-                  </Button>
+          )}
 
-                  {isBusy && (
-                    <Button variant="ghost" size="sm" className="w-full" onClick={cancelSignIn}>
-                      Cancel sign-in
+          <TabsContent value="storage" className="mt-0">
+            {session ? (
+              <>
+                {emailSession && (
+                  <div className="mb-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">
+                      {storageLabel} account: {session.account.name}
+                    </span>
+                    <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-xs" onClick={handleDisconnectStorage}>
+                      Disconnect
                     </Button>
-                  )}
+                  </div>
+                )}
+                {storageList}
+              </>
+            ) : (
+              connectStorage
+            )}
+          </TabsContent>
+        </Tabs>
 
-                  {/* Said here rather than only at the point of failure. The
-                      limit is invisible until you have already picked GitHub,
-                      saved a project with a recording in it and been turned
-                      away, and by then the choice feels like a bug. */}
-                  {!provider.supportsVideo && (
-                    <p className="text-xs text-muted-foreground">
-                      Projects and screenshots are saved to a secret gist. Screen recordings
-                      cannot go in a gist, so projects with video need Google Drive.
-                    </p>
-                  )}
-
-                  {/* With a sign-in Worker the popup is the normal path, but a
-                      token still works for anyone who prefers it. */}
-                  {id === 'github' && !isTauri() && hasGithubLogin() && !showTokenField && (
-                    <Button
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs text-muted-foreground"
-                      onClick={() => setShowTokenField(true)}
-                    >
-                      Use a personal access token instead
-                    </Button>
-                  )}
-
-                  {id === 'github' && showTokenField && !isTauri() && (
-                    <div className="space-y-2 rounded-md border p-3">
-                      <p className="text-xs text-muted-foreground">
-                        Create a fine-grained token with read and write access to Gists.
-                        {!hasGithubLogin() &&
-                          ' A token is needed here because no sign-in service is configured for this build.'}
-                      </p>
-                      <Input
-                        type="password"
-                        placeholder="github_pat_..."
-                        value={token}
-                        autoComplete="off"
-                        onChange={(event) => setToken(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' && token.trim()) void handleSignIn('github');
-                        }}
-                      />
-                      <div className="flex items-center justify-between">
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="h-auto p-0 text-xs"
-                          onClick={() => void openExternal(TOKEN_HELP_URL)}
-                        >
-                          Create a token
-                          <ExternalLinkIcon className="ml-1 h-3 w-3" />
-                        </Button>
-                        <Button size="sm" disabled={!token.trim() || !!busyProvider} onClick={() => handleSignIn('github')}>
-                          Connect
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {id === 'github' && deviceCode && (
-                    <div className="space-y-2 rounded-md border p-3 text-sm">
-                      <p className="text-xs text-muted-foreground">
-                        Enter this code on GitHub to finish signing in. This window keeps waiting.
-                      </p>
-                      <p className="text-center text-lg font-mono tracking-widest">{deviceCode.userCode}</p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => void openExternal(deviceCode.verificationUri)}
-                      >
-                        Open {deviceCode.verificationUri.replace(/^https?:\/\//, '')}
-                        <ExternalLinkIcon className="ml-1.5 h-3 w-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            <p className="text-xs text-muted-foreground">
-              Google Drive stores full projects including screen recordings. GitHub stores the
-              design only, since gists cannot hold video.
-            </p>
-          </div>
-        )}
-
-        <DialogFooter>
+        <DialogFooter className={canDeleteAccount ? 'gap-2 sm:justify-between sm:space-x-0' : undefined}>
+          {canDeleteAccount && (
+            <Button
+              variant="ghost"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setAccountToDelete(shownAccount)}
+            >
+              <Trash2Icon className="mr-1.5 h-4 w-4" />
+              Delete account
+            </Button>
+          )}
           <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
             Close
           </Button>
         </DialogFooter>
       </DialogContent>
+      )}
     </Dialog>
+
+    <AlertDialog
+      open={!!accountToDelete}
+      onOpenChange={(next) => {
+        if (!next && !isDeletingAccount) setAccountToDelete(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+          {accountToDelete && (
+            <div className="flex min-w-0 items-baseline gap-2 rounded-md border px-3 py-2 text-sm">
+              <span className="min-w-0 truncate font-medium">{accountToDelete.name}</span>
+              {accountToDelete.detail && (
+                <span className="min-w-0 truncate text-muted-foreground">{accountToDelete.detail}</span>
+              )}
+            </div>
+          )}
+          <AlertDialogDescription>
+            This deletes your account and everything it keeps on our server: cloud projects, Discover posts,
+            comments, likes and follows. You&apos;ll be signed out on this device. Projects on this device and in
+            your Google Drive or GitHub stay. You can&apos;t undo this
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeletingAccount}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={isDeletingAccount}
+            onClick={(event) => {
+              // Keep the dialog up until the server answers.
+              event.preventDefault();
+              if (accountToDelete) void handleDeleteAccount(accountToDelete);
+            }}
+          >
+            {isDeletingAccount && <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" />}
+            Delete account
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <AlertDialog
       open={!!projectToDelete}
@@ -595,8 +697,7 @@ export function AccountDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete from {providerLabel || 'your storage'}?</AlertDialogTitle>
           <AlertDialogDescription>
-            &quot;{projectToDelete?.name}&quot; will be removed from your {providerLabel || 'cloud'}{' '}
-            storage. Your local copy stays on this device. This cannot be undone.
+            Deleting &quot;{projectToDelete?.name}&quot; from {storageLabel} is permanent. Your local copy stays on this device
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -620,21 +721,125 @@ export function AccountDialog({
   );
 }
 
-/** Inline brand marks so the dialog needs no network image. */
-function ProviderMark({ id }: { id: CloudProviderId }) {
-  if (id === 'google') {
-    return (
-      <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
-        <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.3 7.4 24 12 24z" />
-        <path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.4-.4-2.4s.1-1.7.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z" />
-        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.4 0 3.4 2.7 1.4 6.5l4 3.1C6.3 6.8 8.9 4.8 12 4.8z" />
-      </svg>
-    );
-  }
+/**
+ * An email sign-in that ran out while Drive or GitHub stayed connected.
+ *
+ * A new code is the way back to that account. The storage account is not
+ * offered in its place: it can be a different account on our server, with
+ * other cloud projects, and switching to it is not something to do quietly.
+ * Sign out, above, is the way to start over with something else.
+ */
+function SignInAgainRow({
+  email,
+  emailOpen,
+  onSent,
+}: {
+  email: string;
+  /** The box can send mail right now. */
+  emailOpen: boolean;
+  onSent: (sent: SentCode) => void;
+}) {
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    if (isSending) return;
+    setIsSending(true);
+    setError(null);
+    const askedAt = readClocks();
+    try {
+      const sent = await requestEmailCode(email);
+      onSent({ email, resendAfter: sent.resendAfter, expiresIn: sent.expiresIn, askedAt });
+    } catch (err) {
+      // A code went out moments ago: straight to the box for it. How long that
+      // code works is not known here, so the code step does not say.
+      if (err instanceof EmailSignInError && err.reason === 'wait') {
+        onSent({ email, resendAfter: err.retryAfter, expiresIn: 0, askedAt });
+      } else if (err instanceof EmailSignInError && err.reason === 'off') {
+        setError("Email sign-in isn't working right now. Try again later");
+      } else {
+        setError(sendErrorText(err));
+      }
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   return (
-    <svg className="mr-2 h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-    </svg>
+    <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">Your email sign-in ended</p>
+        <p className="mt-1 break-words text-xs text-muted-foreground">
+          Send a new code to {email} to get back to your cloud projects
+        </p>
+      </div>
+      {emailOpen ? (
+        <Button size="sm" onClick={() => void send()} disabled={isSending}>
+          {isSending && <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" />}
+          Send code
+        </Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">Email sign-in isn&apos;t working right now. Try again later</p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A name for an account made with an email code that skipped the name step.
+ * Without one, Discover shows the handle the account was given.
+ */
+function AddNameRow() {
+  const { toast } = useToast();
+  const [name, setName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = name.trim();
+    if (!value || isSaving) return;
+    setIsSaving(true);
+    try {
+      await setDiscoverName(value);
+      toast({ title: 'Name saved' });
+    } catch (error) {
+      console.error('Could not save the account name', error);
+      toast({ title: 'Could not save your name', description: 'Try again in a moment', variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="space-y-2 rounded-md border p-3">
+      <div className="flex items-center gap-1">
+        <Label htmlFor="account-name" className="text-sm font-medium">
+          Add your name
+        </Label>
+        <InfoTip label="Who can see your name">
+          <p>People will see this name on your Discover posts and when you edit together</p>
+        </InfoTip>
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          id="account-name"
+          value={name}
+          maxLength={60}
+          autoComplete="name"
+          placeholder="Your name"
+          className="h-9"
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button type="submit" size="sm" disabled={!name.trim() || isSaving}>
+          {isSaving && <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" />}
+          Save
+        </Button>
+      </div>
+    </form>
   );
 }

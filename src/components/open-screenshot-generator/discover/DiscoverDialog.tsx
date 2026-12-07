@@ -289,14 +289,12 @@ export function DiscoverDialog({
    */
   const promptSignIn = (what: string) => {
     resetLocalState();
+    const message = `Sign in to ${what} in Discover`;
     if (onRequestSignIn) {
-      onRequestSignIn(`Connect Google Drive or GitHub to ${what} in Discover.`);
+      onRequestSignIn(message);
       return;
     }
-    toast({
-      title: 'Sign in first',
-      description: `Connect an account to ${what}.`,
-    });
+    toast({ title: message });
   };
 
   /**

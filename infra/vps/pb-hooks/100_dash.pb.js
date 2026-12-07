@@ -269,15 +269,19 @@ routerAdd('GET', '/api/openscreengen/dash/stats', (e) => {
       with_projects: scalar('SELECT COUNT(DISTINCT owner) AS n FROM cloud_projects'),
       google: scalar("SELECT COUNT(*) AS n FROM users WHERE google_sub != ''"),
       github: scalar("SELECT COUNT(*) AS n FROM users WHERE github_id != ''"),
+      // Accounts that have signed in with an emailed code (045_email_auth.pb.js).
+      email: scalar('SELECT COUNT(*) AS n FROM users WHERE email_login = TRUE'),
       /*
-       * Neither provider key set. Every account on this box is created by one of
-       * the two token exchange routes, so this should be zero: a number here is
-       * an account made by hand in the PocketBase admin, or a sign-in route that
-       * saved the row and then failed before writing the key. Worth a tile
-       * rather than a page, which is why the Integrity view carries the same
-       * number with the explanation attached.
+       * No way back in: neither provider key set and never signed in with a
+       * code. Every account on this box is created by one of the three doors, so
+       * this should be zero: a number here is an account made by hand in the
+       * PocketBase admin, or a sign-in route that saved the row and then failed
+       * before writing the key. Worth a tile rather than a page, which is why the
+       * Integrity view carries the same number with the explanation attached.
        */
-      unlinked: scalar("SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = ''"),
+      unlinked: scalar(
+        "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = '' AND email_login = FALSE"
+      ),
       authors_7d: scalar('SELECT COUNT(DISTINCT author) AS n FROM posts WHERE created >= {:from}', {
         from: weekAgo,
       }),
@@ -784,13 +788,13 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
             u.verified_badge AS verified_badge, u.banned AS banned,
             u.followers AS followers, u.post_count AS post_count,
             COALESCE(u.google_sub, '') AS google_sub, COALESCE(u.github_id, '') AS github_id,
-            u.created AS created, u.updated AS updated
+            u.email_login AS email_login, u.created AS created, u.updated AS updated
        FROM users u WHERE u.id = {:id}`,
     { id: id },
     {
       id: '', email: '', name: '', display_name: '', handle: '', bio: '', avatar: '',
       verified_badge: false, banned: false, followers: 0, post_count: 0,
-      google_sub: '', github_id: '', created: '', updated: '',
+      google_sub: '', github_id: '', email_login: false, created: '', updated: '',
     }
   );
   // 404 rather than 400: the id was well formed and there is simply nobody
@@ -1463,7 +1467,7 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
     ),
 
     unlinked_accounts: scalar(
-      "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = ''",
+      "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = '' AND email_login = FALSE",
       null,
       0
     ),

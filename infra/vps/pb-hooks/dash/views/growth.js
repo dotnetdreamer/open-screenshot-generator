@@ -149,11 +149,8 @@ const CHARTS = [
     title: 'New accounts',
     unit: 'accounts',
     color: 'var(--series-3)',
-    emptyTitle: 'Nobody signed up in this range',
-    emptyNote: 'A first sign in through Google or GitHub creates the account row that puts a bar here',
-    note:
-      'Counts rows in the <span class="mono">users</span> table by when the account was created, Google, GitHub and unlinked alike. ' +
-      'It does not count returning sign ins, and a deleted account takes its row out of the table, so a past bucket can fall',
+    emptyTitle: 'No new accounts in this date range',
+    note: 'Shows when accounts were created. Deleted accounts drop out of past totals',
   },
   {
     id: 'posts',

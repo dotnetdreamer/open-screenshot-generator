@@ -107,7 +107,7 @@ const PROJECT_JOIN_CAP = 500;
 
 /** Exactly the columns this table draws. Never `*` on an auth collection. */
 const LIST_FIELDS =
-  'id,name,display_name,handle,email,avatar,banned,verified_badge,followers,post_count,google_sub,github_id,created';
+  'id,name,display_name,handle,email,avatar,banned,verified_badge,followers,post_count,google_sub,github_id,email_login,created';
 
 /** How many columns the table has, for the `colspan` on every full width cell. */
 const COLUMNS = 10;
@@ -209,12 +209,11 @@ const FILTERS = [
   },
   {
     value: 'unlinked',
-    label: 'No provider',
-    filter: 'google_sub = "" && github_id = ""',
-    test: (row, known) => (known ? !row.google_sub && !row.github_id : true),
+    label: 'No sign-in method',
+    filter: 'google_sub = "" && github_id = "" && email_login = false',
+    test: (row, known) => (known ? !row.google_sub && !row.github_id && !row.email_login : true),
     empty: {
-      title: 'Every account has a provider linked',
-      note: 'An account with neither Google nor GitHub is usually one made by hand in the PocketBase admin, which is worth knowing rather than worth fixing',
+      title: 'Every account has a sign-in method',
     },
   },
 ];
@@ -397,7 +396,7 @@ export async function render(root) {
           <th>Account</th>
           <th>Handle</th>
           <th>Email</th>
-          <th>Provider</th>
+          <th>Sign-in method</th>
           <th class="num sortable" data-sort="post_count" tabindex="0" role="columnheader" aria-sort="none"
             title="The post count stored on the account row">Posts<span class="arrow" aria-hidden="true"></span></th>
           <th class="num sortable" data-sort="followers" tabindex="0" role="columnheader" aria-sort="none"
@@ -670,19 +669,14 @@ export async function render(root) {
     const providers = [];
     if (row.google_sub) providers.push(chip('Google'));
     if (row.github_id) providers.push(chip('GitHub'));
+    if (row.email_login) providers.push(chip('Email code'));
 
-    /*
-     * Three states in this cell, and the third is the one worth getting right.
-     * A hydrated row with neither key really has no provider, which is a legacy
-     * row or one made in the admin. A row we could not hydrate simply was not
-     * asked, and saying "no provider" for it would be a claim this page cannot
-     * back up.
-     */
+    // Search results omit sign-in methods until the full account loads.
     const providerCell = providers.length
       ? `<span class="chip-row">${providers.join('')}</span>`
       : known
-        ? `<span title="Neither a Google nor a GitHub key is stored on this row, which usually means it was made by hand in the PocketBase admin">${chip(
-            'no provider',
+        ? `<span title="Usually created in the PocketBase admin">${chip(
+            'No sign-in method',
             'warn'
           )}</span>`
         : '<span class="muted tiny" title="This row came from the search route, which does not return the provider keys">unknown</span>';

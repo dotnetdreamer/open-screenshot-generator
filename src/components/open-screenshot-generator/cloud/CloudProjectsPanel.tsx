@@ -62,6 +62,8 @@ export interface CloudProjectsPanelProps {
   localProjectIds: Set<string>;
   /** Called after a project is opened, so the host can close itself. */
   onOpened?: () => void;
+  /** What to say while signed out, when the host knows more than this panel. */
+  signedOutText?: string;
 }
 
 /**
@@ -90,6 +92,7 @@ export function CloudProjectsPanel({
   onOpenProject,
   localProjectIds,
   onOpened,
+  signedOutText,
 }: CloudProjectsPanelProps) {
   const { toast } = useToast();
   const [projects, setProjects] = useState<CloudProject[] | null>(null);
@@ -236,7 +239,7 @@ export function CloudProjectsPanel({
   if (!isSignedIn) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        Connecting an account above is what gives you somewhere to save.
+        {signedOutText ?? 'Connecting an account above is what gives you somewhere to save.'}
       </p>
     );
   }

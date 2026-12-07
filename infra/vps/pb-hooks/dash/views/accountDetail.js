@@ -206,27 +206,18 @@ function go(hash) {
   else location.hash = hash;
 }
 
-/**
- * Google, GitHub, both, or neither.
- *
- * Both keys can be set at once: the accounts migration keeps `google_sub` and
- * `github_id` as separate columns precisely so one person can link both, and
- * an account that only ever shows the first one found would hide half of how
- * they can get back in. "No provider" is a real state rather than an error,
- * covering a row made by hand in the PocketBase admin and one whose provider
- * link was cleared, and it is worth seeing because such a row cannot sign in
- * through either route the app offers.
- */
+/** An account can have more than one sign-in method. */
 function providersOf(account) {
   const list = [];
   if (account?.google_sub) list.push('Google');
   if (account?.github_id) list.push('GitHub');
+  if (account?.email_login) list.push('Email code');
   return list;
 }
 
 function providerChips(account) {
   const list = providersOf(account);
-  if (!list.length) return chip('no provider', 'warn');
+  if (!list.length) return chip('No sign-in method', 'warn');
   return list.map((name) => chip(name, 'accent')).join(' ');
 }
 
@@ -243,7 +234,7 @@ function providerChips(account) {
  *   badge           good     a claim this box makes about somebody
  *   shared by link  accent   a real capability, spelled out in full every time
  *   private         no kind   the default, and a default is not news
- *   no provider     warn     the row cannot sign in by either route the app has
+ *   No sign-in method  warn     the row has no sign-in method on record
  *   clear / agree   good
  *
  * This file disagreed with all of that in three places and it mattered:

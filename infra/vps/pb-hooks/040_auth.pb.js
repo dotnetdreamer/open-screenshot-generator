@@ -1,26 +1,28 @@
 /// <reference path="../pb-data/types.d.ts" />
 
 /**
- * The two doors, and the profile behind them.
+ * The two token doors, and the profile behind every door.
  *
  *   POST   /api/openscreengen/auth/google   { accessToken }        -> { token, record }
  *   POST   /api/openscreengen/auth/github   { accessToken }        -> { token, record }
  *   GET    /api/openscreengen/auth/methods                         -> which doors are open
+ *   POST   /api/openscreengen/auth/refresh                         -> a fresh token for a good one
  *   GET    /api/openscreengen/me                                   -> the viewer's profile
  *   PATCH  /api/openscreengen/me            { handle?, name?, bio? }
- *   DELETE /api/openscreengen/account                              -> { ok }
+ *   DELETE /api/openscreengen/account?account=<id>                 -> { ok }
  *
- * ## Why these two and no others
+ * ## Why these two, a code door, and no password
  *
  * The editor already signs people in to Google and to GitHub, because that is
- * where "save to your own storage" puts their projects. Asking the same person
- * for a second, feed-only email and password would be a worse product and a
- * worse security story: one more password to lose, one more mailbox this box
- * would have to be able to send to, and a reset flow on a box with no SMTP.
+ * where "save to your own storage" puts their projects. So both routes here take
+ * the access token the app is **already holding** and exchange it for a
+ * PocketBase one.
  *
- * So both routes take the access token the app is **already holding** and
- * exchange it for a PocketBase one. There is no password door at all — see the
- * note in `1786000000_openscreengen_accounts.js` for what that shuts.
+ * The third door is in `045_email_auth.pb.js`: a six digit code sent to an
+ * address, for somebody with neither account. It needs mail settings on the
+ * box and stays shut without them. There is still no password door at all, and
+ * no reset flow: see the note in `1786000000_openscreengen_accounts.js` for
+ * what that shuts.
  *
  * ## Neither route reads an identity the client claimed
  *
@@ -141,10 +143,26 @@ routerAdd('POST', '/api/openscreengen/auth/google', (e) => {
     openscreengen.MAX_DISPLAY_NAME
   );
 
+  /*
+   * Whether Google hosts this address, which is when `email_verified` proves
+   * the mailbox is the signer's today rather than once, years ago. `hd`, the
+   * Workspace domain, is not in tokeninfo's answer for an access token, so it
+   * comes from userinfo, and only from an answer about this same `sub`.
+   */
+  const hostedDomain = profile.sub && String(profile.sub) === sub ? String(profile.hd || '') : '';
+  const googleHostsEmail = openscreengen.googleHostsEmail(email, hostedDomain, emailVerified);
+
   return openscreengen.upsertAccount($app, e, {
     field: 'google_sub',
     key: sub,
     email: email,
+    // Proof of the mailbox only where Google hosts the address. Then, and only
+    // then, it can join an account somebody made with an emailed code, and a
+    // code can open this account later. See upsertAccount and emailProven.
+    emailProven: googleHostsEmail,
+    // For the rare address another account already holds. Never mailed:
+    // `.invalid` is reserved and resolves nowhere.
+    fallbackEmail: `google-${sub}@users.invalid`,
     name: googleName,
     handleSeed: profile.given_name || profile.name || email.split('@')[0],
     pictureUrl: config.avatar_fetch_enabled ? profile.picture : '',
@@ -233,13 +251,18 @@ routerAdd('POST', '/api/openscreengen/auth/github', (e) => {
    * life of the account, and it is unique — which is all the column needs.
    * `emailVisibility` stays false either way, so it is never in an answer.
    */
-  const email =
-    openscreengen.clampText(user.email, 128) || `${githubId}+${login}@users.noreply.github.com`;
+  const noreply = `${githubId}+${login}@users.noreply.github.com`;
+  const email = openscreengen.clampText(user.email, 128) || noreply;
 
   return openscreengen.upsertAccount($app, e, {
     field: 'github_id',
     key: githubId,
     email: email,
+    // GitHub does not say whether a public address was verified, so this door
+    // never joins an account by address. One that another account holds is
+    // swapped for the noreply form, which makes a separate account.
+    emailProven: false,
+    fallbackEmail: noreply,
     name: openscreengen.clampText(user.name || login, openscreengen.MAX_DISPLAY_NAME),
     handleSeed: login,
     pictureUrl: config.avatar_fetch_enabled ? user.avatar_url : '',
@@ -278,6 +301,12 @@ routerAdd('GET', '/api/openscreengen/auth/methods', (e) => {
     google: config.signin_enabled && openscreengen.idList(config.google_client_ids).length > 0,
     github: config.signin_enabled && openscreengen.idList(config.github_client_ids).length > 0,
     githubPat: config.github_allow_pat,
+    // The code door (045_email_auth.pb.js): its rows, and mail settings that
+    // can deliver. Whether SMTP is set up is all this says about it.
+    email: openscreengen.emailDoorOpen($app, config),
+    // Set while the door is shut because mail could not go out: the seconds
+    // until it opens again, so an editor that loaded meanwhile asks again then.
+    emailRetryAfter: openscreengen.mailDownSeconds($app) || undefined,
     /*
      * Whether this box will store editable projects (pb-hooks/060_projects.pb.js).
      *
@@ -288,7 +317,41 @@ routerAdd('GET', '/api/openscreengen/auth/methods', (e) => {
      * without an account.
      */
     cloudProjects: config.enabled && config.cloud_projects_enabled,
+    // How many projects one account may keep, so the sign-in screen can say it
+    // without a second copy of the number in the editor.
+    cloudProjectLimit: config.enabled && config.cloud_projects_enabled ? config.max_cloud_projects : undefined,
     note: config.moderation_note || undefined,
+  });
+});
+
+// ---------- keeping a session ----------
+
+/**
+ * A fresh token for a token that still works.
+ *
+ *   POST /api/openscreengen/auth/refresh   (Authorization: Bearer <token>)  -> { token, record }
+ *
+ * A Google or GitHub session is minted again from the provider token whenever
+ * the editor needs one. A session from the code door has nothing behind it but
+ * the token, so the editor trades it in here while it is still good, and the
+ * person stays signed in for as long as they keep coming back within the token's
+ * life. PocketBase's own auth-refresh is shut with every other built-in auth
+ * route (users.authRule is null), so this is that route, written out.
+ *
+ * Refused for a banned account by `authUser`, and closed with the other doors
+ * by `signin_enabled`: tokens already issued then run out on schedule.
+ */
+routerAdd('POST', '/api/openscreengen/auth/refresh', (e) => {
+  const openscreengen = require(`${__hooks}/lib/openscreengen.js`);
+  const config = openscreengen.settings($app);
+  if (!config.enabled) return e.json(503, { error: 'the community feed is switched off' });
+  if (!config.signin_enabled) return e.json(503, { error: 'sign-in is switched off' });
+
+  const auth = openscreengen.authUser($app, e);
+  if (auth.fail) return e.json(auth.fail.status, { error: auth.fail.error });
+
+  return openscreengen.sessionAnswer($app, e, auth.user, {
+    needsName: auth.user.getBool('email_login') && !auth.user.getString('display_name'),
   });
 });
 
@@ -372,6 +435,12 @@ routerAdd('PATCH', '/api/openscreengen/me', (e) => {
  *
  * The follower counts on other people's accounts are the one thing a cascade
  * cannot fix, so they are walked by hand first.
+ *
+ * The request names the account the person confirmed, `?account=<id>`, and a
+ * session for any other account is turned away untouched. One Google or GitHub
+ * login can stand for a new account here after the old one was deleted from
+ * another device, and the editor signs in with that login again when a token
+ * is refused, so the token alone does not say which account was confirmed.
  */
 routerAdd('DELETE', '/api/openscreengen/account', (e) => {
   const openscreengen = require(`${__hooks}/lib/openscreengen.js`);
@@ -382,6 +451,12 @@ routerAdd('DELETE', '/api/openscreengen/account', (e) => {
   if (auth.fail) return e.json(auth.fail.status, { error: auth.fail.error });
 
   const user = auth.user;
+
+  const confirmed = openscreengen.queryValue(openscreengen.queryOf(e), 'account');
+  if (!confirmed) return e.json(400, { error: 'name the account to delete', reason: 'account' });
+  if (confirmed !== user.id) {
+    return e.json(409, { error: 'this session is for a different account', reason: 'account_changed' });
+  }
 
   try {
     const following = $app.findRecordsByFilter('follows', 'follower = {:u}', '', 500, 0, { u: user.id });
@@ -399,6 +474,18 @@ routerAdd('DELETE', '/api/openscreengen/account', (e) => {
     // A follower count that is one too high is cosmetic. It must not stop
     // somebody deleting their account.
     console.warn('openscreengen: could not walk follows on delete —', err);
+  }
+
+  // Codes sent to the address go now rather than at the daily clean-up. They
+  // are keyed on the address, not the account, so no cascade reaches them.
+  const address = String(user.getString('email') || '').toLowerCase();
+  if (address) {
+    try {
+      $app.db().newQuery('DELETE FROM email_codes WHERE email = {:email}').bind({ email: address }).execute();
+    } catch (err) {
+      // A box from before the code door has no such table.
+      console.warn('openscreengen: could not clear email codes on delete —', err);
+    }
   }
 
   try {

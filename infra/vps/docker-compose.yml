@@ -38,8 +38,9 @@
 # There is no sidecar. Both sign-in doors are verified by calling the provider
 # over plain HTTPS, which the PocketBase JS VM can do on its own — see
 # pb-hooks/040_auth.pb.js. Nothing here signs anything, so nothing here needs a
-# private key. The one secret in .env is UPDATES_ADMIN_TOKEN, which opens the
-# update server's admin API.
+# private key. The secrets in .env are UPDATES_ADMIN_TOKEN, which opens the
+# update server's admin API, and PB_ENCRYPTION_KEY once the email door's mail
+# settings are encrypted.
 #
 # See README.md in this directory for DNS, the first run and the deploy loop.
 
@@ -124,6 +125,11 @@ services:
       # *.pb.js, because that suffix is what PocketBase globs for and a library
       # loaded as a hook is a library that runs twice.
       - ./pb-hooks:/pb/pb_hooks
+    environment:
+      # The key PocketBase encrypts its own settings with, the SMTP password
+      # among them. From /opt/openscreengen/.env, never from this repo. Unset,
+      # settings are stored as they always were. See README.md, step 10.
+      - PB_ENCRYPTION_KEY=${PB_ENCRYPTION_KEY:-}
     healthcheck:
       # PocketBase answers /api/health unauthenticated. wget is busybox's, so
       # this needs nothing added to the image.

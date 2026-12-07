@@ -696,7 +696,7 @@ const FINDINGS = [
   },
   {
     id: 'unlinked_accounts',
-    title: 'Accounts with no provider linked',
+    title: 'Accounts with no sign-in method',
     level: 'info',
     /*
      * A plain number rather than a list, and explicitly NOT a defect. It counts
@@ -710,14 +710,12 @@ const FINDINGS = [
       return { rows: [{ n: total }], count: 0, missing: false };
     },
     lead: (rows) =>
-      `${plural(rows[0] ? rows[0].n : 0, 'account has', 'accounts have')} neither Google nor GitHub linked`,
-    clear: 'Every account has a provider linked',
-    means:
-      'Neither google_sub nor github_id is set on these rows, so they were made before the provider columns existed, or by a path that never recorded one',
-    notMeans:
-      'Not a defect and not counted as a finding. It is here for context, because an unlinked account cannot sign in again and that explains an author who went quiet',
+      `${plural(rows[0] ? rows[0].n : 0, 'account has', 'accounts have')} no sign-in method`,
+    clear: 'Every account has a sign-in method',
+    means: 'These accounts have no Google, GitHub or email code sign-in on record',
+    notMeans: 'This count is for reference',
     body: (rows) =>
-      table([{ label: 'Accounts with no provider', num: true }], rows.map((row) => [n(row.n)])),
+      table([{ label: 'Accounts with no sign-in method', num: true }], rows.map((row) => [n(row.n)])),
   },
 ];
 

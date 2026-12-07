@@ -168,6 +168,9 @@ src/lib/account/
   index.ts              registry + save/load/list/delete + syncProjectToAccount
 src/hooks/use-account-auto-sync.ts        binds one syncer to the open project
 src/components/open-screenshot-generator/account/AccountDialog.tsx
+src/components/open-screenshot-generator/account/SignInScreen.tsx         shown while signed out
+src/components/open-screenshot-generator/account/useStorageSignIn.ts      one Google or GitHub sign-in, cancellable
+src/components/open-screenshot-generator/account/StorageProviderButtons.tsx
 src/components/open-screenshot-generator/account/AccountSyncChip.tsx
 src-tauri/src/oauth.rs  the one-shot loopback listener
 workers/github-oauth/   Cloudflare Worker: the GitHub token exchange, nothing else

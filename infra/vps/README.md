@@ -77,6 +77,8 @@ whole design, so it is worth being explicit about what it rules out:
 | The PocketBase superuser email **and** password | `/opt/openscreengen/.pb-superuser` on the box, chmod 600. Both halves: the address is what the password guards, and the dashboard URL is in this file. `.pb-superuser` is gitignored as a backstop |
 | The SSH key for the VPS | Outside this repo entirely. See [Deploying](#deploying) |
 | Google / GitHub OAuth client **secrets** | Not needed at all — see [Sign-in](#sign-in) |
+| The mail account's SMTP username and password, for the email door | PocketBase's own mail settings, typed into the admin on the box and kept in `pb-data`. Encrypted there once `PB_ENCRYPTION_KEY` is set. See [Sign-in by email code](#sign-in-by-email-code) |
+| `PB_ENCRYPTION_KEY` | `/opt/openscreengen/.env` on the box, and your password manager. Lose it after settings were encrypted and PocketBase will not start |
 | A Caddy `basic_auth` bcrypt hash | On the box, in the Caddyfile there |
 | `pb-data/` | The box. It is gitignored, and it is the one thing here that cannot be recreated |
 | The update server's admin token | `UPDATES_ADMIN_TOKEN` in `/opt/openscreengen/.env` on the box, and the GitHub secret of the same name that the publishing CI jobs read |
@@ -161,7 +163,9 @@ Two exceptions, both deliberate:
 
 ### Sign-in
 
-Two doors, and **neither needs a secret on this box**:
+Two token doors, which **need no secret on this box**, and a third that mails a
+code ([below](#sign-in-by-email-code)), which needs mail settings and stays shut
+without them:
 
 ```
 POST /api/openscreengen/auth/google   { accessToken }   ->  { token, record }
@@ -192,6 +196,87 @@ which defaults to off.
 Both allowlists start empty and an empty one answers **503**, not "allow
 everything": a box that has not been told which app it belongs to must not mint
 accounts for whoever asks first.
+
+### Sign-in by email code
+
+For somebody with no Google or GitHub account, or who would rather not connect
+one. The editor shows it under the two buttons once `/auth/methods` says
+`email: true`.
+
+```
+POST /api/openscreengen/auth/email/code   { email }         ->  { ok, resendAfter, expiresIn, digits }
+POST /api/openscreengen/auth/email        { email, code }   ->  { token, record, isNew?, needsName }
+POST /api/openscreengen/auth/refresh      (bearer)          ->  { token, record }
+```
+
+The routes are [`pb-hooks/045_email_auth.pb.js`](pb-hooks/045_email_auth.pb.js),
+the mail is [`pb-hooks/lib/signinMail.js`](pb-hooks/lib/signinMail.js), and the
+table is `email_codes` from `1786500000_openscreengen_email_codes.js`.
+PocketBase's built-in OTP routes stay shut with every other built-in auth route.
+
+**What it promises:**
+
+- **It never says whether an address has an account.** The first route answers
+  the same for every address it accepts, a banned one included. That one is
+  sent nothing, and nothing else gives it away: its code counts against the
+  limits and takes guesses like any other, and the answer takes about as long
+  as a real send (the box keeps the last 20 send times in memory). Only the
+  person holding the code learns anything.
+- **It keeps no codes and no list of addresses.** A code is stored as an HMAC
+  keyed from the users collection's token secret, an older code stops working
+  once a newer one has been mailed (so a resend that fails leaves the last code
+  working), and a cron deletes every `email_codes` row a day after it was
+  written. Logs carry no address: SMTP refusals quote the
+  recipient, so the route scrubs them first.
+- **It cannot be used to fill an inbox.** One address gets at most one code
+  every `email_code_resend_seconds` (30), `email_codes_per_address_hour` (5) an
+  hour and `email_codes_per_address_day` (10) a day. The whole box sends at most
+  `email_codes_per_hour` (300) an hour.
+- **It is not guessable.** A code gets `email_code_attempts` (5) tries, counted
+  by an UPDATE that simultaneous tries cannot slip past, and only one request
+  can spend it. That is at most fifty guesses a day per address, out of a
+  million codes.
+- **The public profile says nothing about the address.** A new account gets a
+  handle like `maker4821` and no name, and the editor asks for a name straight
+  away. The part of an address before the @ is often a real name or a work alias,
+  and handles and names are public in Discover.
+
+**How it meets the other two doors.** An address is matched only where both
+sides proved it. Google proves an address only where Google hosts it: a Gmail
+address, or a Workspace one (Google sends `hd`). That is Google's own rule; on
+any other address `email_verified` can date from when the Google account was
+made, by somebody who no longer has the mailbox. So a code for a hosted address
+on a Google account signs in to that account, and a Google sign-in for a hosted
+address on an account made by code joins it. A code for any other address on a
+Google account is refused with "Continue with Google", and an account that only
+ever used GitHub is never opened by a code either: GitHub does not tell this box
+whether a public address was verified, so the editor asks the person to continue
+with GitHub. Where an address is already taken by an account it cannot join, a
+Google sign-in makes its own account under `google-<sub>@users.invalid` and a
+GitHub one under its noreply address, instead of failing on the unique address
+as it used to. The proof is kept as the address itself (`users.proven_email`,
+from `1786700000_openscreengen_proven_email.js`), so when Google moves an
+account to an address it does not host, a code sent to the new address is
+refused. That migration marks the accounts made before it where the address is
+known to be proven: ones made by code that never used Google, and Google
+accounts on Gmail. A Workspace account is marked at its next Google sign-in.
+
+**When mail cannot go out.** A send that fails because the mail server could
+not be used at all (unreachable, timed out, TLS or SMTP sign-in failed) shuts the
+code door for five minutes: `/auth/methods` says `email: false` and the editor
+shows Google and GitHub instead of a form that fails. A refusal of one address
+does not shut it. The door state is kept in memory, so restarting the box opens
+it again. A code already sent keeps working while the door is shut.
+
+**Sessions.** A token lasts the users collection's duration (five days). The
+editor trades a code session in at `/auth/refresh` once it is a day old, so
+somebody who comes back within five days stays signed in.
+
+**Per-IP limit.** `email_codes_per_ip_hour` (20) counts only when the box knows
+real client IPs: *Settings > Application > User IP proxy headers* set to
+`X-Forwarded-For` (Caddy sets it). Without it every request looks like it
+comes from Caddy, so the limit is skipped rather than turned into a second
+box-wide one. IPs are stored as an HMAC, never as addresses.
 
 ### Cloud projects
 
@@ -237,8 +322,11 @@ All settings rows, all changeable without a deploy: `max_posts_per_day` (10),
 client cannot stream PocketBase's 32MB default at it before the per-file checks
 run.
 
+Sign-in by email code has its own, listed under
+[Sign-in by email code](#sign-in-by-email-code).
+
 Cloud projects have their own four, because what they bound is disk rather than
-noise: `max_cloud_projects` (30 per account), `max_cloud_doc_bytes` (12MB per
+noise: `max_cloud_projects` (5 per account, the free plan), `max_cloud_doc_bytes` (12MB per
 document, and the editor gzips it first), `max_cloud_asset_bytes` (96MB per
 recording), `max_cloud_project_bytes` (256MB per project) and
 `max_cloud_user_bytes` (1GB per account). The two byte totals are summed from the
@@ -382,7 +470,47 @@ Run from a machine with this repo checked out — it uploads the bundled templat
 previews. See [`seed/seed-showcase.mjs`](seed/seed-showcase.mjs) for what it
 posts and, more importantly, what it deliberately does not.
 
-**10. Point the editor at it.** In `.env.local`, then rebuild:
+**10. Mail, for sign-in by email code** (optional; without it the email door
+stays shut and the editor hides it).
+
+You need an SMTP account at a sending service (Resend, Postmark, Amazon SES,
+Brevo and Mailgun all offer one) and a sender address on a domain you control.
+At `https://pb.openscrgen.app/_/`, *Settings > Mail settings*:
+
+| Field | Set it to |
+| --- | --- |
+| Sender name | `Open Screenshot Generator` |
+| Sender address | the address codes come from, for example `signin@openscrgen.app` |
+| Use SMTP mail server | on, with the host, port, username and password from the service |
+
+**The username and password go into that form and nowhere else.** Not this
+repo, not a settings row, not a deploy script. PocketBase keeps them in
+`pb-data`, and to keep them encrypted there:
+
+```bash
+cd /opt/openscreengen
+echo "PB_ENCRYPTION_KEY=$(openssl rand -hex 16)" >> .env     # exactly 32 characters
+chmod 600 .env
+docker compose -f docker-compose.yml -f docker-compose.shared-caddy.yml up -d --build openscreengen-pocketbase
+```
+
+then save the mail settings once more in the admin, which writes them encrypted.
+Put the key in your password manager as well. **Once settings are encrypted,
+PocketBase will not start without the key** ("invalid settings db data or
+missing encryption key"), and a copy of `pb-data` restored from a backup needs
+the same key to start.
+The `pocketbase` commands in this file then need `--encryptionEnv=PB_ENCRYPTION_KEY`
+added, as `serve` has in the Dockerfile. With the variable empty the flag does
+nothing, which is how the box runs until you set it.
+
+Then, for mail that arrives rather than lands in spam, add the SPF and DKIM
+records the sending service gives you to the `openscrgen.app` zone, and a DMARC
+record if there is none. Send yourself a code from the editor to check.
+
+Optional: *Settings > Application > User IP proxy headers* = `X-Forwarded-For`,
+so the per-IP limit counts people instead of Caddy.
+
+**11. Point the editor at it.** In `.env.local`, then rebuild:
 
 ```
 NEXT_PUBLIC_DISCOVER_URL=https://pb.openscrgen.app
@@ -401,6 +529,8 @@ The whole stack, on your own machine, with no VPS and no TLS:
 cd infra/vps
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 docker compose exec -T openscreengen-pocketbase /pb/pocketbase superuser upsert admin@openscreengen.local 'LocalDevOnly12345'
+# To try the email door locally, point Settings > Mail settings at a local mail
+# catcher such as Mailpit (SMTP on 127.0.0.1:1025, no TLS, no login).
 OPENSCREENGEN_PB_EMAIL=admin@openscreengen.local OPENSCREENGEN_PB_PASSWORD=LocalDevOnly12345 \
   node seed/seed-showcase.mjs --url http://127.0.0.1:8090 --per-surface 6
 ```
@@ -773,8 +903,13 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<translate host>/health
 # the feed answers a signed-out reader
 curl -s 'https://pb.openscrgen.app/api/openscreengen/discover/feed?limit=1'
 
-# which doors are open ("cloudProjects" says whether projects can be saved here)
+# which doors are open ("cloudProjects" says whether projects can be saved here,
+# "email" whether the mail settings let the email door open)
 curl -s https://pb.openscrgen.app/api/openscreengen/auth/methods
+
+# the email door registered: a made-up code for a made-up address is 400, not 404
+curl -s -X POST https://pb.openscrgen.app/api/openscreengen/auth/email \
+  -H 'Content-Type: application/json' -d '{"email":"nobody@example.com","code":"000000"}'   # {"reason":"expired",...}
 
 # every write is refused without a token
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://pb.openscrgen.app/api/openscreengen/discover/posts   # 401
@@ -1036,6 +1171,8 @@ Every one of these is a settings row, so none needs a deploy or an app release:
 | stop cloud projects only | `cloud_projects_enabled` = `false` — the feed is untouched, the editor hides Save to cloud, and every saved project stays on the disk waiting |
 | go read only | `writes_enabled` = `false` — the feed and every saved project stay fully readable, every write answers 503 |
 | close the doors without signing anybody out | `signin_enabled` = `false` |
+| close the email door only | `email_signin_enabled` = `false` (or switch SMTP off in the mail settings) |
+| slow down sign-in codes | `email_codes_per_hour`, `email_codes_per_address_hour`, `email_codes_per_address_day` |
 | close one door | blank `google_client_ids` or `github_client_ids` |
 | accept pasted GitHub tokens | `github_allow_pat` = `true` |
 | slow down a flood | `max_posts_per_day`, `max_comments_per_hour` |
@@ -1103,7 +1240,9 @@ tar czf /root/osg-updates-$(date +%F).tgz -C /opt/openscreengen updates-data
 | `updates-data/` | the published releases, the channel pointers and their history. On the box, never in this repo |
 | `pb-hooks/lib/openscreengen.js` | everything shared. **Not** `*.pb.js`, deliberately |
 | `pb-hooks/lib/dash.js` | the control dashboard's share of that, kept separate so it cannot inherit the feed's parsing rules. **Not** `*.pb.js` either |
-| `pb-hooks/040_auth.pb.js` | the two sign-in doors, the profile, account deletion |
+| `pb-hooks/040_auth.pb.js` | the two token sign-in doors, refreshing a session, the profile, account deletion |
+| `pb-hooks/045_email_auth.pb.js` | sign-in by email code: sending a code, trading it for a session, the clean-up cron |
+| `pb-hooks/lib/signinMail.js` | the email that carries a code. **Not** `*.pb.js` |
 | `pb-hooks/050_discover.pb.js` | the feed, posts, comments and the buttons |
 | `pb-hooks/060_projects.pb.js` | cloud projects: save, open, delete, share by link |
 | `pb-hooks/100_dash.pb.js` | the control dashboard's routes: aggregates, moderation, recount. Superuser only, every one |

@@ -115,7 +115,7 @@ async function releaseHttp(page: Page, rid: number, body: Record<string, unknown
 }
 
 function accountDialog(page: Page): Locator {
-  return page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Save to your own storage', exact: true }) });
+  return page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Sign in', exact: true }) });
 }
 
 async function expectIdle(dialog: Locator): Promise<void> {
