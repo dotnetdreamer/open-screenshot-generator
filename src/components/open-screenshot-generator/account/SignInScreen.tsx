@@ -458,7 +458,10 @@ export function SignInScreen({
     <DialogPortal>
       <DialogOverlay className="bg-neutral-950/55 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
-        className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-1.5rem)] w-[min(460px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[30px] border border-white/80 bg-gradient-to-b from-[#fbfbfa] to-[#efefec] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_40px_80px_-32px_rgba(0,0,0,0.55)] outline-none duration-200 dark:border-white/[0.08] dark:from-[#1b1e23] dark:to-[#141619] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_80px_-32px_rgba(0,0,0,0.9)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] motion-reduce:animate-none md:w-[min(1040px,calc(100vw-3rem))]"
+        // The zoom keyframes set `transform`, which replaces the -50% translate
+        // that centres the card while they run. The slide classes put the same
+        // -50% into the keyframes, so the card opens and closes in the middle.
+        className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-1.5rem)] w-[min(460px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[30px] border border-white/80 bg-gradient-to-b from-[#fbfbfa] to-[#efefec] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_40px_80px_-32px_rgba(0,0,0,0.55)] outline-none duration-200 dark:border-white/[0.08] dark:from-[#1b1e23] dark:to-[#141619] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_80px_-32px_rgba(0,0,0,0.9)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2 motion-reduce:animate-none md:w-[min(1040px,calc(100vw-3rem))]"
         style={{ fontFamily: SANS }}
         onOpenAutoFocus={(event) => {
           // A wait may have run out while this was closed: a pause on the
@@ -477,7 +480,10 @@ export function SignInScreen({
             through between them. */}
         <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
           {/* ---------------------------------------------------------------- left */}
-          <section className="relative flex min-h-full flex-col px-6 py-5 sm:p-10">
+          {/* On a window under 50rem tall, such as the app at its smallest or a
+              screen scaled to 125% or 150%, this side keeps the spacing it has
+              on a phone, so the card still fits with the human check showing. */}
+          <section className="relative flex min-h-full flex-col px-6 py-5 sm:p-10 sm:[@media(max-height:50rem)]:py-5">
             <div className="flex items-center gap-3">
               <span aria-hidden="true">
                 <Logo withBackground className="h-9 w-9 drop-shadow-[0_4px_10px_rgba(69,126,128,0.35)]" />
@@ -490,8 +496,8 @@ export function SignInScreen({
               </span>
             </div>
 
-            <div key={step} className="mt-6 flex flex-1 flex-col duration-300 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none sm:mt-12">
-              <DialogPrimitive.Title className="text-[44px] font-semibold leading-[0.95] tracking-[-0.035em] text-neutral-950 dark:text-white sm:text-[56px]">
+            <div key={step} className="mt-6 flex flex-1 flex-col duration-300 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none sm:mt-12 sm:[@media(max-height:50rem)]:mt-6">
+              <DialogPrimitive.Title className="text-[44px] font-semibold leading-[0.95] tracking-[-0.035em] text-neutral-950 dark:text-white sm:text-[56px] sm:[@media(max-height:50rem)]:text-[44px]">
                 {title}
               </DialogPrimitive.Title>
 
@@ -501,7 +507,7 @@ export function SignInScreen({
                     {hint || welcome}
                   </DialogPrimitive.Description>
 
-                  <div className="mt-6 sm:mt-8">
+                  <div className="mt-6 sm:mt-8 sm:[@media(max-height:50rem)]:mt-6">
                     <StorageProviderButtons signIn={storage} variant="hero" disabled={isSending && !waitingForTick} />
                     <div className="mt-2 flex justify-end">
                       <StorageSignInInfo />
@@ -509,13 +515,13 @@ export function SignInScreen({
                   </div>
 
                   {emailPaused && (
-                    <p role="status" className="mt-5 text-pretty text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400 sm:mt-7">
+                    <p role="status" className="mt-5 text-pretty text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400 sm:mt-7 sm:[@media(max-height:50rem)]:mt-5">
                       Email sign-in isn&apos;t working right now. Use Google or GitHub, or try again later
                     </p>
                   )}
 
                   {emailEnabled && !emailPaused && (
-                    <form className="mt-4 sm:mt-6" onSubmit={sendCode} noValidate>
+                    <form className="mt-4 sm:mt-6 sm:[@media(max-height:50rem)]:mt-4" onSubmit={sendCode} noValidate>
                       <div
                         className="flex items-center gap-4 text-[11px] uppercase tracking-[0.22em] text-neutral-400 dark:text-neutral-500"
                         style={{ fontFamily: MONO }}
@@ -546,7 +552,7 @@ export function SignInScreen({
                           setEmail(event.target.value);
                           if (startError) setStartError(null);
                         }}
-                        className={cn(FIELD, 'mt-3 h-12 sm:mt-5 px-4 text-[15px]')}
+                        className={cn(FIELD, 'mt-3 h-12 sm:mt-5 sm:[@media(max-height:50rem)]:mt-3 px-4 text-[15px]')}
                         style={{ fontFamily: MONO }}
                       />
                       {startError && (
@@ -562,7 +568,7 @@ export function SignInScreen({
                     </form>
                   )}
 
-                  <Legal className="mt-auto pt-5 sm:pt-7" />
+                  <Legal className="mt-auto pt-5 sm:pt-7 sm:[@media(max-height:50rem)]:pt-5" />
                 </>
               )}
 
@@ -661,7 +667,7 @@ export function SignInScreen({
                     </a>
                   )}
 
-                  <Legal className="mt-auto pt-5 sm:pt-7" />
+                  <Legal className="mt-auto pt-5 sm:pt-7 sm:[@media(max-height:50rem)]:pt-5" />
 
                   <div className="mt-6 flex items-center justify-between gap-4">
                     <button
