@@ -75,7 +75,7 @@ Editor for App Store and Play Store screenshots and preview videos. Next.js 15 *
 
 **Codegen you must re-run**
 
-9. Changed a template or [templateCategories.ts](../src/lib/templateCategories.ts)? Run `npm run gen:ai-catalog`. Stale catalog silently downgrades the AI agent. Run `npm run gen:template-embeddings` too (it needs Chrome with WebGPU, rule 36a): until then Quick start's matching with the model is off with a note, and `templateSemantics.test.ts` fails.
+9. Changed a template or [templateCategories.ts](../src/lib/templateCategories.ts)? Run `npm run gen:ai-catalog`. Stale catalog silently downgrades the AI agent. Run `npm run gen:template-embeddings` too (it needs Chrome with WebGPU, rule 36a): until then Quick start's matching with the model is off with a note for every design, not only the changed one, and `templateSemantics.test.ts` fails. Commit `catalog.txt` and `template-embeddings.json` with the template. A rebase that brings in someone else's templates needs both runs again.
 10. Changed `webAdapters.ts` / `webDriverCore.ts` / `webAssistantAgent.ts`? Run `npm run build:assistant-agent`, then rebuild Rust and relaunch. The bundle is `include_str!`'d into the exe, so a running `tauri dev` never picks it up. The same goes for the Growth browser's driver (`src/lib/growth/setup/driver.ts`, `npm run build:growth-browser`, which `build:assistant-agent` also runs).
 
 **Paths and platform**
