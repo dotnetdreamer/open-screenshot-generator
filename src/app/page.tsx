@@ -1,5 +1,5 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { OpenScreenshotGeneratorLayout } from "@/components/open-screenshot-generator/OpenScreenshotGeneratorLayout";
@@ -17,6 +17,9 @@ const DetachedPanelsWindow = dynamic(
   { ssr: false }
 );
 
+/** Nothing to subscribe to: once the page is in the browser, the answer stays true. */
+const subscribeToNothing = () => () => {};
+
 /**
  * Which of the two apps this document is.
  *
@@ -29,6 +32,14 @@ const DetachedPanelsWindow = dynamic(
  */
 function EditorOrPanel() {
   const params = useSearchParams();
+  // The export never renders this on the server, so its first render is
+  // already in the browser. `next dev` renders it on the server too, without
+  // what only the browser has (the project in the address, the tabs in session
+  // storage), and React then logs "Hydration failed" and draws the editor
+  // again. So until hydration is over this draws the skeleton, as the
+  // export's HTML does.
+  const inBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  if (!inBrowser) return <EditorChromeSkeleton />;
   if (params.get(PANEL_PARAM)) return <DetachedPanelsWindow />;
   return (
     <>
