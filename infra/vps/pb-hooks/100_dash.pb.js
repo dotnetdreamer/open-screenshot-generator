@@ -802,6 +802,10 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
   // record routes on this box answer the same way and the client shows the
   // message rather than signing out.
   if (!account.length) return e.json(404, { error: 'Account not found' });
+  // The plan this account names, empty for the default. Its own query, so a box
+  // without plans loses only this field and keeps the drawer.
+  const named = rows("SELECT COALESCE(plan, '') AS plan FROM users WHERE id = {:id}", { id: id }, { plan: '' });
+  account[0].plan = named.length ? named[0].plan : '';
 
   const postsActual = of('SELECT COUNT(*) AS n FROM posts WHERE author = {:id}');
   const followersActual = of('SELECT COUNT(*) AS n FROM follows WHERE author = {:id}');
@@ -854,6 +858,9 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
       project_bytes: of(
         'SELECT COALESCE(SUM(doc_bytes + asset_bytes), 0) AS n FROM cloud_projects WHERE owner = {:id}'
       ),
+      // Room saves are holding for files not uploaded yet. The save and upload
+      // routes count it against the plan's storage along with the above.
+      held_bytes: require(`${__hooks}/lib/openscreengen.js`).cloudRoomForUser($app, id),
       assets: of('SELECT COUNT(*) AS n FROM cloud_project_assets WHERE owner = {:id}'),
       // Received, off the post counters. These are the cached numbers rather
       // than the join tables on purpose: they are what the feed shows this
@@ -1122,6 +1129,12 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
     { owner: project.owner },
     { id: '', email: '', name: '', display_name: '', handle: '', avatar: '', banned: false, created: '' }
   );
+  // The owner's plan, for the per project ceiling. Its own query, so a box
+  // without plans loses only this field and keeps the owner.
+  if (owner.length) {
+    const plan = rows("SELECT COALESCE(plan, '') AS plan FROM users WHERE id = {:owner}", { owner: project.owner }, { plan: '' });
+    owner[0].plan = plan.length ? plan[0].plan : '';
+  }
 
   const assets = rows(
     `SELECT id, asset_id, COALESCE(kind, '') AS kind, size,
@@ -1201,6 +1214,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
  */
 routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
   const dash = require(`${__hooks}/lib/dash.js`);
+  const openscreengen = require(`${__hooks}/lib/openscreengen.js`);
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const now = Date.now();
@@ -1221,8 +1235,24 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
    */
   const maxPostsPerDay = dash.num($app, 'max_posts_per_day', 10);
   const maxCommentsPerHour = dash.num($app, 'max_comments_per_hour', 30);
-  const maxUserBytes = dash.num($app, 'max_cloud_user_bytes', 1073741824);
-  const maxProjectBytes = dash.num($app, 'max_cloud_project_bytes', 268435456);
+
+  /*
+   * The disk ceilings belong to plans (lib/openscreengen.js planFor): each
+   * account is judged by its own plan, and one that names none, or names a plan
+   * that is gone, by the default. 0 is no limit. `limits` below echoes the
+   * default plan's, and `plan_caps` every plan's, for the pages that print them.
+   */
+  const fallbackPlan = openscreengen.planFor($app, null, null);
+  const maxUserBytes = fallbackPlan.storageBytes;
+  const maxProjectBytes = fallbackPlan.projectBytes;
+  const planCaps = {};
+  for (const plan of openscreengen.plans($app)) {
+    planCaps[plan.id] = { storage_bytes: plan.storageBytes, project_bytes: plan.projectBytes, name: plan.name };
+  }
+  const hasPlans = Object.keys(planCaps).length > 0;
+  const userCap = hasPlans ? 'COALESCE(pl.storage_bytes, {:cap})' : '{:cap}';
+  const projectCap = hasPlans ? 'COALESCE(pl.project_bytes, {:cap})' : '{:cap}';
+  const planJoin = hasPlans ? 'LEFT JOIN plans pl ON pl.id = u.plan' : '';
 
   const dayAgo = dash.pbDate(now - 86400000);
   const hourAgo = dash.pbDate(now - 3600000);
@@ -1421,30 +1451,31 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
     ),
 
     /*
-     * Disk, per account and per project. `max_cloud_user_bytes` is the real
-     * limit on this box and it is checked before each asset upload, so an
-     * account over it is one that grew past the line before the line moved, or
-     * one whose project rows are stale. Both are answered by looking, not by
-     * assuming.
+     * Disk, per account and per project, against the account's plan. The plan's
+     * ceilings are checked before each asset upload, so an account over one
+     * grew past the line before the line moved (or before it changed plans), or
+     * its project rows are stale. Both are answered by looking, not by
+     * assuming. `cap` is the ceiling each row was judged by.
      */
     heavy_owners: rows(
       `SELECT p.owner AS u, ${NAME} AS name, COALESCE(u.handle, '') AS handle,
-              COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) AS bytes, COUNT(*) AS projects
-         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner
+              COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) AS bytes, COUNT(*) AS projects,
+              MAX(${userCap}) AS cap
+         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner ${planJoin}
         GROUP BY p.owner
-       HAVING COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) > {:cap}
+       HAVING cap > 0 AND COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) > cap
         ORDER BY bytes DESC LIMIT 40`,
       { cap: maxUserBytes },
-      { u: '', name: '', handle: '', bytes: 0, projects: 0 }
+      { u: '', name: '', handle: '', bytes: 0, projects: 0, cap: 0 }
     ),
     over_quota_projects: rows(
       `SELECT p.id AS id, COALESCE(p.name, '') AS name, ${NAME} AS owner_name,
-              (p.doc_bytes + p.asset_bytes) AS bytes
-         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner
-        WHERE (p.doc_bytes + p.asset_bytes) > {:cap}
+              (p.doc_bytes + p.asset_bytes) AS bytes, ${projectCap} AS cap
+         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner ${planJoin}
+        WHERE ${projectCap} > 0 AND (p.doc_bytes + p.asset_bytes) > ${projectCap}
         ORDER BY bytes DESC LIMIT 40`,
       { cap: maxProjectBytes },
-      { id: '', name: '', owner_name: '', bytes: 0 }
+      { id: '', name: '', owner_name: '', bytes: 0, cap: 0 }
     ),
 
     /*
@@ -1531,12 +1562,14 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
 
     // Echoed back so the page can print the threshold beside the finding. A
     // list of accounts "over the limit" with the limit missing is unreadable.
+    // The two disk ceilings are the default plan's; `plan_caps` has each plan's.
     limits: {
       max_posts_per_day: maxPostsPerDay,
       max_comments_per_hour: maxCommentsPerHour,
       max_cloud_user_bytes: maxUserBytes,
       max_cloud_project_bytes: maxProjectBytes,
     },
+    plan_caps: planCaps,
   });
 });
 

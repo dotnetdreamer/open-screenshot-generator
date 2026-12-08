@@ -116,6 +116,74 @@ test('a wrong code says how many tries are left and stores nothing', async () =>
   assert.equal(session.getDiscoverSession(), null);
 });
 
+const puzzle = {
+  algorithm: 'SHA-256',
+  challenge: 'c'.repeat(64),
+  salt: `${'a'.repeat(24)}.send.${'b'.repeat(32)}.1800000000.1000.`,
+  maxNumber: 1000,
+  signature: 'd'.repeat(64),
+  checkbox: false,
+};
+
+test('a 428 asks for the human check, with the puzzle and why the last answer was not taken', async () => {
+  for (const door of ['send', 'code'] as const) {
+    const run = () =>
+      door === 'send' ? session.requestEmailCode('a@b.co') : session.signInWithEmailCode('a@b.co', '123456');
+
+    answer = () => json(428, { error: 'Confirm you are a person to go on', reason: 'captcha', challenge: puzzle, check: 'weak' });
+    await assert.rejects(run(), (error: unknown) => {
+      assert.ok(error instanceof session.EmailSignInError);
+      assert.equal(error.reason, 'captcha');
+      assert.equal(error.status, 428);
+      assert.deepEqual(error.challenge, puzzle);
+      assert.equal(error.check, 'weak');
+      return true;
+    });
+
+    // A first ask has no refusal, and one the box never sends is dropped.
+    for (const check of [undefined, 'nonsense']) {
+      answer = () => json(428, { reason: 'captcha', challenge: { ...puzzle, checkbox: true }, check });
+      await assert.rejects(run(), (error: unknown) => {
+        assert.ok(error instanceof session.EmailSignInError);
+        assert.equal(error.check, null);
+        assert.equal(error.challenge?.checkbox, true);
+        return true;
+      });
+    }
+
+    // A puzzle this device cannot read is no use to it.
+    answer = () => json(428, { reason: 'captcha', challenge: { ...puzzle, maxNumber: 0 } });
+    await assert.rejects(run(), (error: unknown) => {
+      assert.ok(error instanceof session.EmailSignInError);
+      assert.equal(error.reason, 'unknown');
+      assert.equal(error.challenge, null);
+      return true;
+    });
+  }
+  assert.equal(session.getDiscoverSession(), null);
+});
+
+test('a solved check goes with the next try, and only when there is one', async () => {
+  const proof = {
+    algorithm: 'SHA-256' as const,
+    challenge: puzzle.challenge,
+    salt: puzzle.salt,
+    number: 42,
+    signature: puzzle.signature,
+  };
+  answer = () => json(200, { ok: true, resendAfter: 30, expiresIn: 600, digits: 6 });
+  await session.requestEmailCode(' A@B.co ', proof);
+  await session.requestEmailCode('a@b.co', null);
+  assert.deepEqual(calls[0].body, { email: 'a@b.co', captcha: proof });
+  assert.deepEqual(calls[1].body, { email: 'a@b.co' });
+
+  answer = () => json(200, { token: 'tok-1', record: viewer, needsName: false });
+  await session.signInWithEmailCode('a@b.co', '123 456', proof);
+  await session.signInWithEmailCode('a@b.co', '123456');
+  assert.deepEqual(calls[2].body, { email: 'a@b.co', code: '123456', captcha: proof });
+  assert.deepEqual(calls[3].body, { email: 'a@b.co', code: '123456' });
+});
+
 test('a code session survives having no storage account, and a fresh one costs no request', async () => {
   answer = () => json(200, { token: 'tok-1', record: viewer, needsName: false });
   await session.signInWithEmailCode('a@b.co', '123456');

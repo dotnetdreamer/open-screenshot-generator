@@ -14,7 +14,9 @@
 //   name   once, for an account made by email that has no name yet
 //
 // Google and GitHub run through useStorageSignIn, the same as in the account
-// view. The email steps go through src/lib/discover/session.ts.
+// view. The email steps go through src/lib/discover/session.ts. After too many
+// tries the box asks this device to solve a short puzzle first; HumanCheck.tsx
+// runs it and sends the same try again with the answer.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
@@ -33,10 +35,12 @@ import {
   signInWithEmailCode,
 } from '@/lib/discover/session';
 import { LONG_AGO, momentAfter, msUntil, readClocks, type Moment } from '@/lib/discover/clocks';
+import { isAbortError } from '@/lib/discover/humanCheck';
 import { Logo } from '../Logo';
 import { InfoTip } from '../capture/InfoTip';
 import { StorageProviderButtons, StorageSignInInfo } from './StorageProviderButtons';
 import type { StorageSignIn } from './useStorageSignIn';
+import { HumanCheckPanel, useHumanCheck } from './HumanCheck';
 
 const TERMS_URL = 'https://openscrgen.app/terms';
 const PRIVACY_URL = 'https://openscrgen.app/privacy';
@@ -76,17 +80,23 @@ function codeLifeOf(email: string, seconds: number, askedAt: Moment): CodeLife |
 /**
  * Whether the code in the inbox still works after the box turned down a code
  * typed here: a wrong one with tries left, or a request it refused before
- * looking at any code (045_email_auth.pb.js). Any other answer, a lost
- * connection included, may mean the box locked that code, spent it or let it
- * run out.
+ * looking at any code (045_email_auth.pb.js), the human check included. Any
+ * other answer, a lost connection included, may mean the box locked that code,
+ * spent it or let it run out.
  */
 function codeStillWorksAfter(error: unknown): boolean {
   if (!(error instanceof EmailSignInError)) return false;
   if (error.reason === 'wrong') return (error.attemptsLeft ?? 0) > 0;
-  return error.reason === 'format' || error.reason === 'invalid';
+  return error.reason === 'format' || error.reason === 'invalid' || error.reason === 'captcha';
 }
 
 interface SignInScreenProps {
+  /**
+   * The dialog is open. It keeps this screen mounted while closed, so closing
+   * it stops a human check that is solving or waiting for its tick. The code
+   * that was emailed is never sent with it, so it still works on return.
+   */
+  open: boolean;
   storage: StorageSignIn;
   /** Why the dialog opened, from what the person was doing. Replaces the welcome line. */
   hint?: string;
@@ -127,6 +137,7 @@ interface SignInScreenProps {
 }
 
 export function SignInScreen({
+  open,
   storage,
   hint,
   emailEnabled,
@@ -201,6 +212,10 @@ export function SignInScreen({
   // A wrong code is not sent again by itself just because the box still holds
   // six digits; the person has to change it first.
   const lastFailedCode = useRef<string | null>(null);
+  // The puzzle the box asks for after too many tries. While it waits for a
+  // tick, the address can still be changed and Google and GitHub still work.
+  const check = useHumanCheck(open);
+  const waitingForTick = check.view.phase === 'ask';
 
   // The resend countdown, ticking only while there is one to show. The clock is
   // read again each time the code step shows, since the wait may have run out
@@ -296,9 +311,11 @@ export function SignInScreen({
     setStartError(null);
     const askedAt = readClocks();
     try {
-      const sent = await requestEmailCode(address);
+      const sent = await check.run((proof) => requestEmailCode(address, proof));
       goToCode(address, sent.resendAfter, codeLifeOf(address, sent.expiresIn, askedAt));
     } catch (error) {
+      // Stopped by changing the address while the check waited for a tick.
+      if (isAbortError(error)) return;
       // A code went to this address moments ago, so the useful thing is the
       // box to type it in, with the wait on Resend. How long that code works
       // is known only when it was sent from here.
@@ -323,10 +340,11 @@ export function SignInScreen({
     setUnsent(null);
     const askedAt = readClocks();
     try {
-      const sent = await requestEmailCode(email);
+      const sent = await check.run((proof) => requestEmailCode(email, proof));
       goToCode(email, sent.resendAfter, codeLifeOf(email, sent.expiresIn, askedAt));
       setCodeNotice('Check your inbox for the new code');
     } catch (error) {
+      if (isAbortError(error)) return;
       const reason = error instanceof EmailSignInError ? error.reason : 'unknown';
       if (error instanceof EmailSignInError && reason === 'wait') {
         const at = readClocks();
@@ -366,7 +384,7 @@ export function SignInScreen({
     setUnsent(null);
     onHold(true);
     try {
-      const result = await signInWithEmailCode(email, digits);
+      const result = await check.run((proof) => signInWithEmailCode(email, digits, proof));
       isNewRef.current = result.isNew;
       if (result.needsName) {
         setStep('name');
@@ -375,14 +393,19 @@ export function SignInScreen({
       }
     } catch (error) {
       onHold(false);
-      lastFailedCode.current = digits;
+      // Stopped by going back while the check waited for a tick. The code was
+      // never looked at, so nothing about it changes.
+      if (isAbortError(error)) return;
+      // A check that did not go through says nothing about the code, so the
+      // same six digits may be sent again as they are.
+      const reason = error instanceof EmailSignInError ? error.reason : 'unknown';
+      if (reason !== 'captcha') lastFailedCode.current = digits;
       setCodeError(codeErrorText(error));
       // The life the box gave the code says how long it works only while
       // nothing else has ended it. Once it may have, no note says it works.
       if (!codeStillWorksAfter(error)) setCodeLife(null);
       // A code that cannot work any more is cleared, so the next thing typed
       // is a new one; a wrong one stays selected to type over.
-      const reason = error instanceof EmailSignInError ? error.reason : 'unknown';
       if (reason === 'expired' || reason === 'locked' || reason === 'used') {
         setCode('');
       }
@@ -435,7 +458,7 @@ export function SignInScreen({
     <DialogPortal>
       <DialogOverlay className="bg-neutral-950/55 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
-        className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-1.5rem)] w-[min(460px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[30px] outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] motion-reduce:animate-none md:w-[min(1040px,calc(100vw-3rem))]"
+        className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-1.5rem)] w-[min(460px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[30px] border border-white/80 bg-gradient-to-b from-[#fbfbfa] to-[#efefec] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_40px_80px_-32px_rgba(0,0,0,0.55)] outline-none duration-200 dark:border-white/[0.08] dark:from-[#1b1e23] dark:to-[#141619] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_80px_-32px_rgba(0,0,0,0.9)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] motion-reduce:animate-none md:w-[min(1040px,calc(100vw-3rem))]"
         style={{ fontFamily: SANS }}
         onOpenAutoFocus={(event) => {
           // A wait may have run out while this was closed: a pause on the
@@ -450,9 +473,11 @@ export function SignInScreen({
           field.focus();
         }}
       >
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
+        {/* Both sides sit on the one card above, so the editor never shows
+            through between them. */}
+        <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
           {/* ---------------------------------------------------------------- left */}
-          <section className="relative flex min-h-full flex-col rounded-[30px] border border-white/80 bg-gradient-to-b from-[#fbfbfa] to-[#efefec] px-6 py-5 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_40px_80px_-32px_rgba(0,0,0,0.55)] dark:border-white/[0.08] dark:from-[#1b1e23] dark:to-[#141619] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_80px_-32px_rgba(0,0,0,0.9)] sm:p-10">
+          <section className="relative flex min-h-full flex-col px-6 py-5 sm:p-10">
             <div className="flex items-center gap-3">
               <span aria-hidden="true">
                 <Logo withBackground className="h-9 w-9 drop-shadow-[0_4px_10px_rgba(69,126,128,0.35)]" />
@@ -477,7 +502,7 @@ export function SignInScreen({
                   </DialogPrimitive.Description>
 
                   <div className="mt-6 sm:mt-8">
-                    <StorageProviderButtons signIn={storage} variant="hero" disabled={isSending} />
+                    <StorageProviderButtons signIn={storage} variant="hero" disabled={isSending && !waitingForTick} />
                     <div className="mt-2 flex justify-end">
                       <StorageSignInInfo />
                     </div>
@@ -513,8 +538,11 @@ export function SignInScreen({
                         aria-describedby={startError ? 'signin-email-error' : undefined}
                         placeholder="you@example.com"
                         value={email}
-                        readOnly={isSending || !!storage.busyProvider}
+                        readOnly={(isSending && !waitingForTick) || !!storage.busyProvider}
                         onChange={(event) => {
+                          // A new address is a new try, so a check waiting for
+                          // its tick ends here.
+                          if (waitingForTick) check.stop();
                           setEmail(event.target.value);
                           if (startError) setStartError(null);
                         }}
@@ -526,9 +554,10 @@ export function SignInScreen({
                           {startError}
                         </p>
                       )}
+                      <HumanCheckPanel view={check.view} onConfirm={check.confirm} className="mt-2.5" />
                       <button type="submit" disabled={isSending || !!storage.busyProvider} className={cn(PRIMARY, 'mt-2.5')} style={PRIMARY_STYLE}>
-                        {isSending && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                        {isSending ? 'Sending code' : 'Send code'}
+                        {isSending && !waitingForTick && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                        {isSending && !waitingForTick ? 'Sending code' : 'Send code'}
                       </button>
                     </form>
                   )}
@@ -599,19 +628,20 @@ export function SignInScreen({
                         {codeAlert}
                       </p>
                     )}
-                    {codeStatus && (
+                    {codeStatus && check.view.phase === 'idle' && (
                       <p role="status" className="mt-2 text-[13px] text-neutral-600 dark:text-neutral-400">
                         {codeStatus}
                       </p>
                     )}
+                    <HumanCheckPanel view={check.view} onConfirm={check.confirm} className="mt-2.5" />
                     <button
                       type="submit"
                       disabled={isVerifying || isResending || code.length !== 6}
                       className={cn(PRIMARY, 'mt-2.5')}
                       style={PRIMARY_STYLE}
                     >
-                      {isVerifying && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                      {isVerifying ? 'Signing in' : 'Sign in'}
+                      {isVerifying && !waitingForTick && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                      {isVerifying && !waitingForTick ? 'Signing in' : 'Sign in'}
                     </button>
                   </form>
 
@@ -637,8 +667,13 @@ export function SignInScreen({
                     <button
                       type="button"
                       className={QUIET}
-                      onClick={resume && onLeaveResume ? onLeaveResume : changeEmail}
-                      disabled={isVerifying || isResending}
+                      onClick={() => {
+                        // Going back ends a check that waits for its tick.
+                        check.stop();
+                        if (resume && onLeaveResume) onLeaveResume();
+                        else changeEmail();
+                      }}
+                      disabled={(isVerifying || isResending) && !waitingForTick}
                     >
                       <ArrowLeftIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                       {resume && onLeaveResume ? 'Back to your account' : 'Back to sign-in options'}
@@ -649,7 +684,7 @@ export function SignInScreen({
                       disabled={resendIn > 0 || isResending || isVerifying || emailPaused}
                       onClick={() => void resendCode()}
                     >
-                      {isResending && <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                      {isResending && !waitingForTick && <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                       {resendIn > 0 ? `Resend in ${resendIn} ${resendIn === 1 ? 'second' : 'seconds'}` : 'Resend code'}
                     </button>
                   </div>
@@ -781,12 +816,14 @@ const WALL: [string, string][] = [
 
 const previewSrc = (id: string) => withBasePath(`/data/projects/previews/${id}.jpg`);
 
-function TemplateShowcase({ templateCount }: { templateCount: number }) {
+// Memoised: the human check redraws this screen as its progress moves, and
+// the wall has nothing to change.
+const TemplateShowcase = React.memo(function TemplateShowcase({ templateCount }: { templateCount: number }) {
   const deck = [WALL[0][0], WALL[1][0], WALL[2][0], WALL[3][1], WALL[1][1]];
   return (
     <aside
       aria-hidden="true"
-      className="relative hidden rounded-[30px] border border-white/80 bg-gradient-to-b from-[#fbfbfa] to-[#efefec] p-3 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_40px_80px_-32px_rgba(0,0,0,0.55)] dark:border-white/[0.08] dark:from-[#1b1e23] dark:to-[#141619] md:block"
+      className="relative hidden p-3 md:block"
     >
       <div className="relative h-full min-h-[560px] overflow-hidden rounded-[22px] border border-black/[0.05] bg-[#e8e8e5] shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] dark:border-white/[0.05] dark:bg-[#0e1013]">
         {/* The wall. Wider than the panel and turned a little, so no edge of a
@@ -859,7 +896,7 @@ function TemplateShowcase({ templateCount }: { templateCount: number }) {
       </div>
     </aside>
   );
-}
+});
 
 // ---------------------------------------------------------------------------
 // Words
@@ -920,6 +957,8 @@ export function sendErrorText(error: unknown): string {
       return 'Email sign-in is unavailable. Use Google or GitHub';
     case 'send':
       return "Couldn't send a code. Try again or use Google or GitHub";
+    case 'captcha':
+      return "The check didn't go through. Try again in a moment";
     case 'network':
       return 'Check your internet connection and try again';
     default:
@@ -951,6 +990,8 @@ function codeErrorText(error: unknown): string {
       return "This account can't sign in";
     case 'off':
       return 'Email sign-in is unavailable. Go back to use Google or GitHub';
+    case 'captcha':
+      return "The check didn't go through. Try again in a moment";
     case 'network':
       return 'Check your internet connection and try again';
     default:

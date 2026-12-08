@@ -133,6 +133,7 @@ const LIST_FIELDS = [
   'expand.owner.avatar',
   'expand.owner.email',
   'expand.owner.banned',
+  'expand.owner.plan',
 ].join(',');
 
 /**
@@ -215,6 +216,19 @@ const SORTS = [
  * while it is, rather than printing a share of an unknown whole.
  */
 let cachedLimits = null;
+
+/** Each plan's two disk ceilings by plan id, from the same route. Null until loaded. */
+let cachedPlanCaps = null;
+
+/**
+ * The per project ceiling for a project of this owner: their plan's, or the
+ * default plan's when they name none or the plan is gone. 0 is no ceiling.
+ */
+function projectCeiling(owner) {
+  const plan = owner && owner.plan && cachedPlanCaps ? cachedPlanCaps[owner.plan] : null;
+  if (plan) return asInt(plan.project_bytes);
+  return asInt(cachedLimits?.max_cloud_project_bytes);
+}
 
 /**
  * How the drawer asks the list to reload itself.
@@ -550,7 +564,7 @@ function ceilingsHtml(risk) {
     `<div class="finding${found ? ' is-active' : ''}">` +
     '<div class="finding-head">' +
     '<div><h3>Cloud storage limits</h3>' +
-    '<div class="sub">See how much space each account and project can use, and which ones are over the limit</div></div>' +
+    '<div class="sub">The sizes shown are for the default plan. The check compares each account and project with the limits on its own plan</div></div>' +
     '<span class="spacer"></span>' +
     (found ? chip(`${found} over`, 'bad') : chip('clear', 'good')) +
     '</div>' +
@@ -560,17 +574,17 @@ function ceilingsHtml(risk) {
     (perProject
       ? `<span class="strong">${esc(bytes(perProject))}</span> ` +
         (over.length
-          ? `<span class="dim">${esc(n(over.length))} project${over.length === 1 ? ' is' : 's are'} over it</span>${overList}`
-          : '<span class="dim">nothing is over it</span>')
-      : '<span class="muted">not set on this box, so nothing is checked against it</span>') +
+          ? `<span class="dim">${esc(n(over.length))} project${over.length === 1 ? ' is' : 's are'} over the owner's plan</span>${overList}`
+          : '<span class="dim">nothing is over its plan</span>')
+      : '<span class="muted">no limit on the default plan</span>') +
     '</dd>' +
     '<dt>Per account</dt><dd>' +
     (perAccount
       ? `<span class="strong">${esc(bytes(perAccount))}</span> ` +
         (heavy.length
-          ? `<span class="dim">${esc(n(heavy.length))} account${heavy.length === 1 ? ' is' : 's are'} over it</span>${heavyList}`
-          : '<span class="dim">nothing is over it</span>')
-      : '<span class="muted">not set on this box, so nothing is checked against it</span>') +
+          ? `<span class="dim">${esc(n(heavy.length))} account${heavy.length === 1 ? ' is' : 's are'} over their plan</span>${heavyList}`
+          : '<span class="dim">nothing is over its plan</span>')
+      : '<span class="muted">no limit on the default plan</span>') +
     '</dd>' +
     '</dl>' +
     '<p class="muted tiny">These totals cover saved cloud projects. To count all uploaded files, including post images, go to Storage</p>' +
@@ -692,6 +706,7 @@ export async function render(root) {
       // Cached for the drawer, which uses the per project ceiling to say what
       // share of it one project takes up. See the note on `cachedLimits`.
       cachedLimits = risk?.limits || null;
+      cachedPlanCaps = risk?.plan_caps || null;
       ceilings = ceilingsHtml(risk);
     } catch (err) {
       ceilings = `<div class="card"><div class="card-body">${errorState('Could not check storage limits', err)}</div></div>`;
@@ -779,10 +794,10 @@ export async function render(root) {
       const [title, note] = only.empty;
       body.innerHTML = `<tr><td colspan="${COLUMNS}">${emptyState(title, note)}</td></tr>`;
     } else {
-      const ceiling = asInt(cachedLimits?.max_cloud_project_bytes);
       body.innerHTML = items
         .map((row) => {
           const size = sizeOf(row);
+          const ceiling = projectCeiling(ownerOf(row));
           /*
            * The quota chip on the Total column. Two thresholds rather than one,
            * because "this project is about to be refused its next upload" is a
@@ -1484,7 +1499,7 @@ function drawerHtml(data) {
   const size = sizeOf(project);
   const shared = project.visibility === 'link';
   const slug = String(project.share_slug || '');
-  const ceiling = asInt(cachedLimits?.max_cloud_project_bytes);
+  const ceiling = projectCeiling(owner);
 
   /*
    * The one bar on this page. Only drawn when a ceiling is known, and clamped,
@@ -1500,7 +1515,7 @@ function drawerHtml(data) {
         `<span class="barlist-track"><span class="barlist-fill" style="width:${share.toFixed(1)}%"></span></span>` +
         `<span class="barlist-val">${esc(pct(size, ceiling))} of ${esc(bytes(ceiling))}</span>` +
         '</div></div>'
-      : '<p class="muted tiny">No size limit to show</p>';
+      : '<p class="muted tiny">No size limit to show for this plan</p>';
 
   /*
    * The stored counter beside the counted one, for this project alone. Same

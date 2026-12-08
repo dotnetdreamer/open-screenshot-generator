@@ -45,13 +45,8 @@
 // is the only thing this module tells the UI.
 
 import { getCloudLink } from './links';
-import { CloudConflictError, saveProjectToCloud } from './index';
-import {
-  CloudDisabledError,
-  CloudRequestError,
-  CloudSignInRequiredError,
-  type CloudProject,
-} from './types';
+import { CloudConflictError, cloudSentence, saveProjectToCloud, type SaveToCloudResult } from './index';
+import { CloudDisabledError, CloudRequestError, CloudSignInRequiredError } from './types';
 
 const QUIET_MS = 5_000;
 const MAX_DEFER_MS = 30_000;
@@ -83,8 +78,11 @@ export interface CloudAutoSaveStatus {
   savedAt: number | null;
   /** Why it is paused or retrying, ready to put in front of somebody. */
   message: string | null;
-  /** The remote row a conflict is with, so the UI can open its dialog. */
-  conflict: CloudProject | null;
+  /**
+   * The conflict: the remote row, and the project and account the push was
+   * for, so the UI can open its dialog about those.
+   */
+  conflict: CloudConflictError | null;
   /** Blobs the last push could not upload. The next one retries exactly these. */
   pendingAssets: number;
 }
@@ -137,6 +135,12 @@ const BLANK_CONFIG: CloudAutoSaveConfig = {
 /** Why a push is being attempted. Only `manual` overrides a pause. */
 type PushReason = 'threshold' | 'manual' | 'hidden';
 
+/** What a save says about where it went and the files it sent, the part this module reads. */
+export type SavedFiles = Pick<
+  SaveToCloudResult,
+  'failedAssets' | 'refusedAssets' | 'refusedReason' | 'accountId' | 'projectId'
+>;
+
 export interface CloudAutoSaverOptions {
   /**
    * Commit the debounced local write first.
@@ -171,7 +175,10 @@ export class CloudAutoSaver {
   private linkChecked = false;
   private failures = 0;
   private retryAt = 0;
-  /** Bumped on every arm, so a slow link read cannot land on the next project. */
+  /**
+   * Bumped on every arm, so a slow link read or a push that was running cannot
+   * land on the next project, account or open.
+   */
   private linkToken = 0;
 
   constructor(options: CloudAutoSaverOptions) {
@@ -239,26 +246,15 @@ export class CloudAutoSaver {
   /**
    * Somebody saved this project by hand, or resolved a conflict.
    *
-   * The manual path writes the same row through the same function, so the only
-   * thing left to do here is stop counting this as unsaved and start the gap
-   * again. Without it the auto saver would push a duplicate of what the user
-   * just uploaded, seconds later.
+   * The manual path writes the same row through the same function, so what is
+   * left to do here is what the push does after its own save: count the
+   * project as saved, unless files did not arrive or edits came in after
+   * `startedAt`, and start the gap again. Without it the auto saver would push
+   * a duplicate of what the user just uploaded, seconds later, and the chip
+   * would say Saved over a save that left a file behind.
    */
-  noteSaved(): void {
-    this.lastPushAt = Date.now();
-    this.dirty = false;
-    this.failures = 0;
-    this.retryAt = 0;
-    this.paused = false;
-    this.hasCloudCopy = true;
-    this.linkChecked = true;
-    this.setStatus({
-      state: 'saved',
-      savedAt: this.lastPushAt,
-      message: null,
-      conflict: null,
-      pendingAssets: 0,
-    });
+  noteSaved(result: SavedFiles, startedAt: number): void {
+    this.landed(result, (changedAt) => changedAt >= startedAt);
     this.reschedule();
   }
 
@@ -465,43 +461,72 @@ export class CloudAutoSaver {
     // is NOT covered by it, and comparing against this mark is how the next
     // schedule knows that.
     const changeMark = this.lastChangeAt;
+    // arm() bumps this. Another project, another account or another open of
+    // this one while the push ran makes its answer belong to what was there
+    // before, and the chip now describes what is there now.
+    const armedAs = this.linkToken;
     this.setStatus({ state: 'saving', message: null });
 
     try {
       await this.options.flushLocal();
-      const { failedAssets } = await saveProjectToCloud(projectId);
-      if (this.config.projectId !== projectId) return;
-
-      this.lastPushAt = Date.now();
-      this.hasCloudCopy = true;
-      this.linkChecked = true;
-      this.dirty = this.lastChangeAt > changeMark || failedAssets.length > 0;
-      if (this.dirty) this.dirtySince = Math.max(this.lastChangeAt, this.lastPushAt);
-      if (failedAssets.length > 0) {
-        // The document landed and some of its files did not, which is worth
-        // retrying but not at the ordinary gap: a recording the box keeps
-        // refusing would otherwise re-upload the whole document every 25s for
-        // as long as the project stays open. Same growing delay a failure gets.
-        this.failures += 1;
-        this.retryAt = Date.now() + BACKOFF_MS[Math.min(this.failures - 1, BACKOFF_MS.length - 1)];
-      } else {
-        this.failures = 0;
-        this.retryAt = 0;
-      }
-      this.setStatus({
-        state: this.dirty ? 'pending' : 'saved',
-        savedAt: this.lastPushAt,
-        message: null,
-        conflict: null,
-        pendingAssets: failedAssets.length,
-      });
+      const result = await saveProjectToCloud(projectId);
+      if (armedAs !== this.linkToken) return;
+      this.landed(result, (changedAt) => changedAt > changeMark);
     } catch (error) {
-      if (this.config.projectId !== projectId) return;
+      if (armedAs !== this.linkToken) return;
       this.handleFailure(error);
     } finally {
       this.inFlight = false;
       this.reschedule();
     }
+  }
+
+  /**
+   * A save of this project finished, by this saver or by hand. `editedSince`
+   * says whether an edit's time falls after what the save carried.
+   */
+  private landed(result: SavedFiles, editedSince: (changedAt: number) => boolean): void {
+    const { failedAssets, refusedAssets, refusedReason, accountId, projectId } = result;
+    // A save keeps the account it began with, so one that ends after a switch
+    // went to the account before. It says nothing about this account's copy.
+    if (accountId !== this.config.accountId || projectId !== this.config.projectId) return;
+    this.lastPushAt = Date.now();
+    this.hasCloudCopy = true;
+    this.linkChecked = true;
+    this.dirty = (this.lastChangeAt > 0 && editedSince(this.lastChangeAt)) || failedAssets.length > 0;
+    if (this.dirty) this.dirtySince = Math.max(this.lastChangeAt, this.lastPushAt);
+    if (refusedAssets.length > 0) {
+      // Files turned down for size meet the same limit on every retry, so
+      // this waits for a person, the way a save refused outright does.
+      this.paused = true;
+      this.setStatus({
+        state: 'paused',
+        savedAt: this.lastPushAt,
+        message: `${refusedAssets.length === 1 ? 'A file' : `${refusedAssets.length} files`} did not fit. ${refusedReason}`,
+        conflict: null,
+        pendingAssets: failedAssets.length,
+      });
+      return;
+    }
+    this.paused = false;
+    if (failedAssets.length > 0) {
+      // The document landed and some of its files did not, which is worth
+      // retrying but not at the ordinary gap: a recording the box keeps
+      // refusing would otherwise re-upload the whole document every 25s for
+      // as long as the project stays open. Same growing delay a failure gets.
+      this.failures += 1;
+      this.retryAt = Date.now() + BACKOFF_MS[Math.min(this.failures - 1, BACKOFF_MS.length - 1)];
+    } else {
+      this.failures = 0;
+      this.retryAt = 0;
+    }
+    this.setStatus({
+      state: this.dirty ? 'pending' : 'saved',
+      savedAt: this.lastPushAt,
+      message: null,
+      conflict: null,
+      pendingAssets: failedAssets.length,
+    });
   }
 
   private handleFailure(error: unknown): void {
@@ -511,7 +536,7 @@ export class CloudAutoSaver {
       this.paused = true;
       this.setStatus({
         state: 'paused',
-        conflict: error.remote,
+        conflict: error,
         message: 'This project was saved from another device. Open that copy, or replace it',
       });
       return;
@@ -541,11 +566,14 @@ export class CloudAutoSaver {
       error instanceof CloudRequestError
         ? error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429
         : true;
+    // The box's reasons come in lower case and the editor's own with a full
+    // stop; the chip shows either as one sentence.
+    const reason = error instanceof Error ? cloudSentence(error.message) : '';
     if (hopeless) {
       this.paused = true;
       this.setStatus({
         state: 'paused',
-        message: error instanceof Error ? error.message : 'The cloud refused that save',
+        message: reason || 'The cloud refused that save',
         conflict: null,
       });
       return;
@@ -555,7 +583,7 @@ export class CloudAutoSaver {
     this.retryAt = Date.now() + BACKOFF_MS[Math.min(this.failures - 1, BACKOFF_MS.length - 1)];
     this.setStatus({
       state: 'retrying',
-      message: error instanceof Error ? error.message : 'That did not reach the cloud',
+      message: reason || 'That did not reach the cloud',
       conflict: null,
     });
     console.warn('Auto save to the cloud did not land, will retry', error);

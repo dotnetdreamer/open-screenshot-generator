@@ -35,11 +35,15 @@ import {
   putCloudLink,
   setCloudLinkSharing,
 } from './links';
+import type { DiscoverSession } from '@/lib/discover/session';
 import {
+  CloudDisabledError,
   CloudRequestError,
   CloudSignInRequiredError,
+  cloudSentence,
   type CloudAssetSummary,
   type CloudProject,
+  type CloudSaveResult,
   type CloudVisibility,
 } from './types';
 
@@ -55,14 +59,20 @@ export {
 
 /**
  * Something is already up there for this project and it is not what this device
- * last pushed. Carries the remote row so the prompt can name a date.
+ * last pushed. Carries the remote row so the prompt can name a date, and the
+ * local project and account the save was for, since an answer to the prompt
+ * only holds for those.
  */
 export class CloudConflictError extends Error {
   readonly remote: CloudProject;
-  constructor(remote: CloudProject) {
+  readonly projectId: string;
+  readonly accountId: string;
+  constructor(remote: CloudProject, projectId: string, accountId: string) {
     super('There is a newer copy of this project in the cloud.');
     this.name = 'CloudConflictError';
     this.remote = remote;
+    this.projectId = projectId;
+    this.accountId = accountId;
   }
 }
 
@@ -77,20 +87,43 @@ export class CloudConflictError extends Error {
 export interface SaveToCloudOptions {
   onProgress?: ProgressFn;
   /**
-   * Push over whatever is up there.
+   * Write over this copy: the one the conflict prompt showed and the person
+   * chose to replace. Only that one. If another device saved again since, the
+   * box refuses and the save asks again with the newer copy.
    *
    * The save refuses by default when the remote row has moved since this device
    * last wrote it, because that means another device saved in between and one of
    * the two copies is about to be lost. The prompt this throws for is the only
    * place that decides which.
    */
-  force?: boolean;
+  replace?: CloudProject | null;
+  /**
+   * The account to save as. Taken when the save starts if not given; a caller
+   * that makes more requests after the save (a share link) passes the one it
+   * took, so all of them go to the same account.
+   */
+  session?: DiscoverSession | null;
 }
 
 export interface SaveToCloudResult {
   project: CloudProject;
   /** Blobs that did not make it. Empty on a clean save. */
   failedAssets: string[];
+  /**
+   * The ones among them the cloud turned down for size (a 413: the plan's
+   * storage, the project's size limit, or one file over the upload cap).
+   * Saving again does not change that, so these are reported apart.
+   */
+  refusedAssets: string[];
+  /** The cloud's reason for the first of those, as a sentence. Empty when none. */
+  refusedReason: string;
+  /**
+   * The account the save went to: the one signed in when it began, whoever is
+   * signed in by the time it ends.
+   */
+  accountId: string;
+  /** The local project that was saved. */
+  projectId: string;
 }
 
 /**
@@ -105,15 +138,46 @@ export async function saveProjectToCloud(
   projectId: string,
   options: SaveToCloudOptions = {}
 ): Promise<SaveToCloudResult> {
-  const { onProgress, force } = options;
+  // One account for the whole save, the one signed in when it was asked for,
+  // even if it waits for another save to finish first.
+  const asked = { ...options, session: options.session || cloudApi.session() };
+  const before = savesRunning.get(projectId);
+  const turn = (async () => {
+    if (before) await before.catch(() => undefined);
+    return saveInTurn(projectId, asked);
+  })();
+  savesRunning.set(projectId, turn);
+  try {
+    return await turn;
+  } finally {
+    if (savesRunning.get(projectId) === turn) savesRunning.delete(projectId);
+  }
+}
 
-  const accountId = cloudApi.accountId();
-  if (!accountId) throw new CloudSignInRequiredError();
+/**
+ * The save of each project still running in this tab. A save moves the cloud
+ * copy's `updated` with its document and again with every file, and this tab
+ * learns the last stamp only when the save ends. A second save that started
+ * before then would find the stamp moved and take this tab's own save for
+ * another device's, so it waits its turn instead: an auto save and a save by
+ * hand, or a save and a share link.
+ */
+const savesRunning = new Map<string, Promise<unknown>>();
+
+async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promise<SaveToCloudResult> {
+  const { onProgress, replace } = options;
+
+  // The link below is written for this account, so the check, the document
+  // and every file go out as it too, even when somebody switches accounts
+  // while the files are uploading.
+  const session = options.session;
+  const accountId = session?.viewer?.id ?? null;
+  if (!session || !accountId) throw new CloudSignInRequiredError();
 
   const project = await db.projects.get(projectId);
   if (!project) throw new Error('This project is not in your local library yet.');
 
-  await assertNoUnexpectedRemote(projectId, accountId, force === true);
+  const expectUpdated = await assertNoUnexpectedRemote(projectId, accountId, replace ?? null, session);
 
   onProgress?.('Packaging project', 0);
   const bundle = await serializeProject(project, onProgress);
@@ -121,25 +185,46 @@ export async function saveProjectToCloud(
   onProgress?.('Compressing', 0.4);
   const { blob: doc, encoding } = await packJson(JSON.stringify(bundle.manifest));
 
+  // With each file's size, so a save the plan cannot take is refused before the
+  // box deletes the files this one replaces.
   const manifestAssets = [
-    ...bundle.media.map((item) => ({ id: item.meta.id, kind: 'media' as const })),
-    ...bundle.fonts.map((font) => ({ id: font.meta.id, kind: 'font' as const })),
+    ...bundle.media.map((item) => ({ id: item.meta.id, kind: 'media' as const, size: item.blob.size })),
+    ...bundle.fonts.map((font) => ({ id: font.meta.id, kind: 'font' as const, size: font.blob.size })),
   ];
 
   onProgress?.('Saving project', 0.5);
-  const saved = await cloudApi.saveProject({
-    projectId,
-    name: project.name || 'Untitled project',
-    boards: project.projectData?.length ?? 0,
-    formatVersion: bundle.manifest.formatVersion,
-    doc,
-    docEncoding: encoding,
-    manifestAssets,
-  });
+  let saved: CloudSaveResult;
+  try {
+    saved = await cloudApi.saveProject(
+      {
+        projectId,
+        name: project.name || 'Untitled project',
+        boards: project.projectData?.length ?? 0,
+        formatVersion: bundle.manifest.formatVersion,
+        doc,
+        docEncoding: encoding,
+        manifestAssets,
+        // Packaging a big project takes a while after the check, and another
+        // device can save in that time. The box compares this with its copy.
+        expectUpdated,
+      },
+      session
+    );
+  } catch (error) {
+    // It did: the box refused and sent the copy it has now, so this asks the
+    // way the check does. Its other 409, the plan's project limit, has none.
+    const current = error instanceof CloudRequestError && error.status === 409 ? error.body.project : null;
+    if (current && typeof current === 'object') {
+      throw new CloudConflictError(current as CloudProject, projectId, accountId);
+    }
+    throw error;
+  }
 
   // Uploading only what the server asked for is the whole reason a re-save of a
   // project with a 90MB recording costs a few hundred kilobytes.
   const failedAssets: string[] = [];
+  const refusedAssets: string[] = [];
+  let refusedReason = '';
   const wanted = saved.missing;
   // Each upload restates `asset_bytes` on the project row and so moves its
   // `updated`. The link has to end up holding the LAST stamp, or the next save
@@ -158,12 +243,16 @@ export async function saveProjectToCloud(
     }
     onProgress?.(`Uploading file ${index + 1} of ${wanted.length}`, 0.5 + (0.5 * index) / wanted.length);
     try {
-      const stamp = await cloudApi.uploadAsset(saved.project.id, {
-        assetId: entry.id,
-        kind: entry.kind,
-        blob: source.blob,
-        meta: source.meta as unknown as Record<string, unknown>,
-      });
+      const stamp = await cloudApi.uploadAsset(
+        saved.project.id,
+        {
+          assetId: entry.id,
+          kind: entry.kind,
+          blob: source.blob,
+          meta: source.meta as unknown as Record<string, unknown>,
+        },
+        session
+      );
       if (stamp) updated = stamp;
     } catch (error) {
       // One failed recording must not cost the save. It is recorded on the link
@@ -171,13 +260,17 @@ export async function saveProjectToCloud(
       console.error(`Could not upload ${entry.id} to the cloud`, error);
       failedAssets.push(entry.id);
       if (error instanceof CloudSignInRequiredError) throw error;
+      if (error instanceof CloudRequestError && error.status === 413) {
+        refusedAssets.push(entry.id);
+        if (!refusedReason) refusedReason = cloudSentence(error.message);
+      }
     }
   }
 
   const stored: CloudProject = { ...saved.project, updated };
   await putCloudLink(projectId, accountId, stored, failedAssets);
   onProgress?.('Saved', 1);
-  return { project: stored, failedAssets };
+  return { project: stored, failedAssets, refusedAssets, refusedReason, accountId, projectId };
 }
 
 /**
@@ -186,51 +279,74 @@ export async function saveProjectToCloud(
  * Two cases, and they read differently to the person in front of it:
  *   - this device has saved before and the remote row has moved since, so
  *     another device wrote in between
- *   - this device has never saved this project, and there is already one up
- *     there under the same id, which is the same project saved from a laptop
+ *   - this device has never saved this project, or the copy it saved was
+ *     deleted since, and there is one up there under the same id, which is
+ *     the same project saved from a laptop
  *
  * Both raise CloudConflictError so the caller can ask once and retry with
- * `force`. A remote row that matches what we last wrote is not a conflict and
- * costs one small request to confirm.
+ * `replace`, naming the copy the person saw. A remote row that matches what we
+ * last wrote is not a conflict and costs one small request to confirm.
+ *
+ * Answers with the copy it found: its `updated`, or `none` when there is no
+ * copy. The save sends that along and the box refuses it if its copy has moved
+ * since, which closes the gap between this check and the save.
+ *
+ * A check that cannot be made stops the save. The copy it could not see may be
+ * exactly the newer one, as when the second page of the list fails and the
+ * project was on it, and writing over it unasked is the one thing this is for.
  */
 async function assertNoUnexpectedRemote(
   projectId: string,
   accountId: string,
-  force: boolean
-): Promise<void> {
-  if (force) return;
+  replace: CloudProject | null,
+  session: DiscoverSession
+): Promise<string> {
+  if (replace) return replace.updated;
 
   const link = await getCloudLink(projectId, accountId);
   if (link) {
     let remote: CloudProject | null = null;
     try {
-      remote = await cloudApi.getProject(link.recordId);
+      remote = await cloudApi.getProject(link.recordId, session);
     } catch (error) {
-      // A lookup that failed for any reason other than "signed out" must not
-      // block the save: the point of the check is to catch a real divergence,
-      // not to make saving depend on a second request succeeding.
-      if (error instanceof CloudSignInRequiredError) throw error;
-      return;
+      throw uncheckedCopy(error);
     }
-    if (!remote) {
-      // Deleted elsewhere. Saving recreates it, which is what the user asked
-      // for, so drop the stale link and carry on.
-      await deleteCloudLink(projectId);
-      return;
+    if (remote) {
+      if (remote.updated !== link.remoteUpdated) throw new CloudConflictError(remote, projectId, accountId);
+      return remote.updated;
     }
-    if (remote.updated !== link.remoteUpdated) throw new CloudConflictError(remote);
-    return;
+    // The copy the link names was deleted elsewhere, so the link goes. Another
+    // device may have saved the project again since, as a new copy under the
+    // same id, and the box would write this save over that one. The list below
+    // finds it. With none there, saving recreates the project, which is what
+    // the user asked for.
+    await deleteCloudLink(projectId);
   }
 
   let listed: CloudProject[] = [];
   try {
-    listed = (await cloudApi.listProjects()).projects;
+    listed = (await cloudApi.listProjects(session)).projects;
   } catch (error) {
-    if (error instanceof CloudSignInRequiredError) throw error;
-    return;
+    throw uncheckedCopy(error);
   }
   const existing = listed.find((entry) => entry.projectId === projectId);
-  if (existing) throw new CloudConflictError(existing);
+  if (existing) throw new CloudConflictError(existing, projectId, accountId);
+  return 'none';
+}
+
+/**
+ * Why a save stopped when the check for another copy failed. A lost connection
+ * and a lapsed sign-in already say the right thing; anything else would say
+ * only that a request failed, which is not why nothing was saved.
+ */
+function uncheckedCopy(error: unknown): unknown {
+  if (error instanceof CloudSignInRequiredError || error instanceof CloudDisabledError) return error;
+  if (error instanceof CloudRequestError && error.status === 0) return error;
+  console.error('Could not check the cloud for another copy of this project', error);
+  return new CloudRequestError(
+    'the cloud could not say whether it has a newer copy of this project, so nothing was saved',
+    error instanceof CloudRequestError ? error.status : 0
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -355,10 +471,12 @@ export async function loadProjectFromCloud(
   options: OpenFromCloudOptions = {}
 ): Promise<Project> {
   const { onProgress, asCopy, beforeWrite, guardRowWrite } = options;
-  const accountId = cloudApi.accountId();
-  if (!accountId) throw new CloudSignInRequiredError();
+  // One account for every read, the one the link below is written for.
+  const session = cloudApi.session();
+  const accountId = session?.viewer?.id ?? null;
+  if (!session || !accountId) throw new CloudSignInRequiredError();
 
-  const summary = await cloudApi.getProject(recordId);
+  const summary = await cloudApi.getProject(recordId, session);
   if (!summary) throw new CloudRequestError('That project is no longer in your cloud.', 404);
 
   // Downloading and then writing the blobs to this device are both slow enough
@@ -368,8 +486,8 @@ export async function loadProjectFromCloud(
     await fetchBundle(
       summary,
       {
-        doc: () => cloudApi.fetchDoc(recordId),
-        asset: (assetId) => cloudApi.fetchAsset(recordId, assetId),
+        doc: () => cloudApi.fetchDoc(recordId, session),
+        asset: (assetId) => cloudApi.fetchAsset(recordId, assetId, session),
       },
       progress.download
     )
@@ -428,7 +546,12 @@ export async function openSharedProject(
 // listing, deleting, sharing
 // ---------------------------------------------------------------------------
 
-export async function listCloudProjects(): Promise<{ projects: CloudProject[]; limit: number }> {
+/** The account's projects, and which account they are: see `cloudApi.listProjects`. */
+export async function listCloudProjects(): Promise<{
+  projects: CloudProject[];
+  limit: number;
+  accountId: string | null;
+}> {
   return cloudApi.listProjects();
 }
 
@@ -443,15 +566,19 @@ export async function deleteCloudProject(recordId: string): Promise<void> {
  * Turning it on always produces a NEW slug, including when it was already on.
  * That is the server's decision and it is the right one: "stop sharing" has to
  * be final, so a revoked URL can never be reissued.
+ *
+ * Goes out as `session` when given: the account a save just went to, so the
+ * link is for that save's copy even if somebody changes accounts meanwhile.
  */
 export async function setCloudProjectShared(
   recordId: string,
   localProjectId: string | null,
-  on: boolean
+  on: boolean,
+  session?: DiscoverSession | null
 ): Promise<{ visibility: CloudVisibility; shareSlug: string; updated: string; url: string }> {
-  const result = await cloudApi.setShared(recordId, on);
+  const result = await cloudApi.setShared(recordId, on, session || cloudApi.session());
   if (localProjectId) {
-    await setCloudLinkSharing(localProjectId, result.visibility, result.shareSlug, result.updated);
+    await setCloudLinkSharing(localProjectId, recordId, result.visibility, result.shareSlug, result.updated);
   }
   return { ...result, url: result.shareSlug ? buildShareUrl(result.shareSlug) : '' };
 }

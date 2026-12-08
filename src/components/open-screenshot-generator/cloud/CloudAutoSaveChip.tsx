@@ -16,7 +16,7 @@
 import React from 'react';
 import { CloudAlertIcon, CloudIcon, CloudOffIcon, Loader2Icon, type LucideIcon } from 'lucide-react';
 import type { CloudAutoSaveStatus } from '@/lib/cloud/autoSave';
-import type { CloudProject } from '@/lib/cloud';
+import type { CloudConflictError } from '@/lib/cloud';
 import { cn } from '@/lib/utils';
 
 interface CloudAutoSaveChipProps {
@@ -25,8 +25,8 @@ interface CloudAutoSaveChipProps {
   onSignIn: () => void;
   /** Push now: what a paused or failed mark offers. */
   onSaveNow: () => void;
-  /** Hand the remote row to the conflict dialog. */
-  onResolveConflict: (remote: CloudProject) => void;
+  /** Hand the conflict to its dialog: the remote row, and the project and account it is about. */
+  onResolveConflict: (conflict: CloudConflictError) => void;
   className?: string;
 }
 

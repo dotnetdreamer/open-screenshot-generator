@@ -39,7 +39,8 @@
  * cascade reaches and says so in as many words.
  *
  * Plus Recount, which is a repair rather than a moderation action and goes to
- * `POST /api/openscreengen/dash/recount`.
+ * `POST /api/openscreengen/dash/recount`, and the account's plan, which goes to
+ * `POST /api/openscreengen/dash/plans` (105_plans.pb.js) with `assign`.
  */
 
 import * as pb from '../pb.js';
@@ -67,6 +68,7 @@ import {
   stamp,
   toast,
 } from '../ui.js';
+import { countText, limitsLine, sentence, sizeText } from './plans.js';
 
 /**
  * How many drifting rows one Recount press repairs.
@@ -172,7 +174,7 @@ function watchClose(id) {
   const onClose = () => {
     releaseCloseWatch();
     if (location.hash !== `#/account/${id}`) return;
-    go('#/accounts');
+    go(pageUnder());
   };
 
   document.addEventListener('dash:drawer-close', onClose);
@@ -203,6 +205,16 @@ function plural(count, one, many) {
 function go(hash) {
   if (window.__dash && typeof window.__dash.go === 'function') window.__dash.go(hash);
   else location.hash = hash;
+}
+
+/**
+ * Where closing this drawer goes: the page it was opened over, which the shell
+ * keeps. Accounts when that is the page, and Plans when an account was opened
+ * over Plans to move it, so the plan cards stay in view with the move counted.
+ */
+function pageUnder() {
+  const hash = window.__dash && typeof window.__dash.pageHash === 'function' ? window.__dash.pageHash() : '';
+  return hash || '#/accounts';
 }
 
 /** An account can have more than one sign-in method. */
@@ -426,6 +438,68 @@ function identityCard(account) {
 }
 
 /**
+ * The account's plan, what it uses against it, and the control that moves it.
+ *
+ * `plans` is the Plans page's list, read beside the account. An account that
+ * names no plan, or a plan that is gone, is on the default, and the first
+ * option says so: it follows the default when another plan becomes it, where
+ * an account put on a plan by hand stays there.
+ */
+function planCard(account, counts, plans) {
+  const head = `<div class="card-head"><h3>Plan</h3><span class="spacer"></span>
+      <span class="muted tiny">what this account may keep in the cloud</span></div>`;
+
+  if (!plans || plans.failed) {
+    return `<div class="card">${head}<div class="card-body">
+        <p class="muted tiny">Could not load plans. Reopen this account to try again</p>
+      </div></div>`;
+  }
+  const list = plans.list || [];
+  if (!list.length) {
+    return `<div class="card">${head}<div class="card-body">
+        <p class="muted tiny">Cloud projects settings set the limits for all accounts until you add a plan</p>
+      </div></div>`;
+  }
+
+  const fallback = list.find((plan) => plan.is_default) || list[0];
+  const named = list.find((plan) => plan.id === account.plan) || null;
+  const plan = named || fallback;
+  const projectsUsed = Number(counts.projects) || 0;
+  const bytesUsed = Number(counts.project_bytes) || 0;
+  const bytesHeld = Number(counts.held_bytes) || 0;
+  const over = (used, limit) => Number(limit) > 0 && used > Number(limit);
+
+  const options = [
+    `<option value=""${named ? '' : ' selected'}>Default plan, currently ${esc(fallback.name)}</option>`,
+    ...list.map(
+      (item) => `<option value="${esc(item.id)}"${named && named.id === item.id ? ' selected' : ''}>${esc(item.name)}</option>`
+    ),
+  ].join('');
+
+  return `<div class="card">${head}<div class="card-body">
+      <dl class="kv">
+        <dt>Plan</dt><dd><span class="strong">${esc(plan.name)}</span> ${
+          named ? '' : '<span class="muted">(default for this account)</span>'
+        }</dd>
+        <dt>Projects</dt><dd class="num">${n(projectsUsed)} of ${esc(countText(plan.projects))} ${
+          over(projectsUsed, plan.projects) ? chip('over limit', 'warn') : ''
+        }</dd>
+        <dt>Storage</dt><dd class="num">${esc(bytes(bytesUsed))} of ${esc(sizeText(plan.storage_bytes))}${
+          bytesHeld > 0 ? `<span class="muted" data-held>, plus ${esc(bytes(bytesHeld))} held for files not uploaded yet</span>` : ''
+        } ${
+          over(bytesUsed, plan.storage_bytes) ? chip('over limit', 'warn') : ''
+        }</dd>
+        <dt>Size per project</dt><dd>${esc(sizeText(plan.project_bytes))}</dd>
+      </dl>
+      <div class="plan-move">
+        <select data-plan-pick data-current="${esc(named ? named.id : '')}" aria-label="Plan for this account">${options}</select>
+        <button class="btn btn-sm" type="button" data-plan-move disabled>Change plan</button>
+      </div>
+      <p class="muted tiny">The new limits apply to the next save</p>
+    </div></div>`;
+}
+
+/**
  * A section header's count line.
  *
  * The route caps each of the three lists at 24 rows in its own SQL while
@@ -594,8 +668,8 @@ function projectRows(projects) {
     .join('');
 }
 
-/** The whole loaded drawer: head, counts, drift, identity, three sections, raw row. */
-function renderAccount(data) {
+/** The whole loaded drawer: head, counts, drift, identity, plan, three sections, raw row. */
+function renderAccount(data, plans) {
   const account = data.account || {};
   const counts = data.counts || {};
   const name = nameOf(account);
@@ -639,6 +713,7 @@ function renderAccount(data) {
       ${countsGrid(counts)}
       ${driftCard(data.drift)}
       ${identityCard(account)}
+      ${planCard(account, counts, plans)}
 
       ${section({
         title: 'Posts',
@@ -710,6 +785,8 @@ export async function openAccount(id) {
 
   let data = null;
   let failure = null;
+  // The Plans page's list, for the plan card: `{ list, failed }`.
+  let plans = null;
 
   /** Close, and put the hash back where the router can find a page for it. */
   const dismiss = () => {
@@ -717,17 +794,18 @@ export async function openAccount(id) {
      * A detail route is a real URL here, so simply hiding the panel would leave
      * the address bar on `#/account/<id>` with nothing on screen, and the next
      * refresh would reopen a drawer over a record that may no longer exist.
-     * Handing the hash back to the list is what makes Close and Escape and a
-     * completed delete all end in the same understandable place.
+     * Handing the hash back to the page under the drawer (`pageUnder`) is what
+     * makes Close and Escape and a completed delete all end in the same
+     * understandable place.
      *
-     * The watcher is released first. Routing to `#/accounts` closes the drawer
-     * on the way, which fires `dash:drawer-close`, and while the guard in
-     * `watchClose` would already stand that down (the hash is `#/accounts` by
+     * The watcher is released first. Routing to that page closes the drawer on
+     * the way, which fires `dash:drawer-close`, and while the guard in
+     * `watchClose` would already stand that down (the hash is that page by
      * then) it is clearer to have exactly one thing navigating per dismissal
      * than to rely on the order two of them run in.
      */
     releaseCloseWatch();
-    if (location.hash.startsWith('#/account/')) go('#/accounts');
+    if (location.hash.startsWith('#/account/')) go(pageUnder());
     else closeDrawer();
   };
 
@@ -735,9 +813,13 @@ export async function openAccount(id) {
 
   /** Every button this drawer owns, so one press cannot start a second write. */
   const setBusy = (on) => {
-    $$('[data-act], [data-recount], [data-copy]', drawer).forEach((btn) => {
+    $$('[data-act], [data-recount], [data-copy], [data-plan-pick]', drawer).forEach((btn) => {
       btn.disabled = on;
     });
+    // Move stays off while the picker still shows the account's own plan.
+    const pick = $('[data-plan-pick]', drawer);
+    const move = $('[data-plan-move]', drawer);
+    if (move) move.disabled = on || !pick || pick.value === pick.dataset.current;
   };
 
   /*
@@ -797,7 +879,7 @@ export async function openAccount(id) {
           <div><button class="btn" type="button" data-retry>Try again</button></div>
         </div>`;
     } else if (data) {
-      drawer.innerHTML = renderAccount(data);
+      drawer.innerHTML = renderAccount(data, plans);
     } else {
       drawer.innerHTML = `${headShell('<h3>Account</h3>')}
         <div class="drawer-body" data-body>${skeleton('tiles', 6)}${skeleton('rows', 5)}</div>`;
@@ -818,9 +900,18 @@ export async function openAccount(id) {
   const load = async (refetch) => {
     if (refetch) setStale(true);
     try {
-      const answer = await pb.account(id);
+      // The plan list rides beside the account. When it cannot be read, only
+      // the plan card says so and the rest of the drawer still draws.
+      const [answer, planList] = await Promise.all([
+        pb.account(id),
+        pb.plans().then(
+          (value) => ({ list: Array.isArray(value?.plans) ? value.plans : [], failed: false }),
+          () => ({ list: [], failed: true })
+        ),
+      ]);
       if (mine !== session) return;
       data = answer;
+      plans = planList;
       failure = null;
     } catch (err) {
       if (mine !== session) return;
@@ -957,6 +1048,53 @@ export async function openAccount(id) {
   };
 
   /**
+   * Put this account on another plan, or back on the default.
+   *
+   * Confirmed with the limits before and after. The route writes the
+   * `mod_log` line, and a reload shows the new plan and its limits.
+   */
+  const movePlan = async (planId) => {
+    const account = data?.account || {};
+    const list = plans?.list || [];
+    const fallback = list.find((plan) => plan.is_default) || list[0] || null;
+    const named = list.find((plan) => plan.id === account.plan) || null;
+    const target = planId ? list.find((plan) => plan.id === planId) || null : null;
+    if (planId && !target) return;
+    if ((named ? named.id : '') === planId) return;
+
+    const describe = (plan, isDefault) => {
+      if (!plan) return 'The default plan';
+      return `${isDefault ? `Default plan, currently ${plan.name}` : plan.name}: ${limitsLine(plan)}`;
+    };
+    const name = nameOf(account);
+    const ok = await confirmAction({
+      title: `Move ${name} to ${target ? target.name : 'the default plan'}?`,
+      confirmLabel: 'Change plan',
+      from: named ? describe(named, false) : describe(fallback, true),
+      to: target ? describe(target, false) : describe(fallback, true),
+      body: target
+        ? `<p><strong>${esc(name)}</strong> will use ${esc(target.name)} until you change their plan.</p>
+           <p class="muted">The next save uses the new limits. The account keeps its projects and needs to get back within the limits before adding more.</p>`
+        : `<p><strong>${esc(name)}</strong> follows the default plan, and moves with it when another plan becomes the default.</p>
+           <p class="muted">The next save uses the new limits. The account keeps its existing projects.</p>`,
+    });
+    if (!ok) return;
+    if (mine !== session) return;
+
+    setBusy(true);
+    try {
+      const reply = await pb.planAction({ action: 'assign', account: id, plan: planId, ref: newRef() });
+      if (mine !== session) return;
+      toast(sentence(reply?.note) || 'Moved', 'good');
+      await load(true);
+    } catch (err) {
+      if (mine !== session) return;
+      setBusy(false);
+      toast(err.message || 'The plan did not change', 'bad');
+    }
+  };
+
+  /**
    * Rebuild one counter from its join table.
    *
    * ## Why this asks, when it used to not
@@ -1065,6 +1203,15 @@ export async function openAccount(id) {
       btn.addEventListener('click', () => once(() => recount(btn.dataset.recount)))
     );
 
+    const pick = $('[data-plan-pick]', drawer);
+    const move = $('[data-plan-move]', drawer);
+    if (pick && move) {
+      pick.addEventListener('change', () => {
+        move.disabled = pick.value === pick.dataset.current;
+      });
+      move.addEventListener('click', () => once(() => movePlan(pick.value)));
+    }
+
     const retry = $('[data-retry]', drawer);
     if (retry) retry.addEventListener('click', () => load(false));
 
@@ -1103,8 +1250,8 @@ export async function openAccount(id) {
    *
    * The whole point of drawing the shell first is that the drawer is on screen
    * and closeable while the request is still out, and an operator who presses
-   * Escape during that second has to land on `#/accounts` exactly as they would
-   * a second later. Waiting for `load` would leave the one window where the
+   * Escape during that second has to land on the page under the drawer exactly
+   * as they would a second later. Waiting for `load` would leave the one window where the
    * original bug still bit.
    */
   watchClose(id);

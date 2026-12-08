@@ -5,6 +5,8 @@
 // CI's e2e run does not set it. So each test first checks that the app asked
 // the fake box which doors it has open, and skips when it never asked: that
 // build has no box. The real routes are in infra/vps/pb-hooks/045_email_auth.pb.js.
+import { createHash, randomBytes } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 import type { Locator, Page, Route } from '@playwright/test';
 import { test as base, expect } from '../fixtures/test';
 import { Editor } from '../helpers/editor';
@@ -234,6 +236,349 @@ async function boot(page: Page, box: FakeBox): Promise<Editor> {
 
 async function stored(page: Page, key: string): Promise<string | null> {
   return page.evaluate((name) => localStorage.getItem(name), key);
+}
+
+/**
+ * A human check the way pb-hooks/lib/humanCheck.js issues one, with a known
+ * answer, so a test can see the app found it. Small, so it solves at once.
+ */
+function puzzle(number: number, options: { door?: 'send' | 'code'; checkbox?: boolean } = {}) {
+  const maxNumber = 5_000;
+  const salt =
+    `${randomBytes(12).toString('hex')}.${options.door ?? 'send'}.${'0f'.repeat(16)}.` +
+    `${Math.floor(Date.now() / 1000) + 600}.${maxNumber}.`;
+  return {
+    algorithm: 'SHA-256',
+    challenge: createHash('sha256').update(salt + String(number)).digest('hex'),
+    salt,
+    maxNumber,
+    signature: 'e'.repeat(64),
+    checkbox: options.checkbox === true,
+  };
+}
+
+/** The box asking for the check, and why the last answer was not taken when there was one. */
+function askedFor(challenge: ReturnType<typeof puzzle>, check?: string): Answer {
+  return {
+    status: 428,
+    body: { error: 'Confirm you are a person to go on', reason: 'captcha', challenge, ...(check ? { check } : {}) },
+  };
+}
+
+/** The answer the app should send for a puzzle. */
+function solved(challenge: ReturnType<typeof puzzle>, number: number) {
+  return { algorithm: 'SHA-256', challenge: challenge.challenge, salt: challenge.salt, number, signature: challenge.signature };
+}
+
+/** A 200 by 150 PNG in two colours: a picture of the person's own, stored as a file. */
+function picturePng(): Buffer {
+  const width = 200;
+  const height = 150;
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (bytes: Buffer) => {
+    let c = 0xffffffff;
+    for (const byte of bytes) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const at = y * (width * 3 + 1) + 1 + x * 3;
+      const inside = Math.hypot(x - 100, y - 75) < 50;
+      rows[at] = inside ? 40 : 250;
+      rows[at + 1] = inside ? 90 : 250;
+      rows[at + 2] = inside ? 210 : 250;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** A box that keeps every document and turns every file down for size, as a full plan does. */
+async function cloudTurnsFilesDown(page: Page): Promise<{ manifests: Array<Array<{ id: string; kind: string; size?: number }>>; uploads: number }> {
+  const seen = { manifests: [] as Array<Array<{ id: string; kind: string; size?: number }>>, uploads: 0 };
+  const project = {
+    id: 'rec0000000saved', projectId: 'p-local', name: 'Untitled project', boards: 1, docBytes: 100, assetBytes: 0,
+    formatVersion: 1, docEncoding: 'gzip', visibility: 'private', created: '2026-12-07 10:00:00.000Z', updated: '2026-12-07 10:00:00.000Z',
+  };
+  await page.route('**/api/openscreengen/projects', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (request.method() === 'GET') {
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify({ projects: [], limit: 5, page: 1, more: false }) });
+    }
+    const body = request.postDataBuffer()?.toString('latin1') ?? '';
+    const field = /name="manifest_assets"\r\n\r\n([^\r]*)\r\n/.exec(body);
+    const manifest = field ? JSON.parse(field[1]) : [];
+    seen.manifests.push(manifest);
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: CORS,
+      body: JSON.stringify({ project, missing: manifest.map((entry: { id: string; kind: string }) => ({ id: entry.id, kind: entry.kind })) }),
+    });
+  });
+  await page.route('**/api/openscreengen/projects/*/assets', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    seen.uploads += 1;
+    return route.fulfill({
+      status: 413,
+      contentType: 'application/json',
+      headers: CORS,
+      body: JSON.stringify({ error: 'your cloud storage is full. Delete a project to free some space' }),
+    });
+  });
+  return seen;
+}
+
+/** A blank project with one picture from the Custom tab on it, or a skip in a build with no box. */
+async function projectWithPicture(page: Page, box: FakeBox): Promise<Editor> {
+  const app = new Editor(page);
+  await app.goto();
+  const asked = await expect
+    .poll(() => box.methodsAnswered, { timeout: 5_000 })
+    .toBe(true)
+    .then(() => true, () => false);
+  test.skip(!asked, 'this build has no NEXT_PUBLIC_DISCOVER_URL, so it has no cloud');
+  await app.startBlankProject();
+  await app.ensurePaletteOpen();
+  await page.getByRole('tab', { name: 'Custom', exact: true }).click();
+  const panel = page.locator('[role="tabpanel"][data-state="active"]');
+  await panel.getByTestId('custom-file-input').setInputFiles({ name: 'badge.png', mimeType: 'image/png', buffer: picturePng() });
+  await panel.getByRole('button', { name: /^Add badge \(custom:img_/ }).click();
+  await expect(app.artboards.first().locator('[data-element-id] img').last()).toBeVisible();
+  return app;
+}
+
+interface CloudCall {
+  method: string;
+  path: string;
+  auth: string;
+}
+
+/**
+ * The box's project routes for one project, each answer set by the test and
+ * every call recorded with the account it went out as.
+ */
+async function fakeCloud(page: Page) {
+  const updated = '2026-12-07 10:00:00.000Z';
+  // Shared by link once the share route has run, which later saves keep, as the box does.
+  let shared = false;
+  const row = (projectId: string) => ({
+    id: 'rec0000000saved', projectId, name: 'Untitled project', boards: 1, docBytes: 100, assetBytes: 0,
+    formatVersion: 1, docEncoding: 'gzip', visibility: shared ? 'link' : 'private',
+    shareSlug: shared ? 'e2eshare12345678' : '', created: updated, updated,
+  });
+  const cloud = {
+    calls: [] as CloudCall[],
+    /** The local id the last document was saved under. */
+    projectId: '',
+    /** 'refuse' turns every file down for size, as a full plan does. */
+    uploads: 'ok' as 'ok' | 'refuse',
+    /** 'fail' makes the look-up of the saved project fail, 'gone' answers that it was deleted. */
+    lookup: 'ok' as 'ok' | 'fail' | 'gone',
+    /** The look-up answers that another device saved the project since. */
+    newer: false,
+    /** The list, page by page. */
+    list: (pageNumber: number): { status: number; body: unknown } => ({
+      status: 200,
+      body: { projects: [], limit: 5, page: pageNumber, more: false },
+    }),
+    /** While set, the document save waits for it. */
+    saveGate: null as Promise<void> | null,
+    /** While set, turning the link on waits for it. */
+    shareGate: null as Promise<void> | null,
+    /** What each document save said it was checked against: a copy's `updated`, `none`, or nothing. */
+    expects: [] as string[],
+    /**
+     * Another device saved: the box holds a copy with this `updated`, the look-up
+     * answers with it, and a save checked against anything else is refused with a
+     * 409 carrying it, as the box does. A save that names no copy goes through,
+     * like one from an old editor. Cleared by the next save let through.
+     */
+    movedTo: null as string | null,
+    /** Another device saves this `updated` after the check, just before the next document save lands. */
+    beatenBy: null as string | null,
+    /** Document saves let through. */
+    written: 0,
+    /** The project as the box hands it back. */
+    row,
+  };
+  await page.route('**/api/openscreengen/projects**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(request.url());
+    const path = url.pathname.replace(/^\/api\/openscreengen/, '');
+    cloud.calls.push({ method: request.method(), path, auth: request.headers()['authorization'] ?? '' });
+    const reply = (status: number, body: unknown) =>
+      route.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
+    if (request.method() === 'GET' && path === '/projects') {
+      const answer = cloud.list(Number(url.searchParams.get('page') || '1'));
+      return reply(answer.status, answer.body);
+    }
+    if (request.method() === 'POST' && path === '/projects') {
+      const body = request.postDataBuffer()?.toString('latin1') ?? '';
+      const field = (name: string) => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)\\r\\n`).exec(body)?.[1] ?? '';
+      const manifest = JSON.parse(field('manifest_assets') || '[]') as Array<{ id: string; kind: string }>;
+      cloud.projectId = field('project_id');
+      const expected = field('expect_updated');
+      cloud.expects.push(expected);
+      if (cloud.saveGate) await cloud.saveGate;
+      if (cloud.beatenBy) {
+        cloud.movedTo = cloud.beatenBy;
+        cloud.beatenBy = null;
+      }
+      if (cloud.movedTo && expected && expected !== cloud.movedTo) {
+        return reply(409, {
+          error: 'this project was saved from another device since this save began',
+          project: { ...row(cloud.projectId), updated: cloud.movedTo },
+        });
+      }
+      cloud.movedTo = null;
+      cloud.written += 1;
+      return reply(200, { project: row(cloud.projectId), missing: manifest.map((entry) => ({ id: entry.id, kind: entry.kind })) });
+    }
+    if (request.method() === 'POST' && path.endsWith('/assets')) {
+      if (cloud.uploads === 'refuse') {
+        return reply(413, { error: 'your cloud storage is full. Delete a project to free some space' });
+      }
+      return reply(200, { assetId: 'asset', size: 1, assetBytes: 1, updated });
+    }
+    if (request.method() === 'GET' && /^\/projects\/[^/]+$/.test(path)) {
+      if (cloud.lookup === 'fail') return reply(500, { error: 'that project could not be read' });
+      if (cloud.lookup === 'gone') return reply(404, { error: 'no such project' });
+      const stamp = cloud.movedTo ?? (cloud.newer ? '2026-12-07 12:00:00.000Z' : updated);
+      return reply(200, { project: { ...row(cloud.projectId), updated: stamp } });
+    }
+    if (request.method() === 'PUT' && path.endsWith('/share')) {
+      if (cloud.shareGate) await cloud.shareGate;
+      shared = true;
+      return reply(200, { visibility: 'link', shareSlug: 'e2eshare12345678', updated });
+    }
+    return reply(503, { error: 'not part of this test' });
+  });
+  return cloud;
+}
+
+/** One row of this browser's project database, read the way the app stores it. */
+async function localRow<T>(page: Page, store: 'projects' | 'cloudLinks', key?: string): Promise<T | T[] | null> {
+  return page.evaluate(async ({ store, key }) => {
+    const open = indexedDB.open('ProjectDatabase');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      const objects = db.transaction(store).objectStore(store);
+      const request = key === undefined ? objects.getAll() : objects.get(key);
+      return await new Promise<T | T[] | null>((resolve, reject) => {
+        request.onsuccess = () => resolve((request.result as T | T[] | undefined) ?? null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+  }, { store, key });
+}
+
+/** The id of the project made last in this browser. */
+async function newestProjectId(page: Page): Promise<string> {
+  const rows = ((await localRow<{ id: string; timestamp?: number }>(page, 'projects')) ?? []) as Array<{ id: string; timestamp?: number }>;
+  return [...rows].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))[0]?.id ?? '';
+}
+
+/**
+ * Keeps the page off the live session relay, a real server a dev build can
+ * point at, and answers with what tried to reach it. The offline guard in the
+ * fixture aborts other hosts' requests but lets WebSockets through.
+ */
+async function blockRelay(page: Page): Promise<string[]> {
+  const tried: string[] = [];
+  await page.route('https://mcp.openscrgen.app/**', (route) => {
+    tried.push(route.request().url());
+    return route.abort();
+  });
+  await page.routeWebSocket(/mcp\.openscrgen\.app/, (socket) => {
+    tried.push(socket.url());
+    socket.close();
+  });
+  return tried;
+}
+
+/** Asks for a live session's invite link from the share menu. Only a build with a relay URL offers one. */
+async function askForInvite(app: Editor, page: Page): Promise<void> {
+  await app.shareButton.click();
+  const item = page.getByRole('menuitem', { name: 'Edit together, live' }).first();
+  const offered = await item.waitFor({ timeout: 5_000 }).then(() => true, () => false);
+  test.skip(!offered, 'this build has no NEXT_PUBLIC_COLLAB_URL or NEXT_PUBLIC_MCP_RELAY_URL, so it has no live sessions');
+  await item.click();
+  await page.getByRole('button', { name: 'Create the invite link', exact: true }).click();
+}
+
+/**
+ * Puts a known line on the clipboard and answers with it. Chromium keeps its
+ * clipboard from one test to the next in a worker's browser, so a test that
+ * checks nothing was copied compares with this, not with an empty clipboard.
+ */
+async function markClipboard(page: Page): Promise<string> {
+  const marker = `nothing copied by this test ${Date.now()}`;
+  await page.evaluate((text) => navigator.clipboard.writeText(text), marker);
+  return marker;
+}
+
+/**
+ * Makes the app's reads of its stored share links wait until releaseLinkReads.
+ * IndexedDB runs a read after any read/write transaction on the same table that
+ * began before it, so one is kept open here: a transaction that has nothing
+ * left to do ends, so it always has one more count to do.
+ */
+async function holdLinkReads(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('ProjectDatabase');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const links = db.transaction('cloudLinks', 'readwrite').objectStore('cloudLinks');
+          let held = true;
+          (window as unknown as { __releaseLinkReads?: () => void }).__releaseLinkReads = () => {
+            held = false;
+          };
+          const keepOpen = () => {
+            if (held) links.count().onsuccess = keepOpen;
+            else db.close();
+          };
+          keepOpen();
+          resolve();
+        };
+      })
+  );
+}
+
+async function releaseLinkReads(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { __releaseLinkReads?: () => void }).__releaseLinkReads?.());
 }
 
 test.describe('sign in with an emailed code', () => {
@@ -987,6 +1332,1010 @@ test.describe('sign in with an emailed code', () => {
     await expect.poll(() => box.callsTo('POST /auth/github').length).toBe(1);
     await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
     expect(await stored(page, LAPSED_KEY)).toBeNull();
+  });
+
+  test('after too many tries the device solves the check, and the same try goes again with the answer', async ({ app, page, box }) => {
+    const first = puzzle(4_321);
+    const raised = puzzle(1_234);
+    box.answer('POST /auth/email/code', askedFor(first), askedFor(raised, 'weak'), SENT);
+    const atCode = puzzle(777, { door: 'code' });
+    box.answer('POST /auth/email',
+      askedFor(atCode),
+      { status: 200, body: { token: 'tok-1', record: { ...VIEWER, name: 'Sam Rivera' }, needsName: false } });
+
+    const start = await openSignIn(app, page, box);
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+
+    // The box asked: the panel says why, and the device works on it.
+    const panel = page.getByTestId('human-check');
+    await expect(panel).toContainText('One more step');
+    await expect(panel).toContainText('There have been a lot of sign-in tries, so your device is solving a short puzzle');
+    await expect(start.getByRole('button', { name: 'Sending code', exact: true })).toBeDisabled();
+
+    // Solved twice: the box raised the work meanwhile and asked again.
+    const codeStep = dialogTitled(page, 'Enter code');
+    await expect(codeStep).toContainText('Enter the 6-digit code sent to sam@example.com');
+    expect(box.callsTo('POST /auth/email/code').map((call) => call.body)).toEqual([
+      { email: 'sam@example.com' },
+      { email: 'sam@example.com', captcha: solved(first, 4_321) },
+      { email: 'sam@example.com', captcha: solved(raised, 1_234) },
+    ]);
+    await expect(panel).toHaveCount(0);
+
+    // The code door asks too. The code stays as typed and goes again with the answer.
+    const code = codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true });
+    const release = box.hold('POST /auth/email');
+    await code.fill('123456');
+    await expect.poll(() => box.callsTo('POST /auth/email').length).toBe(1);
+    release();
+    await expect.poll(() => box.callsTo('POST /auth/email').length).toBe(2);
+    await expect(dialogTitled(page, 'Your account')).toContainText('Sam Rivera');
+    expect(box.callsTo('POST /auth/email').map((call) => call.body)).toEqual([
+      { email: 'sam@example.com', code: '123456' },
+      { email: 'sam@example.com', code: '123456', captcha: solved(atCode, 777) },
+    ]);
+  });
+
+  test('a check that wants a tick waits for it, and going back ends it without a request', async ({ app, page, box }) => {
+    const ticked = puzzle(2_024, { checkbox: true });
+    box.answer('POST /auth/email/code', SENT, askedFor(puzzle(1, { checkbox: true })), askedFor(ticked), SENT);
+
+    const start = await openSignIn(app, page, box);
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+    const codeStep = dialogTitled(page, 'Enter code');
+    await expect(codeStep).toContainText('Enter the 6-digit code sent to sam@example.com');
+
+    // Resend meets a check that wants a tick. Nothing more is sent until it comes.
+    await codeStep.getByRole('button', { name: 'Resend code', exact: true }).click();
+    const panel = page.getByTestId('human-check');
+    const tick = panel.getByRole('checkbox', { name: "I'm a person", exact: true });
+    await expect(tick).toBeVisible();
+    await expect(panel).toContainText('Tick the box and your device solves a short puzzle');
+    await expect(panel.getByRole('progressbar')).toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(box.callsTo('POST /auth/email/code')).toHaveLength(2);
+
+    // Going back ends the wait: no request, and the form is ready again.
+    await codeStep.getByRole('button', { name: 'Back to sign-in options', exact: true }).click();
+    const again = dialogTitled(page, 'Sign in');
+    await expect(again.getByRole('button', { name: 'Send code', exact: true })).toBeEnabled();
+    await expect(panel).toHaveCount(0);
+    expect(box.callsTo('POST /auth/email/code')).toHaveLength(2);
+
+    // Sent again, asked again, ticked: solved and sent with the answer.
+    await again.getByRole('button', { name: 'Send code', exact: true }).click();
+    await expect(tick).toBeVisible();
+    // A click, not check(): the box gives way to the progress bar at once, so
+    // there is no ticked box left to see.
+    await tick.click();
+    await expect(codeStep).toContainText('Enter the 6-digit code sent to sam@example.com');
+    expect(box.callsTo('POST /auth/email/code').map((call) => call.body).slice(2)).toEqual([
+      { email: 'sam@example.com' },
+      { email: 'sam@example.com', captcha: solved(ticked, 2_024) },
+    ]);
+  });
+
+  test('closing Account while the check runs sends no answer, and the code typed still works after', async ({ app, page, box }) => {
+    const first = puzzle(3_141, { door: 'code', checkbox: true });
+    const second = puzzle(2_718, { door: 'code', checkbox: true });
+    box.answer('POST /auth/email/code', SENT);
+    box.answer('POST /auth/email',
+      askedFor(first),
+      askedFor(second),
+      { status: 200, body: { token: 'tok-1', record: { ...VIEWER, name: 'Sam Rivera' }, needsName: false } });
+
+    const start = await openSignIn(app, page, box);
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+    const codeStep = dialogTitled(page, 'Enter code');
+    const code = codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true });
+    await code.fill('123456');
+
+    // Ticked, and closed while the device solves it: the screen shows the
+    // check for at least 700 ms, so Escape lands while it runs.
+    const panel = page.getByTestId('human-check');
+    const tick = panel.getByRole('checkbox', { name: "I'm a person", exact: true });
+    await tick.click();
+    await expect(panel).toHaveAttribute('data-phase', /working|done/);
+    await page.keyboard.press('Escape');
+    await expect(codeStep).toHaveCount(0);
+
+    // Well past the time the check takes: the answer was never sent, and
+    // nobody is signed in.
+    await page.waitForTimeout(2_000);
+    expect(box.callsTo('POST /auth/email')).toHaveLength(1);
+    expect(await storedSession(page)).toBeNull();
+
+    // Back again: the same code step, the same six digits, nothing in red.
+    await app.sidebarButton('Account').click();
+    await expect(codeStep).toBeVisible();
+    await expect(code).toHaveValue('123456');
+    await expect(codeStep.getByRole('alert')).toHaveCount(0);
+
+    // Pressed now, the code goes with a new check and signs in.
+    await codeStep.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await tick.click();
+    await expect(dialogTitled(page, 'Your account')).toContainText('Sam Rivera');
+    expect(box.callsTo('POST /auth/email').map((call) => call.body)).toEqual([
+      { email: 'sam@example.com', code: '123456' },
+      { email: 'sam@example.com', code: '123456' },
+      { email: 'sam@example.com', code: '123456', captcha: solved(second, 2_718) },
+    ]);
+  });
+
+  test('a box that keeps asking ends in words, and the code typed stays for the next press', async ({ app, page, box }) => {
+    box.answer('POST /auth/email/code', SENT);
+    box.answer('POST /auth/email',
+      askedFor(puzzle(10, { door: 'code' })),
+      askedFor(puzzle(20, { door: 'code' }), 'spent'),
+      askedFor(puzzle(30, { door: 'code' }), 'expired'),
+      askedFor(puzzle(40, { door: 'code' }), 'invalid'),
+      { status: 200, body: { token: 'tok-1', record: { ...VIEWER, name: 'Sam Rivera' }, needsName: false } });
+
+    const start = await openSignIn(app, page, box);
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+    const codeStep = dialogTitled(page, 'Enter code');
+    const code = codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true });
+    await code.fill('123456');
+
+    // One try and three answers, then the screen says so and stops.
+    await expect(codeStep.getByRole('alert')).toHaveText("The check didn't go through. Try again in a moment");
+    expect(box.callsTo('POST /auth/email')).toHaveLength(4);
+    await expect(code).toHaveValue('123456');
+    await expect(page.getByTestId('human-check')).toHaveCount(0);
+
+    // The code was never looked at, so the box's word on how long it lasts still holds.
+    await codeStep.getByRole('button', { name: 'Help with email codes', exact: true }).click();
+    await expect(page.getByRole('tooltip')).toContainText('Only the latest code works. It expires after 10 minutes');
+
+    // Nor is it a wrong code: typed again, the same six digits send themselves.
+    await code.fill('12345');
+    await code.fill('123456');
+    await expect(dialogTitled(page, 'Your account')).toContainText('Sam Rivera');
+    expect(box.callsTo('POST /auth/email')).toHaveLength(5);
+    expect(box.callsTo('POST /auth/email').at(-1)?.body).toEqual({ email: 'sam@example.com', code: '123456' });
+  });
+
+  test('Cloud lists the account on screen, and a list still coming for the account before a switch is dropped', async ({ page, box }) => {
+    await emptyGithub(page);
+    await seedStorage(page, {
+      // Still the session of the GitHub account connected before Octo Cat.
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+
+    // Each account's own list. The previous account's waits until Octo Cat's is on screen.
+    let releasePrevious = () => {};
+    const previousHeld = new Promise<void>((resolve) => {
+      releasePrevious = resolve;
+    });
+    const listedAs: string[] = [];
+    const listed = (name: string) => ({
+      id: `rec${name.replace(/\W/g, '').toLowerCase().padEnd(12, '0').slice(0, 12)}`,
+      projectId: `p-${name}`, name, boards: 1, docBytes: 100, assetBytes: 0, formatVersion: 1,
+      docEncoding: 'none', visibility: 'private', created: '2026-12-01 10:00:00.000Z', updated: '2026-12-01 10:00:00.000Z',
+    });
+    await page.route('**/api/openscreengen/projects', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      const auth = route.request().headers()['authorization'] ?? '';
+      listedAs.push(auth);
+      const previous = auth === 'Bearer tok-previous';
+      if (previous) await previousHeld;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS,
+        body: JSON.stringify({ projects: [listed(previous ? 'Previous account project' : 'Octo Cat project')], limit: 5, page: 1, more: false }),
+      });
+    });
+
+    await boot(page, box);
+    await expect.poll(() => box.callsTo('POST /auth/github').length).toBe(1);
+    await page.getByRole('button', { name: 'Account, Octo Cat', exact: true }).first().click();
+    const account = dialogTitled(page, 'Your account');
+    await account.getByRole('tab', { name: 'Cloud', exact: true }).click();
+    await expect.poll(() => listedAs.includes('Bearer tok-previous')).toBe(true);
+
+    finishSwitch();
+    await expect(account.getByText('Octo Cat project', { exact: true })).toBeVisible();
+    releasePrevious();
+    await page.waitForTimeout(1_000);
+    await expect(account.getByText('Previous account project', { exact: true })).toHaveCount(0);
+    await expect(account.getByText('Octo Cat project', { exact: true })).toBeVisible();
+    expect(await storedSession(page)).toMatchObject({ token: 'tok-octo' });
+  });
+
+  test('the toast says when the cloud turns a file down for size, and the save sent its size', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    // Auto save off, so the only save is the one pressed here.
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const seen = await cloudTurnsFilesDown(page);
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved, but a file did not fit', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('"Untitled project" is saved without that file. Your cloud storage is full. Delete a project to free some space', { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText(/Save again to finish/)).toHaveCount(0);
+    expect(seen.uploads).toBe(1);
+    // The save named the picture with its size, so a box can check the whole save first.
+    const manifest = seen.manifests.at(-1) ?? [];
+    expect(manifest).toHaveLength(1);
+    expect(manifest[0].kind).toBe('media');
+    expect(Number.isInteger(manifest[0].size) && (manifest[0].size ?? 0) > 0).toBe(true);
+  });
+
+  test('auto save stops at a file the cloud turns down for size, and says why', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    const seen = await cloudTurnsFilesDown(page);
+    await projectWithPicture(page, box);
+
+    const chip = page.getByRole('button', { name: 'Cloud auto save: Auto save paused', exact: true });
+    await expect(chip).toBeVisible({ timeout: 60_000 });
+    await expect(chip).toHaveAttribute('title', 'A file did not fit. Your cloud storage is full. Delete a project to free some space');
+    // Paused: the same file is not sent again on its own.
+    const sent = seen.uploads;
+    await page.waitForTimeout(4_000);
+    expect(seen.uploads).toBe(sent);
+  });
+
+  test('a save running when the account changes sends its files as the account it began with', async ({ page, box }) => {
+    await emptyGithub(page);
+    await seedStorage(page, {
+      // Still the session of the GitHub account connected before Octo Cat.
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseSave = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect.poll(() => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects').length).toBe(1);
+    // The other account signs in while the document is still on its way.
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseSave();
+
+    // It went to the account the save began with, and the toast says so.
+    await expect(page.getByText('Saved to the account you started with', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('"Untitled project" went to the account you were signed in to when the save started', { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toHaveCount(0);
+    const save = cloud.calls.filter((call) => call.method === 'POST');
+    expect(save.map((call) => call.path)).toEqual(['/projects', '/projects/rec0000000saved/assets']);
+    expect(save.map((call) => call.auth)).toEqual(['Bearer tok-previous', 'Bearer tok-previous']);
+    const link = (await localRow<{ accountId: string }>(page, 'cloudLinks', cloud.projectId)) as { accountId: string } | null;
+    expect(link?.accountId).toBe('uprevious000000');
+  });
+
+  test('a save stops when the cloud cannot say whether it has a newer copy, rather than write over it', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const projectId = await newestProjectId(page);
+    expect(projectId).not.toBe('');
+
+    // This device has no link to it, and the cloud holds a copy saved from
+    // another one, on the first page of a list whose second page fails.
+    cloud.list = (pageNumber) =>
+      pageNumber === 1
+        ? {
+            status: 200,
+            body: {
+              projects: [{
+                id: 'rec0000elsewhere', projectId, name: 'Untitled project', boards: 3, docBytes: 100, assetBytes: 0,
+                formatVersion: 1, docEncoding: 'gzip', visibility: 'private',
+                created: '2026-12-06 09:00:00.000Z', updated: '2026-12-06 09:00:00.000Z',
+              }],
+              limit: null, page: 1, more: true,
+            },
+          }
+        : { status: 500, body: { error: 'those could not be listed' } };
+    const stopped = 'The cloud could not say whether it has a newer copy of this project, so nothing was saved';
+    const posts = () => cloud.calls.filter((call) => call.method === 'POST').length;
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Could not save to the cloud', { exact: true })).toBeVisible();
+    await expect(page.getByText(stopped, { exact: true })).toBeVisible();
+    expect(cloud.calls.filter((call) => call.method === 'GET').map((call) => call.path)).toEqual(['/projects', '/projects']);
+    expect(posts()).toBe(0);
+
+    // With a link, the look-up of the copy it points at is the check. One
+    // that fails stops the save the same way.
+    cloud.list = (pageNumber) => ({ status: 200, body: { projects: [], limit: 5, page: pageNumber, more: false } });
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    const saved = posts();
+    cloud.lookup = 'fail';
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    await expect(page.getByText(stopped, { exact: true })).toBeVisible();
+    expect(posts()).toBe(saved);
+  });
+
+  test('a save by hand that leaves a file out shows on the auto save chip instead of Saved', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const chip = (label: string) => page.getByRole('button', { name: `Cloud auto save: ${label}`, exact: true });
+    // Auto save's own push, with every file in.
+    await expect(chip('Saved')).toBeVisible({ timeout: 60_000 });
+
+    cloud.uploads = 'refuse';
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    await expect(page.getByText('Saved, but a file did not fit', { exact: true })).toBeVisible();
+    await expect(chip('Auto save paused')).toBeVisible();
+    await expect(chip('Auto save paused')).toHaveAttribute(
+      'title',
+      'A file did not fit. Your cloud storage is full. Delete a project to free some space'
+    );
+    await expect(chip('Saved')).toHaveCount(0);
+  });
+
+  test('a share link made by a save that left a file out says the copy opens without it', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    cloud.uploads = 'refuse';
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect(page.getByText('Link copied, with a file missing', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        'Anyone with this link can open a copy of this project. Turn it off from Your cloud projects. One file did not reach the cloud, so the copy opens without it',
+        { exact: true }
+      )
+    ).toBeVisible();
+    expect(cloud.calls.some((call) => call.method === 'PUT' && call.path.endsWith('/share'))).toBe(true);
+
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share')).length;
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects').length;
+    const missing = page.getByText('Link copied, with a file missing', { exact: true });
+
+    // Copied again with nothing sent in between: the file is still missing, so the toast still says so.
+    await page.locator('[toast-close]').first().click();
+    await expect(missing).toHaveCount(0);
+    const saves = projectSaves();
+    await app.chooseFromMenu(app.shareButton, 'Copy the project link');
+    await expect(missing).toBeVisible();
+    await expect(
+      page.getByText(
+        'Anyone with this link can open a copy of this project. Turn it off from Your cloud projects. One file did not reach the cloud, so the copy opens without it',
+        { exact: true }
+      )
+    ).toBeVisible();
+    expect(projectSaves()).toBe(saves);
+    expect(shares()).toBe(1);
+
+    // Once a save gets the file up, a copy has nothing missing to report.
+    cloud.uploads = 'ok';
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    await app.chooseFromMenu(app.shareButton, 'Copy the project link');
+    await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Anyone with this link can open a copy of this project. Turn it off from Your cloud projects', { exact: true })
+    ).toBeVisible();
+    await expect(missing).toHaveCount(0);
+  });
+
+  test('a save asks before it writes over a copy saved again after the one this device knew was deleted', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects').length;
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    expect(projectSaves()).toBe(1);
+
+    // Deleted from another device and not saved since: saving puts it back.
+    cloud.lookup = 'gone';
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    await expect.poll(projectSaves).toBe(2);
+
+    // Deleted, then saved again from another device: a new copy of the same project.
+    cloud.list = (pageNumber) => ({
+      status: 200,
+      body: {
+        projects: [{ ...cloud.row(cloud.projectId), id: 'rec00000recreate', updated: '2026-12-07 11:00:00.000Z' }],
+        limit: 5, page: pageNumber, more: false,
+      },
+    });
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+    await expect(conflict).toBeVisible();
+    expect(projectSaves()).toBe(2);
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect.poll(projectSaves).toBe(3);
+    await expect(conflict).toHaveCount(0);
+  });
+
+  test('a share link asks before its save writes over a newer copy, and Replace goes on to make the link', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects').length;
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share')).length;
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+
+    // Another device saved the project since. The copy up there is still private.
+    cloud.newer = true;
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+    await expect(conflict).toBeVisible();
+    expect(projectSaves()).toBe(1);
+    expect(shares()).toBe(0);
+
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Anyone with this link can open a copy of this project. Turn it off from Your cloud projects', { exact: true })
+    ).toBeVisible();
+    expect(projectSaves()).toBe(2);
+    expect(shares()).toBe(1);
+    await expect(conflict).toHaveCount(0);
+  });
+
+  test('auto save that ends after a change of account does not call the new account saved', async ({ page, box }) => {
+    await emptyGithub(page);
+    await seedStorage(page, {
+      // Still the session of the GitHub account connected before Octo Cat.
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releasePrevious = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releasePrevious = resolve;
+    });
+    await projectWithPicture(page, box);
+    const chip = (label: string) => page.getByRole('button', { name: `Cloud auto save: ${label}`, exact: true });
+    const savesAs = (token: string) =>
+      cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects' && call.auth === `Bearer ${token}`).length;
+
+    // Auto save's push goes out as the account signed in, and waits there.
+    await expect.poll(() => savesAs('tok-previous'), { timeout: 60_000 }).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    // The new account's own push waits too, so a Saved on screen can only come from the old push.
+    let releaseOcto = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseOcto = resolve;
+    });
+    releasePrevious();
+    await expect
+      .poll(() => cloud.calls.some((call) => call.path.endsWith('/assets') && call.auth === 'Bearer tok-previous'))
+      .toBe(true);
+    await page.waitForTimeout(3_000);
+    await expect(chip('Saved')).toHaveCount(0);
+
+    // The new account gets the project with a save of its own, and only that one says Saved.
+    await expect.poll(() => savesAs('tok-octo'), { timeout: 60_000 }).toBe(1);
+    await expect(chip('Saved')).toHaveCount(0);
+    releaseOcto();
+    await expect(chip('Saved')).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('a share link started before a change of account makes no link', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseSave = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect.poll(() => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects').length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseSave();
+
+    await expect(page.getByText('No link made', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('"Untitled project" went to the account you were signed in to when the save started', { exact: true })
+    ).toBeVisible();
+    expect(cloud.calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
+    await expect(page.getByText(/^Link copied/)).toHaveCount(0);
+  });
+
+  test('a save that another device beats to the cloud after the check asks, and writes nothing', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    // The first save found no copy up there, and said so.
+    expect(cloud.expects).toEqual(['none']);
+    await page.locator('[toast-close]').click();
+
+    // The check finds the copy this device wrote, then another device saves
+    // while this one packages the project.
+    cloud.beatenBy = '2026-12-07 13:00:00.000Z';
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+    await expect(conflict).toBeVisible();
+    expect(cloud.expects).toEqual(['none', '2026-12-07 10:00:00.000Z']);
+    expect(cloud.written).toBe(1);
+
+    // Replace names the copy the dialog showed, which is still the one up there.
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect.poll(() => cloud.written).toBe(2);
+    expect(cloud.expects[2]).toBe('2026-12-07 13:00:00.000Z');
+    await expect(conflict).toHaveCount(0);
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+  });
+
+  test('Replace writes over only the copy it showed, and asks again about one saved since', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+
+    cloud.newer = true;
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+    await expect(conflict).toBeVisible();
+
+    // Another device saves again while the dialog is open.
+    cloud.movedTo = '2026-12-07 13:00:00.000Z';
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect.poll(() => cloud.expects.length).toBe(2);
+    expect(cloud.expects[1]).toBe('2026-12-07 12:00:00.000Z');
+    const newest = await page.evaluate(() => new Date(Date.parse('2026-12-07T13:00:00.000Z')).toLocaleString());
+    await expect(conflict).toContainText(newest);
+    expect(cloud.written).toBe(1);
+
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect.poll(() => cloud.written).toBe(2);
+    expect(cloud.expects[2]).toBe('2026-12-07 13:00:00.000Z');
+    await expect(conflict).toHaveCount(0);
+  });
+
+  test('Replace after another project was opened replaces nothing', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects');
+
+    await app.chooseFromMenu(app.saveButton, 'To the cloud');
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    await page.locator('[toast-close]').click();
+
+    // Another device saves while this save is out, and a new project is open
+    // by the time the box answers.
+    cloud.beatenBy = '2026-12-07 13:00:00.000Z';
+    let releaseSave = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+    await expect.poll(() => projectSaves().length).toBe(2);
+    await page.locator('[data-project-tabs]').getByRole('button', { name: 'New tab', exact: true }).click();
+    await app.startBlankProject();
+    await expect(page.locator('[data-project-tabs] [role="tab"]')).toHaveCount(2);
+    releaseSave();
+
+    const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+    await expect(conflict).toBeVisible();
+    await conflict.getByRole('button', { name: 'Replace it', exact: true }).click();
+    await expect(page.getByText('Nothing replaced', { exact: true })).toBeVisible();
+    await expect(conflict).toHaveCount(0);
+    expect(projectSaves()).toHaveLength(2);
+  });
+
+  test('a save by hand waits for the auto save that is sending, and does not ask about it', async ({ page, box }) => {
+    await seedStorage(page, { [SESSION_KEY]: emailSession('tok-sam', Date.now()) });
+    const cloud = await fakeCloud(page);
+    let releaseAuto = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseAuto = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects');
+
+    // Auto save's first push of the new project goes out and waits there.
+    await expect.poll(() => projectSaves().length, { timeout: 60_000 }).toBe(1);
+    const callsBefore = cloud.calls.length;
+    await app.chooseFromMenu(app.saveButton, /^(To the cloud|Update the cloud copy)$/);
+    // The save by hand waits its turn. Looking for a copy now would find the
+    // stamp the auto save is about to move.
+    await page.waitForTimeout(3_000);
+    expect(cloud.calls.slice(callsBefore)).toEqual([]);
+
+    cloud.saveGate = null;
+    releaseAuto();
+    await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+    await expect(dialogTitled(page, 'There is already a copy in the cloud')).toHaveCount(0);
+    expect(projectSaves()).toHaveLength(2);
+    // Checked against the copy the auto save left.
+    expect(cloud.expects).toEqual(['none', '2026-12-07 10:00:00.000Z']);
+  });
+
+  test('a save by hand that waits its turn goes to the account it was asked in', async ({ page, box }) => {
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseAuto = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseAuto = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects');
+
+    // Auto save is sending, the save by hand waits behind it, and the account
+    // changes before its turn comes.
+    await expect.poll(() => projectSaves().length, { timeout: 60_000 }).toBe(1);
+    await app.chooseFromMenu(app.saveButton, /^(To the cloud|Update the cloud copy)$/);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    cloud.saveGate = null;
+    releaseAuto();
+
+    await expect(page.getByText('Saved to the account you started with', { exact: true })).toBeVisible();
+    expect(projectSaves()[1].auth).toBe('Bearer tok-previous');
+  });
+
+  for (const choice of [
+    { title: 'Replace after a change of account replaces nothing', button: 'Replace it', toast: 'Nothing replaced' },
+    { title: 'Open the cloud copy after a change of account opens nothing', button: 'Open the cloud copy instead', toast: 'Nothing opened' },
+  ]) {
+    test(choice.title, async ({ page, box }) => {
+      await emptyGithub(page);
+      await seedStorage(page, {
+        [SESSION_KEY]: {
+          token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+          provider: 'github', accountId: 'previous-account',
+        },
+        [ACCOUNT_KEY]: GITHUB_STORAGE,
+      });
+      await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+      const finishSwitch = box.hold('POST /auth/github');
+      box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+      const cloud = await fakeCloud(page);
+      const app = await projectWithPicture(page, box);
+      const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects');
+
+      await app.chooseFromMenu(app.saveButton, 'To the cloud');
+      await expect(page.getByText('Saved to the cloud', { exact: true })).toBeVisible();
+      cloud.newer = true;
+      await app.chooseFromMenu(app.saveButton, 'Update the cloud copy');
+      const conflict = dialogTitled(page, 'There is already a copy in the cloud');
+      await expect(conflict).toBeVisible();
+
+      // The account changes while the dialog is open.
+      finishSwitch();
+      await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+      await conflict.getByRole('button', { name: choice.button, exact: true }).click();
+
+      await expect(page.getByText(choice.toast, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText('The account or the open project changed after this was asked. Save again to check the cloud copy', { exact: true })
+      ).toBeVisible();
+      await expect(conflict).toHaveCount(0);
+      expect(projectSaves()).toHaveLength(1);
+      expect(projectSaves()[0].auth).toBe('Bearer tok-previous');
+      expect(cloud.calls.filter((call) => call.path.endsWith('/doc'))).toHaveLength(0);
+    });
+  }
+
+  test('a share link that ends after a change of account is not copied', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseShare = () => {};
+    cloud.shareGate = new Promise<void>((resolve) => {
+      releaseShare = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share'));
+
+    const marker = await markClipboard(page);
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect.poll(() => shares().length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseShare();
+
+    await expect(page.getByText('Link not copied', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('The link is for the account you were signed in to when you asked. Switch back to that account to copy it', { exact: true })
+    ).toBeVisible();
+    // Made in the account the save went to.
+    expect(shares()[0].auth).toBe('Bearer tok-previous');
+    await expect(page.getByText(/^Link copied/)).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(marker);
+  });
+
+  test('a link copied again as the account changes is not copied', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share'));
+
+    // Shared while the first account is still the one signed in.
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
+    await page.locator('[toast-close]').first().click();
+    await expect(page.getByText('Link copied', { exact: true })).toHaveCount(0);
+
+    // Copying it again starts with a read of the stored link. The account
+    // changes while that read waits.
+    const marker = await markClipboard(page);
+    await holdLinkReads(page);
+    await app.chooseFromMenu(app.shareButton, 'Copy the project link');
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    await releaseLinkReads(page);
+
+    await expect(page.getByText('Link not copied', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Link copied/)).toHaveCount(0);
+    expect(shares()).toHaveLength(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(marker);
+  });
+
+  test('a live session that starts as the account changes is not started, and copies no invite', async ({ page, box }) => {
+    // The relay is a real server: nothing in this test may reach it, and a
+    // session that is not started never asks it for a ticket.
+    const relay = await blockRelay(page);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseShare = () => {};
+    cloud.shareGate = new Promise<void>((resolve) => {
+      releaseShare = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share'));
+
+    const marker = await markClipboard(page);
+    await askForInvite(app, page);
+    await expect.poll(() => shares().length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseShare();
+
+    await expect(page.getByText('Session not started', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('You changed accounts while the session was starting. Start it again from this account', { exact: true })
+    ).toBeVisible();
+    expect(shares()[0].auth).toBe('Bearer tok-previous');
+    await expect(page.getByText('Invite link copied', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(marker);
+    expect(relay.filter((url) => url.includes('/collab'))).toEqual([]);
+  });
+
+  test('a live session that the account changes under as it connects is closed, and copies no invite', async ({ page, box }) => {
+    // The relay is a real server, so its ticket comes from here, held until the
+    // account has changed, and the socket after it is closed unopened.
+    const tickets: string[] = [];
+    let releaseTicket = () => {};
+    const ticketGate = new Promise<void>((resolve) => {
+      releaseTicket = resolve;
+    });
+    await page.route('https://mcp.openscrgen.app/**', async (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      if (!request.url().endsWith('/collab/ticket')) return route.abort();
+      tickets.push(request.headers()['authorization'] ?? '');
+      await ticketGate;
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify({ ticket: 'e2e-ticket' }) });
+    });
+    await page.routeWebSocket(/mcp\.openscrgen\.app/, (socket) => socket.close());
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    await fakeCloud(page);
+    const app = await projectWithPicture(page, box);
+
+    const marker = await markClipboard(page);
+    await askForInvite(app, page);
+    await expect.poll(() => tickets.length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseTicket();
+
+    await expect(page.getByText('Session not started', { exact: true })).toBeVisible();
+    expect(tickets[0]).toBe('Bearer tok-previous');
+    await expect(page.getByText('Invite link copied', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(marker);
+  });
+
+  test('a live session whose save ends after a change of account shares nothing', async ({ page, box }) => {
+    const relay = await blockRelay(page);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseSave = () => {};
+    cloud.saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const projectSaves = () => cloud.calls.filter((call) => call.method === 'POST' && call.path === '/projects');
+
+    await askForInvite(app, page);
+    await expect.poll(() => projectSaves().length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    releaseSave();
+
+    await expect(page.getByText('Session not started', { exact: true })).toBeVisible();
+    expect(projectSaves()[0].auth).toBe('Bearer tok-previous');
+    // The copy the save made stays private: its link is not turned on.
+    expect(cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share'))).toHaveLength(0);
+    await expect(page.getByText('Invite link copied', { exact: true })).toHaveCount(0);
+    expect(relay.filter((url) => url.includes('/collab'))).toEqual([]);
+  });
+
+  test('a share that ends after a change of account leaves the link the new account saved alone', async ({ page, box }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await emptyGithub(page);
+    await seedStorage(page, {
+      [SESSION_KEY]: {
+        token: 'tok-previous', viewer: { ...VIEWER, id: 'uprevious000000', name: 'Previous Account' },
+        provider: 'github', accountId: 'previous-account',
+      },
+      [ACCOUNT_KEY]: GITHUB_STORAGE,
+    });
+    await page.addInitScript(() => localStorage.setItem('open-screenshot-generator.cloud-auto-save', '0'));
+    const finishSwitch = box.hold('POST /auth/github');
+    box.answer('POST /auth/github', { status: 200, body: { token: 'tok-octo', record: { ...VIEWER, id: 'uoctocat0000000', name: 'Octo Cat' } } });
+    const cloud = await fakeCloud(page);
+    let releaseShare = () => {};
+    cloud.shareGate = new Promise<void>((resolve) => {
+      releaseShare = resolve;
+    });
+    const app = await projectWithPicture(page, box);
+    const shares = () => cloud.calls.filter((call) => call.method === 'PUT' && call.path.endsWith('/share'));
+
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect.poll(() => shares().length).toBe(1);
+    finishSwitch();
+    await expect.poll(async () => (await storedSession(page))?.token).toBe('tok-octo');
+    // The new account saves the project while the first account's share is
+    // out. One link is kept per project, so its row takes the first one's place.
+    const theirs = {
+      projectId: cloud.projectId, recordId: 'rec00000000octo', accountId: 'uoctocat0000000',
+      remoteUpdated: '2026-12-07 10:00:00.000Z', visibility: 'private', shareSlug: '', pendingAssets: [],
+    };
+    await page.evaluate(async (row) => {
+      const open = indexedDB.open('ProjectDatabase');
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      try {
+        const write = db.transaction('cloudLinks', 'readwrite');
+        write.objectStore('cloudLinks').put({ ...row, savedAt: new Date() });
+        await new Promise<void>((resolve, reject) => {
+          write.oncomplete = () => resolve();
+          write.onerror = () => reject(write.error);
+        });
+      } finally {
+        db.close();
+      }
+    }, theirs);
+    releaseShare();
+
+    await expect(page.getByText('Link not copied', { exact: true })).toBeVisible();
+    // The share was for the first account's copy, so it wrote nothing here.
+    expect(await localRow(page, 'cloudLinks', cloud.projectId)).toMatchObject(theirs);
+
+    // The new account asks for a link to its own copy and gets one made as it,
+    // not the first account's link.
+    await page.locator('[toast-close]').click();
+    cloud.shareGate = null;
+    await app.chooseFromMenu(app.shareButton, 'Get a link to share');
+    await expect(page.getByText(/^Link copied/)).toBeVisible();
+    expect(shares()).toHaveLength(2);
+    expect(shares()[1].auth).toBe('Bearer tok-octo');
   });
 
   test.describe('when the server reports email sign-in is disabled', () => {

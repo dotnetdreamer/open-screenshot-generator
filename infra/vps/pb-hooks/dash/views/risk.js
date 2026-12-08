@@ -646,20 +646,17 @@ const FINDINGS = [
     key: 'heavy_owners',
     title: 'Accounts over the cloud storage limit',
     level: 'warning',
-    lead: (rows, data) =>
-      `${plural(rows.length, 'account holds', 'accounts hold')} more than the ${bytes(
-        limitOf(data, 'max_cloud_user_bytes')
-      )} one account is allowed`,
-    clear: (data) =>
-      `No account is over the ${bytes(limitOf(data, 'max_cloud_user_bytes'))} cloud storage limit`,
+    lead: (rows) =>
+      `${plural(rows.length, 'account holds', 'accounts hold')} more cloud storage than its plan allows`,
+    clear: () => 'No account holds more cloud storage than its plan allows',
     means:
-      'The app checks the storage limit when someone uploads a file. An account can go over if its limit falls',
+      'The app checks the plan limit when someone uploads a file. An account can go over if its limit falls',
     nextStep:
-      'Open an account to see its projects',
+      'Open an account to see its plan and projects',
     body: (rows) =>
       table(
-        ['Account', { label: 'Space used', num: true }, { label: 'Projects', num: true }],
-        rows.map((row) => [personCell(row), bytes(row.bytes), n(row.projects)])
+        ['Account', { label: 'Space used', num: true }, { label: 'Plan allows', num: true }, { label: 'Projects', num: true }],
+        rows.map((row) => [personCell(row), bytes(row.bytes), bytes(row.cap), n(row.projects)])
       ),
   },
   {
@@ -667,19 +664,17 @@ const FINDINGS = [
     key: 'over_quota_projects',
     title: 'Projects over their size limit',
     level: 'warning',
-    lead: (rows, data) =>
-      `${plural(rows.length, 'project is', 'projects are')} over the ${bytes(
-        limitOf(data, 'max_cloud_project_bytes')
-      )} size limit`,
-    clear: (data) => `No project is over the ${bytes(limitOf(data, 'max_cloud_project_bytes'))} limit`,
+    lead: (rows) =>
+      `${plural(rows.length, 'project is', 'projects are')} bigger than the plan allows`,
+    clear: () => "No project is bigger than its owner's plan allows",
     means:
-      "This compares the project file and its attachments with the project size limit. A project over the limit may fail to save",
+      "This compares the project file and its attachments with the owner's plan limit. A project over the limit may fail to save",
     nextStep:
       'Open a project to see which attachments take up the most space',
     body: (rows) =>
       table(
-        ['Project', 'Owner', { label: 'Size', num: true }],
-        rows.map((row) => [projectCell(row), row.owner_name || 'Someone', bytes(row.bytes)])
+        ['Project', 'Owner', { label: 'Size', num: true }, { label: 'Plan allows', num: true }],
+        rows.map((row) => [projectCell(row), row.owner_name || 'Someone', bytes(row.bytes), bytes(row.cap)])
       ),
   },
   {

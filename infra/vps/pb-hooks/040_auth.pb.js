@@ -317,9 +317,13 @@ routerAdd('GET', '/api/openscreengen/auth/methods', (e) => {
      * without an account.
      */
     cloudProjects: config.enabled && config.cloud_projects_enabled,
-    // How many projects one account may keep, so the sign-in screen can say it
-    // without a second copy of the number in the editor.
-    cloudProjectLimit: config.enabled && config.cloud_projects_enabled ? config.max_cloud_projects : undefined,
+    // How many projects a new account may keep: the default plan's, absent when
+    // it has no limit. So the sign-in screen can say it without a second copy of
+    // the number in the editor.
+    cloudProjectLimit:
+      config.enabled && config.cloud_projects_enabled && openscreengen.planFor($app, null, config).projects > 0
+        ? openscreengen.planFor($app, null, config).projects
+        : undefined,
     note: config.moderation_note || undefined,
   });
 });
@@ -486,6 +490,9 @@ routerAdd('DELETE', '/api/openscreengen/account', (e) => {
       // A box from before the code door has no such table.
       console.warn('openscreengen: could not clear email codes on delete —', err);
     }
+    // The tries counted for the human check go too. They hold a keyed hash of
+    // the address, so this is the only way to find them.
+    require(`${__hooks}/lib/humanCheck.js`).forgetAddress($app, address);
   }
 
   try {

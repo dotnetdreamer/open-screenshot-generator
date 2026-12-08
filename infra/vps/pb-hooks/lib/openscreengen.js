@@ -96,8 +96,8 @@ const DEFAULTS = {
   // features on the same box, and the disk filling is a reason to stop one
   // without stopping the other.
   cloud_projects_enabled: true,
-  // The free plan's number. /auth/methods hands it to the editor, which shows it
-  // on the sign-in screen, so the row is the one place it changes.
+  // Plans hold the projects, storage and project size of each account. These
+  // three rows apply only when no plan can be read (planFor below).
   max_cloud_projects: 5,
   max_cloud_doc_bytes: 12 * 1024 * 1024,
   max_cloud_asset_bytes: 96 * 1024 * 1024,
@@ -113,18 +113,29 @@ const DEFAULTS = {
   email_codes_per_address_day: 10,
   email_codes_per_ip_hour: 20,
   email_codes_per_hour: 300,
+  // The human check in front of the code door (lib/humanCheck.js). Work is the
+  // most hashes a device tries; a laptop tries a million in under a second, and
+  // an old phone takes a few times as long.
+  captcha_enabled: true,
+  captcha_after_tries: 5,
+  captcha_window_minutes: 60,
+  captcha_box_tries_per_hour: 500,
+  captcha_work: 1000000,
+  captcha_max_work: 16000000,
+  captcha_checkbox: false,
 };
 
 /**
- * The two booleans that default OFF and only the exact word `true` turns on.
+ * The booleans that default OFF and only the exact word `true` turns on.
  *
  * The opposite polarity to every other switch here, and they earn it. Every
  * other boolean defaults ON and reads anything that is not an explicit "false"
  * as on, so a blank row leaves a working feature working. `github_allow_pat`
  * widens who may sign in, so a blank row, a typo or a half-finished edit must
- * leave it shut rather than open.
+ * leave it shut rather than open. `captcha_checkbox` adds a click to signing
+ * in, so a blank row leaves it out.
  */
-const STRICT_BOOLEANS = ['github_allow_pat'];
+const STRICT_BOOLEANS = ['github_allow_pat', 'captcha_checkbox'];
 
 // ---------- settings ----------
 
@@ -179,6 +190,72 @@ function settings(app) {
   cache = config;
   cachedAt = now;
   return config;
+}
+
+// ---------- plans ----------
+
+/**
+ * Every plan, in the dashboard's order.
+ *
+ * Read fresh on each call, unlike the settings. Only the project routes and the
+ * sign in screen ask, and the table holds a handful of rows, while a cache kept
+ * per VM would hold an account moved to a new plan to the default plan's limits
+ * for as long as it lived.
+ *
+ * A plan's three limits are whole numbers of at least 0, and 0 means no limit.
+ * A table that cannot be read gives an empty list, and `planFor` then falls
+ * back to the settings rows.
+ */
+function plans(app) {
+  const limit = (value) => {
+    const n = Math.floor(Number(value));
+    return isFinite(n) && n > 0 ? n : 0;
+  };
+  let list = [];
+  try {
+    list = app.findRecordsByFilter('plans', 'id != ""', 'sort,created', 100, 0).map((row) => ({
+      id: row.id,
+      key: row.getString('key'),
+      name: row.getString('name'),
+      projects: limit(row.getInt('projects')),
+      storageBytes: limit(row.getInt('storage_bytes')),
+      projectBytes: limit(row.getInt('project_bytes')),
+      isDefault: row.getBool('is_default'),
+    }));
+  } catch (err) {
+    console.warn('openscreengen: could not read the plans, using the settings rows:', err);
+    list = [];
+  }
+  return list;
+}
+
+/**
+ * The plan an account is on: the one it names, else the default, else the
+ * first plan. With no plan to read, the three settings rows stand in for one,
+ * read the way a plan is, so 0 there is no limit too.
+ */
+function planFor(app, user, config) {
+  const list = plans(app);
+  let chosen = '';
+  try {
+    chosen = user ? String(user.getString('plan') || '') : '';
+  } catch {
+    chosen = '';
+  }
+  let plan = chosen ? list.find((item) => item.id === chosen) : null;
+  if (!plan) plan = list.find((item) => item.isDefault) || list[0] || null;
+  if (plan) return plan;
+
+  const settingsRow = config || settings(app);
+  return {
+    id: '',
+    key: '',
+    name: '',
+    projects: settingsRow.max_cloud_projects,
+    storageBytes: settingsRow.max_cloud_user_bytes,
+    projectBytes: settingsRow.max_cloud_project_bytes,
+    isDefault: true,
+  };
 }
 
 /** A comma separated settings row as a clean list. */
@@ -1400,33 +1477,102 @@ function projectAssets(app, projectId) {
 }
 
 /**
- * Bytes this account is holding across every cloud project.
+ * Bytes this account is holding across every cloud project: each project's
+ * document and each of its blobs, the same total the dashboard shows against
+ * the plan's storage, plus the room a save gave a project for files that have
+ * not arrived yet.
  *
- * Summed from the asset rows rather than kept as a column on the account: a
- * stored total drifts the first time a delete half fails, and the one place it is
- * read (before accepting a new upload) is the one place a wrong answer costs
- * disk. `countRecords` cannot help here — it counts rows, and this needs a sum —
- * and PocketBase's filter language has no aggregate, so it is a bounded read.
+ * That room is `allowed_bytes` above what the project holds (see the migration
+ * 1787000000_openscreengen_project_room.js). Counted so that the space one save
+ * was given cannot also be given to another save while the first one's files
+ * are still uploading. Once they are in, the project holds that much and the
+ * extra is 0. Only until `room_until`, though: a save whose files stopped
+ * coming gives back the space it added when its room lapses (`CLOUD_ROOM_MS`).
+ * The space the project already had before that save stays held for those
+ * files (`kept_bytes`, see `roomKept` and 1787100000_openscreengen_project_room_lapse.js).
+ *
+ * Summed on every read rather than kept as a column on the account: a stored
+ * total drifts the first time a delete half fails, and the two places it is
+ * read (before taking a save and before taking an upload) are the places a
+ * wrong answer costs disk. The blobs are summed from their own rows, not from
+ * `asset_bytes`, for the same reason. Three SQL sums, so no number of projects
+ * or blobs is too many to count.
  */
 function cloudBytesForUser(app, userId) {
-  let total = 0;
   try {
-    const rows = app.findRecordsByFilter(
-      'cloud_project_assets',
-      'owner = {:u}',
-      '',
-      2000,
-      0,
-      { u: userId }
-    );
-    for (const row of rows) total += row.getInt('size') || 0;
+    const docs = new DynamicModel({ n: 0 });
+    app
+      .db()
+      .newQuery('SELECT COALESCE(SUM(doc_bytes), 0) AS n FROM cloud_projects WHERE owner = {:u}')
+      .bind({ u: userId })
+      .one(docs);
+    const blobs = new DynamicModel({ n: 0 });
+    app
+      .db()
+      .newQuery('SELECT COALESCE(SUM(size), 0) AS n FROM cloud_project_assets WHERE owner = {:u}')
+      .bind({ u: userId })
+      .one(blobs);
+    return (Number(docs.n) || 0) + (Number(blobs.n) || 0) + roomSum(app, userId);
   } catch (err) {
-    console.warn('openscreengen: could not total a user\'s cloud bytes —', err);
+    console.warn("openscreengen: could not total a user's cloud bytes:", err);
     // Fail CLOSED, unlike the anti-flood counters. This one guards the disk, and
     // "the query broke so let them upload" is how a box runs out of it.
     return Number.MAX_SAFE_INTEGER;
   }
-  return total;
+}
+
+/**
+ * How long a save holds room for its files, and how long each file that
+ * arrives holds it again. Long enough for the largest file on a slow
+ * connection: 96MB at half a megabit a second is about 26 minutes.
+ */
+const CLOUD_ROOM_MS = 30 * 60 * 1000;
+
+/**
+ * The part of a project's room that never lapses: the space the project already
+ * had before its last save (`kept_bytes`), up to what that save allowed.
+ *
+ * A save that swaps a file for a smaller one deletes the old file at once. If
+ * that space lapsed with the rest of the room, a new file that arrived late
+ * would count as growth, be refused over a lowered limit, and leave the cloud
+ * copy without either file. Only space a save added on top lapses.
+ */
+function roomKept(project) {
+  return Math.min(project.getInt('kept_bytes') || 0, project.getInt('allowed_bytes') || 0);
+}
+
+/** A project's room: `allowed_bytes` while it holds, then the part that never lapses. */
+function roomAllowed(project, now) {
+  return (project.getInt('room_until') || 0) > now ? project.getInt('allowed_bytes') || 0 : roomKept(project);
+}
+
+/** The rooms across an account's projects, past what each one stores. Throws when SQL fails. */
+function roomSum(app, userId) {
+  const room = new DynamicModel({ n: 0 });
+  app
+    .db()
+    .newQuery(
+      'SELECT COALESCE(SUM(MAX(0, ' +
+        '(CASE WHEN p.room_until > {:now} THEN p.allowed_bytes ELSE MIN(p.kept_bytes, p.allowed_bytes) END) - ' +
+        'p.doc_bytes - COALESCE((SELECT SUM(a.size) FROM cloud_project_assets a WHERE a.project = p.id), 0))), 0) AS n ' +
+        'FROM cloud_projects p WHERE p.owner = {:u} AND (p.room_until > {:now} OR p.kept_bytes > 0)'
+    )
+    .bind({ u: userId, now: Date.now() })
+    .one(room);
+  return Number(room.n) || 0;
+}
+
+/**
+ * The bytes an account's saves are holding for files not uploaded yet, for the
+ * dashboard to show beside what the account stores. 0 when it cannot tell.
+ */
+function cloudRoomForUser(app, userId) {
+  try {
+    return roomSum(app, userId);
+  } catch (err) {
+    console.warn("openscreengen: could not total a user's held cloud room:", err);
+    return 0;
+  }
 }
 
 /**
@@ -1567,6 +1713,8 @@ module.exports = {
   GITHUB_USER_URL,
   DEFAULTS,
   settings,
+  plans,
+  planFor,
   idList,
   readBody,
   queryOf,
@@ -1618,6 +1766,10 @@ module.exports = {
   ownedProject,
   projectAssets,
   cloudBytesForUser,
+  cloudRoomForUser,
+  roomAllowed,
+  roomKept,
+  CLOUD_ROOM_MS,
   cloudProjectOf,
   serveStoredFile,
 };

@@ -40,11 +40,11 @@ import type {
 } from '@/types/discover';
 import {
   DISCOVER_URL,
-  authHeaders,
+  authHeadersFor,
   discoverUrl,
   getDiscoverSession,
   isDiscoverConfigured,
-  clearDiscoverSession,
+  clearRefusedSession,
 } from './session';
 
 export interface DiscoverApi {
@@ -108,23 +108,26 @@ const EMPTY_PAGE: DiscoverFeedPage = { posts: [], nextCursor: null, total: 0 };
  * storage sign-in it came from, so the ordinary way one dies is quietly, in a
  * tab left open — and a client that keeps sending a dead token turns every
  * button into the same silent failure. Dropping it here means the next render
- * sees a guest and offers the sign-in.
+ * sees a guest and offers the sign-in. Only the session the request went out
+ * as is dropped, and only while it is still signed in: a refusal that comes
+ * back after a switch of accounts must not sign out the new one.
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!isDiscoverConfigured()) throw new DiscoverDisabledError();
 
+  const session = getDiscoverSession();
   let response: Response;
   try {
     response = await fetch(`${DISCOVER_URL}${path}`, {
       ...init,
-      headers: { ...authHeaders(), ...((init.headers as Record<string, string>) ?? {}) },
+      headers: { ...authHeadersFor(session), ...((init.headers as Record<string, string>) ?? {}) },
     });
   } catch {
     throw new DiscoverRequestError('The community feed could not be reached.', 0);
   }
 
   if (response.status === 401) {
-    clearDiscoverSession();
+    clearRefusedSession(session);
     throw new DiscoverSignInRequiredError();
   }
 

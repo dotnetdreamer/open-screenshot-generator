@@ -36,6 +36,11 @@
  *    UPDATE that two tries at once cannot slip past, and is spent by another
  *    that only one request can win. With the daily cap that is at most fifty
  *    guesses at a million codes per address per day.
+ *  - **Be cheap to hammer.** Both routes count every try, and once an address
+ *    or an IP has made `captcha_after_tries` in `captcha_window_minutes`, the
+ *    next try needs a solved human check (lib/humanCheck.js) before anything
+ *    above is looked at. The check is a proof of work the editor solves in
+ *    about a second, and it doubles with each try past the limit.
  *
  * Both routes stay shut until the box can send mail (`emailDoorOpen`), and the
  * editor hides the form until `/auth/methods` says `email: true`. The send
@@ -69,6 +74,22 @@ routerAdd('POST', '/api/openscreengen/auth/email/code', (e) => {
 
   const email = openscreengen.normalizeEmail(body.email);
   if (!email) return e.json(400, { error: 'Enter a valid email address', reason: 'invalid' });
+
+  // Behind Caddy with no trusted proxy header set, every request comes from
+  // Caddy's address, and a per-IP limit would be a second box-wide one.
+  let ip = '';
+  if (openscreengen.knowsRealIPs($app)) {
+    try {
+      ip = String(e.realIP() || '');
+    } catch {
+      ip = '';
+    }
+  }
+
+  // Before any limit below, so a script past the human check learns nothing
+  // about this address without solving it.
+  const checked = require(`${__hooks}/lib/humanCheck.js`).guard($app, config, 'send', email, ip, body);
+  if (checked) return e.json(checked.status, checked.body);
 
   const MINUTE = openscreengen.MINUTE;
   const HOUR = openscreengen.HOUR;
@@ -106,16 +127,8 @@ routerAdd('POST', '/api/openscreengen/auth/email/code', (e) => {
     return tooMany('address', openscreengen.secondsUntilOlderThan(day.oldest, DAY));
   }
 
-  // Behind Caddy with no trusted proxy header set, every request comes from
-  // Caddy's address, and a per-IP limit would be a second box-wide one.
   let ipKey = '';
-  if (openscreengen.knowsRealIPs($app)) {
-    let ip = '';
-    try {
-      ip = String(e.realIP() || '');
-    } catch {
-      ip = '';
-    }
+  if (ip) {
     ipKey = openscreengen.ipHash($app, ip);
     if (ipKey) {
       const fromHere = openscreengen.countEmailCodes($app, 'ip_hash = {:ip}', { ip: ipKey }, HOUR);
@@ -261,6 +274,19 @@ routerAdd('POST', '/api/openscreengen/auth/email', (e) => {
   const code = String(body.code === null || body.code === undefined ? '' : body.code).replace(/[\s-]+/g, '');
   if (!/^[0-9]{6}$/.test(code)) return e.json(400, { error: 'Enter all six digits', reason: 'format' });
 
+  let ip = '';
+  if (openscreengen.knowsRealIPs($app)) {
+    try {
+      ip = String(e.realIP() || '');
+    } catch {
+      ip = '';
+    }
+  }
+  // Before the code is looked at, so a try that needs the human check costs
+  // the code none of its tries.
+  const checked = require(`${__hooks}/lib/humanCheck.js`).guard($app, config, 'code', email, ip, body);
+  if (checked) return e.json(checked.status, checked.body);
+
   // The newest code that went out. One still being mailed has no expiry yet
   // and is skipped, so the code before it works until the new one arrives.
   let row = null;
@@ -332,5 +358,20 @@ cronAdd('openscreengen_email_codes_cleanup', '23 * * * *', () => {
     $app.db().newQuery('DELETE FROM email_codes WHERE created < {:cutoff}').bind({ cutoff: cutoff }).execute();
   } catch (err) {
     console.warn('openscreengen: could not clear old email codes:', err);
+  }
+});
+
+/*
+ * The tries the human check counts go after a day too, the longest window it
+ * can be set to (lib/humanCheck.js). A proof is spent by its row, and a
+ * challenge expires ten minutes after it was issued, so dropping the row cannot
+ * let a proof be used twice.
+ */
+cronAdd('openscreengen_signin_tries_cleanup', '37 * * * *', () => {
+  try {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().replace('T', ' ');
+    $app.db().newQuery('DELETE FROM signin_tries WHERE created < {:cutoff}').bind({ cutoff: cutoff }).execute();
+  } catch (err) {
+    console.warn('openscreengen: could not clear old sign-in tries:', err);
   }
 });

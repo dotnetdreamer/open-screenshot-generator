@@ -129,16 +129,22 @@ export async function putCloudLink(
  * `remoteUpdated` moves with it, because switching sharing on or off is a write
  * to the same row. Leaving the old stamp here would make the very next save
  * think another device had been at it.
+ *
+ * Only for the cloud copy the toggle was for (`recordId`). One link is kept per
+ * local project, so after a change of account it can be the new account's
+ * copy, and a share that ends late must not write the other account's slug and
+ * stamp onto it.
  */
 export async function setCloudLinkSharing(
   projectId: string,
+  recordId: string,
   visibility: CloudVisibility,
   shareSlug: string,
   remoteUpdated?: string
 ): Promise<void> {
   try {
     const row = await db.cloudLinks.get(projectId);
-    if (!row) return;
+    if (!row || row.recordId !== recordId) return;
     await db.cloudLinks.put({
       ...row,
       visibility,

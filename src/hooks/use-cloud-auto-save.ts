@@ -18,6 +18,7 @@ import {
   CloudAutoSaver,
   IDLE_AUTO_SAVE_STATUS,
   type CloudAutoSaveStatus,
+  type SavedFiles,
 } from '@/lib/cloud/autoSave';
 import { useEditorPreference } from '@/lib/editorPreferences';
 
@@ -50,8 +51,12 @@ export interface CloudAutoSaveHandle {
   status: CloudAutoSaveStatus;
   /** Safe to call on every commit, including per pixel of a drag. */
   noteChange: (projectId: string | null) => void;
-  /** A manual save (or a resolved conflict) already pushed this project. */
-  noteSaved: () => void;
+  /**
+   * A manual save (or a resolved conflict) already pushed this project: what
+   * it returned, and `Date.now()` from before it read the project, so edits
+   * made while it ran still count as unsaved.
+   */
+  noteSaved: (result: SavedFiles, startedAt: number) => void;
   /** Push now, clearing a pause or a backoff. What the chip does when clicked. */
   saveNow: () => void;
   /** The user's own switch, for the copy that explains why nothing is syncing. */
@@ -98,7 +103,10 @@ export function useCloudAutoSave({
   }, [saver, projectId, accountId, available, signedIn, enabled, openToken]);
 
   const noteChange = useCallback((id: string | null) => saver.noteChange(id), [saver]);
-  const noteSaved = useCallback(() => saver.noteSaved(), [saver]);
+  const noteSaved = useCallback(
+    (result: SavedFiles, startedAt: number) => saver.noteSaved(result, startedAt),
+    [saver]
+  );
   const saveNow = useCallback(() => saver.saveNow(), [saver]);
 
   return { status, noteChange, noteSaved, saveNow, enabled };

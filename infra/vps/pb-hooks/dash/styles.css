@@ -2500,6 +2500,27 @@ details.raw pre {
    this file means no rule here can accidentally reveal an empty one. */
 .modal-error { margin: 0; font-size: 12px; color: var(--critical); overflow-wrap: anywhere; }
 
+/* ============================ plans ============================ */
+
+/* One limit on the plan form: the number, its unit and the No limit tick sit on
+   one line. Fields are full width everywhere else, so here the number takes the
+   room that is left and the unit and the tick keep their own width. A ticked
+   No limit turns the number off, and it fades the way a disabled button does. */
+.plan-limit { display: flex; align-items: center; gap: 8px; }
+.plan-limit input[type="number"] { flex: 1 1 auto; min-width: 0; }
+.plan-limit select { width: auto; flex: 0 0 auto; }
+.plan-limit .check-inline { flex: 0 0 auto; font-size: 12.5px; color: var(--ink-2); }
+.plan-limit input:disabled, .plan-limit select:disabled { opacity: var(--dim-disabled); cursor: not-allowed; }
+.plan-card .kv { margin-bottom: 12px; }
+.plan-card .card-body > p { margin: 0 0 12px; }
+/* A plan's note is a sentence, not code, so it drops the monospace textareas use. */
+.plan-note { font-family: var(--sans); font-size: 13.5px; }
+
+/* The plan picker on an account drawer: the list and its button on one line. */
+.plan-move { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 8px; }
+.plan-move select { width: auto; min-width: 220px; max-width: 100%; }
+.plan-move select:disabled { opacity: var(--dim-disabled); cursor: not-allowed; }
+
 /* ============================ settings ============================ */
 
 .setting {

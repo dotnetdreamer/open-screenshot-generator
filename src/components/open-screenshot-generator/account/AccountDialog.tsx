@@ -70,6 +70,7 @@ import {
 } from '@/lib/account';
 import { deleteMyAccount, type DeleteTarget } from '@/lib/discover/deleteAccount';
 import { readClocks } from '@/lib/discover/clocks';
+import { isAbortError } from '@/lib/discover/humanCheck';
 import {
   EmailSignInError,
   forgetLapsedEmailSignIn,
@@ -82,6 +83,7 @@ import {
 } from '@/lib/discover/session';
 import { useEditorPreference } from '@/lib/editorPreferences';
 import { SignInScreen, sendErrorText, type SentCode } from './SignInScreen';
+import { HumanCheckPanel, useHumanCheck } from './HumanCheck';
 import { StorageProviderButtons, StorageSignInInfo } from './StorageProviderButtons';
 import { useStorageSignIn } from './useStorageSignIn';
 
@@ -470,6 +472,7 @@ export function AccountDialog({
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       {showSignIn ? (
         <SignInScreen
+          open={open}
           storage={storageSignIn}
           hint={hint}
           // A code sent from the account view goes on to its code step
@@ -538,6 +541,7 @@ export function AccountDialog({
 
           {lapsedWithStorage && (
             <SignInAgainRow
+              open={open}
               email={lapsedWithStorage.email}
               emailOpen={capabilities?.email === true}
               onSent={setResume}
@@ -730,10 +734,13 @@ export function AccountDialog({
  * Sign out, above, is the way to start over with something else.
  */
 function SignInAgainRow({
+  open,
   email,
   emailOpen,
   onSent,
 }: {
+  /** The dialog is open. Closing it stops a check, even while the row fades out. */
+  open: boolean;
   email: string;
   /** The box can send mail right now. */
   emailOpen: boolean;
@@ -741,6 +748,8 @@ function SignInAgainRow({
 }) {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The puzzle the box asks for after too many tries (HumanCheck.tsx).
+  const check = useHumanCheck(open);
 
   const send = async () => {
     if (isSending) return;
@@ -748,9 +757,11 @@ function SignInAgainRow({
     setError(null);
     const askedAt = readClocks();
     try {
-      const sent = await requestEmailCode(email);
+      const sent = await check.run((proof) => requestEmailCode(email, proof));
       onSent({ email, resendAfter: sent.resendAfter, expiresIn: sent.expiresIn, askedAt });
     } catch (err) {
+      // The row went away while the check was running.
+      if (isAbortError(err)) return;
       // A code went out moments ago: straight to the box for it. How long that
       // code works is not known here, so the code step does not say.
       if (err instanceof EmailSignInError && err.reason === 'wait') {
@@ -775,12 +786,13 @@ function SignInAgainRow({
       </div>
       {emailOpen ? (
         <Button size="sm" onClick={() => void send()} disabled={isSending}>
-          {isSending && <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" />}
+          {isSending && check.view.phase !== 'ask' && <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" />}
           Send code
         </Button>
       ) : (
         <p className="text-xs text-muted-foreground">Email sign-in isn&apos;t working right now. Try again later</p>
       )}
+      <HumanCheckPanel view={check.view} onConfirm={check.confirm} compact />
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}

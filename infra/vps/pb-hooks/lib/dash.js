@@ -311,6 +311,8 @@ function writeLog(app, e, entry) {
     row.set('action', clean(entry && entry.action, 40));
     row.set('label', clean(entry && entry.label, 160));
     row.set('note', clean(entry && entry.note, 512));
+    // The browser's idempotency ref, when the route was given one.
+    if (entry && entry.ref) row.set('ref', clean(entry.ref, 48));
     app.save(row);
     return true;
   } catch (err) {

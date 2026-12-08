@@ -82,10 +82,10 @@ import {
  * This mirrors the shape of `DEFAULTS` in `pb-hooks/lib/openscreengen.js`,
  * where the TYPE of the default is what decides how the row is parsed: a number
  * default parses the row as a number, a boolean as a boolean, a string as a
- * string with `unset` meaning empty. `github_allow_pat` is the one entry in
- * `STRICT_BOOLEANS` over there, which inverts the polarity: every other switch
- * reads anything that is not `false` as on, and that one reads only the exact
- * word `true` as on.
+ * string with `unset` meaning empty. `github_allow_pat` and `captcha_checkbox`
+ * are the entries in `STRICT_BOOLEANS` over there, which inverts the polarity:
+ * every other switch reads anything that is not `false` as on, and those two
+ * read only the exact word `true` as on.
  *
  * Yes, this is a second copy of knowledge that lives in the hook. It is a copy
  * of the SHAPE and never of the value, and the cost of it drifting is bounded
@@ -126,6 +126,21 @@ const READS = {
   max_cloud_asset_bytes: 'bytes',
   max_cloud_project_bytes: 'bytes',
   max_cloud_user_bytes: 'bytes',
+  email_signin_enabled: 'switch',
+  email_code_minutes: 'number',
+  email_code_attempts: 'number',
+  email_code_resend_seconds: 'number',
+  email_codes_per_address_hour: 'number',
+  email_codes_per_address_day: 'number',
+  email_codes_per_ip_hour: 'number',
+  email_codes_per_hour: 'number',
+  captcha_enabled: 'switch',
+  captcha_after_tries: 'number',
+  captcha_window_minutes: 'number',
+  captcha_box_tries_per_hour: 'number',
+  captcha_work: 'work',
+  captcha_max_work: 'work',
+  captcha_checkbox: 'strict-switch',
 };
 
 const SETTING_COPY = {
@@ -163,6 +178,13 @@ const SETTING_COPY = {
   email_codes_per_address_day: ['Codes per email address in 24 hours', 'The most codes one email address can receive in any 24-hour period'],
   email_codes_per_ip_hour: ['Codes per IP address in an hour', 'The most codes people sharing an IP address can request in any hour. This needs User IP proxy headers in PocketBase'],
   email_codes_per_hour: ['Total codes in an hour', 'The most sign-in codes the server can send to everyone in any hour'],
+  captcha_enabled: ['Bot protection for email sign-in', "Ask the person's device to finish a short check when sign-in attempts pile up"],
+  captcha_after_tries: ['Tries before a check', 'How many tries an email address or IP address gets before the next try needs a check. Use 0 to check every try'],
+  captcha_window_minutes: ['Minutes to count tries', 'How far back to count sign-in tries. Enter 1 to 1,440 minutes (24 hours)'],
+  captcha_box_tries_per_hour: ['Total tries before checking everyone', 'How many tries in an hour trigger the check for everyone. Use 0 to turn off this hourly check'],
+  captcha_work: ['Starting check difficulty', "How much work a person's device does for the first check. The work doubles with each try past the limit, up to the maximum below"],
+  captcha_max_work: ['Maximum check difficulty', 'The most work a device does for one check. The maximum is always at least the starting difficulty'],
+  captcha_checkbox: ["Show an 'I'm a person' checkbox", 'Ask people to check a box before their device starts the check'],
 };
 
 function settingCopy(row) {
@@ -261,7 +283,21 @@ const LOUD = {
   max_image_bytes:
     'Each image counts on its own. If the upload limit is lower, that limit still applies.',
   max_cloud_user_bytes:
-    'If an account is over the limit, it keeps its saved work and needs to make space before adding more.',
+    'Use Plans to change the limits people normally get. If this setting applies and an account is over the limit, the account keeps its work and needs to make space before adding more.',
+  email_signin_enabled:
+    'Turning this off hides the email option and makes sign-in codes stop working. People who sign in only by email need to wait until you turn it back on.',
+  captcha_enabled:
+    'Turning this off makes it easier for bots to request and guess codes. The limits on email codes still apply.',
+  captcha_after_tries:
+    'People who share an IP address can reach this limit together.',
+  captcha_box_tries_per_hour:
+    'Once the limit is reached, everyone using email codes waits for the check until enough tries fall outside the last hour.',
+  captcha_work:
+    'Doubling this can double the wait for people who get the check. Older phones take longer.',
+  captcha_max_work:
+    'A high maximum can make people with older phones wait minutes after several sign-in tries.',
+  captcha_checkbox:
+    'The checkbox adds a step for everyone who gets the check. Bots can check the box too.',
   official_handle:
     'Check the spelling before saving. A username that does not exist leaves the feed with no official account.',
   moderation_note:
@@ -275,7 +311,7 @@ const LOUD = {
 // -------------------------------------------------------------- grouping ---
 
 /**
- * The six groups, and the ordering trap that decides what goes in them.
+ * The eight groups, and the ordering trap that decides what goes in them.
  *
  * **A key belongs to the FIRST group whose test claims it.** That single rule is
  * what makes this list an ordering problem rather than a list of headings, and
@@ -313,6 +349,8 @@ const LOUD = {
  *   - `Feed and ranking` is `^feed_`, greedy in form but not in effect: nothing
  *     else on this box starts with `feed_`, and anything that does in future
  *     belongs here anyway.
+ *   - `Sign in by email` is `^email_` and `Bot protection` is `^captcha_`, in
+ *     the same way. No other key starts with either.
  */
 const GROUPS = [
   {
@@ -327,6 +365,16 @@ const GROUPS = [
       /^(signin_enabled|google_client_ids|github_client_ids|github_allow_pat|avatar_fetch_enabled)$/.test(key),
   },
   {
+    title: 'Sign in by email',
+    note: 'Manage how often people can get a code and how long it works',
+    match: (key) => key.startsWith('email_'),
+  },
+  {
+    title: 'Bot protection',
+    note: 'Slow bots down by asking a device to finish a check before it can request or enter another code',
+    match: (key) => key.startsWith('captcha_'),
+  },
+  {
     title: 'Feed order',
     note: 'Choose how many posts to show and which ones appear first',
     match: (key) => key.startsWith('feed_'),
@@ -335,7 +383,7 @@ const GROUPS = [
   // group matches `^max_` and would otherwise take all five of these rows.
   {
     title: 'Cloud projects',
-    note: 'Choose how much space projects and accounts can use for cloud saves',
+    note: 'Plans usually set the project count, total storage and size per project. These three settings apply when plans are unavailable. Use 0 for no limit',
     match: (key) => key === 'cloud_projects_enabled' || key.startsWith('max_cloud_'),
   },
   {
@@ -906,12 +954,13 @@ function interpret(key, value) {
     const on = kind === 'strict-switch' ? raw === 'true' || raw === '1' : raw !== 'false' && raw !== '0';
     return on ? 'On. Enter false or 0 to turn this off' : 'Off. Enter true or 1 to turn this on';
   }
-  if (kind === 'number' || kind === 'bytes') {
+  if (kind === 'number' || kind === 'bytes' || kind === 'work') {
     const parsed = Number(raw);
     if (!raw) return 'Blank values count as 0';
     if (!isFinite(parsed) || parsed < 0) {
       return 'The app uses the default. Enter 0 or a positive number to set your own value';
     }
+    if (kind === 'work') return workTime(parsed);
     return kind === 'bytes' ? bytes(parsed) : '';
   }
   if (kind === 'text') {
@@ -937,6 +986,28 @@ function readsAsBytes(value) {
   if (!raw) return false;
   const parsed = Number(raw);
   return isFinite(parsed) && parsed >= 0;
+}
+
+/**
+ * Hashes a second, for the time under `captcha_work` and `captcha_max_work`.
+ *
+ * The editor's own solver (src/lib/discover/humanCheck.ts) on an M1 Pro
+ * laptop: 1.5 million a second in Safari's engine and 2.8 million in Chrome's.
+ * The slower one is used. The secret number is drawn evenly from 0 to the
+ * work, so a device tries half the numbers on average and all of them at worst.
+ */
+const HASHES_PER_SECOND = 1_500_000;
+
+function workTime(work) {
+  if (!(HASHES_PER_SECOND > 0)) return '';
+  const say = (seconds) => {
+    if (seconds < 1) return 'under a second';
+    if (seconds < 90) return `${Math.round(seconds)} ${Math.round(seconds) === 1 ? 'second' : 'seconds'}`;
+    return `${Math.round(seconds / 60)} minutes`;
+  };
+  const average = say(work / 2 / HASHES_PER_SECOND);
+  const most = say(work / HASHES_PER_SECOND);
+  return `Estimated time on a recent laptop is ${average} on average and ${most} at most. Older phones can take longer`;
 }
 
 /** `1.0 GB` beside the raw byte count, because nobody reads 1073741824 at a glance. */

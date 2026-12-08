@@ -28,10 +28,11 @@
 
 import {
   DISCOVER_URL,
-  authHeaders,
-  clearDiscoverSession,
+  authHeadersFor,
+  clearRefusedSession,
   getDiscoverSession,
   isDiscoverConfigured,
+  type DiscoverSession,
 } from '@/lib/discover/session';
 import {
   CloudDisabledError,
@@ -42,60 +43,80 @@ import {
   type CloudVisibility,
 } from './types';
 
+/** 200 projects a page, so 10,000 projects at most in one listing. */
+const MAX_LIST_PAGES = 50;
+
 /**
  * One request, with the two failures that mean something teased apart.
  *
- * A 401 drops the stored token on its way past, exactly as the Discover client
- * does: a community session outlives the storage sign-in it came from, and a
- * client that keeps sending a dead token turns every button into the same silent
- * failure.
+ * It goes out as `session`: the one signed in when it is called, unless the
+ * caller pins an earlier one so that several requests all go out as the same
+ * account. A 401 drops that session on its way past, exactly as the Discover
+ * client does: a community session outlives the storage sign-in it came from,
+ * and a client that keeps sending a dead token turns every button into the same
+ * silent failure. Only while it is still the one signed in, though: a refusal
+ * that comes back after a switch of accounts must not sign out the new one.
  */
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  session: DiscoverSession | null = getDiscoverSession()
+): Promise<T> {
   if (!isDiscoverConfigured()) throw new CloudDisabledError();
 
   let response: Response;
   try {
     response = await fetch(`${DISCOVER_URL}${path}`, {
       ...init,
-      headers: { ...authHeaders(), ...((init.headers as Record<string, string>) ?? {}) },
+      headers: { ...authHeadersFor(session), ...((init.headers as Record<string, string>) ?? {}) },
     });
   } catch {
     throw new CloudRequestError('The cloud could not be reached.', 0);
   }
 
   if (response.status === 401) {
-    clearDiscoverSession();
+    clearRefusedSession(session);
     throw new CloudSignInRequiredError();
   }
 
   const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     throw new CloudRequestError(
-      typeof payload.error === 'string' ? payload.error : 'That did not work.',
-      response.status
+      typeof payload.error === 'string' ? payload.error : fallbackReason(response.status),
+      response.status,
+      payload
     );
   }
   return payload as T;
 }
 
 /**
- * A binary read. Not `request`, because these answer with bytes rather than JSON
- * and a 60MB recording must never be parsed as one.
+ * Words for a refusal that came without the box's own, such as a proxy in
+ * front of it turning a body down for size with a page of HTML.
  */
-async function requestBlob(path: string, authed: boolean): Promise<Blob> {
+function fallbackReason(status: number): string {
+  return status === 413 ? 'that is too large for cloud storage' : 'That did not work.';
+}
+
+/**
+ * A binary read. Not `request`, because these answer with bytes rather than JSON
+ * and a 60MB recording must never be parsed as one. Goes out as `session`, or
+ * with no account at all for a shared project's bytes.
+ */
+async function requestBlob(path: string, session: DiscoverSession | null): Promise<Blob> {
   if (!isDiscoverConfigured()) throw new CloudDisabledError();
 
   let response: Response;
   try {
     response = await fetch(`${DISCOVER_URL}${path}`, {
-      headers: authed ? authHeaders() : {},
+      headers: authHeadersFor(session),
     });
   } catch {
     throw new CloudRequestError('The cloud could not be reached.', 0);
   }
 
   if (response.status === 401) {
-    clearDiscoverSession();
+    clearRefusedSession(session);
     throw new CloudSignInRequiredError();
   }
   if (!response.ok) {
@@ -111,9 +132,9 @@ async function requestBlob(path: string, authed: boolean): Promise<Blob> {
 }
 
 /** A write, refused early when there is nobody to attribute it to. */
-function requireSession(): void {
+function requireSession(session: DiscoverSession | null): void {
   if (!isDiscoverConfigured()) throw new CloudDisabledError();
-  if (!getDiscoverSession()) throw new CloudSignInRequiredError();
+  if (!session) throw new CloudSignInRequiredError();
 }
 
 export interface CloudSaveInput {
@@ -125,8 +146,19 @@ export interface CloudSaveInput {
   /** project.json, gzipped when the browser could. */
   doc: Blob;
   docEncoding: 'none' | 'gzip';
-  /** Every blob the document references, so the server can say what it lacks. */
-  manifestAssets: Array<{ id: string; kind: 'media' | 'font' }>;
+  /**
+   * Every blob the document references, so the server can say what it lacks,
+   * with the bytes each one is. The server checks the plan's limits against the
+   * project as it will be once every file is in, before it changes anything.
+   */
+  manifestAssets: Array<{ id: string; kind: 'media' | 'font'; size: number }>;
+  /**
+   * The copy this save was checked against: the `updated` of the cloud copy the
+   * check saw, or `none` when it saw none. The box refuses the save with a 409
+   * carrying its copy when that has moved since, which means another device
+   * saved in between. Empty skips the box's check.
+   */
+  expectUpdated?: string;
 }
 
 export interface CloudAssetUpload {
@@ -147,19 +179,58 @@ export const cloudApi = {
     return getDiscoverSession()?.viewer?.id ?? null;
   },
 
-  async listProjects(): Promise<{ projects: CloudProject[]; limit: number }> {
-    if (!isDiscoverConfigured() || !getDiscoverSession()) return { projects: [], limit: 0 };
-    const payload = await request<{ projects: CloudProject[]; limit: number }>(
-      '/api/openscreengen/projects'
-    );
-    return { projects: payload.projects ?? [], limit: payload.limit ?? 0 };
+  /**
+   * The session signed in now. A save or an open takes it once and hands it to
+   * every request it makes, so all of them go out as the same account even if
+   * somebody switches accounts half way. The routes below send the session
+   * signed in at the time when they are given none.
+   */
+  session(): DiscoverSession | null {
+    return getDiscoverSession();
   },
 
-  async getProject(id: string): Promise<CloudProject | null> {
-    requireSession();
+  /**
+   * Every project the account keeps. The box answers 200 at a time and says
+   * `more` while another page follows, since a plan with no project limit can
+   * keep more than one page. A box from before paging sends no `more`, and its
+   * one page is the list. A project saved from another device meanwhile can
+   * come twice, so repeats are dropped.
+   *
+   * Every page goes out as the account signed in when the listing began, and
+   * `accountId` says which one that was. Read per page, a switch of accounts
+   * half way through would add one account's projects to the other's list.
+   */
+  async listProjects(
+    session: DiscoverSession | null = getDiscoverSession()
+  ): Promise<{ projects: CloudProject[]; limit: number; accountId: string | null }> {
+    if (!isDiscoverConfigured() || !session) return { projects: [], limit: 0, accountId: null };
+    const projects: CloudProject[] = [];
+    const seen = new Set<string>();
+    let limit = 0;
+    for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+      const payload = await request<{ projects: CloudProject[]; limit: number; more?: boolean }>(
+        page === 1 ? '/api/openscreengen/projects' : `/api/openscreengen/projects?page=${page}`,
+        {},
+        session
+      );
+      if (page === 1) limit = payload.limit ?? 0;
+      for (const project of payload.projects ?? []) {
+        if (seen.has(project.id)) continue;
+        seen.add(project.id);
+        projects.push(project);
+      }
+      if (payload.more !== true) break;
+    }
+    return { projects, limit, accountId: session.viewer?.id ?? null };
+  },
+
+  async getProject(id: string, session: DiscoverSession | null = getDiscoverSession()): Promise<CloudProject | null> {
+    requireSession(session);
     try {
       const payload = await request<{ project: CloudProject }>(
-        `/api/openscreengen/projects/${encodeURIComponent(id)}`
+        `/api/openscreengen/projects/${encodeURIComponent(id)}`,
+        {},
+        session
       );
       return payload.project ?? null;
     } catch (error) {
@@ -176,8 +247,8 @@ export const cloudApi = {
    * both tells the server what the project still needs and lets it drop the
    * blobs the project has stopped referencing.
    */
-  async saveProject(input: CloudSaveInput): Promise<CloudSaveResult> {
-    requireSession();
+  async saveProject(input: CloudSaveInput, session: DiscoverSession | null = getDiscoverSession()): Promise<CloudSaveResult> {
+    requireSession(session);
 
     const form = new FormData();
     form.set('project_id', input.projectId);
@@ -186,17 +257,22 @@ export const cloudApi = {
     form.set('format_version', String(input.formatVersion));
     form.set('doc_encoding', input.docEncoding);
     form.set('manifest_assets', JSON.stringify(input.manifestAssets));
+    if (input.expectUpdated) form.set('expect_updated', input.expectUpdated);
     // A filename is required by the multipart encoding and is never shown:
     // PocketBase renames every upload to its own hashed form on save.
     form.append('doc', input.doc, input.docEncoding === 'gzip' ? 'project.json.gz' : 'project.json');
 
-    const payload = await request<CloudSaveResult>('/api/openscreengen/projects', {
-      method: 'POST',
-      // No Content-Type: the browser sets it, with the multipart boundary that
-      // it alone knows. Setting it by hand produces a body the server cannot
-      // parse, and the error names neither the header nor the boundary.
-      body: form,
-    });
+    const payload = await request<CloudSaveResult>(
+      '/api/openscreengen/projects',
+      {
+        method: 'POST',
+        // No Content-Type: the browser sets it, with the multipart boundary that
+        // it alone knows. Setting it by hand produces a body the server cannot
+        // parse, and the error names neither the header nor the boundary.
+        body: form,
+      },
+      session
+    );
     return { project: payload.project, missing: payload.missing ?? [] };
   },
 
@@ -205,8 +281,12 @@ export const cloudApi = {
    * keep: storing an asset restates `asset_bytes` on the project row, so the
    * stamp `saveProject` handed back is stale as soon as the first upload lands.
    */
-  async uploadAsset(projectRecordId: string, asset: CloudAssetUpload): Promise<string> {
-    requireSession();
+  async uploadAsset(
+    projectRecordId: string,
+    asset: CloudAssetUpload,
+    session: DiscoverSession | null = getDiscoverSession()
+  ): Promise<string> {
+    requireSession(session);
 
     const form = new FormData();
     form.set('asset_id', asset.assetId);
@@ -216,31 +296,41 @@ export const cloudApi = {
 
     const payload = await request<{ updated?: string }>(
       `/api/openscreengen/projects/${encodeURIComponent(projectRecordId)}/assets`,
-      { method: 'POST', body: form }
+      { method: 'POST', body: form },
+      session
     );
     return payload.updated ?? '';
   },
 
   async deleteProject(id: string): Promise<void> {
-    requireSession();
+    requireSession(getDiscoverSession());
     await request(`/api/openscreengen/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  /** Turn the shareable link on or off. On always mints a NEW slug. */
+  /**
+   * Turn the shareable link on or off. On always mints a NEW slug. Goes out as
+   * `session`, so a link made right after a save is made in the account that
+   * save went to.
+   */
   async setShared(
     id: string,
-    on: boolean
+    on: boolean,
+    session: DiscoverSession | null = getDiscoverSession()
   ): Promise<{ visibility: CloudVisibility; shareSlug: string; updated: string }> {
-    requireSession();
+    requireSession(session);
     const payload = await request<{
       visibility: CloudVisibility;
       shareSlug: string;
       updated?: string;
-    }>(`/api/openscreengen/projects/${encodeURIComponent(id)}/share`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ on }),
-    });
+    }>(
+      `/api/openscreengen/projects/${encodeURIComponent(id)}/share`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ on }),
+      },
+      session
+    );
     return {
       visibility: payload.visibility,
       shareSlug: payload.shareSlug ?? '',
@@ -248,14 +338,14 @@ export const cloudApi = {
     };
   },
 
-  fetchDoc(id: string): Promise<Blob> {
-    return requestBlob(`/api/openscreengen/projects/${encodeURIComponent(id)}/doc`, true);
+  fetchDoc(id: string, session: DiscoverSession | null = getDiscoverSession()): Promise<Blob> {
+    return requestBlob(`/api/openscreengen/projects/${encodeURIComponent(id)}/doc`, session);
   },
 
-  fetchAsset(id: string, assetId: string): Promise<Blob> {
+  fetchAsset(id: string, assetId: string, session: DiscoverSession | null = getDiscoverSession()): Promise<Blob> {
     return requestBlob(
       `/api/openscreengen/projects/${encodeURIComponent(id)}/assets/${encodeURIComponent(assetId)}`,
-      true
+      session
     );
   },
 
@@ -275,13 +365,13 @@ export const cloudApi = {
   },
 
   fetchSharedDoc(slug: string): Promise<Blob> {
-    return requestBlob(`/api/openscreengen/shared/${encodeURIComponent(slug)}/doc`, false);
+    return requestBlob(`/api/openscreengen/shared/${encodeURIComponent(slug)}/doc`, null);
   },
 
   fetchSharedAsset(slug: string, assetId: string): Promise<Blob> {
     return requestBlob(
       `/api/openscreengen/shared/${encodeURIComponent(slug)}/assets/${encodeURIComponent(assetId)}`,
-      false
+      null
     );
   },
 };

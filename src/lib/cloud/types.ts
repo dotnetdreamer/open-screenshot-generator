@@ -74,10 +74,13 @@ export class CloudDisabledError extends Error {
 /** The server refused, with a message worth putting in front of somebody. */
 export class CloudRequestError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  /** The box's whole answer, for a refusal that carries more than a reason. */
+  readonly body: Record<string, unknown>;
+  constructor(message: string, status: number, body: Record<string, unknown> = {}) {
     super(message);
     this.name = 'CloudRequestError';
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -87,4 +90,15 @@ export class CloudSignInRequiredError extends Error {
     super(message);
     this.name = 'CloudSignInRequiredError';
   }
+}
+
+/**
+ * A reason from the cloud as a sentence of its own. The box writes its reasons
+ * in lower case with no full stop, so they can sit inside other words, while
+ * the editor's own end with one. This gives a capital and no full stop, and
+ * the caller ends the sentence the way the place it shows needs.
+ */
+export function cloudSentence(reason: string): string {
+  const text = reason.trim().replace(/[.\s]+$/, '');
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
 }

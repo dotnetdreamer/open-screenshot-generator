@@ -278,6 +278,63 @@ real client IPs: *Settings > Application > User IP proxy headers* set to
 comes from Caddy, so the limit is skipped rather than turned into a second
 box-wide one. IPs are stored as an HMAC, never as addresses.
 
+### Bot protection on the code door
+
+When sign-in tries pile up, the code door asks for a small proof of work before
+it looks at a try. The editor solves it on the device and sends the same try
+again with the answer, on the email step and on the code step. Nothing comes
+from another company: Turnstile, hCaptcha and reCAPTCHA each need a script from
+their own servers, which the desktop app's `tauri://` page cannot load, and
+every sign-in would then pass through them.
+
+The check is [`pb-hooks/lib/humanCheck.js`](pb-hooks/lib/humanCheck.js), the
+editor's solver is `src/lib/discover/humanCheck.ts`, and the table is
+`signin_tries` from `1786800000_openscreengen_human_check.js`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `captcha_enabled` | true | Off, no try is ever asked for a check |
+| `captcha_after_tries` | 5 | Tries one address or one IP makes in the window before its next try gets the check. 0 asks on every try |
+| `captcha_window_minutes` | 60 | How far back tries are counted, at most 1440 |
+| `captcha_box_tries_per_hour` | 500 | Tries the whole box takes in an hour before every try gets the check. 0 turns this trigger off |
+| `captcha_work` | 1000000 | How many numbers the first check can make a device try |
+| `captcha_max_work` | 16000000 | The ceiling. Each try past the limit doubles the work, up to this |
+| `captcha_checkbox` | false | An "I'm a person" box that people tick before the puzzle starts. Only the exact word `true` turns it on |
+
+**How long a person waits.** The editor's solver tries about 2.8 million
+numbers a second in Chrome's engine and 1.5 million in Safari's, measured on an
+M1 Pro. On average a check takes half its work, so the default first check
+takes a third of a second or less, and the 16 million ceiling at most about 11
+seconds in Safari's engine. An old phone can take several times as long. The
+Settings page works out these times beside the two work rows.
+
+**The exchange.** A try that needs a check is answered 428 with
+`reason: 'captcha'` and a `challenge`: `{ algorithm, challenge, salt, maxNumber,
+signature, checkbox }`. The editor finds the number with
+`sha256(salt + number) == challenge` and sends the same body again with
+`captcha: { algorithm, challenge, salt, signature, number }`. A proof that is
+turned down comes back as a new 428 with `check` saying why: `invalid`,
+`expired` (a challenge lasts ten minutes), `weak` (the work needed grew since
+it was issued) or `spent`.
+
+**What it promises:**
+
+- **Nothing is stored when a challenge goes out.** The salt names the door, a
+  keyed tag of the address, the expiry and the work, and the signature is an
+  HMAC only this box can make. So a challenge cannot move to another address or
+  door, be made easier, or outlive its ten minutes.
+- **A proof works once.** The unique index on `signin_tries.proof` spends it,
+  so two requests carrying one proof cannot both get in.
+- **It keeps no addresses or IPs.** Each try is a row of keyed hashes, the
+  clean-up cron in `045_email_auth.pb.js` deletes rows a day old, and deleting
+  an account deletes its rows.
+- **It is not the limit.** Proof of work makes a burst of tries cost the
+  sender, and does not stop one that will pay. The mail and guess limits above
+  stay the hard ceiling behind it. A 428 is not counted as a try, and a banned
+  address meets the check like any other.
+- **A database that will not take the write does not lock people out.** The
+  try goes on and the limits behind it still hold.
+
 ### Cloud projects
 
 Eleven routes in [`pb-hooks/060_projects.pb.js`](pb-hooks/060_projects.pb.js).
@@ -285,7 +342,7 @@ Eight need a bearer token and then check the row's `owner` against it; three tak
 a share slug and no token.
 
 ```
-GET    /api/openscreengen/projects                        auth    the account's projects
+GET    /api/openscreengen/projects                        auth    the account's projects, 200 a page
 POST   /api/openscreengen/projects                        auth    save (multipart)
 GET    /api/openscreengen/projects/:id                    auth    one, with its asset index
 DELETE /api/openscreengen/projects/:id                    auth    delete it and its blobs
@@ -325,19 +382,99 @@ run.
 Sign-in by email code has its own, listed under
 [Sign-in by email code](#sign-in-by-email-code).
 
-Cloud projects have their own four, because what they bound is disk rather than
-noise: `max_cloud_projects` (5 per account, the free plan), `max_cloud_doc_bytes` (12MB per
-document, and the editor gzips it first), `max_cloud_asset_bytes` (96MB per
-recording), `max_cloud_project_bytes` (256MB per project) and
-`max_cloud_user_bytes` (1GB per account). The two byte totals are summed from the
-asset rows on every upload rather than kept as a column, so a delete that half
-failed cannot leave somebody permanently over their limit — and unlike the
-anti-flood counters, a failed sum **refuses** the upload rather than allowing it.
+Cloud projects have their own, because what they bound is disk rather than
+noise. Two settings rows hold for everybody: `max_cloud_doc_bytes` (12MB per
+document, and the editor gzips it first) and `max_cloud_asset_bytes` (96MB per
+recording). The other three come from the account's plan, described under
+[Plans](#plans): how many projects, how much storage in total, and how big one
+project may be. The two byte totals count the project documents, their blobs
+and the room a save set aside for files still on their way (see
+[Plans](#plans)), and they are summed in SQL on every save and every upload rather
+than kept as a column, so a delete that half failed cannot leave somebody
+permanently over their limit. Unlike the anti-flood counters, a failed sum
+**refuses** any save or upload that would add bytes, rather than allowing it.
 
 There is deliberately **no** rate limit on re-saving. A save replaces rather than
 creates, so the ceilings above bound what a busy account can occupy but not how
 often it rewrites it. If that ever matters, `cloud_projects_enabled` is the
 switch, and the per-account byte cap is the thing to lower first.
+
+### Plans
+
+Each account is on a plan, and the plan holds three limits: how many cloud
+projects the account keeps (`projects`), how much storage they use in total
+(`storage_bytes`) and how big one project may be (`project_bytes`). 0 is no
+limit. [`060_projects.pb.js`](pb-hooks/060_projects.pb.js) reads the plan on
+every save and upload, so a change counts from the next one. The project list
+answers with the account's `limit`, which the editor shows as a count. It comes
+200 projects a page, last saved first: `?page=2` asks for the next 200, and `more`
+says whether there is another page. The editor reads every page, up to 50 of
+them (10,000 projects), so on a plan with no limit the projects past the first
+200 still show. A box from before paging sends no `more`, and the editor reads
+its one page as the whole list.
+
+The table is `plans` from `1786900000_openscreengen_plans.js`, and `users.plan`
+points at an account's plan. An account whose `plan` is empty, or names a plan
+that is gone, is on the default plan. The migration seeds three into an empty
+table:
+
+| Plan | Key | Projects | Storage | Size per project |
+| --- | --- | --- | --- | --- |
+| Free, the default | `free` | 5 | 1GB | 256MB |
+| Premium | `premium` | 15 | 1GB | 256MB |
+| One-time purchase | `one-time` | no limit | 1GB | 256MB |
+
+Storage and size per project come from the `max_cloud_user_bytes` and
+`max_cloud_project_bytes` rows, and Free's project count from
+`max_cloud_projects`, when they hold a number above 0, so a box that changed
+them keeps its numbers. Those three rows now apply only when no plan can be
+read at all, and there 0 is no limit too. Before plans, a 0 in
+`max_cloud_projects` refused every save.
+
+Nothing charges anybody yet: a plan is set by hand in the control dashboard. The
+**Plans** page adds, edits and deletes plans and picks the default, and the
+account drawer in **Accounts** shows the account's use against its plan with a
+picker to move it. Both go through [`105_plans.pb.js`](pb-hooks/105_plans.pb.js),
+which keeps exactly one default, whole-number limits and unique keys, and moves
+the accounts of a deleted plan to the default. Every change lands in `mod_log`.
+
+**Lowering a limit frees nothing.** An account over it keeps everything and
+cannot add more until it is back under: a new project is refused with a 409
+that names the limit, and a save or upload that would grow a byte total past its
+limit with a 413. A save that leaves a project no bigger always goes through, so
+an account over a limit can still edit its projects and make them smaller.
+
+**A save sets aside room for the files that follow it.** The editor saves a
+project in two steps: the document, with a manifest that lists every file and
+its `size`, then one upload for each file the box does not hold yet. The save
+checks the project as it will be once every listed file is in, against both
+limits, before it removes any file the manifest dropped, and keeps that total on
+the project as `allowed_bytes` (from `1787000000_openscreengen_project_room.js`).
+Both totals count a project as the larger of what it stores and its
+`allowed_bytes`, so an upload that stays inside the room its save set aside
+always goes in, even when the account is at a limit. Before this, a save could
+swap a big file for a smaller one, remove the big one, and then refuse the
+smaller one for lack of the space the big one had used. For the same reason a
+save that still has to send a file bigger than `max_cloud_asset_bytes` is
+refused with a 413 before anything changes, since that upload would be refused
+after the old file had gone. An editor from before sizes sends none, its files
+count as 0 at save time, and each of its uploads is checked on its own as it
+always was. When an upload is refused all the same, the editor's save message
+says the project is saved without that file and why, and auto save stops with
+the same reason.
+
+**The space a save adds lapses.** A save holds its room for 30 minutes
+(`room_until`, and `CLOUD_ROOM_MS` in `lib/openscreengen.js`), each file that
+arrives holds it for another 30, and the last file ends it. A save whose files
+stop coming, because the app closed or the connection dropped, gives back the
+space it added when its room lapses, and a file that turns up later and makes
+the project bigger is checked like any other upload. The space the project
+already had before that save does not lapse (`kept_bytes`): the save deleted
+the files it replaced, so their space stays held for the new ones, and a new
+file that keeps the project within it always goes in, however late. Both
+fields come from `1787100000_openscreengen_project_room_lapse.js`. The account
+drawer in the dashboard shows the space held this way beside the storage the
+account uses, as bytes held for files not uploaded yet.
 
 ---
 
@@ -653,7 +790,7 @@ it actually is, the accounts behind it, the projects sitting on the disk, and a
 short list of buttons that change any of that. PocketBase serves it itself, on
 the same hostname as the API, out of `pb-hooks/dash/`.
 
-Eleven pages, each answering one question:
+Twelve pages, each answering one question:
 
 | Page | What it answers |
 | --- | --- |
@@ -666,6 +803,7 @@ Eleven pages, each answering one question:
 | Tags and surfaces | what people are making: tags, surfaces, app names, template reuse |
 | Storage | is the disk filling, and where |
 | Integrity | drift, orphans, bursts and over-quota rows, with the repair beside each |
+| Plans | how much each account may keep in the cloud, and how many accounts are on each plan |
 | Settings | every `settings` row, grouped, with the description it was seeded with |
 | Tables | the raw collection browser, so nothing in the database is unreachable |
 
@@ -730,8 +868,9 @@ asks before it does it. That is the complete list of writes:
 | --- | --- |
 | Feed, and the post drawer | hide, unhide, feature, unfeature, delete a post |
 | Comments, and the post drawer | hide, unhide, delete a comment |
-| Accounts, and the account drawer | ban, unban, give or take the verified badge, delete an account |
+| Accounts, and the account drawer | ban, unban, give or take the verified badge, delete an account, move it to another plan |
 | Cloud projects | revoke the share link, hide, unhide, delete a project |
+| Plans | add, edit or delete a plan, make one the default |
 | Settings | change one setting value, with the old one shown beside the new |
 | Integrity | Recount, which rebuilds the denormalized counters |
 
@@ -1243,11 +1382,16 @@ tar czf /root/osg-updates-$(date +%F).tgz -C /opt/openscreengen updates-data
 | `pb-hooks/040_auth.pb.js` | the two token sign-in doors, refreshing a session, the profile, account deletion |
 | `pb-hooks/045_email_auth.pb.js` | sign-in by email code: sending a code, trading it for a session, the clean-up cron |
 | `pb-hooks/lib/signinMail.js` | the email that carries a code. **Not** `*.pb.js` |
+| `pb-hooks/lib/humanCheck.js` | the check in front of the code door: when it is asked for, the challenge, judging a proof. **Not** `*.pb.js` |
 | `pb-hooks/050_discover.pb.js` | the feed, posts, comments and the buttons |
 | `pb-hooks/060_projects.pb.js` | cloud projects: save, open, delete, share by link |
 | `pb-hooks/100_dash.pb.js` | the control dashboard's routes: aggregates, moderation, recount. Superuser only, every one |
+| `pb-hooks/105_plans.pb.js` | the dashboard's plan routes: list, add, edit, default, delete, move an account. Superuser only |
 | `pb-hooks/dash/` | the dashboard page itself. Plain ES modules, no build step, and never globbed as a hook |
 | `pb-migrations/*.js` | the schema. Applied in filename order, idempotent |
 | `pb-migrations/1786400000_openscreengen_mod_log.js` | the one the dashboard needs: it creates `mod_log`. Sync `pb-migrations` with `pb-hooks`, always |
+| `pb-migrations/1786800000_openscreengen_human_check.js` | `signin_tries` and the seven `captcha_*` rows. `045_email_auth.pb.js` needs it |
+| `pb-migrations/1786900000_openscreengen_plans.js` | `plans`, `users.plan` and the three seeded plans. `060_projects.pb.js` falls back to the settings rows without it |
+| `pb-migrations/1787000000_openscreengen_project_room.js` and `1787100000_openscreengen_project_room_lapse.js` | `cloud_projects.allowed_bytes`, `room_until` and `kept_bytes`. `060_projects.pb.js` needs all three: without them the storage total cannot be read, and every save or upload that adds bytes is refused. Taking `1787100000` back removes only `kept_bytes`, so the hooks from before it keep working, and `room_until` goes when `1787000000` is taken back |
 | `seed/seed-showcase.mjs` | the official showcase posts |
 | `pb-data/types.d.ts` | PocketBase's generated types, written at boot. Gitignored with the rest of `pb-data`, so the `<reference>` at the top of every hook dangles until a first local run |

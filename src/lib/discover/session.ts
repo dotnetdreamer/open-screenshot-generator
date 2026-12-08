@@ -34,6 +34,7 @@ import { getSession as getAccountSession, subscribe as subscribeAccount } from '
 import type { AccountSession } from '@/lib/account/types';
 import type { DiscoverAuthor } from '@/types/discover';
 import { momentAfter, msUntil, readClocks, type Moment } from './clocks';
+import { readChallenge, type HumanCheckChallenge, type HumanCheckProof } from './humanCheck';
 
 /**
  * Where the community backend lives. Empty means the feature is off.
@@ -246,6 +247,17 @@ export function clearDiscoverSession(): void {
   setDiscoverSession(null);
 }
 
+/**
+ * Drop the session a request was refused with, if it is still the one signed in.
+ *
+ * A request can come back after somebody switched accounts. Its 401 is about
+ * the account it went out as, and clearing whatever is signed in by then would
+ * sign out the account that replaced it.
+ */
+export function clearRefusedSession(refused: DiscoverSession | null): void {
+  if (refused && getDiscoverSession()?.token === refused.token) clearDiscoverSession();
+}
+
 /** Sign out on purpose: the session and any lapsed email sign-in both go. */
 export function signOutOfDiscover(): void {
   hydrate();
@@ -274,7 +286,11 @@ export function subscribeDiscoverSession(listener: () => void): () => void {
 
 /** The Authorization header, or nothing at all when signed out. */
 export function authHeaders(): Record<string, string> {
-  const session = getDiscoverSession();
+  return authHeadersFor(getDiscoverSession());
+}
+
+/** The Authorization header of one session, so a run of requests all go out as the same account. */
+export function authHeadersFor(session: DiscoverSession | null): Record<string, string> {
   return session ? { Authorization: `Bearer ${session.token}` } : {};
 }
 
@@ -503,7 +519,8 @@ async function exchangeAccountToken(account: AccountSession): Promise<DiscoverSe
  * Why the code door said no, for the sign-in screen to put in its own words.
  *
  * The server's `reason` where it gives one, plus `network` for a box that could
- * not be reached and `unknown` for everything else.
+ * not be reached and `unknown` for everything else. `captcha` is the human
+ * check (humanCheck.ts): the box wants a solved puzzle with the next try.
  */
 export type EmailSignInReason =
   | 'invalid'
@@ -521,13 +538,18 @@ export type EmailSignInReason =
   | 'github_account'
   | 'google_account'
   | 'banned'
+  | 'captcha'
   | 'network'
   | 'unknown';
 
 const EMAIL_REASONS = new Set<EmailSignInReason>([
   'invalid', 'wait', 'address', 'ip', 'busy', 'off', 'send', 'format',
-  'expired', 'locked', 'wrong', 'used', 'github_account', 'google_account',
+  'expired', 'locked', 'wrong', 'used', 'github_account', 'google_account', 'captcha',
 ]);
+
+/** Why the box did not take a solved check it was sent. */
+export type HumanCheckRefusal = 'invalid' | 'expired' | 'weak' | 'spent';
+const CHECK_REFUSALS = new Set<HumanCheckRefusal>(['invalid', 'expired', 'weak', 'spent']);
 
 export class EmailSignInError extends Error {
   readonly reason: EmailSignInReason;
@@ -536,11 +558,20 @@ export class EmailSignInError extends Error {
   readonly retryAfter: number;
   /** Tries left on the code after a wrong one. Null when not given. */
   readonly attemptsLeft: number | null;
+  /** The puzzle to solve before trying again, with reason `captcha`. */
+  readonly challenge: HumanCheckChallenge | null;
+  /** Why a solved check sent with this try was not taken. Null when none was sent. */
+  readonly check: HumanCheckRefusal | null;
   constructor(
     message: string,
     reason: EmailSignInReason,
     status: number,
-    extra: { retryAfter?: number; attemptsLeft?: number | null } = {}
+    extra: {
+      retryAfter?: number;
+      attemptsLeft?: number | null;
+      challenge?: HumanCheckChallenge | null;
+      check?: HumanCheckRefusal | null;
+    } = {}
   ) {
     super(message);
     this.name = 'EmailSignInError';
@@ -548,6 +579,8 @@ export class EmailSignInError extends Error {
     this.status = status;
     this.retryAfter = Math.max(0, Math.ceil(extra.retryAfter ?? 0));
     this.attemptsLeft = extra.attemptsLeft ?? null;
+    this.challenge = extra.challenge ?? null;
+    this.check = extra.check ?? null;
   }
 }
 
@@ -589,11 +622,17 @@ async function postToCodeDoor(path: string, body: Record<string, unknown>): Prom
   const header = Number(response.headers.get('Retry-After'));
   const retryAfter = typeof payload.retryAfter === 'number' ? payload.retryAfter : Number.isFinite(header) ? header : 0;
   const attemptsLeft = typeof payload.attemptsLeft === 'number' ? payload.attemptsLeft : null;
+  // A 428 carries the puzzle. One this device cannot read is no use to it, and
+  // the screen treats that as any other refusal.
+  const challenge = reason === 'captcha' ? readChallenge(payload.challenge) : null;
+  if (reason === 'captcha' && !challenge) reason = 'unknown';
+  const givenCheck = typeof payload.check === 'string' ? (payload.check as HumanCheckRefusal) : null;
+  const check = givenCheck && CHECK_REFUSALS.has(givenCheck) ? givenCheck : null;
   throw new EmailSignInError(
     typeof payload.error === 'string' ? payload.error : 'Could not sign in with email',
     reason,
     response.status,
-    { retryAfter, attemptsLeft }
+    { retryAfter, attemptsLeft, challenge, check }
   );
 }
 
@@ -602,12 +641,15 @@ async function postToCodeDoor(path: string, body: Record<string, unknown>): Prom
  *
  * The answer is the same whether or not the address has an account, so the
  * screen can only say a code is on its way if the address can get mail.
+ * `proof` is a solved human check, sent when the box asked for one.
  */
 export async function requestEmailCode(
-  email: string
+  email: string,
+  proof?: HumanCheckProof | null
 ): Promise<{ resendAfter: number; expiresIn: number; digits: number }> {
   const payload = await postToCodeDoor('/api/openscreengen/auth/email/code', {
     email: normalizeEmailAddress(email),
+    ...(proof ? { captcha: proof } : {}),
   });
   return {
     resendAfter: Math.max(0, Number(payload.resendAfter) || 0),
@@ -620,16 +662,19 @@ export async function requestEmailCode(
  * Trade the code for a session, and keep it.
  *
  * `isNew` is true when this address had no account until now; `needsName`
- * when the account has no name yet, which is the cue to ask for one.
+ * when the account has no name yet, which is the cue to ask for one. `proof`
+ * is a solved human check, sent when the box asked for one.
  */
 export async function signInWithEmailCode(
   email: string,
-  code: string
+  code: string,
+  proof?: HumanCheckProof | null
 ): Promise<{ session: DiscoverSession; isNew: boolean; needsName: boolean }> {
   const address = normalizeEmailAddress(email);
   const payload = await postToCodeDoor('/api/openscreengen/auth/email', {
     email: address,
     code: String(code ?? '').replace(/\D+/g, ''),
+    ...(proof ? { captcha: proof } : {}),
   });
 
   const viewer = payload.record as DiscoverAuthor | undefined;

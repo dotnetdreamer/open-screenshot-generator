@@ -25,7 +25,7 @@ import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, erro
 // ---------- the icon set ----------
 
 /**
- * Eleven hand drawn marks on one 20x20 grid, stroked and never filled.
+ * Twelve hand drawn marks on one 20x20 grid, stroked and never filled.
  *
  * They are written out here rather than pulled from an icon package for the
  * same reason nothing else in this directory is vendored: the box may have no
@@ -39,7 +39,8 @@ import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, erro
  * screenshots before it is text. Cloud projects is two stacked boards, the
  * documents themselves, while Storage is a database cylinder, the disk they
  * sit on: the two pages count the same rows from opposite ends and the icons
- * should say which end you are at. Integrity is a shield with a dot under it
+ * should say which end you are at. Plans is three stacked tiers, widest at the
+ * bottom, because a plan is a step on a ladder. Integrity is a shield with a dot under it
  * rather than a warning triangle, because the page reports leads and not
  * verdicts and a triangle is a verdict.
  */
@@ -58,6 +59,8 @@ const ICON = {
   storage:
     '<ellipse cx="10" cy="5.4" rx="6.6" ry="2.6"/><path d="M3.4 5.4v8.6c0 1.44 2.96 2.6 6.6 2.6s6.6-1.16 6.6-2.6V5.4"/><path d="M16.6 9.8c0 1.44-2.96 2.6-6.6 2.6S3.4 11.24 3.4 9.8"/>',
   risk: '<path d="M10 2.6 3.4 5.2v5c0 3.5 2.72 6.1 6.6 7 3.88-.9 6.6-3.5 6.6-7v-5z"/><path d="M10 7.4v3.2M10 13.3v.1"/>',
+  plans:
+    '<rect x="5.8" y="3" width="8.4" height="3.6" rx="1.6"/><rect x="4.2" y="8.2" width="11.6" height="3.6" rx="1.6"/><rect x="2.6" y="13.4" width="14.8" height="3.6" rx="1.6"/>',
   // Sliders and not the usual cog, for two reasons. The Settings page is 28
   // tunables and a row of sliders says that; and a cog is a circle wearing
   // rays, which at 17px is the same mark as the sun on the theme switch two
@@ -91,8 +94,8 @@ const THEME_SAID = {
  * moderation surfaces in the order a report travels through them, Feed to
  * Comments to Accounts, then Cloud projects because that is the same content
  * from the disk's side. Growth, Tags and surfaces and Storage are the reading
- * pages, and Integrity, Settings and Tables sit at the bottom because they are
- * the ones you go to on purpose rather than the ones you land on.
+ * pages, and Integrity, Plans, Settings and Tables sit at the bottom because
+ * they are the ones you go to on purpose rather than the ones you land on.
  *
  * `badge` names what the rail count on that row means. Only three rows have
  * one, and the label is here rather than in `setRailCount` so the number in
@@ -109,6 +112,7 @@ const ROUTES = [
   { id: 'tags', label: 'Tags and categories', load: () => import('./views/tags.js') },
   { id: 'storage', label: 'Storage', load: () => import('./views/storage.js') },
   { id: 'risk', label: 'Data checks', badge: 'issues to review', load: () => import('./views/risk.js') },
+  { id: 'plans', label: 'Plans', load: () => import('./views/plans.js') },
   { id: 'settings', label: 'Settings', load: () => import('./views/settings.js') },
   { id: 'tables', label: 'Database tables', load: () => import('./views/tables.js') },
 ];
@@ -538,9 +542,30 @@ function parseHash() {
   return { route: bits[0], params: {} };
 }
 
+/**
+ * The address of the page the drawers open over, so that closing one goes back
+ * to it: an account opened over Plans, from the search box say, closes onto
+ * Plans and not onto Accounts. Kept whole, because extra segments belong to the
+ * view (Tables names its collection in one). Empty until a page has been shown
+ * at its own address, as when the dashboard opens straight onto a drawer.
+ */
+let pageAddress = '';
+
 function onRoute() {
   const { route, params } = parseHash();
+  if (!params.detail) pageAddress = location.hash;
   mount(route, params);
+}
+
+/**
+ * Where a closing drawer sends the operator: the page under it, at the address
+ * it was shown at, or the page's own address when it was never shown at one.
+ * Views reach it as `window.__dash.pageHash`.
+ */
+export function pageHash() {
+  const route = currentRoute || ROUTES[0].id;
+  const shown = pageAddress.replace(/^#\/?/, '').split('/').filter(Boolean)[0];
+  return pageAddress && shown === route ? pageAddress : `#/${route}`;
 }
 
 /**
@@ -1214,8 +1239,9 @@ boot();
 /**
  * The handle every view uses.
  *
- * `go` for navigation, `setRailCount` for the queue badges, and the whole theme
- * module so a chart can ask which palette it is drawing on and repaint itself
- * when that changes, without importing this file and closing the cycle.
+ * `go` for navigation, `pageHash` for a drawer to close back onto the page under
+ * it, `setRailCount` for the queue badges, and the whole theme module so a chart
+ * can ask which palette it is drawing on and repaint itself when that changes,
+ * without importing this file and closing the cycle.
  */
-window.__dash = { go, setRailCount, theme };
+window.__dash = { go, pageHash, setRailCount, theme };

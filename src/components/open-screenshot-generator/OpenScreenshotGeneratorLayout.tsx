@@ -317,6 +317,8 @@ import {
 import {
   buildShareUrl,
   clearSharedSlugFromUrl,
+  cloudApi,
+  cloudSentence,
   getCloudLink,
   loadProjectFromCloud,
   openSharedProject,
@@ -1952,8 +1954,16 @@ export function OpenScreenshotGeneratorLayout() {
   // open-state to track here.
   const [isSavingToCloud, setIsSavingToCloud] = useState(false);
   // Set when a cloud save would land on top of a copy this device did not
-  // write, which means another device saved in between.
-  const [cloudConflict, setCloudConflict] = useState<CloudProject | null>(null);
+  // write, which means another device saved in between. With it, what the
+  // question is about: the local project and the account that save was for,
+  // and what Replace goes on to do (the save that ran into the other copy, or
+  // the share link that needed that save first).
+  const [cloudConflict, setCloudConflict] = useState<{
+    remote: CloudProject;
+    projectId: string | null;
+    accountId: string | null;
+    then: 'save' | 'share';
+  } | null>(null);
   // What this device remembers about the open project's cloud copy: whether
   // there is one, and whether it has a live link. Refreshed after every save and
   // whenever the open project changes.
@@ -5906,39 +5916,97 @@ export function OpenScreenshotGeneratorLayout() {
       requireCloudSignIn('Your session expired. Sign in again to reach your cloud projects.');
       return;
     }
+    // The box's reasons come in lower case and the editor's own end in a full
+    // stop. Either way this shows a capitalised sentence with no final period,
+    // like the account copy.
+    const reason = error instanceof Error ? cloudSentence(error.message) : '';
     toast({
       title,
-      description: error instanceof Error ? error.message : 'Something went wrong.',
+      description: reason || 'Something went wrong',
       variant: 'destructive',
     });
   };
 
+  /** A save ran into a copy it did not expect: ask about it, for that save's project and account. */
+  const askAboutCloudCopy = (error: CloudConflictError, then: 'save' | 'share') =>
+    setCloudConflict({ remote: error.remote, projectId: error.projectId, accountId: error.accountId, then });
+
   /**
-   * The upload. `force` is only ever true on the second attempt, after the
-   * conflict dialog has been answered.
+   * The question the conflict dialog is asking, while an answer still counts:
+   * the same project open, in the same account, as the save that asked. The
+   * account can change while the dialog is open (from another tab), and
+   * Replace would then write over or share a copy nobody was asked about. So
+   * the dialog closes with nothing done, and says so under `title`.
    */
-  const runCloudSave = async (force = false): Promise<boolean> => {
+  const stillAsked = (title: string) => {
+    const ask = cloudConflict;
+    if (!ask) return null;
+    if (ask.projectId === activeProjectIdRef.current && ask.accountId === cloudApi.accountId()) return ask;
+    setCloudConflict(null);
+    toast({
+      title,
+      description: 'The account or the open project changed after this was asked. Save again to check the cloud copy',
+    });
+    return null;
+  };
+
+  /**
+   * The upload. `replace` is only ever given on the second attempt, after the
+   * conflict dialog has been answered: the copy it showed, and only that copy.
+   */
+  const runCloudSave = async (replace?: CloudProject): Promise<boolean> => {
     if (!activeProjectId) return false;
     setIsSavingToCloud(true);
     try {
       // saveProjectToCloud reads the stored row; commit pending edits first.
+      const startedAt = Date.now();
       flushProjectSave();
-      const { project, failedAssets } = await saveProjectToCloud(activeProjectId, { force });
+      const saved = await saveProjectToCloud(activeProjectId, { replace });
+      const { project, failedAssets, refusedAssets, refusedReason } = saved;
       setCloudConflict(null);
       // This push covers everything the automatic one was waiting to send, and
-      // an overwrite here is also the answer to whatever it was paused on.
-      cloudAutoSave.noteSaved();
+      // an overwrite here is also the answer to whatever it was paused on. The
+      // chip then shows what this save left: files still to send, or a file
+      // that did not fit.
+      cloudAutoSave.noteSaved(saved, startedAt);
       await refreshCloudLink();
+      // Somebody changed accounts while it ran. A save keeps the account it
+      // began with, so the project is in that one, not in the one on screen.
+      if (saved.accountId !== cloudApi.accountId()) {
+        toast({
+          title: 'Saved to the account you started with',
+          description: `"${project.name}" went to the account you were signed in to when the save started`,
+        });
+        return true;
+      }
+      // Files the cloud turned down for size come first: saving again sends
+      // them to the same limit, so the toast says what is in the way instead.
+      if (refusedAssets.length) {
+        const others = failedAssets.length - refusedAssets.length;
+        toast({
+          title: `Saved, but ${refusedAssets.length === 1 ? 'a file' : `${refusedAssets.length} files`} did not fit`,
+          description: [
+            `"${project.name}" is saved without ${refusedAssets.length === 1 ? 'that file' : 'those files'}`,
+            refusedReason,
+            others ? `${others === 1 ? 'One other file' : `${others} other files`} did not upload` : '',
+            others ? 'Save again to send the rest' : '',
+          ]
+            .filter(Boolean)
+            .join('. '),
+          variant: 'destructive',
+        });
+        return true;
+      }
       toast({
         title: failedAssets.length ? 'Saved, with files still to upload' : 'Saved to the cloud',
         description: failedAssets.length
-          ? `"${project.name}" is saved, but ${failedAssets.length} file${failedAssets.length === 1 ? '' : 's'} did not upload. Save again to finish.`
-          : `"${project.name}" is in your cloud. Open it from any device you sign in on.`,
+          ? `"${project.name}" is saved, but ${failedAssets.length} file${failedAssets.length === 1 ? '' : 's'} did not upload. Save again to finish`
+          : `"${project.name}" is in your cloud. Open it from any device you sign in on`,
       });
       return true;
     } catch (error) {
       if (error instanceof CloudConflictError) {
-        setCloudConflict(error.remote);
+        askAboutCloudCopy(error, 'save');
         return false;
       }
       handleCloudError(error, 'Could not save to the cloud');
@@ -5971,8 +6039,15 @@ export function OpenScreenshotGeneratorLayout() {
    * One action rather than three, because "share this project with somebody" is
    * one intention. An unsaved project is saved first: a link to nothing would be
    * the most confusing possible outcome of clicking this.
+   *
+   * That save asks before it writes over a newer copy, like any other. `replace`
+   * is given only when Replace in the conflict dialog brings it back here.
+   *
+   * The save and the share go to the account signed in when this began, and the
+   * link is copied only while that account is still the one on screen. After a
+   * change of account it would open the other account's copy.
    */
-  const handleCopyProjectLink = async () => {
+  const handleCopyProjectLink = async (replace?: CloudProject) => {
     if (!isCloudSignedIn) {
       requireCloudSignIn('Sign in to get a shareable link for this project.');
       return;
@@ -5986,26 +6061,61 @@ export function OpenScreenshotGeneratorLayout() {
       return;
     }
 
+    const session = cloudApi.session();
+    const accountId = session?.viewer?.id ?? null;
+    const linkNotCopied = () =>
+      toast({
+        title: 'Link not copied',
+        description: 'The link is for the account you were signed in to when you asked. Switch back to that account to copy it',
+        variant: 'destructive',
+      });
+
     // Already shared: copy what exists rather than minting a new slug, which
-    // would break a link somebody has already been sent.
-    const existing = await getCloudLink(activeProjectId, discoverSession?.viewer?.id ?? null);
+    // would break a link somebody has already been sent. Files the last save
+    // left behind are still missing from what the link opens, so this copy
+    // says so as the first one did.
+    const existing = await getCloudLink(activeProjectId, accountId);
     if (existing?.visibility === 'link' && existing.shareSlug) {
-      await copyShareUrl(buildShareUrl(existing.shareSlug));
+      if (cloudApi.accountId() !== accountId) {
+        linkNotCopied();
+        return;
+      }
+      await copyShareUrl(buildShareUrl(existing.shareSlug), existing.pendingAssets?.length ?? 0);
       return;
     }
 
     setIsSavingToCloud(true);
     try {
       // saveProjectToCloud reads the stored row; commit pending edits first.
+      const startedAt = Date.now();
       flushProjectSave();
-      const saved = await saveProjectToCloud(activeProjectId, { force: !!existing });
-      cloudAutoSave.noteSaved();
-      const result = await setCloudProjectShared(saved.project.id, activeProjectId, true);
+      const saved = await saveProjectToCloud(activeProjectId, { replace, session });
+      setCloudConflict(null);
+      cloudAutoSave.noteSaved(saved, startedAt);
+      // Changed accounts while it saved: the project went to the account the
+      // save began with. A link to that copy is not what the account on screen
+      // asked for, so none is made.
+      if (saved.accountId !== cloudApi.accountId()) {
+        await refreshCloudLink();
+        toast({
+          title: 'No link made',
+          description: `"${saved.project.name}" went to the account you were signed in to when the save started`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      // As the same account as the save, so the link is for that copy. If the
+      // account changed while it ran, that link is the other account's.
+      const result = await setCloudProjectShared(saved.project.id, activeProjectId, true, session);
       await refreshCloudLink();
-      await copyShareUrl(result.url);
+      if (saved.accountId !== cloudApi.accountId()) {
+        linkNotCopied();
+        return;
+      }
+      await copyShareUrl(result.url, saved.failedAssets.length);
     } catch (error) {
       if (error instanceof CloudConflictError) {
-        setCloudConflict(error.remote);
+        askAboutCloudCopy(error, 'share');
       } else {
         handleCloudError(error, 'Could not create a link');
       }
@@ -6055,6 +6165,10 @@ export function OpenScreenshotGeneratorLayout() {
    *
    * `rotate` is the reset: a new slug AND a new key, which is what makes every
    * link handed out so far open nothing at all.
+   *
+   * The save and the share go to the account signed in when this began. After
+   * a change of account the invite would open the other account's copy, so the
+   * room is not started, or is left again, and nothing is copied.
    */
   const startCollabSession = async (options: { rotate?: boolean } = {}) => {
     if (!isCloudAvailable) return;
@@ -6074,21 +6188,35 @@ export function OpenScreenshotGeneratorLayout() {
     setIsCollabWorking(true);
     try {
       // The push reads the stored row, exactly as every other cloud path does.
+      const startedAt = Date.now();
       flushProjectSave();
-      const accountId = discoverSession?.viewer?.id ?? null;
+      const session = cloudApi.session();
+      const accountId = session?.viewer?.id ?? null;
+      const accountChanged = () => {
+        if (cloudApi.accountId() === accountId) return false;
+        toast({
+          title: 'Session not started',
+          description: 'You changed accounts while the session was starting. Start it again from this account',
+          variant: 'destructive',
+        });
+        return true;
+      };
       let link = await getCloudLink(activeProjectId, accountId);
       if (!link) {
-        await saveProjectToCloud(activeProjectId);
-        cloudAutoSave.noteSaved();
+        cloudAutoSave.noteSaved(await saveProjectToCloud(activeProjectId, { session }), startedAt);
         link = await getCloudLink(activeProjectId, accountId);
       }
+      // Changed accounts while it saved: the copy is the other account's, and
+      // turning its link on would share it without anyone there asking.
+      if (accountChanged()) return;
       if (!link) throw new Error('This project could not be saved to the cloud.');
 
       let slug = link.shareSlug;
       if (options.rotate || link.visibility !== 'link' || !slug) {
-        const shared = await setCloudProjectShared(link.recordId, activeProjectId, true);
+        const shared = await setCloudProjectShared(link.recordId, activeProjectId, true, session);
         slug = shared.shareSlug;
       }
+      if (accountChanged()) return;
       let key = options.rotate ? '' : link.collabKey ?? '';
       if (!key) {
         key = newRoomKey();
@@ -6098,12 +6226,16 @@ export function OpenScreenshotGeneratorLayout() {
       collabProjectRef.current = activeProjectId;
       if (options.rotate) collab.stop();
       await collab.start(slug, key);
+      if (accountChanged()) {
+        collab.stop();
+        return;
+      }
       setCollabInvite({ slug, key });
       await refreshCloudLink();
       setIsCollabOpen(true);
       await copyCollabUrl(buildInviteUrl(slug, key));
     } catch (error) {
-      if (error instanceof CloudConflictError) setCloudConflict(error.remote);
+      if (error instanceof CloudConflictError) askAboutCloudCopy(error, 'save');
       else handleCloudError(error, 'Could not start the session');
     } finally {
       setIsCollabWorking(false);
@@ -6254,7 +6386,7 @@ export function OpenScreenshotGeneratorLayout() {
    * WebViews have refused it before. The toast shows the URL either way, so the
    * link is always selectable even when the write failed.
    */
-  const copyShareUrl = async (url: string) => {
+  const copyShareUrl = async (url: string, missing = 0) => {
     if (!url) return;
     let copied = false;
     try {
@@ -6263,11 +6395,21 @@ export function OpenScreenshotGeneratorLayout() {
     } catch {
       copied = false;
     }
+    // The link opens what reached the cloud, so files the last save left
+    // behind (`missing`) are named here too: the one toast on screen is this one.
+    const gap = missing
+      ? `${missing === 1 ? 'One file' : `${missing} files`} did not reach the cloud, so the copy opens without ${missing === 1 ? 'it' : 'them'}`
+      : '';
     toast({
-      title: copied ? 'Link copied' : 'Your share link',
+      title: `${copied ? 'Link copied' : 'Your share link'}${
+        missing ? `, with ${missing === 1 ? 'a file' : `${missing} files`} missing` : ''
+      }`,
       description: copied
-        ? 'Anyone with this link can open a copy of this project. Turn it off from Your cloud projects.'
-        : url,
+        ? ['Anyone with this link can open a copy of this project', 'Turn it off from Your cloud projects', gap]
+            .filter(Boolean)
+            .join('. ')
+        : [url, gap].filter(Boolean).join(' '),
+      variant: missing ? 'destructive' : undefined,
     });
   };
 
@@ -13298,7 +13440,7 @@ const generateRandomProjectName = (): string => {
                             requireCloudSignIn('Sign in and this project is kept in your cloud on its own.')
                           }
                           onSaveNow={cloudAutoSave.saveNow}
-                          onResolveConflict={(remote) => setCloudConflict(remote)}
+                          onResolveConflict={(conflict) => askAboutCloudCopy(conflict, 'save')}
                         />
                         {/* The second destination. Renders nothing at all until
                             somebody turns syncing on AND has saved this project
@@ -14082,13 +14224,17 @@ const generateRandomProjectName = (): string => {
             onOpenChange={(open) => {
               if (!open) setCloudConflict(null);
             }}
-            remote={cloudConflict}
+            remote={cloudConflict?.remote ?? null}
             isSaving={isSavingToCloud}
-            onOverwrite={() => void runCloudSave(true)}
+            onOverwrite={() => {
+              const ask = stillAsked('Nothing replaced');
+              if (!ask) return;
+              void (ask.then === 'share' ? handleCopyProjectLink(ask.remote) : runCloudSave(ask.remote));
+            }}
             onOpenRemote={() => {
-              const remote = cloudConflict;
+              const ask = stillAsked('Nothing opened');
               setCloudConflict(null);
-              if (remote) void handleOpenCloudProject(remote, false);
+              if (ask) void handleOpenCloudProject(ask.remote, false);
             }}
           />
 

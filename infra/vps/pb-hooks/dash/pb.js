@@ -750,6 +750,17 @@ export const moderate = (payload) =>
 export const recount = (payload) =>
   request('/api/openscreengen/dash/recount', { method: 'POST', body: JSON.stringify(payload) });
 
+/** Every plan with the number of accounts on it (105_plans.pb.js). */
+export const plans = () => request('/api/openscreengen/dash/plans');
+
+/**
+ * Change plans: `{ action, ref, ... }` with `action` one of create, update,
+ * default, delete, or assign (`{ account, plan }`, an empty plan for the
+ * default). `ref` comes from `ui.newRef()`, as for `moderate`.
+ */
+export const planAction = (payload) =>
+  request('/api/openscreengen/dash/plans', { method: 'POST', body: JSON.stringify(payload) });
+
 /** PocketBase's own liveness endpoint, for the services panel on Pulse. */
 export const health = () => request('/api/health');
 
