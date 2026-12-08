@@ -28,6 +28,7 @@
  */
 
 import type { ArtboardState, CreativeAssetKind, Size } from '@/types/artboard';
+import { boardFileToken } from '@/lib/fileNames';
 import { ICON_SIZE, isIconBoard } from '@/lib/appIcon/specs';
 
 export interface PixelRect {
@@ -352,7 +353,10 @@ export function creativeFileStem(board: Pick<ArtboardState, 'creativeAsset' | 'a
   if (!isCreativeAssetKind(board.creativeAsset)) return null;
   const spec = creativeSpec(board.creativeAsset);
   const name = board.name.trim();
-  const named = name && name !== spec.boardName ? `_${name.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '')}` : '';
+  // Letters and digits only, cut to the length any artboard name gets in a
+  // file name: a browser cancels a download whose name is too long.
+  const named =
+    name && name !== spec.boardName ? `_${boardFileToken(name.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, ''))}` : '';
   return `${spec.fileTag}${named}_${Math.round(board.size.width)}x${Math.round(board.size.height)}`;
 }
 

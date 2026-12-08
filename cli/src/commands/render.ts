@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { flagList, flagString, flagNumber } from '../args.js';
 import { DEFAULTS, defaultFormatsFor } from '../config.js';
+import { unaskedFilesFix } from '../downloads.js';
 import { isCanvasFormat, resolveDeviceFormat, type DeviceFormat } from '../formats.js';
 import { readPngFile } from '../verify/png.js';
 import { checkRequiredIphoneSlot, rulesetFor } from '../verify/rules.js';
@@ -322,9 +323,9 @@ export interface WrittenFile {
  * Wait for exactly these filenames to appear, freshly written.
  *
  * `since` is what makes this a check rather than a formality: a same-named file
- * left over from an earlier run already satisfies "exists", and the browser
- * would have saved the new one as "name (1).png" beside it. Requiring a recent
- * mtime catches that case, and reportDuplicates() below turns it into a fix.
+ * left over from an earlier run already satisfies "exists", whether or not this
+ * run's download lands. Requiring a recent mtime catches that. Files that land
+ * under other names are listed, and unaskedFilesFix() (downloads.ts) says why.
  */
 export async function waitForFiles(
   dir: string,
@@ -372,10 +373,11 @@ export async function waitForFiles(
 }
 
 /**
- * Files that landed during the run under a name nobody asked for. There are two
- * ways that happens and both are worth naming rather than guessing at: the
- * directory already held the name, so the browser saved "name (1).png" beside
- * it, or the name contained something the browser strips from a download.
+ * Files that landed during the run under a name nobody asked for. There are
+ * three ways that happens and each is worth naming rather than guessing at: the
+ * browser was still writing a download (its ".crdownload"), the directory
+ * already held the name and the browser saved "name (1).png" beside it, or the
+ * browser spelled the name another way than the export reported it.
  */
 function arrivedUnasked(dir: string, expected: string[], since: number): string[] {
   const wanted = new Set(expected);
@@ -538,7 +540,7 @@ export async function run(ctx: CommandContext): Promise<number> {
     throw driverError(
       `${missing.length} of ${filenames.length} files never arrived in ${ctx.outDir}: ${missing.join(', ')}`,
       unexpected.length
-        ? `The browser saved these instead: ${unexpected.join(', ')}. Clear the output directory, or render into a fresh --out.`
+        ? unaskedFilesFix(missing, unexpected, Math.round(waitMs / 1000))
         : `The download may still be in flight. Raise --timeout above ${Math.round(waitMs / 1000)}s, or check that ${ctx.outDir} is writable.`,
       { missing, unexpected, written: written.map((file) => file.filename) }
     );

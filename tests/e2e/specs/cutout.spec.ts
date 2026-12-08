@@ -455,6 +455,33 @@ test.describe('Remove background', () => {
     });
   }
 
+  // A picture's name comes from its file and goes into the saved file's name
+  // as it is. Chrome saves a picture named "con" as "_con.png" (Windows keeps
+  // "con" for the console), so the desktop app's save dialog offers that same
+  // name: desktop.ts spells every save through fileNames.ts. Windows 11's real
+  // dialog took "con.png" too (December 2026), so this pins the one spelling.
+  test('a picture named after a Windows device is saved under the name the browser gives it', async ({ page, isDesktop, tauri }) => {
+    await routeModels(page);
+    const editor = new Editor(page);
+    await editor.goto();
+    test.skip(!(await canStoreBlobsInIndexedDb(page)), NO_BLOBS);
+    await editor.startBlankProject();
+    const view = await openView(page);
+    await view.getByTestId('cutout-file-input').setInputFiles({ name: 'con.png', mimeType: 'image/png', buffer: LOGO });
+    await expect(view.getByText('Plain background removed', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+    if (isDesktop) {
+      await view.getByRole('button', { name: 'Export as PNG', exact: true }).click();
+      const save = await tauri.waitForCall('plugin:dialog|save');
+      expect((save.args.options as { defaultPath?: string }).defaultPath).toBe('_con.png');
+      expect((await tauri.waitForFiles(1)).map((file) => file.path)).toEqual(['/tmp/osg-e2e/_con.png']);
+    } else {
+      const downloaded = page.waitForEvent('download');
+      await view.getByRole('button', { name: 'Export as PNG', exact: true }).click();
+      expect((await downloaded).suggestedFilename()).toBe('_con.png');
+    }
+  });
+
   test('an empty library keeps backup access available', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('open-screenshot-generator.account', JSON.stringify({

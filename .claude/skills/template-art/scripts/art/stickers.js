@@ -189,4 +189,7 @@ STICKERS['sticker-comic-cap'] = () => {
   ];
 };
 
+// Tickrow's thumbs-up: the same white glove the student wears in student.js.
+STICKERS['sticker-comic-thumbs-up'] = () => require('./student').gloveLayers(P(0, 0), -8, 1.6, O);
+
 module.exports = { STICKERS, renderLayers };

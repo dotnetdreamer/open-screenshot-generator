@@ -876,11 +876,11 @@
           "type": "shape",
           "name": "Card",
           "position": {
-            "x": 46,
+            "x": 49,
             "y": 560
           },
           "size": {
-            "width": 1114,
+            "width": 1108,
             "height": 330
           },
           "rotation": 0,

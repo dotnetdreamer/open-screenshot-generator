@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillTemplate, type PlaceableShot } from '@/lib/intake/autoFill';
-import type { ArtboardState, DeviceFrameElementProps, DeviceType, Project } from '@/types/artboard';
+import { fillTemplate, slotOwners, type PlaceableShot } from '@/lib/intake/autoFill';
+import type { ArtboardElement, ArtboardState, DeviceFrameElementProps, DeviceType, Project } from '@/types/artboard';
 
 function frame(id: string, deviceType: DeviceType): DeviceFrameElementProps {
   return {
@@ -18,8 +18,8 @@ function frame(id: string, deviceType: DeviceType): DeviceFrameElementProps {
   } as DeviceFrameElementProps;
 }
 
-function board(id: string, frames: DeviceFrameElementProps[]): ArtboardState {
-  return { id, name: id, position: { x: 0, y: 0 }, size: { width: 1206, height: 2622 }, backgroundColor: '#000000', zoom: 1, elements: frames };
+function board(id: string, elements: ArtboardElement[]): ArtboardState {
+  return { id, name: id, position: { x: 0, y: 0 }, size: { width: 1206, height: 2622 }, backgroundColor: '#000000', zoom: 1, elements };
 }
 
 function template(boards: ArtboardState[]): Project {
@@ -116,4 +116,141 @@ test('with no watch anywhere, the upload fills the frames in the order it came, 
   const shots = [shot('p1', 'iphone-15-pro'), shot('p2', 'iphone-15-pro')];
   const result = fillTemplate(phones, shots, { unusedBoards: 'repeat' });
   assert.deepEqual(screens(result.project), { a: 'asset:p1', b: 'asset:p2', c: 'asset:p1', d: 'asset:p2' });
+});
+
+/** A drawn layer, `width` wide from `x`, that carries on onto the board beside it when `span` is set. */
+function shape(id: string, x: number, width: number, extra: Partial<ArtboardElement> = {}): ArtboardElement {
+  return {
+    id,
+    type: 'shape',
+    shapeType: 'circle',
+    position: { x, y: 600 },
+    size: { width, height: 360 },
+    rotation: 0,
+    scale: 1,
+    fillColor: '#ffffff',
+    ...extra,
+  } as unknown as ArtboardElement;
+}
+
+/** Board ids, and the layer ids on each. */
+function layers(project: Project): Record<string, string[]> {
+  return Object.fromEntries((project.projectData ?? []).map((b) => [b.id, b.elements.map((el) => el.id)]));
+}
+
+const phones = (...ids: string[]) => ids.map((id) => frame(id, 'iphone-15-pro'));
+
+// Tickrow's shape: title cards between phones, two phones on the sixth board,
+// and an eye on it that carries on onto the seventh.
+const tickrowLike = () =>
+  template([
+    board('b1', []),
+    board('b2', phones('p2')),
+    board('b3', []),
+    board('b4', phones('p4')),
+    board('b5', [shape('b5-ribbon', 900, 600, { spanArtboards: true })]),
+    board('b6', [
+      ...phones('p6-light', 'p6-dark'),
+      shape('b6-eye-white', 906, 600, { spanArtboards: true, groupId: 'eye' }),
+      shape('b6-eye-iris', 1096, 220, { spanArtboards: true, groupId: 'eye' }),
+      shape('b6-eye-lid', 906, 600, { spanArtboards: true, groupId: 'eye' }),
+    ]),
+    board('b7', [...phones('p7'), shape('b7-wave', -300, 700, { spanArtboards: true })]),
+  ]);
+
+const three = () => [shot('s1', 'iphone-15-pro'), shot('s2', 'iphone-15-pro'), shot('s3', 'iphone-15-pro')];
+
+test('a board the shots left cannot fill whole is passed over when the rest fit whole further on', () => {
+  const result = fillTemplate(tickrowLike(), three());
+  assert.deepEqual(
+    result.project.projectData?.map((b) => b.id),
+    ['b1', 'b2', 'b3', 'b4', 'b5', 'b7'],
+    'the two-phone board goes, and the one-phone board after it takes the third shot'
+  );
+  const s = screens(result.project);
+  assert.deepEqual([s.p2, s.p4, s.p7], ['asset:s1', 'asset:s2', 'asset:s3']);
+  assert.equal(result.placed, 3);
+  assert.equal(result.unfilled, 0, 'no empty phone');
+  assert.equal(result.trimmed, 1);
+});
+
+test('the slots Quick start lights up are the ones the fill uses', () => {
+  const owners = slotOwners(tickrowLike(), three(), 'trim');
+  assert.deepEqual(Object.fromEntries(owners), { p2: 0, p4: 1, p7: 2 });
+  // A card previews with 'keep', and puts the shots in the same frames.
+  const s = screens(fillTemplate(tickrowLike(), three(), { unusedBoards: 'keep' }).project);
+  assert.deepEqual([s.p2, s.p4, s['p6-light'], s.p7], ['asset:s1', 'asset:s2', '/data/projects/demo-p6-light.png', 'asset:s3']);
+});
+
+test('a board that cannot be filled whole is filled as far as it goes when passing it over would lose a shot', () => {
+  const twoAndTwo = template([board('b1', phones('a', 'b')), board('b2', phones('c', 'd'))]);
+  const result = fillTemplate(twoAndTwo, three());
+  const s = screens(result.project);
+  assert.deepEqual([s.a, s.b, s.c, s.d], ['asset:s1', 'asset:s2', 'asset:s3', undefined]);
+  assert.equal(result.placed, 3);
+  assert.deepEqual(slotOwners(twoAndTwo, three(), 'trim').get('c'), 2);
+});
+
+test('a drawing the trim cuts in half goes, with its group', () => {
+  // Four shots fill both phones of the sixth board, and nothing is left for the seventh.
+  const four = [...three(), shot('s4', 'iphone-15-pro')];
+  const result = fillTemplate(tickrowLike(), four);
+  const kept = layers(result.project);
+  assert.deepEqual(Object.keys(kept), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+  assert.deepEqual(kept.b6, ['p6-light', 'p6-dark'], 'no half of the eye at the edge of the last board');
+  assert.deepEqual(kept.b5, ['b5-ribbon'], 'the ribbon still meets the sixth board');
+});
+
+test('a drawing that would run onto a board it was not drawn for goes, on either side', () => {
+  // The sixth board is passed over, so the fifth and the seventh meet.
+  const kept = layers(fillTemplate(tickrowLike(), three()).project);
+  assert.deepEqual(kept.b5, [], 'the ribbon would run on into the seventh board');
+  assert.deepEqual(kept.b7, ['p7'], 'and the wave into the fifth');
+});
+
+test('a drawing mostly on its own board stays, and stops at its edge when another board sits beside it now', () => {
+  const sun = () => shape('b2-sun', 300, 1000, { spanArtboards: true, spanBehind: true });
+  // The last board: nine tenths of the sun is on it, and the rest runs off the picture.
+  const last = fillTemplate(template([board('b1', phones('p1')), board('b2', [...phones('p2'), sun()]), board('b3', phones('p3'))]), [
+    shot('s1', 'iphone-15-pro'),
+    shot('s2', 'iphone-15-pro'),
+  ]).project;
+  const ending = last.projectData?.[1].elements.find((el) => el.id === 'b2-sun');
+  assert.equal(ending?.spanArtboards, true, 'nothing is beside it to run onto, so it is left as drawn');
+
+  // The board after it is passed over, and the one after that takes its place.
+  const replaced = fillTemplate(
+    template([board('b1', phones('p1')), board('b2', [...phones('p2'), sun()]), board('b3', phones('p3a', 'p3b')), board('b4', phones('p4'))]),
+    three()
+  ).project;
+  assert.deepEqual(replaced.projectData?.map((b) => b.id), ['b1', 'b2', 'b4']);
+  const stopped = replaced.projectData?.[1].elements.find((el) => el.id === 'b2-sun');
+  assert.ok(stopped, 'the sun stays');
+  assert.equal(stopped.spanArtboards, undefined, 'and stops at the edge of its board instead of running onto b4');
+  assert.equal(stopped.spanBehind, undefined);
+});
+
+test('a drawing bigger than its board stays cut at the edge, rather than leave the board bare', () => {
+  // A calculator twice a board wide, laid across the seam: less than half of it is on the first board.
+  const calculator = shape('b1-calculator', -200, 2400, { spanArtboards: true, groupId: 'calculator' });
+  const strip = template([board('b1', [calculator]), board('b2', phones('p2a', 'p2b')), board('b3', phones('p3'))]);
+  const result = fillTemplate(strip, [shot('s1', 'iphone-15-pro')]);
+  assert.deepEqual(result.project.projectData?.map((b) => b.id), ['b1', 'b3']);
+  const kept = result.project.projectData?.[0].elements.find((el) => el.id === 'b1-calculator');
+  assert.ok(kept, 'the calculator stays on the first board');
+  assert.equal(kept.spanArtboards, undefined, 'and stops at its edge instead of covering the phone on b3');
+});
+
+test('a frame, words, and a group holding either stay, whatever they carry on onto', () => {
+  const words = { id: 'b2-words', type: 'text', content: 'Carries on', position: { x: 900, y: 200 }, size: { width: 600, height: 200 }, rotation: 0, scale: 1, spanArtboards: true } as unknown as ArtboardElement;
+  const held = template([
+    board('b1', [
+      { ...frame('p1', 'iphone-15-pro'), position: { x: 700, y: 400 }, spanArtboards: true, groupId: 'phone' } as DeviceFrameElementProps,
+      shape('b1-hand', 1000, 500, { spanArtboards: true, groupId: 'phone' }),
+      words,
+    ]),
+    board('b2', phones('p2')),
+  ]);
+  const result = fillTemplate(held, [shot('s1', 'iphone-15-pro')]);
+  assert.deepEqual(layers(result.project), { b1: ['p1', 'b1-hand', 'b2-words'] });
 });

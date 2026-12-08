@@ -397,6 +397,46 @@ function sidesRoundFrame(el: ArtboardElement, device: DeviceFrameElementProps): 
   return near.length >= 3 ? sides : null;
 }
 
+// How thick a button on a phone's side may be, and how far past the side (or
+// past a rim round it) its middle may stand, as a share of the frame's width.
+// Postie's, Lavish's and Paylark's are 1 to 2% thick and stand just outside.
+const BUTTON_REACH = 0.03;
+
+/**
+ * The buttons drawn on a frame's sides: thin shapes grouped with it and turned
+ * as it is, standing just outside one of its sides, or outside a rim drawn
+ * round it (`rims`, from sidesRoundFrame), and no longer than that side.
+ */
+function buttonsOnSides(elements: ArtboardElement[], device: DeviceFrameElementProps, rims: FrameSides[]): ArtboardElement[] {
+  if (!device.groupId) return [];
+  const frame = unturnedBox(device);
+  const reach = frame.width * BUTTON_REACH;
+  // How far out each side goes: the frame's own, or its rim's.
+  const out: FrameSides = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (const rim of rims) for (const side of SIDES) out[side] = Math.max(out[side], rim[side]);
+  const turn = (-(device.rotation || 0) * Math.PI) / 180;
+  const halfWidth = frame.width / 2;
+  const halfHeight = frame.height / 2;
+  return elements.filter((el) => {
+    if (el.id === device.id || el.groupId !== device.groupId || el.type !== 'shape') return false;
+    if (Math.abs((el.rotation || 0) - (device.rotation || 0)) > 0.01) return false;
+    const box = unturnedBox(el);
+    const dx = box.cx - frame.cx;
+    const dy = box.cy - frame.cy;
+    // Its middle in the frame's own axes, from the frame's middle.
+    const across = dx * Math.cos(turn) - dy * Math.sin(turn);
+    const down = dx * Math.sin(turn) + dy * Math.cos(turn);
+    const alongHeight = Math.abs(down) + box.height / 2 <= halfHeight;
+    const alongWidth = Math.abs(across) + box.width / 2 <= halfWidth;
+    const outside = (middle: number, half: number, rim: number) => middle > half && middle <= half + rim + reach;
+    const leftOrRight =
+      box.width <= reach && alongHeight && (outside(-across, halfWidth, out.left) || outside(across, halfWidth, out.right));
+    const topOrBottom =
+      box.height <= reach && alongWidth && (outside(-down, halfHeight, out.top) || outside(down, halfHeight, out.bottom));
+    return leftOrRight || topOrBottom;
+  });
+}
+
 const CORNERS = ['borderRadius', 'borderRadiusTopLeft', 'borderRadiusTopRight', 'borderRadiusBottomRight', 'borderRadiusBottomLeft'] as const;
 
 /**
@@ -585,7 +625,9 @@ export function picturesHolding(elements: ArtboardElement[], device: DeviceFrame
  *
  * A rim or a case drawn round a phone is drawn round a tablet by the swap
  * itself (swapDeviceInElements). Round a MacBook or an iMac there is nothing
- * to draw it along, so there it goes too.
+ * to draw it along, so there it goes too, and so do the buttons drawn on the
+ * phone's sides: kept, Lavish's, Paylark's and Postie's stood beside the
+ * MacBook as loose slivers.
  *
  * Read before the swap, from the frame's own box. Every swap the app makes on
  * its own goes through this (the device sets and the format conversion). A
@@ -604,10 +646,15 @@ export function layersLeftBehind(
   const gone = new Set(picturesHolding(elements, device).map((el) => el.id));
   if ((!isSlab(from) || !isSlab(to)) && !isStudioStyle(device.styleType)) {
     const screen = !device.rotation ? getDeviceScreenRect(device) : null;
+    const rims: FrameSides[] = [];
     for (const el of elements) {
       if (el.id === device.id || (screen && isScreenConformingOverlay(el, screen))) continue;
-      if (sidesRoundFrame(el, device)) gone.add(el.id);
+      const sides = sidesRoundFrame(el, device);
+      if (!sides) continue;
+      gone.add(el.id);
+      rims.push(sides);
     }
+    for (const el of buttonsOnSides(elements, device, rims)) gone.add(el.id);
   }
   return gone;
 }

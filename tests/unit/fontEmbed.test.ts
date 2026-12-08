@@ -11,6 +11,7 @@
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveFontEmbedCss, takeFontsLeftOut, whenNodeFontsLoaded } from '@/lib/fontEmbed';
+import { preloadGoogleFonts } from '@/services/fontService';
 
 // --- a page, as far as fontEmbed.ts looks at one -----------------------------
 
@@ -24,17 +25,65 @@ interface Deferred {
 const loads = new Map<string, Deferred>();
 /** Families the page already has. */
 const loaded = new Set<string>();
+/** Families the page has no rule for, so `load` has nothing to wait for and settles at once. */
+const undeclared = new Set<string>();
+/** Families installed on the computer, which a canvas draws without a rule (lowercased). */
+const installed = new Set<string>();
+/** Families the page holds a web font for, as `document.fonts` lists them. */
+const webFaces: string[] = [];
 /** Every `fetch` the module made, and how it was answered. */
 const fetched: string[] = [];
 let answer: (url: string, signal: AbortSignal | undefined) => Promise<Response>;
 let sheets: unknown[] = [];
+/** How a <link> to a stylesheet ends: loaded, or failed. */
+let linkAnswer: 'load' | 'error' = 'error';
 
 function familyOf(spec: string): string {
   return spec.slice(spec.indexOf('px ') + 3).split(',')[0].trim().replace(/["']/g, '');
 }
 
+/** What `document.createElement` hands back: the little of an element the font code touches. */
+class StandInElement {
+  id = '';
+  rel = '';
+  href = '';
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  private text = '';
+  constructor(readonly tag: string) {}
+  get textContent() {
+    return this.text;
+  }
+  /** A <style> given the built-in stylesheet declares what it names, and their files come at once. */
+  set textContent(css: string) {
+    this.text = css;
+    for (const [, family, url] of css.matchAll(/font-family: '([^']+)'; src: url\(([^)]+)\)/g)) {
+      sheets.push(declares(family, url));
+      undeclared.delete(family);
+      loaded.add(family);
+    }
+  }
+  remove() {
+    elements.delete(this.id);
+  }
+  getContext() {
+    let font = '';
+    return {
+      set font(value: string) {
+        font = value;
+      },
+      get font() {
+        return font;
+      },
+      // Wider in a family the computer has. A missing one measures as the generic after it.
+      measureText: () => ({ width: [...installed].some((family) => font.includes(`"${family}"`)) ? 120 : 100 }),
+    };
+  }
+}
+const elements = new Map<string, StandInElement>();
+
 const page = globalThis as unknown as Record<string, unknown>;
-page.window = { getComputedStyle: (element: { style: unknown }) => element.style };
+page.window = { getComputedStyle: (element: { style: unknown }) => element.style, addEventListener: () => {} };
 page.Node = { TEXT_NODE: 3 };
 page.HTMLInputElement = class {};
 page.HTMLTextAreaElement = class {};
@@ -54,10 +103,21 @@ page.document = {
   get styleSheets() {
     return sheets;
   },
+  head: {
+    appendChild(element: StandInElement) {
+      if (element.id) elements.set(element.id, element);
+      if (element.tag === 'link') queueMicrotask(() => (linkAnswer === 'load' ? element.onload : element.onerror)?.());
+    },
+  },
+  getElementById: (id: string) => elements.get(id) ?? null,
+  createElement: (tag: string) => new StandInElement(tag),
   fonts: {
+    forEach(visit: (face: { family: string }) => void) {
+      webFaces.forEach((family) => visit({ family }));
+    },
     load(spec: string) {
       const family = familyOf(spec);
-      if (loaded.has(family)) return Promise.resolve([]);
+      if (loaded.has(family) || undeclared.has(family)) return Promise.resolve([]);
       let pending = loads.get(family);
       if (!pending) {
         let arrive!: () => void;
@@ -258,4 +318,70 @@ test('a file that could not be read is asked for again by the next capture', asy
   const css = await stateOf(resolveFontEmbedCss(boardSetIn('Brand Eleven')));
   assert.equal(fetched.length, 2);
   assert.match(String(css), /font-family: "Brand Eleven"; src: url\(data:font\/woff2;base64,AAAA\)/);
+});
+
+// The built-in families come from one stylesheet the app asks Google Fonts for
+// when it opens (preloadGoogleFonts). From here on the page has asked for it.
+
+/** How many times the built-in stylesheet has been asked for. */
+const sheetRequests = () => fetched.filter((url) => url.startsWith('https://fonts.googleapis.com/')).length;
+
+test('text in a built-in family whose stylesheet never loaded is named, not exported as if it were there', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  // Offline when the app opened: the stylesheet comes neither inlined nor linked.
+  answer = () => Promise.reject(new Error('offline'));
+  linkAnswer = 'error';
+  undeclared.add('Outfit');
+  preloadGoogleFonts();
+  await settle();
+  assert.equal(sheetRequests(), 1);
+
+  takeFontsLeftOut();
+  const css = resolveFontEmbedCss(boardSetIn('Outfit'));
+  await pass(200);
+  // Nothing failed on the way, and the picture is in the fallback. It used to
+  // say nothing about it.
+  assert.equal(await stateOf(css), '');
+  assert.deepEqual(takeFontsLeftOut(), ['Outfit']);
+  assert.equal(sheetRequests(), 2, 'the capture asked for the stylesheet again first');
+});
+
+test('a built-in family installed on this computer is drawn by the capture too, so it is not named', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  answer = () => Promise.reject(new Error('offline'));
+  ['Lobster', 'Bangers', 'Pacifico'].forEach((family) => undeclared.add(family));
+  installed.add('lobster');
+  installed.add('pacifico');
+  // The page holds Pacifico as a web font whose rule it cannot read: the canvas
+  // draws it, the capture cannot.
+  webFaces.push('Pacifico');
+  takeFontsLeftOut();
+  for (const family of ['Lobster', 'Bangers', 'Pacifico']) {
+    const css = resolveFontEmbedCss(boardSetIn(family));
+    await pass(200);
+    await stateOf(css);
+  }
+  assert.deepEqual(takeFontsLeftOut(), ['Bangers', 'Pacifico']);
+});
+
+test('the stylesheet that could not load is asked for again, and the next picture is in the face', async () => {
+  answer = (url) =>
+    url.startsWith('https://fonts.googleapis.com/')
+      ? Promise.resolve(
+          new Response("@font-face { font-family: 'Outfit'; src: url(https://fonts.gstatic.com/s/outfit.woff2) format('woff2'); }", {
+            status: 200,
+          })
+        )
+      : Promise.resolve(new Response(new Blob(['font']), { status: 200 }));
+  const before = sheetRequests();
+  takeFontsLeftOut();
+  const css = resolveFontEmbedCss(boardSetIn('Outfit'));
+  await pass(200);
+  assert.match(String(await stateOf(css)), /font-family: "Outfit"; src: url\(data:font\/woff2;base64,AAAA\)/);
+  assert.deepEqual(takeFontsLeftOut(), []);
+  assert.equal(sheetRequests(), before + 1);
+
+  // In for good: the captures after it do not ask again.
+  await stateOf(resolveFontEmbedCss(boardSetIn('Outfit')));
+  assert.equal(sheetRequests(), before + 1);
 });

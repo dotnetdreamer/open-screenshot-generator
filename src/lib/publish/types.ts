@@ -56,6 +56,12 @@ export interface PublishImage {
    * for it, so a batch upload labels each set by what actually got painted.
    */
   locale?: string;
+  /**
+   * The font families the picture was drawn without (takeFontsLeftOut in
+   * src/lib/fontEmbed.ts), so the upload can say which of its pictures have
+   * their text in a different font. Absent when every font loaded.
+   */
+  fontsLeftOut?: string[];
 }
 
 /**

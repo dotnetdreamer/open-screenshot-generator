@@ -3,11 +3,20 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useR
 import { captureNodeToPng } from '@/lib/exportRaster';
 import { MissingPicturesError, collectTemplatePictures, pendingTemplatePictures, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
+import {
+  exportNotice,
+  uploadFontWarning,
+  type ExportOutcome,
+  type MissedArtboard,
+  type SavedFile,
+} from '@/lib/exportNotice';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
 import { loadCustomFontFamilies, loadCustomFonts, useCustomFonts } from '@/services/customFonts';
 import { isTauri, sanitizeFileName, saveBlobToDisk, saveBlobToPath, saveDataUrlToDisk, saveDataUrlToPath, pickExportDirectory, openExternal, fetchWebviewCrashInfo } from '@/lib/desktop';
-import { analyzeArtboardForVideo, exportArtboardVideo, projectHasVideoContent, type ArtboardVideoInfo } from '@/lib/video/videoExport';
+import { boardFileToken } from '@/lib/fileNames';
+import { analyzeArtboardForVideo, analyzeArtboardsForVideo, exportArtboardVideo, type ArtboardVideoInfo } from '@/lib/video/videoExport';
+import { isAppPreviewBoard } from '@/lib/video/content';
 import { getPlayback, stopPlayback } from '@/lib/video/playback';
 import { AUDIO_ACCEPT, saveAudio } from '@/lib/mediaStore';
 import { soundLayerName } from '@/lib/video/audio';
@@ -6526,40 +6535,24 @@ export function OpenScreenshotGeneratorLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /**
-   * Which fonts the pictures just taken went without, as the title of the
-   * toast that says so, or null when every font was there. A capture waits ten
-   * seconds for a font that is not coming and is then taken in the font the
-   * canvas falls back to. It used to say nothing, and the wrong font is easy
-   * to miss in a file until it is on the store.
-   */
-  const fontsLeftOutTitle = (): string | null => {
-    const families = takeFontsLeftOut();
-    if (families.length === 0) return null;
-    return `${families.length <= 2 ? families.join(' and ') : `${families.length} fonts`} did not load`;
-  };
-
   // Capture a list of artboards to PNG downloads by grabbing each board's
   // live DOM node (matched by artboard id). The list must be what the canvas
   // is currently rendering — for generated formats, handleConfirmExport
   // swaps the converted list in first and restores afterwards.
   // Rasterize ONE artboard from the live canvas DOM. Shared by the file export
   // and the store upload so both produce identical PNGs, and so the
-  // filter/background/unscale recipe only exists once. Returns null when the
-  // board is not currently mounted (nothing off-DOM can be captured).
-  const captureArtboardDataUrl = async (artboard: ArtboardState): Promise<string | null> => {
+  // filter/background/unscale recipe only exists once. Throws when the board
+  // is not mounted (nothing off-DOM can be captured): it returned null and
+  // toasted, and the store upload went on without the board, saying nothing
+  // once the toast was gone.
+  const captureArtboardDataUrl = async (artboard: ArtboardState): Promise<string> => {
     const artboardElement = document.querySelector(
       `[data-artboard-dom-id="${artboard.id}"]`
     ) as HTMLElement | null;
 
     if (!artboardElement) {
       console.warn(`Could not find DOM element for artboard: ${artboard.name}`);
-      toast({
-        title: "Export Warning",
-        description: `Could not find artboard '${artboard.name}' to export.`,
-        variant: "destructive",
-      });
-      return null;
+      throw new Error(`"${artboard.name}" could not be rendered. Try again.`);
     }
 
     // The capture waits for the faces this artboard is set in itself, for ten
@@ -6612,7 +6605,8 @@ export function OpenScreenshotGeneratorLayout() {
     order?: { indexById: Record<string, number>; total: number; stemById?: Record<string, string> },
     // Progress plumbing. `report` is fed one update per phase change so the
     // dialog can name what it is on; `formatLabel` tags a generated App Store
-    // pass. Returns the files actually written so the caller can summarise.
+    // pass. Returns the files actually written, the artboards gone past and
+    // the files drawn without a font, so the caller can summarise.
     progress?: {
       report: (update: Omit<PngExportProgress, 'fileCount'>) => void;
       formatLabel?: string;
@@ -6634,7 +6628,15 @@ export function OpenScreenshotGeneratorLayout() {
     const orderPadWidth = Math.max(2, String(order?.total ?? list.length).length);
     // `path` is set only where the file landed somewhere nameable (Tauri); a
     // web anchor download has no path to report.
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    // What went wrong on the way, for the caller to say once the run is over
+    // (exportNotice). A toast here was replaced by the run's own summary.
+    const missed: MissedArtboard[] = [];
+    // The saved files that went without a font, and the fonts, file by file:
+    // asked for the run as a whole, one file's fallback was put on them all.
+    const fontless: string[] = [];
+    const families = new Set<string>();
+    const pass = { language: progress?.localeLabel, size: progress?.formatLabel };
 
     for (const [index, artboard] of list.entries()) {
       // Cancellation lands between files: a half-written PNG helps nobody, and
@@ -6660,12 +6662,11 @@ export function OpenScreenshotGeneratorLayout() {
         const missing = await Promise.race([waitForArtboardPictures(artboardNode), stopped]);
         waiting = false;
         if (pngExportCancelRef.current) break;
-        // Still missing after the wait: say so now. Capturing would only wait
-        // all over again, past any Cancel pressed meanwhile.
+        // Still missing after the wait: go past it now. Capturing would only
+        // wait all over again, past any Cancel pressed meanwhile.
         if (missing?.length) {
-          const error = new MissingPicturesError(missing);
-          console.error("Error exporting artboard:", artboard.name, error);
-          toast({ title: `"${artboard.name}" wasn't exported`, description: error.message, variant: "destructive" });
+          console.error("Error exporting artboard:", artboard.name, new MissingPicturesError(missing));
+          missed.push({ name: artboard.name, ...pass, pictures: true });
           continue;
         }
       }
@@ -6678,7 +6679,9 @@ export function OpenScreenshotGeneratorLayout() {
       });
       try {
         const imageDataUrl = await captureArtboardDataUrl(artboard);
-        if (!imageDataUrl) continue; // board is not mounted, already reported
+        // Asked straight after the capture, so a font this artboard went
+        // without is put on its file and no other.
+        const fontsLeftOut = takeFontsLeftOut();
         // Cancel pressed while this artboard was being captured: write nothing.
         if (pngExportCancelRef.current) break;
 
@@ -6706,9 +6709,13 @@ export function OpenScreenshotGeneratorLayout() {
         // Connect, and takes no screenshot number, so the screenshots still
         // run 01..N.
         const creativeStem = order?.stemById?.[artboard.id] ?? creativeFileStem(artboard);
-        const filename = creativeStem
-          ? `${localePrefix}${creativeStem}.png`
-          : `${localePrefix}${orderPrefix}_${artboard.name.replace(/\s+/g, '_')}${deviceSuffix}${sizeSuffix}.png`;
+        // Spelled the way the download keeps it, so the notice and the CLI
+        // name the file that is on disk (fileNames.ts).
+        const filename = sanitizeFileName(
+          creativeStem
+            ? `${localePrefix}${creativeStem}.png`
+            : `${localePrefix}${orderPrefix}_${boardFileToken(artboard.name)}${deviceSuffix}${sizeSuffix}.png`
+        );
         progress?.report({
           fileIndex: progress.startIndex + index,
           boardName: artboard.name,
@@ -6728,18 +6735,19 @@ export function OpenScreenshotGeneratorLayout() {
         // dialog now narrates it live, so the caller summarises at the end
         // instead. A lone file still gets its own toast there.
         saved.push({ filename, path: savedPath || undefined });
-
+        if (fontsLeftOut.length > 0) {
+          fontless.push(filename);
+          for (const family of fontsLeftOut) families.add(family);
+        }
       } catch (error) {
         console.error("Error exporting artboard:", artboard.name, error);
-        toast({
-          title: `"${artboard.name}" wasn't exported`,
-          description: error instanceof MissingPicturesError ? error.message : 'Try exporting it again.',
-          variant: "destructive",
-        });
+        // Whatever this capture went without belongs to no file.
+        takeFontsLeftOut();
+        missed.push({ name: artboard.name, ...pass, pictures: error instanceof MissingPicturesError });
       }
     }
 
-    return saved;
+    return { saved, missed, fontless, families };
   };
 
   // Two rAFs get past React's commit and the browser's next paint after a
@@ -6760,7 +6768,7 @@ export function OpenScreenshotGeneratorLayout() {
   const handleConfirmExport = async (
     { asIs, generateFormats, currentArtboardOnly, locales }: ExportSelection,
     { skipAppPreviewBoards = false }: { skipAppPreviewBoards?: boolean } = {}
-  ) => {
+  ): Promise<ExportOutcome> => {
     setIsExportDialogOpen(false);
     // Both exports rasterize the live canvas, so a timeline left running would
     // bake a mid-animation frame into the output.
@@ -6784,7 +6792,7 @@ export function OpenScreenshotGeneratorLayout() {
     // and search art always exports as a still, animated or not.
     const skippedIds = new Set(
       skipAppPreviewBoards
-        ? original.filter((ab) => projectHasVideoContent([ab]) && !isCreativeBoard(ab)).map((ab) => ab.id)
+        ? original.filter(isAppPreviewBoard).map((ab) => ab.id)
         : []
     );
     // The app icon is no store screenshot: it has an export of its own (the
@@ -6812,7 +6820,7 @@ export function OpenScreenshotGeneratorLayout() {
             : "Add an artboard first.",
         variant: "destructive",
       });
-      return [];
+      return { saved: [] };
     }
 
     // null means "leave the canvas on whatever language it is showing", which
@@ -6831,7 +6839,7 @@ export function OpenScreenshotGeneratorLayout() {
     const totalFiles = filesPerLocale * localesToExport.length;
     if (isTauri() && totalFiles > 1) {
       exportDir = await pickExportDirectory('Choose a folder for the exported artboards');
-      if (exportDir === null) return [];
+      if (exportDir === null) return { saved: [] };
     }
 
     // A picked folder gets a subfolder per language (the screenshots/<locale>/
@@ -6895,7 +6903,18 @@ export function OpenScreenshotGeneratorLayout() {
       }
     };
 
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    const missed: MissedArtboard[] = [];
+    const fontless: string[] = [];
+    const families = new Set<string>();
+    const keep = (pass: Awaited<ReturnType<typeof captureArtboards>>) => {
+      saved.push(...pass.saved);
+      missed.push(...pass.missed);
+      fontless.push(...pass.fontless);
+      for (const family of pass.families) families.add(family);
+    };
+    let failed = false;
+    let shortfall: string | undefined;
     // Counts files *attempted*, not saved, so a board that fails to capture
     // does not drag the "image 3 of 12" counter backwards for the rest.
     let nextFileIndex = 1;
@@ -6941,7 +6960,7 @@ export function OpenScreenshotGeneratorLayout() {
         if (asIs) {
           const startIndex = nextFileIndex;
           nextFileIndex += targets.length;
-          saved.push(...(await captureWithExportEvents(localeTargets, startIndex, order, locale)));
+          keep(await captureWithExportEvents(localeTargets, startIndex, order, locale));
         }
         for (const formatId of generateFormats) {
           if (pngExportCancelRef.current) break;
@@ -6960,18 +6979,13 @@ export function OpenScreenshotGeneratorLayout() {
           const repositioned = calculateArtboardPositions(converted);
           setExportCanvasArtboards(repositioned);
           await waitForCanvasToSettle(400);
-          saved.push(
-            ...(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset.label))
-          );
+          keep(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset.label));
         }
       }
     } catch (error) {
+      // Said by the summary below, which used to replace a toast said here.
       console.error("Error during multi-format export:", error);
-      toast({
-        title: "Export Error",
-        description: "Something went wrong during export. See console for details.",
-        variant: "destructive",
-      });
+      failed = true;
     } finally {
       // Unconditional, unlike the old `if (generateFormats.length)`: a
       // cancelled language run would otherwise leave the canvas on a language
@@ -6984,58 +6998,46 @@ export function OpenScreenshotGeneratorLayout() {
       const cancelled = pngExportCancelRef.current;
       pngExportCancelRef.current = false;
 
-      // One summary instead of a toast per file. A single-file export names
-      // where it went, which is the useful bit on desktop. Only one toast
-      // shows at a time, so a run that went without a font says that and where
-      // its files are in the same one.
-      const missingFonts = saved.length > 0 && !cancelled ? fontsLeftOutTitle() : null;
-      if (missingFonts) {
-        const where =
-          saved.length === 1
-            ? saved[0].path
-              ? `Saved to ${saved[0].path}`
-              : `"${saved[0].filename}" has been downloaded`
-            : exportDir
-              ? `${saved.length} of ${totalFiles} images saved to ${exportDir}`
-              : `${saved.length} of ${totalFiles} images downloaded`;
+      // One toast for the run, said once it is over (exportNotice): where the
+      // files went, the artboards it went past, and the files that went
+      // without a font, even when the run was stopped or failed part way.
+      // Asked again here only to clear what a pass that threw left behind.
+      takeFontsLeftOut();
+      const notice = exportNotice({
+        kind: 'image',
+        saved,
+        total: totalFiles,
+        folder: exportDir,
+        families: [...families].sort((a, b) => a.localeCompare(b)),
+        fontless,
+        missed,
+        ended: failed ? 'failed' : cancelled ? 'cancelled' : 'done',
+      });
+      shortfall = notice?.shortfall;
+      if (notice) {
         toast({
-          title: missingFonts,
-          description: `${where}, with the text in a different font. Check your connection, then export again.`,
-          variant: 'destructive',
-        });
-      } else if (saved.length === 1 && !cancelled) {
-        toast({
-          title: "Artboard Exported",
-          description: saved[0].path
-            ? `Saved to ${saved[0].path}`
-            : `"${saved[0].filename}" has been downloaded.`,
-        });
-      } else if (saved.length > 0) {
-        toast({
-          title: cancelled ? "Export Stopped" : "Export Complete",
-          description: exportDir
-            ? `${saved.length} of ${totalFiles} images saved to ${exportDir}`
-            : `${saved.length} of ${totalFiles} images downloaded`,
-          variant: cancelled ? "destructive" : "default",
+          title: notice.title,
+          description: notice.description,
+          variant: notice.destructive ? 'destructive' : 'default',
           // Finishing an export is the moment people want to show the work, so
           // the offer to post it rides on the toast that says it is done. Only
           // on a clean run: nobody wants to share a half-finished export.
-          action: cancelled ? undefined : (
+          action: notice.offerShare ? (
             <ToastAction altText="Share these to Discover" onClick={() => openDiscover('share')}>
               Share
             </ToastAction>
-          ),
+          ) : undefined,
         });
-      } else if (cancelled) {
-        toast({ title: "Export Cancelled" });
       }
     }
 
     // The filename manifest, for callers that are not a person watching a
     // toast. The headless bridge hands this to the CLI so it can wait for
     // exactly these files to land instead of counting downloads, and so
-    // `osg manifest` can name every file the run produced.
-    return saved;
+    // `osg manifest` can name every file the run produced. The shortfall is
+    // what the toast said when files are missing that nobody chose to leave
+    // out, which the bridge turns into a refusal.
+    return { saved, shortfall };
   };
 
   // --- direct-to-store upload ----------------------------------------------
@@ -7065,8 +7067,10 @@ export function OpenScreenshotGeneratorLayout() {
       const images: PublishImage[] = [];
       for (const [index, artboard] of list.entries()) {
         if (!artboardIds.includes(artboard.id)) continue;
+        // Throws for a board that is not on the canvas: the upload stops and
+        // says so, where it used to go on without the board.
         const dataUrl = await captureArtboardDataUrl(artboard);
-        if (!dataUrl) continue;
+        const fontsLeftOut = takeFontsLeftOut();
         const orderPrefix = String(index + 1).padStart(orderPadWidth, '0');
         // Stamped with what was actually painted, not with what the caller
         // asked for. Both stores show the file name and nothing else, so five
@@ -7078,6 +7082,7 @@ export function OpenScreenshotGeneratorLayout() {
           width: artboard.size.width,
           height: artboard.size.height,
           locale: stamp ?? undefined,
+          ...(fontsLeftOut.length > 0 ? { fontsLeftOut } : {}),
         });
       }
       return images;
@@ -7094,15 +7099,11 @@ export function OpenScreenshotGeneratorLayout() {
         return await buildImages(list);
       } finally {
         window.dispatchEvent(new CustomEvent('artboard:export', { detail: { phase: 'end' } }));
-        // Said before the images reach the store, where the wrong font stays.
-        const missingFonts = fontsLeftOutTitle();
-        if (missingFonts) {
-          toast({
-            title: missingFonts,
-            description: 'The text in these images is in a different font. Check your connection, then upload again.',
-            variant: 'destructive',
-          });
-        }
+        // A font a failed capture went without belongs to no image. The ones
+        // the images went without ride on them (fontsLeftOut), and the upload
+        // dialog lists them with its result: a toast here was gone, or
+        // replaced, by the time the upload finished.
+        takeFontsLeftOut();
       }
     };
 
@@ -7218,6 +7219,8 @@ export function OpenScreenshotGeneratorLayout() {
             totalFrames,
           });
 
+          // Whatever older captures went without is not this board's to report.
+          takeFontsLeftOut();
           const blob = await exportArtboardVideo(board, {
             fps,
             durationSeconds,
@@ -7249,6 +7252,11 @@ export function OpenScreenshotGeneratorLayout() {
             durationSeconds,
             locale: stamp ?? undefined,
           });
+          // The text kept over the footage is captured like a PNG's, so it can
+          // go without a font the same way. This path said nothing, and the
+          // preview went to the store in the fallback font.
+          const fontsLeftOut = takeFontsLeftOut();
+          if (fontsLeftOut.length > 0) warnings.push(uploadFontWarning(board.name, stamp, fontsLeftOut));
         } catch (error) {
           // Cancelling is the user's decision and stops everything.
           if (error instanceof DOMException && error.name === 'AbortError') throw error;
@@ -7283,22 +7291,12 @@ export function OpenScreenshotGeneratorLayout() {
   useEffect(() => {
     if (!isExportDialogOpen) return;
     let cancelled = false;
-    (async () => {
-      const infos: Record<string, ArtboardVideoInfo> = {};
-      // What each board shows of its neighbours' elements, which the styled
-      // export draws and so has to count among what moves.
-      const spill = computeSpill(viewArtboards);
-      // The language on screen: a recording can itself be localized, so which
-      // boards carry video is answered for the language being exported.
-      for (const ab of viewArtboards) {
-        try {
-          infos[ab.id] = await analyzeArtboardForVideo(ab, spillFor(spill, ab.id));
-        } catch (error) {
-          console.warn('Video analysis failed for artboard', ab.name, error);
-        }
-      }
+    // The language on screen: a recording can itself be localized, so which
+    // boards carry video is answered for the language being exported. What a
+    // board shows of its neighbours counts too, since the styled export draws it.
+    void analyzeArtboardsForVideo(viewArtboards).then((infos) => {
       if (!cancelled) setVideoInfos(infos);
-    })();
+    });
     return () => {
       cancelled = true;
     };
@@ -7310,7 +7308,7 @@ export function OpenScreenshotGeneratorLayout() {
   // What the store upload dialog may send to screenshot and preview slots.
   const publishArtboards = useMemo(() => screenshotBoards(artboards), [artboards]);
   const appPreviewBoardCount = useMemo(
-    () => artboards.filter((ab) => projectHasVideoContent([ab]) && !isCreativeBoard(ab)).length,
+    () => artboards.filter(isAppPreviewBoard).length,
     [artboards]
   );
   const isAppPreviewProject = appPreviewBoardCount > 0;
@@ -7333,11 +7331,15 @@ export function OpenScreenshotGeneratorLayout() {
   // fully linear in frames (duration x fps, each frame re-seeking every source),
   // shares nothing between languages, and Apple caps previews per language
   // anyway. Switch language and run it again to get the next one.
-  const handleExportVideo = async (request: VideoExportRequest) => {
+  const handleExportVideo = async (request: VideoExportRequest): Promise<ExportOutcome> => {
     stopPlayback(); // see handleConfirmExport
+    // Read again here rather than taken from the dialog: the dialog reads the
+    // boards only while it is open, and `osg video` (the headless bridge)
+    // never opens it, so it found no board to render and saved nothing.
+    const infos = await analyzeArtboardsForVideo(viewArtboards);
     const boards = viewArtboards.filter((ab) => {
       if (request.currentArtboardOnly && ab.id !== activeArtboardId) return false;
-      const info = videoInfos[ab.id];
+      const info = infos[ab.id];
       if (!info) return false;
       // The styled cut also draws what neighbouring artboards continue onto
       // the board, so motion arriving that way is enough. Safe mode exports
@@ -7356,13 +7358,13 @@ export function OpenScreenshotGeneratorLayout() {
             : 'Add a screen recording, gesture or animation first.',
         variant: 'destructive',
       });
-      return [];
+      return { saved: [] };
     }
 
     let exportDir: string | null | undefined;
     if (isTauri() && boards.length > 1) {
       exportDir = await pickExportDirectory('Choose a folder for the exported videos');
-      if (exportDir === null) return [];
+      if (exportDir === null) return { saved: [] };
     }
 
     trackExportVideo({
@@ -7380,7 +7382,14 @@ export function OpenScreenshotGeneratorLayout() {
     const spill = computeSpill(viewArtboards);
     // Same manifest contract as handleConfirmExport: the headless bridge needs
     // the names, not a toast.
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    // The saved files that went without a font, and the fonts.
+    const fontless: string[] = [];
+    const familiesLeftOut = new Set<string>();
+    let ended: 'done' | 'cancelled' | 'failed' = 'done';
+    let failure: string | undefined;
+    // Whatever older captures went without is not this export's to report.
+    takeFontsLeftOut();
     try {
       for (const [index, board] of boards.entries()) {
         const size =
@@ -7416,36 +7425,37 @@ export function OpenScreenshotGeneratorLayout() {
               totalFrames: total,
             }),
         });
+        // The video's text is captured like a PNG's, so it can go without a
+        // font the same way. Asked file by file, so the summary can name the
+        // files that did.
+        const fontsLeftOut = takeFontsLeftOut();
         // Indexed in the same list the boards came from: board order is
         // identical in every language, so the numbering is too.
         const orderPrefix = String(viewArtboards.indexOf(board) + 1).padStart(orderPadWidth, '0');
         // Distinct suffix per mode so the three renders of one board can sit
         // in the same folder without overwriting each other.
-        const usedPoster = request.allowPosterFallback && !videoInfos[board.id]?.hasVideo;
+        const usedPoster = request.allowPosterFallback && !infos[board.id]?.hasVideo;
         const suffix = !request.rawRecordingOnly
           ? 'AppPreview'
           : `${request.keepOverlays ? 'StoreReady_Text' : 'StoreReady'}${usedPoster ? '_PosterProof' : ''}`;
-        const filename = `${orderPrefix}_${board.name.replace(/\s+/g, '_')}_${suffix}.mp4`;
+        const filename = sanitizeFileName(`${orderPrefix}_${boardFileToken(board.name)}_${suffix}.mp4`);
         const savedPath = exportDir
           ? await saveBlobToPath(blob, exportDir, filename)
           : await saveBlobToDisk(blob, filename);
         if (savedPath === null) continue; // user cancelled this file's save dialog
         saved.push(savedPath ? { filename, path: savedPath } : { filename });
-        toast({
-          title: 'Video Exported',
-          description: savedPath ? `Saved to ${savedPath}` : `"${filename}" has been downloaded.`,
-        });
+        if (fontsLeftOut.length > 0) {
+          fontless.push(filename);
+          for (const family of fontsLeftOut) familiesLeftOut.add(family);
+        }
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        toast({ title: 'Video export cancelled' });
+        ended = 'cancelled';
       } else {
         console.error('Video export failed:', error);
-        toast({
-          title: 'Video Export Failed',
-          description: error instanceof Error ? error.message : 'See console for details.',
-          variant: 'destructive',
-        });
+        ended = 'failed';
+        failure = error instanceof Error ? error.message : undefined;
       }
     } finally {
       setIsVideoExporting(false);
@@ -7453,7 +7463,28 @@ export function OpenScreenshotGeneratorLayout() {
       videoExportAbortRef.current = null;
     }
 
-    return saved;
+    // One toast for the run, said once it is over (exportNotice). A toast per
+    // file let the last file's "Video exported" replace an earlier file's
+    // warning that it went without a font.
+    const notice = exportNotice({
+      kind: 'video',
+      saved,
+      total: boards.length,
+      folder: exportDir,
+      families: [...familiesLeftOut].sort((a, b) => a.localeCompare(b)),
+      fontless,
+      ended,
+      failure,
+    });
+    if (notice) {
+      toast({
+        title: notice.title,
+        description: notice.description,
+        variant: notice.destructive ? 'destructive' : 'default',
+      });
+    }
+
+    return { saved, shortfall: notice?.shortfall };
   };
 
   const handleCancelVideoExport = () => {
@@ -9784,7 +9815,7 @@ export function OpenScreenshotGeneratorLayout() {
     // Header and search art exports as a still even when it is animated.
     () =>
       activeArtboard
-        ? projectHasVideoContent([activeArtboard]) && !isCreativeBoard(activeArtboard)
+        ? isAppPreviewBoard(activeArtboard)
         : isAppPreviewProject,
     [activeArtboard, isAppPreviewProject]
   );
@@ -12971,14 +13002,24 @@ const generateRandomProjectName = (): string => {
   // answers with a stale closure over a previous render's artboards.
   headlessHostRef.current = {
     getMcpApi: () => mcpApiRef.current,
-    exportImages: (selection) =>
-      handleConfirmExport({
+    // The CLI sees no toast. A run that went past an artboard or failed is
+    // refused in the toast's words, so `osg render` and `osg video` fail
+    // instead of listing the files that did come out as the whole set.
+    exportImages: async (selection) => {
+      const run = await handleConfirmExport({
         asIs: selection.asIs,
         generateFormats: selection.generateFormats,
         currentArtboardOnly: selection.currentArtboardOnly,
         locales: selection.locales,
-      }),
-    exportVideo: (request) => handleExportVideo(request as VideoExportRequest),
+      });
+      if (run.shortfall) throw new Error(run.shortfall);
+      return run.saved;
+    },
+    exportVideo: async (request) => {
+      const run = await handleExportVideo(request as VideoExportRequest);
+      if (run.shortfall) throw new Error(run.shortfall);
+      return run.saved;
+    },
     capture: (ids, formatId, locale) => handlePublishCapture(ids, formatId, locale),
     loadProject: (data, name, id) => loadProjectFromData(data, name, id),
     getStatus: () => {

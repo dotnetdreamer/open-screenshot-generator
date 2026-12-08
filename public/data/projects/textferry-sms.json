@@ -1,0 +1,2782 @@
+{
+  "id": "template_textferry_sms",
+  "name": "Textferry SMS Forwarding",
+  "description": "App Store & Play Store screenshots for an SMS forwarder, message forwarding, OTP and two-factor code, text automation, webhook or notification app. Bright green gradient boards and clean white ones, heavy all caps Poppins headlines and big phones. Six boards: a notification popping out over a list of destinations, a grid of destinations with team chat and webhook tiles popping out, a sign-in code card over a phone held in a hand, a rule switch and keyword chips popping out of the rules screen, a 3D shield with three privacy points over the activity screen, and a 3D app icon with a rating badge, a privacy badge and a button. The notification, the code card, tiles, switch, keyword chips, pills, badges and the button are shapes and text, so their colours and words change in the editor. The shield and the app icon are 3D pictures in the Images palette (3D objects), the hand is a library photo, and the screens in the phones are pictures: swap them for your own. The messages, times, keywords, the rating and the ratings count are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/textferry-sms.jpg",
+  "timestamp": "2026-12-08T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "textferry_1",
+      "name": "SMS on autopilot",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3DBA47",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf1_app_mark_tile",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_app",
+          "groupName": "App name",
+          "shapeType": "rectangle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5,
+          "borderRadius": 22.08,
+          "fillGradient": {
+            "color1": "#6EDC5F",
+            "color2": "#169A43",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tf1_app_mark_bubble",
+          "type": "shape",
+          "name": "App icon bubbles",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_app",
+          "groupName": "App name",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25 18H47A11 11 0 0 1 58 29V32A11 11 0 0 1 47 43H33.4L21.5 52L25.9 43H25A11 11 0 0 1 14 32V29A11 11 0 0 1 25 18ZM53 55H75A11 11 0 0 1 86 66V69A11 11 0 0 1 75 80H74.1L78.5 89L66.6 80H53A11 11 0 0 1 42 69V66A11 11 0 0 1 53 55Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf1_app_mark_arrow",
+          "type": "shape",
+          "name": "App icon arrow",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_app",
+          "groupName": "App name",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5.98,
+          "customPath": "M64 30.5C77 30.5 79.5 38 79.5 45.5M73.5 41L79.5 47.5L85.5 41",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6.5
+          }
+        },
+        {
+          "id": "tf1_app_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 529,
+            "y": 149
+          },
+          "size": {
+            "width": 286,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_app",
+          "groupName": "App name",
+          "content": "Textferry",
+          "fontSize": 16.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 268
+          },
+          "size": {
+            "width": 1100,
+            "height": 454
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_head",
+          "groupName": "Headline",
+          "content": "SMS ON\nAUTOPILOT",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf1_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 744
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_head",
+          "groupName": "Headline",
+          "content": "Texts land in your inbox and chat",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 143,
+            "y": 900
+          },
+          "size": {
+            "width": 920,
+            "height": 1932
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/textferry-screen-home.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#18201C"
+        },
+        {
+          "id": "tf1_note_bg",
+          "type": "shape",
+          "name": "Notification card",
+          "position": {
+            "x": 60,
+            "y": 1030
+          },
+          "size": {
+            "width": 1086,
+            "height": 284
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.2)"
+          },
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "tf1_note_icon_tile",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 100,
+            "y": 1112
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "shapeType": "rectangle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 0,
+          "borderRadius": 28.799999999999997,
+          "fillGradient": {
+            "color1": "#6EDC5F",
+            "color2": "#169A43",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tf1_note_icon_bubble",
+          "type": "shape",
+          "name": "App icon bubbles",
+          "position": {
+            "x": 100,
+            "y": 1112
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25 18H47A11 11 0 0 1 58 29V32A11 11 0 0 1 47 43H33.4L21.5 52L25.9 43H25A11 11 0 0 1 14 32V29A11 11 0 0 1 25 18ZM53 55H75A11 11 0 0 1 86 66V69A11 11 0 0 1 75 80H74.1L78.5 89L66.6 80H53A11 11 0 0 1 42 69V66A11 11 0 0 1 53 55Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf1_note_icon_arrow",
+          "type": "shape",
+          "name": "App icon arrow",
+          "position": {
+            "x": 100,
+            "y": 1112
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7.8,
+          "customPath": "M64 30.5C77 30.5 79.5 38 79.5 45.5M73.5 41L79.5 47.5L85.5 41",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6.5
+          }
+        },
+        {
+          "id": "tf1_note_app",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 256,
+            "y": 1076
+          },
+          "size": {
+            "width": 500,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "content": "Textferry",
+          "fontSize": 10.8,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf1_note_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 902,
+            "y": 1076
+          },
+          "size": {
+            "width": 200,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "content": "now",
+          "fontSize": 10.8,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf1_note_title",
+          "type": "text",
+          "name": "Where it went",
+          "position": {
+            "x": 256,
+            "y": 1132
+          },
+          "size": {
+            "width": 850,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "content": "Sent to Email and Team chat",
+          "fontSize": 14.4,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf1_note_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 256,
+            "y": 1202
+          },
+          "size": {
+            "width": 850,
+            "height": 53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf1_phone",
+          "groupName": "Phone and notification",
+          "content": "Delivery: your parcel arrives today by 6 pm",
+          "fontSize": 12,
+          "color": "#3C4A42",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#62D150",
+        "color2": "#23A33E",
+        "angle": 180
+      }
+    },
+    {
+      "id": "textferry_2",
+      "name": "Send it anywhere",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3DBA47",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 170
+          },
+          "size": {
+            "width": 1100,
+            "height": 454
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf2_head",
+          "groupName": "Headline",
+          "content": "SEND IT\nANYWHERE",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf2_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 646
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf2_head",
+          "groupName": "Headline",
+          "content": "Email, chat, webhooks and sheets",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 143,
+            "y": 860
+          },
+          "size": {
+            "width": 920,
+            "height": 1932
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/textferry-screen-add.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#18201C"
+        },
+        {
+          "id": "tf2_chat_bg",
+          "type": "shape",
+          "name": "Tile",
+          "position": {
+            "x": 592.4,
+            "y": 1176.8
+          },
+          "size": {
+            "width": 525.9,
+            "height": 352.6
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58.76282587064676
+        },
+        {
+          "id": "tf2_chat_icon_bg",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 639,
+            "y": 1206.9
+          },
+          "size": {
+            "width": 123.4,
+            "height": 123.4
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#7C5CFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 37.020580298507454
+        },
+        {
+          "id": "tf2_chat_icon_glyph",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 663.7,
+            "y": 1231.6
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3A2.5 2.5 0 0 1 4 10.5z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "tf2_chat_icon_glyph_2",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 663.7,
+            "y": 1231.6
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5.861591880597014,
+          "customPath": "M18 9.5h.5A1.5 1.5 0 0 1 20 11v4a1.5 1.5 0 0 1-1.5 1.5H18V19l-3-2.5h-3.5A1.5 1.5 0 0 1 10 15v-.5",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 1.9
+          }
+        },
+        {
+          "id": "tf2_chat_add",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 1012.9,
+            "y": 1231.4
+          },
+          "size": {
+            "width": 76.4,
+            "height": 76.4
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "circle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf2_chat_add_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 1012.9,
+            "y": 1231.4
+          },
+          "size": {
+            "width": 76.4,
+            "height": 76.4
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.701026069651741,
+          "customPath": "M12 8.5v7M8.5 12h7",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3.2
+          }
+        },
+        {
+          "id": "tf2_chat_label",
+          "type": "text",
+          "name": "Destination",
+          "position": {
+            "x": 631.3,
+            "y": 1353.7
+          },
+          "size": {
+            "width": 467.2,
+            "height": 63
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "content": "Team chat",
+          "fontSize": 14.1,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf2_chat_desc",
+          "type": "text",
+          "name": "What it does",
+          "position": {
+            "x": 626.5,
+            "y": 1430
+          },
+          "size": {
+            "width": 467.2,
+            "height": 47
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "content": "Post in a channel",
+          "fontSize": 10.6,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf2_hook_bg",
+          "type": "shape",
+          "name": "Tile",
+          "position": {
+            "x": 87.7,
+            "y": 1747.1
+          },
+          "size": {
+            "width": 525.9,
+            "height": 352.6
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58.76282587064676
+        },
+        {
+          "id": "tf2_hook_icon_bg",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 124.2,
+            "y": 1799.5
+          },
+          "size": {
+            "width": 123.4,
+            "height": 123.4
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#FF9F1C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 37.020580298507454
+        },
+        {
+          "id": "tf2_hook_icon_glyph",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 148.8,
+            "y": 1824.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6.7871063880597005,
+          "customPath": "M9.5 14.5l5-5M11 6.8l1.6-1.6a3.8 3.8 0 0 1 5.4 5.4l-1.6 1.6M13 17.2l-1.6 1.6a3.8 3.8 0 0 1-5.4-5.4l1.6-1.6",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.2
+          }
+        },
+        {
+          "id": "tf2_hook_add",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 494.8,
+            "y": 1775.2
+          },
+          "size": {
+            "width": 76.4,
+            "height": 76.4
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "circle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf2_hook_add_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 494.8,
+            "y": 1775.2
+          },
+          "size": {
+            "width": 76.4,
+            "height": 76.4
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.701026069651741,
+          "customPath": "M12 8.5v7M8.5 12h7",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3.2
+          }
+        },
+        {
+          "id": "tf2_hook_label",
+          "type": "text",
+          "name": "Destination",
+          "position": {
+            "x": 131.1,
+            "y": 1922.5
+          },
+          "size": {
+            "width": 467.2,
+            "height": 63
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "content": "Webhook",
+          "fontSize": 14.1,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf2_hook_desc",
+          "type": "text",
+          "name": "What it does",
+          "position": {
+            "x": 135.8,
+            "y": 1998.7
+          },
+          "size": {
+            "width": 467.2,
+            "height": 47
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tf2_phone",
+          "groupName": "Phone and tiles",
+          "content": "Call any web address",
+          "fontSize": 10.6,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#62D150",
+        "color2": "#23A33E",
+        "angle": 180
+      }
+    },
+    {
+      "id": "textferry_3",
+      "name": "Codes that find you",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F4F7F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf3_app_mark_tile",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_app",
+          "groupName": "App name",
+          "shapeType": "rectangle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 0,
+          "borderRadius": 22.08,
+          "fillGradient": {
+            "color1": "#6EDC5F",
+            "color2": "#169A43",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tf3_app_mark_bubble",
+          "type": "shape",
+          "name": "App icon bubbles",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_app",
+          "groupName": "App name",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25 18H47A11 11 0 0 1 58 29V32A11 11 0 0 1 47 43H33.4L21.5 52L25.9 43H25A11 11 0 0 1 14 32V29A11 11 0 0 1 25 18ZM53 55H75A11 11 0 0 1 86 66V69A11 11 0 0 1 75 80H74.1L78.5 89L66.6 80H53A11 11 0 0 1 42 69V66A11 11 0 0 1 53 55Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf3_app_mark_arrow",
+          "type": "shape",
+          "name": "App icon arrow",
+          "position": {
+            "x": 415,
+            "y": 140
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_app",
+          "groupName": "App name",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5.98,
+          "customPath": "M64 30.5C77 30.5 79.5 38 79.5 45.5M73.5 41L79.5 47.5L85.5 41",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6.5
+          }
+        },
+        {
+          "id": "tf3_app_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 529,
+            "y": 149
+          },
+          "size": {
+            "width": 286,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_app",
+          "groupName": "App name",
+          "content": "Textferry",
+          "fontSize": 16.8,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 268
+          },
+          "size": {
+            "width": 1100,
+            "height": 415
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_head",
+          "groupName": "Headline",
+          "content": "CODES THAT\nFIND YOU",
+          "fontSize": 51,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf3_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 712
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf3_head",
+          "groupName": "Headline",
+          "content": "Sign-in codes reach your laptop",
+          "fontSize": 13.8,
+          "color": "#5E6E64",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf3_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 159.6,
+            "y": 1154.2
+          },
+          "size": {
+            "width": 1698.3,
+            "height": 2316.9
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "imageSrc": "/elements/images/touch/touch-as522881486.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tf3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 1170
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/textferry-screen-lock.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#18201C"
+        },
+        {
+          "id": "tf3_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 80,
+            "y": 846
+          },
+          "size": {
+            "width": 1046,
+            "height": 214
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 28,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.16)"
+          },
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "tf3_card_icon_bg",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 116.1,
+            "y": 907
+          },
+          "size": {
+            "width": 112,
+            "height": 112
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "shapeType": "rectangle",
+          "fillColor": "#24302A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 33.6
+        },
+        {
+          "id": "tf3_card_icon_glyph",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 138.5,
+            "y": 929.4
+          },
+          "size": {
+            "width": 67.2,
+            "height": 67.2
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5.88,
+          "customPath": "M7.1 5.5h9.8a1.6 1.6 0 0 1 1.6 1.6v6.3a1.6 1.6 0 0 1-1.6 1.6H7.1a1.6 1.6 0 0 1-1.6-1.6V7.1a1.6 1.6 0 0 1 1.6-1.6zM3 18.2h18",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.1
+          }
+        },
+        {
+          "id": "tf3_card_from",
+          "type": "text",
+          "name": "Where it went",
+          "position": {
+            "x": 258.7,
+            "y": 893.5
+          },
+          "size": {
+            "width": 600,
+            "height": 45
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "content": "Textferry on your laptop",
+          "fontSize": 10.2,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf3_card_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 884.4,
+            "y": 878.7
+          },
+          "size": {
+            "width": 200,
+            "height": 45
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "content": "now",
+          "fontSize": 10.2,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf3_card_code",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 260.9,
+            "y": 947.3
+          },
+          "size": {
+            "width": 840,
+            "height": 59
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "content": "Bank: your sign-in code is 662 194",
+          "fontSize": 13.2,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf3_swirl",
+          "type": "shape",
+          "name": "Doodle",
+          "position": {
+            "x": 930,
+            "y": 1100
+          },
+          "size": {
+            "width": 250,
+            "height": 180
+          },
+          "rotation": -140,
+          "scale": 1,
+          "groupId": "tf3_phone",
+          "groupName": "Hand, phone and code card",
+          "shapeType": "custom-svg",
+          "fillColor": "#0F1B14",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M10 64 C4 32 36 12 50 32 C60 46 42 62 32 50 C22 38 44 22 66 30 C76 34 82 40 86 48 M84 32 L88 50 L70 46",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFFFFF",
+        "color2": "#ECF2EE",
+        "angle": 180
+      }
+    },
+    {
+      "id": "textferry_4",
+      "name": "Only what matters",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3DBA47",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 170
+          },
+          "size": {
+            "width": 1100,
+            "height": 430
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf4_head",
+          "groupName": "Headline",
+          "content": "ONLY WHAT\nMATTERS",
+          "fontSize": 52.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 600
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf4_head",
+          "groupName": "Headline",
+          "content": "Rules by keyword, sender or time",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 143,
+            "y": 800
+          },
+          "size": {
+            "width": 920,
+            "height": 1932
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/textferry-screen-rules.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#18201C"
+        },
+        {
+          "id": "tf4_switch_bg",
+          "type": "shape",
+          "name": "Switch card",
+          "position": {
+            "x": 96,
+            "y": 1030
+          },
+          "size": {
+            "width": 1014,
+            "height": 214
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "tf4_switch_icon_bg",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 136.3,
+            "y": 1095.3
+          },
+          "size": {
+            "width": 112,
+            "height": 112
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 33.6
+        },
+        {
+          "id": "tf4_switch_icon_glyph",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 158.7,
+            "y": 1117.7
+          },
+          "size": {
+            "width": 67.2,
+            "height": 67.2
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6.72,
+          "customPath": "M5 7h14M7.5 12h9M10 17h4",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.4
+          }
+        },
+        {
+          "id": "tf4_switch_title",
+          "type": "text",
+          "name": "Rule name",
+          "position": {
+            "x": 279.3,
+            "y": 1086.5
+          },
+          "size": {
+            "width": 560,
+            "height": 61
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "Use rules",
+          "fontSize": 13.8,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_switch_text",
+          "type": "text",
+          "name": "Rule text",
+          "position": {
+            "x": 281.2,
+            "y": 1148.5
+          },
+          "size": {
+            "width": 560,
+            "height": 45
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "Only forward texts that match",
+          "fontSize": 10.2,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_switch_track",
+          "type": "shape",
+          "name": "Switch",
+          "position": {
+            "x": 919.8,
+            "y": 1077.3
+          },
+          "size": {
+            "width": 150,
+            "height": 92
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 46
+        },
+        {
+          "id": "tf4_switch_knob",
+          "type": "shape",
+          "name": "Switch knob",
+          "position": {
+            "x": 983.7,
+            "y": 1082.3
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 4,
+            "blur": 10,
+            "color": "rgba(0,0,0,0.18)"
+          },
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf4_words_bg",
+          "type": "shape",
+          "name": "Keywords card",
+          "position": {
+            "x": 86,
+            "y": 1308
+          },
+          "size": {
+            "width": 1034,
+            "height": 380
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "tf4_words_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 133.9,
+            "y": 1355.8
+          },
+          "size": {
+            "width": 700,
+            "height": 59
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "Send texts that have",
+          "fontSize": 13.2,
+          "color": "#0F1B14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_1_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 130.7,
+            "y": 1428.4
+          },
+          "size": {
+            "width": 167,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_1_text",
+          "type": "text",
+          "name": "Keyword (sample)",
+          "position": {
+            "x": 130.6,
+            "y": 1447.4
+          },
+          "size": {
+            "width": 167,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "code",
+          "fontSize": 11.4,
+          "color": "#178A3D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_2_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 315.5,
+            "y": 1434.7
+          },
+          "size": {
+            "width": 155,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_2_text",
+          "type": "text",
+          "name": "Keyword (sample)",
+          "position": {
+            "x": 315.5,
+            "y": 1453.7
+          },
+          "size": {
+            "width": 155,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "OTP",
+          "fontSize": 11.4,
+          "color": "#178A3D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_3_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 488.4,
+            "y": 1441.1
+          },
+          "size": {
+            "width": 180,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_3_text",
+          "type": "text",
+          "name": "Keyword (sample)",
+          "position": {
+            "x": 488.4,
+            "y": 1460.1
+          },
+          "size": {
+            "width": 180,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "verify",
+          "fontSize": 11.4,
+          "color": "#178A3D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_4_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 686.3,
+            "y": 1447.8
+          },
+          "size": {
+            "width": 166,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_4_text",
+          "type": "text",
+          "name": "Keyword (sample)",
+          "position": {
+            "x": 686.3,
+            "y": 1466.8
+          },
+          "size": {
+            "width": 166,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "login",
+          "fontSize": 11.4,
+          "color": "#178A3D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_5_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 127,
+            "y": 1534.5
+          },
+          "size": {
+            "width": 174,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E8F7EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_5_text",
+          "type": "text",
+          "name": "Keyword (sample)",
+          "position": {
+            "x": 126.9,
+            "y": 1553.5
+          },
+          "size": {
+            "width": 174,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "order",
+          "fontSize": 11.4,
+          "color": "#178A3D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf4_word_add_bg",
+          "type": "shape",
+          "name": "Keyword",
+          "position": {
+            "x": 318.8,
+            "y": 1543
+          },
+          "size": {
+            "width": 280,
+            "height": 88
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#BCC8C1",
+          "strokeWidth": 4,
+          "borderRadius": 44
+        },
+        {
+          "id": "tf4_word_add_text",
+          "type": "text",
+          "name": "Add button",
+          "position": {
+            "x": 318.8,
+            "y": 1562
+          },
+          "size": {
+            "width": 280,
+            "height": 51
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tf4_phone",
+          "groupName": "Phone and rule cards",
+          "content": "+ Add word",
+          "fontSize": 11.4,
+          "color": "#5E6E64",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#62D150",
+        "color2": "#23A33E",
+        "angle": 180
+      }
+    },
+    {
+      "id": "textferry_5",
+      "name": "Your texts stay yours",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F4F7F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf5_shield",
+          "type": "image",
+          "name": "Shield (3D picture)",
+          "position": {
+            "x": 389,
+            "y": 96
+          },
+          "size": {
+            "width": 428,
+            "height": 492
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-shield-check.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tf5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 640
+          },
+          "size": {
+            "width": 1100,
+            "height": 410
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_head",
+          "groupName": "Headline",
+          "content": "YOUR TEXTS\nSTAY YOURS",
+          "fontSize": 50.4,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf5_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 1068
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_head",
+          "groupName": "Headline",
+          "content": "Textferry never keeps a copy",
+          "fontSize": 13.8,
+          "color": "#5E6E64",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf5_pill_1_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 297.5,
+            "y": 1180
+          },
+          "size": {
+            "width": 611,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(10,40,20,0.06)"
+          },
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#D6E3DA",
+          "strokeWidth": 3,
+          "borderRadius": 56
+        },
+        {
+          "id": "tf5_pill_1_check_dot",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 341.5,
+            "y": 1204
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "circle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf5_pill_1_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 341.5,
+            "y": 1204
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7.68,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tf5_pill_1_text",
+          "type": "text",
+          "name": "Point",
+          "position": {
+            "x": 429.5,
+            "y": 1213
+          },
+          "size": {
+            "width": 461,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "content": "No sign-up needed",
+          "fontSize": 13.2,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf5_pill_2_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 279,
+            "y": 1318
+          },
+          "size": {
+            "width": 648,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(10,40,20,0.06)"
+          },
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#D6E3DA",
+          "strokeWidth": 3,
+          "borderRadius": 56
+        },
+        {
+          "id": "tf5_pill_2_check_dot",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 323,
+            "y": 1342
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "circle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf5_pill_2_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 323,
+            "y": 1342
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7.68,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tf5_pill_2_text",
+          "type": "text",
+          "name": "Point",
+          "position": {
+            "x": 411,
+            "y": 1351
+          },
+          "size": {
+            "width": 498,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "content": "No server in between",
+          "fontSize": 13.2,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf5_pill_3_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 246.5,
+            "y": 1456
+          },
+          "size": {
+            "width": 713,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(10,40,20,0.06)"
+          },
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#D6E3DA",
+          "strokeWidth": 3,
+          "borderRadius": 56
+        },
+        {
+          "id": "tf5_pill_3_check_dot",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 290.5,
+            "y": 1480
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "circle",
+          "fillColor": "#1FAE4B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tf5_pill_3_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 290.5,
+            "y": 1480
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7.68,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tf5_pill_3_text",
+          "type": "text",
+          "name": "Point",
+          "position": {
+            "x": 378.5,
+            "y": 1489
+          },
+          "size": {
+            "width": 563,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf5_pills",
+          "groupName": "Privacy points",
+          "content": "Locked with a passcode",
+          "fontSize": 13.2,
+          "color": "#0F1B14",
+          "fontFamily": "Poppins",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 173,
+            "y": 1712
+          },
+          "size": {
+            "width": 860,
+            "height": 1806
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(10,40,20,0.22)"
+          },
+          "groupId": "tf5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/textferry-screen-activity.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#18201C"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFFFFF",
+        "color2": "#ECF2EE",
+        "angle": 180
+      }
+    },
+    {
+      "id": "textferry_6",
+      "name": "Set it and forget it",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#3DBA47",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tf6_icon",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 343,
+            "y": 130
+          },
+          "size": {
+            "width": 520,
+            "height": 522.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-app-forward.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tf6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 720
+          },
+          "size": {
+            "width": 1100,
+            "height": 454
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_head",
+          "groupName": "Headline",
+          "content": "SET IT AND\nFORGET IT",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf6_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 53,
+            "y": 1196
+          },
+          "size": {
+            "width": 1100,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_head",
+          "groupName": "Headline",
+          "content": "Pick a place, add a rule, done",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tf6_rating_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 155,
+            "y": 1355
+          },
+          "size": {
+            "width": 118,
+            "height": 290
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tf6_rating_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 933,
+            "y": 1355
+          },
+          "size": {
+            "width": 118,
+            "height": 290
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tf6_rating_value",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 353,
+            "y": 1350
+          },
+          "size": {
+            "width": 500,
+            "height": 186
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "content": "4.8",
+          "fontSize": 39,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf6_rating_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 444,
+            "y": 1534
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf6_rating_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 510,
+            "y": 1534
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf6_rating_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 576,
+            "y": 1534
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf6_rating_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 642,
+            "y": 1534
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf6_rating_star_5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 708,
+            "y": 1534
+          },
+          "size": {
+            "width": 54,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tf6_rating_note",
+          "type": "text",
+          "name": "Ratings (sample)",
+          "position": {
+            "x": 353,
+            "y": 1598
+          },
+          "size": {
+            "width": 500,
+            "height": 53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_rating",
+          "groupName": "Rating badge",
+          "content": "from 9K ratings",
+          "fontSize": 12,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf6_privacy_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 155,
+            "y": 1705
+          },
+          "size": {
+            "width": 118,
+            "height": 290
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_privacy",
+          "groupName": "Privacy badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tf6_privacy_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 933,
+            "y": 1705
+          },
+          "size": {
+            "width": 118,
+            "height": 290
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_privacy",
+          "groupName": "Privacy badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tf6_privacy_value",
+          "type": "text",
+          "name": "Badge title",
+          "position": {
+            "x": 303,
+            "y": 1740
+          },
+          "size": {
+            "width": 600,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_privacy",
+          "groupName": "Privacy badge",
+          "content": "Zero ads",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf6_privacy_note",
+          "type": "text",
+          "name": "Badge text",
+          "position": {
+            "x": 353,
+            "y": 1886
+          },
+          "size": {
+            "width": 500,
+            "height": 53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_privacy",
+          "groupName": "Privacy badge",
+          "content": "and no tracking",
+          "fontSize": 12,
+          "color": "#FFFFFF",
+          "fontFamily": "Poppins",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tf6_button_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 253,
+            "y": 2196
+          },
+          "size": {
+            "width": 700,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(10,40,20,0.2)"
+          },
+          "groupId": "tf6_button",
+          "groupName": "Button",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 78
+        },
+        {
+          "id": "tf6_button_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 253,
+            "y": 2239
+          },
+          "size": {
+            "width": 700,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tf6_button",
+          "groupName": "Button",
+          "content": "Get started",
+          "fontSize": 16.8,
+          "color": "#1FAE4B",
+          "fontFamily": "Poppins",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#62D150",
+        "color2": "#23A33E",
+        "angle": 180
+      }
+    }
+  ]
+}

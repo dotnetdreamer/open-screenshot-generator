@@ -1,0 +1,1809 @@
+{
+  "id": "template_medlark_study",
+  "name": "Medlark Med School Study",
+  "description": "App Store & Play Store screenshots for a medical study, med school, nursing, exam prep, question bank or flashcard app. Wide Unbounded headlines in white on a blue sky with soft 3D clouds, and in navy on pale blue with a highlighted word. Six boards: a hand holding the home screen beside a 3D shield, a hand holding the subject list with a glossy plus sign, a question bank card with a 3D stethoscope, a saved-for-offline library with a cloud outline and topic chips, a flashcard popping out of its phone, and an exam-ready card over a progress screen with a gold medal and a brain. The cards, chips, highlights, the flashcard and the score ring are shapes and text, so their colours and words change in the editor. The stethoscope, shield, plus sign, heart, pill, DNA, cloud outline and medal are 3D pictures in the Images palette (3D objects), the hands are library photos, and the screens in the phones are pictures: swap them for your own. The flashcard, the exam score, the answer count and the weekly change are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/medlark-study.jpg",
+  "timestamp": "2026-12-06T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "medlark_1",
+      "name": "Medicine made memorable",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#5E98FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml1_cloud_1",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": -190,
+            "y": 1250
+          },
+          "size": {
+            "width": 660,
+            "height": 433.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "groupId": "ml1_sky",
+          "groupName": "Clouds",
+          "imageSrc": "/elements/images/objects/object-cloud.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml1_cloud_2",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": 840,
+            "y": 880
+          },
+          "size": {
+            "width": 560,
+            "height": 379.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.9,
+          "groupId": "ml1_sky",
+          "groupName": "Clouds",
+          "imageSrc": "/elements/images/objects/object-cloud-puff.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 96
+          },
+          "size": {
+            "width": 1100,
+            "height": 482
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml1_head",
+          "groupName": "Headline",
+          "content": "Medicine\nmade\nmemorable",
+          "fontSize": 42,
+          "color": "#FFFFFF",
+          "fontFamily": "Unbounded",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.04,
+          "fillGradient": {
+            "color1": "#FFFFFF",
+            "color2": "#D6E7FF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "ml1_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 33.5,
+            "y": 801.1
+          },
+          "size": {
+            "width": 1944.4,
+            "height": 1926.9
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "ml1_phone",
+          "groupName": "Hand and phone",
+          "imageSrc": "/elements/images/touch/touch-as451105828.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 183,
+            "y": 700
+          },
+          "size": {
+            "width": 840,
+            "height": 1764
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "ml1_phone",
+          "groupName": "Hand and phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/medlark-screen-home.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#16203A"
+        },
+        {
+          "id": "ml1_shield",
+          "type": "image",
+          "name": "Shield (3D picture)",
+          "position": {
+            "x": 30,
+            "y": 2140
+          },
+          "size": {
+            "width": 394.9,
+            "height": 440
+          },
+          "rotation": -8,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-medical-shield.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#93C5FF",
+        "color2": "#2F6BFF",
+        "angle": 180
+      }
+    },
+    {
+      "id": "medlark_2",
+      "name": "Every subject in one place",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#4F86FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml2_cloud_1",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": -230,
+            "y": 960
+          },
+          "size": {
+            "width": 600,
+            "height": 406.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.9,
+          "groupId": "ml2_sky",
+          "groupName": "Clouds",
+          "imageSrc": "/elements/images/objects/object-cloud-puff.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml2_cloud_2",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": 860,
+            "y": 1500
+          },
+          "size": {
+            "width": 620,
+            "height": 407.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.9,
+          "groupId": "ml2_sky",
+          "groupName": "Clouds",
+          "imageSrc": "/elements/images/objects/object-cloud.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 92
+          },
+          "size": {
+            "width": 1100,
+            "height": 516
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml2_head",
+          "groupName": "Headline",
+          "content": "Every\nsubject in\none place",
+          "fontSize": 45,
+          "color": "#FFFFFF",
+          "fontFamily": "Unbounded",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.04,
+          "fillGradient": {
+            "color1": "#FFFFFF",
+            "color2": "#D6E7FF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "ml2_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 136.3,
+            "y": 683.5
+          },
+          "size": {
+            "width": 1787.7,
+            "height": 2438.9
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "ml2_phone",
+          "groupName": "Hand and phone",
+          "imageSrc": "/elements/images/touch/touch-as522881486.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 203,
+            "y": 700
+          },
+          "size": {
+            "width": 800,
+            "height": 1680
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "ml2_phone",
+          "groupName": "Hand and phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/medlark-screen-subjects.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#16203A"
+        },
+        {
+          "id": "ml2_plus",
+          "type": "image",
+          "name": "Plus sign (3D picture)",
+          "position": {
+            "x": 50,
+            "y": 2040
+          },
+          "size": {
+            "width": 406.2,
+            "height": 420
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-plus-blue.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#86BCFF",
+        "color2": "#2A5CF0",
+        "angle": 180
+      }
+    },
+    {
+      "id": "medlark_3",
+      "name": "Turn weak spots into strengths",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EEF4FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml3_cloud",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": -30,
+            "y": 1040
+          },
+          "size": {
+            "width": 760,
+            "height": 499.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "imageSrc": "/elements/images/objects/object-cloud.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml3_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 70,
+            "y": 120
+          },
+          "size": {
+            "width": 1066,
+            "height": 600
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 70,
+            "color": "rgba(13,26,58,0.1)"
+          },
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "ml3_card_icon",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 130,
+            "y": 178
+          },
+          "size": {
+            "width": 116,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "rectangle",
+          "fillColor": "#2F6BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 36
+        },
+        {
+          "id": "ml3_card_icon_q",
+          "type": "text",
+          "name": "Icon",
+          "position": {
+            "x": 130,
+            "y": 182
+          },
+          "size": {
+            "width": 116,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "content": "?",
+          "fontSize": 24,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml3_card_label",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 276,
+            "y": 206
+          },
+          "size": {
+            "width": 760,
+            "height": 72
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "content": "Question bank",
+          "fontSize": 16.2,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml3_card_text",
+          "type": "text",
+          "name": "Card text",
+          "position": {
+            "x": 130,
+            "y": 334
+          },
+          "size": {
+            "width": 940,
+            "height": 197
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "content": "Build a quiz from your weak\ntopics and see why every\nanswer is right",
+          "fontSize": 13.8,
+          "color": "#6A789A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.32
+        },
+        {
+          "id": "ml3_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 130,
+            "y": 578
+          },
+          "size": {
+            "width": 300,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF4FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "ml3_chip_1_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 130,
+            "y": 596.2
+          },
+          "size": {
+            "width": 300,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "content": "Timed mode",
+          "fontSize": 10.8,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml3_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 450,
+            "y": 578
+          },
+          "size": {
+            "width": 304,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF4FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "ml3_chip_2_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 450,
+            "y": 596.2
+          },
+          "size": {
+            "width": 304,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "content": "Weak topics",
+          "fontSize": 10.8,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml3_card_go",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 978,
+            "y": 558
+          },
+          "size": {
+            "width": 124,
+            "height": 124
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "circle",
+          "fillColor": "#0D1A3A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "ml3_card_go_arrow",
+          "type": "shape",
+          "name": "Arrow",
+          "position": {
+            "x": 1004,
+            "y": 584
+          },
+          "size": {
+            "width": 72,
+            "height": 72
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_card",
+          "groupName": "Question bank card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11,
+          "customPath": "M30 70 L70 30 M40 30 H70 V60",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "ml3_stethoscope",
+          "type": "image",
+          "name": "Stethoscope (3D picture)",
+          "position": {
+            "x": 474,
+            "y": 650
+          },
+          "size": {
+            "width": 715,
+            "height": 1100
+          },
+          "rotation": 4,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-stethoscope.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml3_mark",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 50,
+            "y": 2151.6
+          },
+          "size": {
+            "width": 896,
+            "height": 123.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#C2D8FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 24
+        },
+        {
+          "id": "ml3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 70,
+            "y": 1850
+          },
+          "size": {
+            "width": 1080,
+            "height": 455
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml3_head",
+          "groupName": "Headline",
+          "content": "Turn weak\nspots into\nstrengths",
+          "fontSize": 39.6,
+          "color": "#0D1A3A",
+          "fontFamily": "Unbounded",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "ml3_heart",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 1046,
+            "y": 2330
+          },
+          "size": {
+            "width": 320,
+            "height": 314.5
+          },
+          "rotation": -12,
+          "scale": 1,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-heart-pink.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFFFFF",
+        "color2": "#DCE8FF",
+        "angle": 180
+      }
+    },
+    {
+      "id": "medlark_4",
+      "name": "Your study kit works offline",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EEF4FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml4_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 153,
+            "y": 520
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "blur": 140,
+          "shapeType": "circle",
+          "fillColor": "#B9D2FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "ml4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 84
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(13,26,58,0.2)"
+          },
+          "groupId": "ml4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/medlark-screen-saved.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#16203A"
+        },
+        {
+          "id": "ml4_cloud",
+          "type": "image",
+          "name": "Cloud outline (3D picture)",
+          "position": {
+            "x": 290,
+            "y": 1404
+          },
+          "size": {
+            "width": 630,
+            "height": 419
+          },
+          "rotation": -5,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-cloud-outline.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml4_mark",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 50,
+            "y": 2147.6
+          },
+          "size": {
+            "width": 581,
+            "height": 123.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#C2D8FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 24
+        },
+        {
+          "id": "ml4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 70,
+            "y": 1846
+          },
+          "size": {
+            "width": 1080,
+            "height": 455
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_head",
+          "groupName": "Headline",
+          "content": "Your study\nkit works\noffline",
+          "fontSize": 39.6,
+          "color": "#0D1A3A",
+          "fontFamily": "Unbounded",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "ml4_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 136,
+            "y": 2352
+          },
+          "size": {
+            "width": 342,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0D1A3A",
+          "strokeWidth": 5,
+          "borderRadius": 65
+        },
+        {
+          "id": "ml4_chip_1_dot",
+          "type": "shape",
+          "name": "Play button",
+          "position": {
+            "x": 156,
+            "y": 2371
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "shapeType": "circle",
+          "fillColor": "#0D1A3A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "ml4_chip_1_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 180,
+            "y": 2395
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34 22 L80 50 L34 78 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "ml4_chip_1_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 270,
+            "y": 2385
+          },
+          "size": {
+            "width": 200,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "content": "Videos",
+          "fontSize": 14.4,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml4_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 496,
+            "y": 2352
+          },
+          "size": {
+            "width": 230,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0D1A3A",
+          "strokeWidth": 5,
+          "borderRadius": 65
+        },
+        {
+          "id": "ml4_chip_2_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 496,
+            "y": 2385.3
+          },
+          "size": {
+            "width": 230,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "content": "Notes",
+          "fontSize": 14.4,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml4_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 744,
+            "y": 2352
+          },
+          "size": {
+            "width": 344,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0D1A3A",
+          "strokeWidth": 5,
+          "borderRadius": 65
+        },
+        {
+          "id": "ml4_chip_3_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 744,
+            "y": 2385.3
+          },
+          "size": {
+            "width": 344,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml4_chips",
+          "groupName": "Topic chips",
+          "content": "Flashcards",
+          "fontSize": 14.4,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFFFFF",
+        "color2": "#DCE8FF",
+        "angle": 180
+      }
+    },
+    {
+      "id": "medlark_5",
+      "name": "Flashcards that stick",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#4F86FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml5_cloud",
+          "type": "image",
+          "name": "Cloud (3D picture)",
+          "position": {
+            "x": 760,
+            "y": 2150
+          },
+          "size": {
+            "width": 640,
+            "height": 420.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.9,
+          "imageSrc": "/elements/images/objects/object-cloud.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 92
+          },
+          "size": {
+            "width": 1100,
+            "height": 360
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml5_head",
+          "groupName": "Headline",
+          "content": "Flashcards\nthat stick",
+          "fontSize": 45,
+          "color": "#FFFFFF",
+          "fontFamily": "Unbounded",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.04,
+          "fillGradient": {
+            "color1": "#FFFFFF",
+            "color2": "#D6E7FF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "ml5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 183,
+            "y": 560
+          },
+          "size": {
+            "width": 840,
+            "height": 1764
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(13,26,58,0.3)"
+          },
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/medlark-screen-card.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#0F1C40"
+        },
+        {
+          "id": "ml5_card_bg",
+          "type": "shape",
+          "name": "Flashcard",
+          "position": {
+            "x": 223,
+            "y": 852
+          },
+          "size": {
+            "width": 760,
+            "height": 960
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 36,
+            "blur": 80,
+            "color": "rgba(13,26,58,0.28)"
+          },
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "ml5_card_q_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 258.2,
+            "y": 921
+          },
+          "size": {
+            "width": 400,
+            "height": 35
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "QUESTION",
+          "fontSize": 7.8,
+          "color": "#6A789A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.8
+        },
+        {
+          "id": "ml5_card_q",
+          "type": "text",
+          "name": "Question (sample)",
+          "position": {
+            "x": 262.9,
+            "y": 955.6
+          },
+          "size": {
+            "width": 680,
+            "height": 136
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "Which part of the nephron\ndoes not let water through?",
+          "fontSize": 14.4,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.25
+        },
+        {
+          "id": "ml5_card_rule",
+          "type": "shape",
+          "name": "Divider",
+          "position": {
+            "x": 269.5,
+            "y": 1148.2
+          },
+          "size": {
+            "width": 648,
+            "height": 4
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "shapeType": "rectangle",
+          "fillColor": "#E4EBF8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 2
+        },
+        {
+          "id": "ml5_card_a_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 273.1,
+            "y": 1204.6
+          },
+          "size": {
+            "width": 400,
+            "height": 35
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "ANSWER",
+          "fontSize": 7.8,
+          "color": "#6A789A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.8
+        },
+        {
+          "id": "ml5_card_a",
+          "type": "text",
+          "name": "Answer (sample)",
+          "position": {
+            "x": 277.6,
+            "y": 1239.2
+          },
+          "size": {
+            "width": 680,
+            "height": 131
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "The thick ascending limb\nof the loop of Henle",
+          "fontSize": 13.8,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.26
+        },
+        {
+          "id": "ml5_card_note",
+          "type": "text",
+          "name": "Note (sample)",
+          "position": {
+            "x": 286,
+            "y": 1411
+          },
+          "size": {
+            "width": 680,
+            "height": 107
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "It pumps salt out but keeps water\nin, so the fluid leaving it is dilute",
+          "fontSize": 9.9,
+          "color": "#6A789A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.45
+        },
+        {
+          "id": "ml5_card_tag_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 299.7,
+            "y": 1696.1
+          },
+          "size": {
+            "width": 318,
+            "height": 72
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF4FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 36
+        },
+        {
+          "id": "ml5_card_tag_1_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 299.8,
+            "y": 1712.3
+          },
+          "size": {
+            "width": 318,
+            "height": 40
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "Renal physiology",
+          "fontSize": 9,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml5_card_tag_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 633.4,
+            "y": 1681.8
+          },
+          "size": {
+            "width": 196,
+            "height": 72
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF4FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 36
+        },
+        {
+          "id": "ml5_card_tag_2_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 633.4,
+            "y": 1698
+          },
+          "size": {
+            "width": 196,
+            "height": 40
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "High yield",
+          "fontSize": 9,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml5_card_seen",
+          "type": "text",
+          "name": "Times seen (sample)",
+          "position": {
+            "x": 645.7,
+            "y": 903.4
+          },
+          "size": {
+            "width": 260,
+            "height": 36
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml5_phone",
+          "groupName": "Phone and flashcard",
+          "content": "Seen 3 times",
+          "fontSize": 8.1,
+          "color": "#2F6BFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml5_capsule",
+          "type": "image",
+          "name": "Pill (3D picture)",
+          "position": {
+            "x": 872,
+            "y": 452
+          },
+          "size": {
+            "width": 330,
+            "height": 323.9
+          },
+          "rotation": 8,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-capsule.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml5_dna",
+          "type": "image",
+          "name": "DNA (3D picture)",
+          "position": {
+            "x": -36,
+            "y": 2040
+          },
+          "size": {
+            "width": 421.7,
+            "height": 540
+          },
+          "rotation": -14,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-dna.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#8DC0FF",
+        "color2": "#2C60F2",
+        "angle": 180
+      }
+    },
+    {
+      "id": "medlark_6",
+      "name": "Watch your scores climb",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#EEF4FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "ml6_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 153,
+            "y": 900
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "blur": 140,
+          "shapeType": "circle",
+          "fillColor": "#B9D2FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "ml6_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 96
+          },
+          "size": {
+            "width": 1100,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml6_head",
+          "groupName": "Headline",
+          "content": "Watch your",
+          "fontSize": 37.8,
+          "color": "#0D1A3A",
+          "fontFamily": "Unbounded",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "ml6_title_2",
+          "type": "text",
+          "name": "Title, second line",
+          "position": {
+            "x": 53,
+            "y": 227
+          },
+          "size": {
+            "width": 1100,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "ml6_head",
+          "groupName": "Headline",
+          "content": "scores climb",
+          "fontSize": 37.8,
+          "color": "#2F6BFF",
+          "fontFamily": "Unbounded",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "ml6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 560
+          },
+          "size": {
+            "width": 900,
+            "height": 1890
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(13,26,58,0.2)"
+          },
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/medlark-screen-progress.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#16203A"
+        },
+        {
+          "id": "ml6_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 96,
+            "y": 792
+          },
+          "size": {
+            "width": 916,
+            "height": 372
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 80,
+            "color": "rgba(13,26,58,0.22)"
+          },
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 60
+        },
+        {
+          "id": "ml6_card_track",
+          "type": "shape",
+          "name": "Ring track",
+          "position": {
+            "x": 141.8,
+            "y": 862.3
+          },
+          "size": {
+            "width": 240,
+            "height": 240
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#E8EEF9",
+          "strokeWidth": 26
+        },
+        {
+          "id": "ml6_card_arc",
+          "type": "shape",
+          "name": "Ring (sample)",
+          "position": {
+            "x": 141.8,
+            "y": 862.3
+          },
+          "size": {
+            "width": 240,
+            "height": 240
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "shapeType": "custom-svg",
+          "fillColor": "#2F6BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 26,
+          "customPath": "M50 5.42 A44.58 44.58 0 1 1 9.66 31.02",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "ml6_card_score",
+          "type": "text",
+          "name": "Score (sample)",
+          "position": {
+            "x": 141.9,
+            "y": 940.3
+          },
+          "size": {
+            "width": 240,
+            "height": 85
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "content": "82%",
+          "fontSize": 19.2,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml6_card_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 421.4,
+            "y": 850.8
+          },
+          "size": {
+            "width": 460,
+            "height": 72
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "content": "Exam ready",
+          "fontSize": 16.2,
+          "color": "#0D1A3A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml6_card_note",
+          "type": "text",
+          "name": "Based on (sample)",
+          "position": {
+            "x": 426,
+            "y": 924.7
+          },
+          "size": {
+            "width": 460,
+            "height": 101
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "content": "Based on your last\n400 answers",
+          "fontSize": 10.2,
+          "color": "#6A789A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.32
+        },
+        {
+          "id": "ml6_card_up_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 430.8,
+            "y": 1036.2
+          },
+          "size": {
+            "width": 320,
+            "height": 64
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "shapeType": "rectangle",
+          "fillColor": "#DDF5EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 32
+        },
+        {
+          "id": "ml6_card_up_text",
+          "type": "text",
+          "name": "Weekly change (sample)",
+          "position": {
+            "x": 430.8,
+            "y": 1049.1
+          },
+          "size": {
+            "width": 320,
+            "height": 39
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "ml6_phone",
+          "groupName": "Phone and score card",
+          "content": "Up 6% this week",
+          "fontSize": 8.7,
+          "color": "#0E8A70",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "ml6_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 930,
+            "y": 452
+          },
+          "size": {
+            "width": 250,
+            "height": 267.1
+          },
+          "rotation": 12,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-medal-gold.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "ml6_brain",
+          "type": "image",
+          "name": "Brain (3D picture)",
+          "position": {
+            "x": -46,
+            "y": 2170
+          },
+          "size": {
+            "width": 400,
+            "height": 366.4
+          },
+          "rotation": -8,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-brain.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFFFFF",
+        "color2": "#DCE8FF",
+        "angle": 180
+      }
+    }
+  ]
+}

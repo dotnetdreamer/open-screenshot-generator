@@ -3,6 +3,9 @@
 // A scene is drawn at --size px square, trimmed, and scaled so its longest side is at
 // most --max. Without --out, files go to the scratch folder (tests/e2e/.tmp/template-art/3d).
 // The file name is the scene name plus its options, or the name given with file=<name>.
+// fadel= and fader= (any scene) melt the picture's left and right ends into transparency,
+// over that fraction of its width: ground that runs on behind a phone instead of stopping
+// at a straight edge. full=1 saves every colour instead of a 256-colour palette.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -41,6 +44,25 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
+// Scales the alpha of each column by smoothstep ramps at the two ends. Done on the finished
+// picture rather than in a shader: a canvas stores colour times alpha in 8 bits, and ground
+// faded there comes back streaked where the alpha is low.
+async function fadeEdges(buf, left, right) {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  const ramp = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  for (let x = 0; x < width; x++) {
+    const u = (x + 0.5) / width;
+    const k = (left > 0 ? ramp(u / left) : 1) * (right > 0 ? ramp((1 - u) / right) : 1);
+    if (k === 1) continue;
+    for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * channels + 3;
+      data[i] = Math.round(data[i] * k);
+    }
+  }
+  return sharp(data, { raw: { width, height, channels } }).png().toBuffer();
+}
+
 (async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -64,8 +86,11 @@ const server = http.createServer((req, res) => {
       let buf = await img.png().toBuffer();
       const m = await sharp(buf).metadata();
       if (Math.max(m.width, m.height) > maxSide) buf = await sharp(buf).resize({ width: m.width >= m.height ? maxSide : null, height: m.height > m.width ? maxSide : null }).png().toBuffer();
+      if (params.fadel || params.fader) buf = await fadeEdges(buf, Number(params.fadel || 0), Number(params.fader || 0));
       const out = path.join(outDir, file + '.png');
-      const final = await sharp(buf).png({ compressionLevel: 9, effort: 10 }).toBuffer();
+      // A 256-colour palette keeps props small; full=1 keeps every colour, for smooth glows
+      // and night skies that a palette turns into bands and dither.
+      const final = await sharp(buf).png(params.full ? { compressionLevel: 9 } : { compressionLevel: 9, effort: 10 }).toBuffer();
       fs.writeFileSync(out, final);
       const f = await sharp(final).metadata();
       console.log(path.basename(out), f.width + 'x' + f.height, Math.round(final.length / 1024) + 'KB');

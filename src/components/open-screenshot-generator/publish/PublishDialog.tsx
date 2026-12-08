@@ -57,9 +57,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { openExternal } from '@/lib/desktop';
+import { uploadFontWarning } from '@/lib/exportNotice';
 import { DEVICE_FORMAT_PRESETS, detectArtboardsFormat, type DeviceFormat } from '@/lib/deviceRegistry';
 import { localeLabel } from '@/lib/i18n/locales';
-import { analyzeArtboardForVideo, projectHasVideoContent } from '@/lib/video/videoExport';
+import { analyzeArtboardForVideo } from '@/lib/video/videoExport';
+import { projectHasVideoContent } from '@/lib/video/content';
 import { getBaseLocale, getProjectLocales } from '@/lib/i18n/localization';
 import type { ArtboardState, Size } from '@/types/artboard';
 import { uploadAppStoreScreenshotsForLocales } from '@/lib/publish/appStoreConnect';
@@ -701,10 +703,19 @@ export function PublishDialog({
       const previewIds = uploadable.filter((row) => row.isPreview).map((row) => row.artboard.id);
       const format = formatId === 'current' ? null : formatId;
 
+      // What the result says beside the upload: pictures and previews drawn
+      // without a font, and previews that could not be encoded.
+      const renderWarnings: string[] = [];
+
       /** Capture one language and label every image with what it actually is. */
       const capture = async (locale: string | null): Promise<PublishImage[]> => {
         if (boardIds.length === 0) return [];
         const images: PublishImage[] = await onCapture(boardIds, format, locale);
+        for (const image of images) {
+          if (!image.fontsLeftOut?.length) continue;
+          const name = rows.find((row) => row.artboard.id === image.artboardId)?.artboard.name ?? image.fileName;
+          renderWarnings.push(uploadFontWarning(name, image.locale ?? locale, image.fontsLeftOut));
+        }
         return images.map((image) => describeImage(image, image.locale ?? locale));
       };
 
@@ -713,7 +724,6 @@ export function PublishDialog({
        * photographed. Minutes per board, so this drives its own progress line
        * instead of sitting inside the "rendering" one.
        */
-      const encodeWarnings: string[] = [];
       const captureVideos = async (locale: string | null): Promise<PublishVideo[]> => {
         if (previewIds.length === 0 || !onCaptureVideos) return [];
         try {
@@ -729,7 +739,7 @@ export function PublishDialog({
                 percent: totalFrames > 0 ? Math.round((frame / totalFrames) * 100) : 0,
               }),
           });
-          encodeWarnings.push(...outcome.warnings);
+          renderWarnings.push(...outcome.warnings);
           return outcome.videos.map((video) => describeVideo(video, video.locale ?? locale));
         } finally {
           setEncoding(null);
@@ -823,8 +833,8 @@ export function PublishDialog({
               );
       }
       setResult(
-        encodeWarnings.length > 0
-          ? { ...outcome, warnings: [...encodeWarnings, ...outcome.warnings] }
+        renderWarnings.length > 0
+          ? { ...outcome, warnings: [...renderWarnings, ...outcome.warnings] }
           : outcome
       );
       if (store === 'appstore' && outcome.uploaded > 0 && appId) {
