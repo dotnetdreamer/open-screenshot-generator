@@ -12,6 +12,7 @@
 //           medical study props, see medical.js for their options
 //   medal   a round award medal, see steps.js for its options
 //   airliner, earthnight, nightglobe  flight art, see flight.js for their options
+//   appforward, checkshield  Textferry's app icon and shield, see forward.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -20,6 +21,7 @@ import { poolring, watermelon, lollipop, discoball, cassette, headphones, kettle
 import { stethoscope, medshield, medplus, puffyheart, capsule, cloudring, dna } from './medical.js';
 import { medal } from './steps.js';
 import { airliner, earthnight, nightglobe } from './flight.js';
+import { appforward, checkshield } from './forward.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -460,6 +462,8 @@ const SCENES = {
   airliner,
   earthnight,
   nightglobe,
+  appforward,
+  checkshield,
   icecream,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);

@@ -379,6 +379,8 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-earth-night', label: 'Earth at night', src: '/elements/images/objects/object-earth-night.png', defaultSize: { width: 430, height: 300 } },
       { id: 'object-earth-night-dawn', label: 'Earth at night, dawn glow', src: '/elements/images/objects/object-earth-night-dawn.png', defaultSize: { width: 430, height: 301 } },
       { id: 'object-night-globe-routes', label: 'Night globe with flight paths', src: '/elements/images/objects/object-night-globe-routes.png', defaultSize: { width: 430, height: 426 } },
+      { id: 'object-app-forward', label: 'Green app icon, two message bubbles', src: '/elements/images/objects/object-app-forward.png', defaultSize: { width: 428, height: 430 } },
+      { id: 'object-shield-check', label: 'Green shield, check mark', src: '/elements/images/objects/object-shield-check.png', defaultSize: { width: 374, height: 430 } },
     ],
   },
   {

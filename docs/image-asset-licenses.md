@@ -514,3 +514,18 @@ times, gates, seats and the yearly numbers are made up; the airport codes and
 city names are real places used as sample data. The boards also use the gold
 bell from this section, and no screen or board shows a real airline, aircraft
 maker, brand or app.
+
+The green app icon (object-app-forward) and the green shield with a check mark
+(object-shield-check) are 3D models built in code for the Textferry template
+and rendered with three.js (MIT License). The icon is an invented mark, two
+offset speech bubbles linked by a curved arrow on a rounded tile, and not any
+app's logo. The code is in
+`.claude/skills/template-art/scripts/art3d/forward.js`. The Textferry demo
+screens (`public/data/projects/textferry-screen-*.jpg`) are HTML written for
+this project and set in Inter Tight (SIL Open Font License). Their icons for
+email, team chat, webhooks, sheets, bots, phones, computers and cloud folders
+are plain shapes with no brand mark, and no screen or board names a real
+messaging service. The messages, senders, codes, times and counts are made up;
+the phone number is in the 555 0100 to 0199 block set aside for fiction, and the
+addresses use example.com. Board 3 also uses a hand photo from the Touch group
+(section 1).

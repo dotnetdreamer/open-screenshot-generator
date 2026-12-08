@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'textferry-sms', card: 'Textferry SMS Forwarding', boards: 6 },
   { slug: 'jetpeek-flights', card: 'Jetpeek Flight Tracker', boards: 6 },
   { slug: 'tickrow-tasks', card: 'Tickrow Tasks', boards: 7 },
   { slug: 'stepjam-clubs', card: 'Stepjam Step Clubs', boards: 6 },
