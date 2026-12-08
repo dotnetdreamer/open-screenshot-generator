@@ -1,0 +1,4097 @@
+{
+  "id": "template_tickrow_tasks",
+  "name": "Tickrow Tasks",
+  "description": "App Store & Play Store screenshots for a to-do list, task manager, planner, habit tracker or productivity app. Bold Anton headlines on pale grey with hand-drawn doodles, a red-haired cartoon student who goes from worried to thumbs up, a lime check badge, a big black phone that runs from the second board onto the first, and dark task cards, toggle pills and home screen widgets made of shapes and text. A light and a dark phone sit under a big cartoon eye that crosses into the last board, where generic app tiles fly in. The student and the glove are pictures from the Images palette and the phone screens are pictures; task names, dates, counts and the quote are samples.",
+  "previewImage": "/data/projects/previews/tickrow-tasks.jpg",
+  "timestamp": "2026-12-06T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "tickrow_1",
+      "name": "Later ends today",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr1_ring",
+          "type": "shape",
+          "name": "Ring doodle",
+          "position": {
+            "x": 990,
+            "y": -190
+          },
+          "size": {
+            "width": 400,
+            "height": 400
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#B9BEFA",
+          "strokeWidth": 44
+        },
+        {
+          "id": "tr1_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 140
+          },
+          "size": {
+            "width": 1046,
+            "height": 542
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_head",
+          "groupName": "Headline",
+          "content": "Later ends\ntoday.",
+          "fontSize": 64.5,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr1_under",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 70,
+            "y": 628
+          },
+          "size": {
+            "width": 580,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11,
+          "customPath": "M5.8 26.6 C174 10.4 359.6 16.3 574.2 19.2 M40.6 62.2 C208.8 45.9 382.8 48.8 539.4 51.8",
+          "specialProps": {
+            "viewBox": "0 0 580 74",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11
+          }
+        },
+        {
+          "id": "tr1_sub",
+          "type": "text",
+          "name": "Subhead",
+          "position": {
+            "x": 80,
+            "y": 736
+          },
+          "size": {
+            "width": 1000,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_head",
+          "groupName": "Headline",
+          "content": "A short list that gets you moving.",
+          "fontSize": 15,
+          "color": "#5B5B66",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tr1_badge_bg",
+          "type": "shape",
+          "name": "Frosted glass",
+          "position": {
+            "x": 80,
+            "y": 872
+          },
+          "size": {
+            "width": 560,
+            "height": 210
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.1)"
+          },
+          "groupId": "tr1_badge",
+          "groupName": "Badge, simple to-do app",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4,
+          "borderRadius": 105,
+          "fillOpacity": 0.72
+        },
+        {
+          "id": "tr1_badge_l",
+          "type": "shape",
+          "name": "Laurel, left",
+          "position": {
+            "x": 122,
+            "y": 900
+          },
+          "size": {
+            "width": 62,
+            "height": 154
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_badge",
+          "groupName": "Badge, simple to-do app",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tr1_badge_r",
+          "type": "shape",
+          "name": "Laurel, right",
+          "position": {
+            "x": 536,
+            "y": 900
+          },
+          "size": {
+            "width": 62,
+            "height": 154
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_badge",
+          "groupName": "Badge, simple to-do app",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "tr1_badge_t",
+          "type": "text",
+          "name": "Badge text",
+          "position": {
+            "x": 190,
+            "y": 913
+          },
+          "size": {
+            "width": 340,
+            "height": 129
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr1_badge",
+          "groupName": "Badge, simple to-do app",
+          "content": "Simple\nto-do app",
+          "fontSize": 15.6,
+          "color": "#0B0B0D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.08
+        },
+        {
+          "id": "tr1_arc",
+          "type": "shape",
+          "name": "Arc doodle with arrow, runs onto board 2",
+          "position": {
+            "x": 600,
+            "y": 800
+          },
+          "size": {
+            "width": 1040,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "spanArtboards": true,
+          "spanBehind": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M100 270 C330 -30 780 -40 950 240 M945.8 166.1 L950 240 L886.4 202.2",
+          "specialProps": {
+            "viewBox": "0 0 1040 300",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tr1_stress",
+          "type": "shape",
+          "name": "Stress marks",
+          "position": {
+            "x": 510,
+            "y": 1425
+          },
+          "size": {
+            "width": 270,
+            "height": 245
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M206 234 L258 204 M123 139 L170 80 M11 82 L30 15",
+          "specialProps": {
+            "viewBox": "0 0 270 245",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tr1_student",
+          "type": "image",
+          "name": "Student, worried (cartoon)",
+          "position": {
+            "x": -90,
+            "y": 1499
+          },
+          "size": {
+            "width": 1040,
+            "height": 1132.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/cartoon/cartoon-student-worried.png",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "id": "tickrow_2",
+      "name": "Crossed it off",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": -380,
+            "y": 1090
+          },
+          "size": {
+            "width": 1500,
+            "height": 3150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(11,11,13,0.22)"
+          },
+          "groupId": "tr2_phone",
+          "groupName": "Phone, runs onto board 1",
+          "spanArtboards": true,
+          "spanBehind": true,
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tickrow-screen-today.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1A1A1E"
+        },
+        {
+          "id": "tr2_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 130
+          },
+          "size": {
+            "width": 960,
+            "height": 558
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tr2_head",
+          "groupName": "Headline",
+          "content": "Crossed\nit off!!",
+          "fontSize": 67.5,
+          "color": "#0B0B0D",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.02
+        },
+        {
+          "id": "tr2_badge_ring",
+          "type": "shape",
+          "name": "Offset ring",
+          "position": {
+            "x": 888,
+            "y": 448
+          },
+          "size": {
+            "width": 250,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr2_badge",
+          "groupName": "Check badge",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 7
+        },
+        {
+          "id": "tr2_badge_disc",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 870,
+            "y": 430
+          },
+          "size": {
+            "width": 250,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr2_badge",
+          "groupName": "Check badge",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr2_badge_tick",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 905,
+            "y": 465
+          },
+          "size": {
+            "width": 180,
+            "height": 180
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr2_badge",
+          "groupName": "Check badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 22,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "tickrow_3",
+      "name": "Done before due",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr3_blob",
+          "type": "shape",
+          "name": "Green blob",
+          "position": {
+            "x": 960,
+            "y": -120
+          },
+          "size": {
+            "width": 500,
+            "height": 460
+          },
+          "rotation": 18,
+          "scale": 1,
+          "spanArtboards": true,
+          "spanBehind": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#22B45E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 6 C58.49 4.82 73.99 13.68 78.99 21.01 C83.99 28.34 79.41 39.75 80 50 C80.59 60.25 87.53 77.69 82.53 82.53 C77.53 87.36 60.02 79.82 50 79 C39.98 78.18 29.92 82.41 22.42 77.58 C14.92 72.74 4.06 58.25 5 50 C5.94 41.75 20.58 35.41 28.08 28.08 C35.58 20.75 41.51 7.18 50 6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tr3_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 140
+          },
+          "size": {
+            "width": 1046,
+            "height": 517
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_head",
+          "groupName": "Headline",
+          "content": "Done\nbefore due.",
+          "fontSize": 61.5,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "right",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr3_sub",
+          "type": "text",
+          "name": "Subhead",
+          "position": {
+            "x": 80,
+            "y": 650
+          },
+          "size": {
+            "width": 1046,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_head",
+          "groupName": "Headline",
+          "content": "Tasks get done before they nag you.",
+          "fontSize": 15,
+          "color": "#5B5B66",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "tr3_cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": 280,
+            "y": 1060
+          },
+          "size": {
+            "width": 690,
+            "height": 430
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_cloud",
+          "groupName": "Thought cloud",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 8,
+          "customPath": "M345 64.5 Q485.1 -47.6 525.3 99.7 Q699.6 75.3 621.2 188.9 Q748.3 263.5 587.9 290.3 Q608.2 429.1 440.9 356.4 Q345 494.5 249.1 356.4 Q81.8 429.1 102.1 290.3 Q-58.3 263.5 68.8 188.9 Q-9.6 75.3 164.7 99.7 Q204.9 -47.6 345 64.5 Z",
+          "specialProps": {
+            "viewBox": "0 0 690 430"
+          }
+        },
+        {
+          "id": "tr3_bubble_1",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 592,
+            "y": 1508
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_cloud",
+          "groupName": "Thought cloud",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 7
+        },
+        {
+          "id": "tr3_bubble_2",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 566,
+            "y": 1594
+          },
+          "size": {
+            "width": 42,
+            "height": 42
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_cloud",
+          "groupName": "Thought cloud",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 6
+        },
+        {
+          "id": "tr3_cloud_1",
+          "type": "text",
+          "name": "Cloud text",
+          "position": {
+            "x": 280,
+            "y": 1119
+          },
+          "size": {
+            "width": 690,
+            "height": 186
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_cloud",
+          "groupName": "Thought cloud",
+          "content": "What's",
+          "fontSize": 37.2,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr3_cloud_2",
+          "type": "text",
+          "name": "Cloud text, green",
+          "position": {
+            "x": 280,
+            "y": 1245
+          },
+          "size": {
+            "width": 690,
+            "height": 186
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr3_cloud",
+          "groupName": "Thought cloud",
+          "content": "next?",
+          "fontSize": 37.2,
+          "color": "#22B45E",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr3_student",
+          "type": "image",
+          "name": "Student, thumbs up (cartoon)",
+          "position": {
+            "x": 150,
+            "y": 1682
+          },
+          "size": {
+            "width": 900,
+            "height": 949.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/cartoon/cartoon-student-thumbs-up.png",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "id": "tickrow_4",
+      "name": "Do more with a clear list",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr4_title_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 150
+          },
+          "size": {
+            "width": 1046,
+            "height": 308
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr4_head",
+          "groupName": "Headline",
+          "content": "Do more",
+          "fontSize": 60,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr4_with",
+          "type": "text",
+          "name": "Headline, script",
+          "position": {
+            "x": 772,
+            "y": 214
+          },
+          "size": {
+            "width": 270,
+            "height": 198
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "tr4_head",
+          "groupName": "Headline",
+          "content": "with",
+          "fontSize": 45,
+          "color": "#0B0B0D",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_title_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 400
+          },
+          "size": {
+            "width": 1046,
+            "height": 308
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr4_head",
+          "groupName": "Headline",
+          "content": "a clear list",
+          "fontSize": 60,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr4_scribble",
+          "type": "shape",
+          "name": "Scribble circle",
+          "position": {
+            "x": 636,
+            "y": 424
+          },
+          "size": {
+            "width": 380,
+            "height": 250
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "tr4_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#F2483A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11,
+          "customPath": "M330 52 C282 6 92 8 36 86 C-6 146 74 236 214 232 C344 228 392 150 352 82 C320 30 236 14 156 24",
+          "specialProps": {
+            "viewBox": "0 0 380 250",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11
+          }
+        },
+        {
+          "id": "tr4_pill_plans_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 92,
+            "y": 770
+          },
+          "size": {
+            "width": 333,
+            "height": 128
+          },
+          "rotation": -7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(11,11,13,0.22)"
+          },
+          "groupId": "tr4_pill_plans",
+          "groupName": "Pill, Plans",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tr4_pill_plans_dot",
+          "type": "shape",
+          "name": "Yes dot",
+          "position": {
+            "x": 114.8,
+            "y": 804.5
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_pill_plans",
+          "groupName": "Pill, Plans",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr4_pill_plans_icon",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 124.8,
+            "y": 814.5
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_pill_plans",
+          "groupName": "Pill, Plans",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 8,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr4_pill_plans_text",
+          "type": "text",
+          "name": "Pill text",
+          "position": {
+            "x": 223.6,
+            "y": 788.9
+          },
+          "size": {
+            "width": 181,
+            "height": 77
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_pill_plans",
+          "groupName": "Pill, Plans",
+          "content": "Plans",
+          "fontSize": 17.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_pill_focus_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 560,
+            "y": 812
+          },
+          "size": {
+            "width": 347,
+            "height": 128
+          },
+          "rotation": 5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(11,11,13,0.22)"
+          },
+          "groupId": "tr4_pill_focus",
+          "groupName": "Pill, Focus",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tr4_pill_focus_dot",
+          "type": "shape",
+          "name": "Yes dot",
+          "position": {
+            "x": 582.4,
+            "y": 824.5
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "tr4_pill_focus",
+          "groupName": "Pill, Focus",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr4_pill_focus_icon",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 592.4,
+            "y": 834.5
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "tr4_pill_focus",
+          "groupName": "Pill, Focus",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 8,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr4_pill_focus_text",
+          "type": "text",
+          "name": "Pill text",
+          "position": {
+            "x": 691.8,
+            "y": 842.6
+          },
+          "size": {
+            "width": 195,
+            "height": 77
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "tr4_pill_focus",
+          "groupName": "Pill, Focus",
+          "content": "Focus",
+          "fontSize": 17.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_pill_scroll_bg",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 250,
+            "y": 1002
+          },
+          "size": {
+            "width": 423,
+            "height": 128
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 40,
+            "color": "rgba(11,11,13,0.22)"
+          },
+          "groupId": "tr4_pill_scroll",
+          "groupName": "Pill, Scrolling",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tr4_pill_scroll_dot",
+          "type": "shape",
+          "name": "No dot",
+          "position": {
+            "x": 272.2,
+            "y": 1031.7
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tr4_pill_scroll",
+          "groupName": "Pill, Scrolling",
+          "shapeType": "circle",
+          "fillColor": "#F2483A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr4_pill_scroll_icon",
+          "type": "shape",
+          "name": "Cross",
+          "position": {
+            "x": 282.2,
+            "y": 1041.7
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tr4_pill_scroll",
+          "groupName": "Pill, Scrolling",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M30 30 L70 70 M70 30 L30 70",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr4_pill_scroll_text",
+          "type": "text",
+          "name": "Pill text",
+          "position": {
+            "x": 381.9,
+            "y": 1024.8
+          },
+          "size": {
+            "width": 271,
+            "height": 77
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tr4_pill_scroll",
+          "groupName": "Pill, Scrolling",
+          "content": "Scrolling",
+          "fontSize": 17.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 243,
+            "y": 1280
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(11,11,13,0.22)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tickrow-screen-tuesday.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1A1A1E"
+        },
+        {
+          "id": "tr4_card_1_bg",
+          "type": "shape",
+          "name": "Card, Call",
+          "position": {
+            "x": 134.2,
+            "y": 1622.6
+          },
+          "size": {
+            "width": 860,
+            "height": 150
+          },
+          "rotation": -7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#141418",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39
+        },
+        {
+          "id": "tr4_card_1_grip",
+          "type": "shape",
+          "name": "Grip",
+          "position": {
+            "x": 170.1,
+            "y": 1727.7
+          },
+          "size": {
+            "width": 36,
+            "height": 32
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#4C4C55",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M3 4 H33 M3 16 H33 M3 28 H33",
+          "specialProps": {
+            "viewBox": "0 0 36 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "tr4_card_1_verb",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 227,
+            "y": 1662.1
+          },
+          "size": {
+            "width": 178,
+            "height": 132
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "CALL",
+          "fontSize": 26.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_card_1_note",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 401.3,
+            "y": 1658.9
+          },
+          "size": {
+            "width": 300,
+            "height": 81
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "Sam about\nthe books",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr4_card_1_check",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 895.4,
+            "y": 1623.2
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr4_card_2_bg",
+          "type": "shape",
+          "name": "Card, Finish",
+          "position": {
+            "x": 172.5,
+            "y": 1757.3
+          },
+          "size": {
+            "width": 860,
+            "height": 150
+          },
+          "rotation": -5.2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#141418",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39
+        },
+        {
+          "id": "tr4_card_2_grip",
+          "type": "shape",
+          "name": "Grip",
+          "position": {
+            "x": 207,
+            "y": 1850.6
+          },
+          "size": {
+            "width": 36,
+            "height": 32
+          },
+          "rotation": -5.2,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#4C4C55",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M3 4 H33 M3 16 H33 M3 28 H33",
+          "specialProps": {
+            "viewBox": "0 0 36 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "tr4_card_2_verb",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 264.4,
+            "y": 1786.7
+          },
+          "size": {
+            "width": 228,
+            "height": 132
+          },
+          "rotation": -5.2,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "FINISH",
+          "fontSize": 26.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_card_2_note",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 488.7,
+            "y": 1788.8
+          },
+          "size": {
+            "width": 300,
+            "height": 81
+          },
+          "rotation": -5.2,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "the story\nfor Mia",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr4_card_2_check",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 935,
+            "y": 1769.3
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -5.2,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr4_card_3_bg",
+          "type": "shape",
+          "name": "Card, Go",
+          "position": {
+            "x": 167,
+            "y": 1896.6
+          },
+          "size": {
+            "width": 860,
+            "height": 150
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#141418",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39
+        },
+        {
+          "id": "tr4_card_3_grip",
+          "type": "shape",
+          "name": "Grip",
+          "position": {
+            "x": 202.5,
+            "y": 1999.2
+          },
+          "size": {
+            "width": 36,
+            "height": 32
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#4C4C55",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M3 4 H33 M3 16 H33 M3 28 H33",
+          "specialProps": {
+            "viewBox": "0 0 36 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "tr4_card_3_verb",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 259.9,
+            "y": 1938.3
+          },
+          "size": {
+            "width": 110,
+            "height": 132
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "GO",
+          "fontSize": 26.4,
+          "color": "#55555E",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_card_3_strike",
+          "type": "shape",
+          "name": "Strike",
+          "position": {
+            "x": 254,
+            "y": 2001.6
+          },
+          "size": {
+            "width": 98,
+            "height": 9
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#8A8A94",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 4
+        },
+        {
+          "id": "tr4_card_3_note",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 366,
+            "y": 1940.9
+          },
+          "size": {
+            "width": 300,
+            "height": 81
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "to the gym\nat six",
+          "fontSize": 9,
+          "color": "#55555E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr4_card_3_check",
+          "type": "shape",
+          "name": "Check, done",
+          "position": {
+            "x": 928.6,
+            "y": 1899.8
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr4_card_3_tick",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 937,
+            "y": 1908.2
+          },
+          "size": {
+            "width": 43.2,
+            "height": 43.2
+          },
+          "rotation": -6.6,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr4_card_4_bg",
+          "type": "shape",
+          "name": "Card, Practice",
+          "position": {
+            "x": 197.4,
+            "y": 2032.2
+          },
+          "size": {
+            "width": 860,
+            "height": 150
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#141418",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39
+        },
+        {
+          "id": "tr4_card_4_grip",
+          "type": "shape",
+          "name": "Grip",
+          "position": {
+            "x": 231.9,
+            "y": 2124.2
+          },
+          "size": {
+            "width": 36,
+            "height": 32
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#4C4C55",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M3 4 H33 M3 16 H33 M3 28 H33",
+          "specialProps": {
+            "viewBox": "0 0 36 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "tr4_card_4_verb",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 289,
+            "y": 2056.6
+          },
+          "size": {
+            "width": 325,
+            "height": 132
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "PRACTICE",
+          "fontSize": 26.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_card_4_note",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 610.9,
+            "y": 2055.3
+          },
+          "size": {
+            "width": 300,
+            "height": 81
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "past papers\nfor the test",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr4_card_4_check",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 959.9,
+            "y": 2045.5
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr4_card_5_bg",
+          "type": "shape",
+          "name": "Card, Drink",
+          "position": {
+            "x": 189.9,
+            "y": 2171.7
+          },
+          "size": {
+            "width": 860,
+            "height": 150
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#141418",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39
+        },
+        {
+          "id": "tr4_card_5_grip",
+          "type": "shape",
+          "name": "Grip",
+          "position": {
+            "x": 225.3,
+            "y": 2272.9
+          },
+          "size": {
+            "width": 36,
+            "height": 32
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#4C4C55",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M3 4 H33 M3 16 H33 M3 28 H33",
+          "specialProps": {
+            "viewBox": "0 0 36 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "tr4_card_5_verb",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 282.4,
+            "y": 2206.5
+          },
+          "size": {
+            "width": 215,
+            "height": 132
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "DRINK",
+          "fontSize": 26.4,
+          "color": "#55555E",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr4_card_5_strike",
+          "type": "shape",
+          "name": "Strike",
+          "position": {
+            "x": 276.5,
+            "y": 2269.9
+          },
+          "size": {
+            "width": 203,
+            "height": 9
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "rectangle",
+          "fillColor": "#8A8A94",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 4
+        },
+        {
+          "id": "tr4_card_5_note",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 493.8,
+            "y": 2203.8
+          },
+          "size": {
+            "width": 300,
+            "height": 81
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "content": "three glasses\nof water",
+          "fontSize": 9,
+          "color": "#55555E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr4_card_5_check",
+          "type": "shape",
+          "name": "Check, done",
+          "position": {
+            "x": 951.7,
+            "y": 2176.2
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr4_card_5_tick",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 960.1,
+            "y": 2184.6
+          },
+          "size": {
+            "width": 43.2,
+            "height": 43.2
+          },
+          "rotation": -6.4,
+          "scale": 1,
+          "groupId": "tr4_phone",
+          "groupName": "Phone and task cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "tickrow_5",
+      "name": "Small widget, big day",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr5_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 140
+          },
+          "size": {
+            "width": 1046,
+            "height": 467
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_head",
+          "groupName": "Headline",
+          "content": "Small widget.\nBig day.",
+          "fontSize": 55.5,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr5_under",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 74,
+            "y": 578
+          },
+          "size": {
+            "width": 600,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11,
+          "customPath": "M6 44 C120 12 240 66 360 36 S560 20 594 40",
+          "specialProps": {
+            "viewBox": "0 0 600 70",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11
+          }
+        },
+        {
+          "id": "tr5_w3_bg",
+          "type": "shape",
+          "name": "Widget",
+          "position": {
+            "x": 100,
+            "y": 1435
+          },
+          "size": {
+            "width": 1006,
+            "height": 480
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(11,11,13,0.3)"
+          },
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 84
+        },
+        {
+          "id": "tr5_w3_title",
+          "type": "text",
+          "name": "Widget title",
+          "position": {
+            "x": 161.3,
+            "y": 1462.1
+          },
+          "size": {
+            "width": 400,
+            "height": 59
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "This week",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_total",
+          "type": "text",
+          "name": "Total (sample)",
+          "position": {
+            "x": 702.5,
+            "y": 1499.4
+          },
+          "size": {
+            "width": 360,
+            "height": 40
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "17 of 28 done",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_label_1",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 156.6,
+            "y": 1557.8
+          },
+          "size": {
+            "width": 240,
+            "height": 43
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "Reading",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_track_1",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 404,
+            "y": 1588.1
+          },
+          "size": {
+            "width": 520,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_bar_1",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 404.2,
+            "y": 1581.3
+          },
+          "size": {
+            "width": 260,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_count_1",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 927.6,
+            "y": 1597.3
+          },
+          "size": {
+            "width": 130,
+            "height": 40
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "4 of 8",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_label_2",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 152.5,
+            "y": 1635.7
+          },
+          "size": {
+            "width": 240,
+            "height": 43
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "Workouts",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_track_2",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 399.9,
+            "y": 1666
+          },
+          "size": {
+            "width": 520,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_bar_2",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 400.1,
+            "y": 1657.8
+          },
+          "size": {
+            "width": 208,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_count_2",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 923.5,
+            "y": 1675.2
+          },
+          "size": {
+            "width": 130,
+            "height": 40
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "2 of 5",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_label_3",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 148.4,
+            "y": 1713.6
+          },
+          "size": {
+            "width": 240,
+            "height": 43
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "Water",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_track_3",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 395.8,
+            "y": 1743.9
+          },
+          "size": {
+            "width": 520,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_bar_3",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 396,
+            "y": 1738.4
+          },
+          "size": {
+            "width": 312,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_count_3",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 919.4,
+            "y": 1753.1
+          },
+          "size": {
+            "width": 130,
+            "height": 40
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "6 of 10",
+          "fontSize": 9,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_label_4",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 144.3,
+            "y": 1791.5
+          },
+          "size": {
+            "width": 240,
+            "height": 43
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "Calls",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w3_track_4",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 391.8,
+            "y": 1821.8
+          },
+          "size": {
+            "width": 520,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_bar_4",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 391.8,
+            "y": 1821.8
+          },
+          "size": {
+            "width": 520,
+            "height": 24
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "shapeType": "rectangle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "tr5_w3_count_4",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 915.3,
+            "y": 1831
+          },
+          "size": {
+            "width": 130,
+            "height": 40
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "tr5_w3",
+          "groupName": "Widget, this week",
+          "content": "5 of 5",
+          "fontSize": 9,
+          "color": "#C6F432",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_bg",
+          "type": "shape",
+          "name": "Widget",
+          "position": {
+            "x": 70,
+            "y": 775
+          },
+          "size": {
+            "width": 560,
+            "height": 560
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(11,11,13,0.3)"
+          },
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 84
+        },
+        {
+          "id": "tr5_w1_title",
+          "type": "text",
+          "name": "Widget title",
+          "position": {
+            "x": 92.8,
+            "y": 829.3
+          },
+          "size": {
+            "width": 220,
+            "height": 61
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "Today",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_chip",
+          "type": "shape",
+          "name": "Date chip",
+          "position": {
+            "x": 413,
+            "y": 797.3
+          },
+          "size": {
+            "width": 150,
+            "height": 60
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "rectangle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "tr5_w1_chip_t",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 413,
+            "y": 807.3
+          },
+          "size": {
+            "width": 150,
+            "height": 40
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "Sun 15",
+          "fontSize": 9,
+          "color": "#0B0B0D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_verb_1",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 105.9,
+            "y": 921.9
+          },
+          "size": {
+            "width": 203,
+            "height": 126
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "DRINK",
+          "fontSize": 25.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_note_1",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 305.1,
+            "y": 929.3
+          },
+          "size": {
+            "width": 200,
+            "height": 70
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "water,\nall day",
+          "fontSize": 7.8,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr5_w1_check_1",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 524,
+            "y": 922.9
+          },
+          "size": {
+            "width": 52,
+            "height": 52
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr5_w1_rule_1",
+          "type": "shape",
+          "name": "Divider",
+          "position": {
+            "x": 111.9,
+            "y": 1033.1
+          },
+          "size": {
+            "width": 472,
+            "height": 3
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr5_w1_verb_2",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 120.1,
+            "y": 1056.8
+          },
+          "size": {
+            "width": 211,
+            "height": 126
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "CLEAN",
+          "fontSize": 25.2,
+          "color": "#55555E",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_strike_2",
+          "type": "shape",
+          "name": "Strike",
+          "position": {
+            "x": 114.1,
+            "y": 1116.8
+          },
+          "size": {
+            "width": 203,
+            "height": 8
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "rectangle",
+          "fillColor": "#8A8A94",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 4
+        },
+        {
+          "id": "tr5_w1_note_2",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 327.7,
+            "y": 1079.1
+          },
+          "size": {
+            "width": 200,
+            "height": 39
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "the desk",
+          "fontSize": 7.8,
+          "color": "#55555E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr5_w1_check_2",
+          "type": "shape",
+          "name": "Check, done",
+          "position": {
+            "x": 538.2,
+            "y": 1058.2
+          },
+          "size": {
+            "width": 52,
+            "height": 52
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr5_w1_tick_2",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 545.2,
+            "y": 1065.2
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr5_w1_rule_2",
+          "type": "shape",
+          "name": "Divider",
+          "position": {
+            "x": 126.1,
+            "y": 1168.4
+          },
+          "size": {
+            "width": 472,
+            "height": 3
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "rectangle",
+          "fillColor": "#26262C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr5_w1_verb_3",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 134.4,
+            "y": 1193.7
+          },
+          "size": {
+            "width": 178,
+            "height": 126
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "READ",
+          "fontSize": 25.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w1_note_3",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 308.5,
+            "y": 1217.9
+          },
+          "size": {
+            "width": 200,
+            "height": 39
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "content": "ten pages",
+          "fontSize": 7.8,
+          "color": "#A1A1AA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.18
+        },
+        {
+          "id": "tr5_w1_check_3",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 552.4,
+            "y": 1193.4
+          },
+          "size": {
+            "width": 52,
+            "height": 52
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "tr5_w1",
+          "groupName": "Widget, today",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#4C4C55",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr5_w2_bg",
+          "type": "shape",
+          "name": "Widget",
+          "position": {
+            "x": 690,
+            "y": 815
+          },
+          "size": {
+            "width": 440,
+            "height": 440
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 56,
+            "color": "rgba(11,11,13,0.16)"
+          },
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 72
+        },
+        {
+          "id": "tr5_w2_verb_1",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 746.1,
+            "y": 840.7
+          },
+          "size": {
+            "width": 156,
+            "height": 114
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "PLAY",
+          "fontSize": 22.8,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_note_1",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 895.8,
+            "y": 901.3
+          },
+          "size": {
+            "width": 150,
+            "height": 37
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "guitar",
+          "fontSize": 8.4,
+          "color": "#5B5B66",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_check_1",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1058.2,
+            "y": 906.3
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C9C9D0",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr5_w2_verb_2",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 731.1,
+            "y": 962
+          },
+          "size": {
+            "width": 127,
+            "height": 114
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "BUY",
+          "fontSize": 22.8,
+          "color": "#B4B4BD",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_strike_2",
+          "type": "shape",
+          "name": "Strike",
+          "position": {
+            "x": 725.2,
+            "y": 1013.8
+          },
+          "size": {
+            "width": 119,
+            "height": 8
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "rectangle",
+          "fillColor": "#8A8A94",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 4
+        },
+        {
+          "id": "tr5_w2_note_2",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 852,
+            "y": 1020.8
+          },
+          "size": {
+            "width": 150,
+            "height": 37
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "milk",
+          "fontSize": 8.4,
+          "color": "#B4B4BD",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_check_2",
+          "type": "shape",
+          "name": "Check, done",
+          "position": {
+            "x": 1043,
+            "y": 1029.3
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "circle",
+          "fillColor": "#C6F432",
+          "strokeColor": "#C9C9D0",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr5_w2_tick_2",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1049,
+            "y": 1035.3
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M24 52 L43 71 L78 31",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "tr5_w2_verb_3",
+          "type": "text",
+          "name": "Task (sample)",
+          "position": {
+            "x": 715.8,
+            "y": 1087.5
+          },
+          "size": {
+            "width": 166,
+            "height": 114
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "BOOK",
+          "fontSize": 22.8,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_note_3",
+          "type": "text",
+          "name": "Task note (sample)",
+          "position": {
+            "x": 876.1,
+            "y": 1148.7
+          },
+          "size": {
+            "width": 150,
+            "height": 37
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "content": "tickets",
+          "fontSize": 8.4,
+          "color": "#5B5B66",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_w2_check_3",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1027.9,
+            "y": 1152.4
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tr5_w2",
+          "groupName": "Widget, mini",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C9C9D0",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tr5_quote_cloud",
+          "type": "shape",
+          "name": "Cloud",
+          "position": {
+            "x": 60,
+            "y": 1990
+          },
+          "size": {
+            "width": 780,
+            "height": 480
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_quote",
+          "groupName": "Quote cloud",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 7,
+          "customPath": "M390 62.4 Q529.8 -47.6 582.6 96.3 Q774.8 48.6 701.6 185.1 Q811.4 240 701.6 294.9 Q770.6 428.4 582.6 383.7 Q531.9 534.2 390 417.6 Q258.6 501.6 197.4 383.7 Q0.2 435.1 78.4 294.9 Q-50.5 240 78.4 185.1 Q35 70.2 197.4 96.3 Q240.9 -76.1 390 62.4 Z",
+          "specialProps": {
+            "viewBox": "0 0 780 480"
+          }
+        },
+        {
+          "id": "tr5_quote_tail",
+          "type": "shape",
+          "name": "Cloud tail",
+          "position": {
+            "x": 240,
+            "y": 2430
+          },
+          "size": {
+            "width": 140,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_quote",
+          "groupName": "Quote cloud",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 0 L130 0 L12 146 Z",
+          "specialProps": {
+            "viewBox": "0 0 140 150"
+          }
+        },
+        {
+          "id": "tr5_quote_tail_edge",
+          "type": "shape",
+          "name": "Cloud tail outline",
+          "position": {
+            "x": 240,
+            "y": 2430
+          },
+          "size": {
+            "width": 140,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_quote",
+          "groupName": "Quote cloud",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M50 0 L12 146 L130 0",
+          "specialProps": {
+            "viewBox": "0 0 140 150",
+            "strokeOnly": true,
+            "baseStrokeWidth": 7
+          }
+        },
+        {
+          "id": "tr5_quote_text",
+          "type": "text",
+          "name": "Quote (sample)",
+          "position": {
+            "x": 130,
+            "y": 2122
+          },
+          "size": {
+            "width": 640,
+            "height": 158
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_quote",
+          "groupName": "Quote cloud",
+          "content": "Kept my whole\nweek on track!",
+          "fontSize": 18,
+          "color": "#0B0B0D",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.15
+        },
+        {
+          "id": "tr5_quote_by",
+          "type": "text",
+          "name": "Quote by (sample)",
+          "position": {
+            "x": 130,
+            "y": 2302
+          },
+          "size": {
+            "width": 640,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr5_quote",
+          "groupName": "Quote cloud",
+          "content": "Maya, design student",
+          "fontSize": 9,
+          "color": "#5B5B66",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tr5_burst",
+          "type": "shape",
+          "name": "Burst",
+          "position": {
+            "x": 836,
+            "y": 2040
+          },
+          "size": {
+            "width": 330,
+            "height": 330
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "tr5_sticker",
+          "groupName": "Thumbs-up sticker",
+          "shapeType": "custom-svg",
+          "fillColor": "#22B45E",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 6,
+          "customPath": "M50 2 L59.69 13.84 L74 8.43 L76.47 23.53 L91.57 26 L86.16 40.31 L98 50 L86.16 59.69 L91.57 74 L76.47 76.47 L74 91.57 L59.69 86.16 L50 98 L40.31 86.16 L26 91.57 L23.53 76.47 L8.43 74 L13.84 59.69 L2 50 L13.84 40.31 L8.43 26 L23.53 23.53 L26 8.43 L40.31 13.84 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tr5_glove",
+          "type": "image",
+          "name": "Thumbs-up glove (sticker)",
+          "position": {
+            "x": 912,
+            "y": 2058
+          },
+          "size": {
+            "width": 180,
+            "height": 271.7
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr5_sticker",
+          "groupName": "Thumbs-up sticker",
+          "imageSrc": "/elements/images/comic/comic-thumbs-up.png",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "id": "tickrow_6",
+      "name": "Light by day, dark by night",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr6_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 140
+          },
+          "size": {
+            "width": 1046,
+            "height": 454
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_head",
+          "groupName": "Headline",
+          "content": "Light by day.\nDark by night.",
+          "fontSize": 54,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr6_eye_white",
+          "type": "shape",
+          "name": "Eye white",
+          "position": {
+            "x": 906,
+            "y": 650
+          },
+          "size": {
+            "width": 600,
+            "height": 360
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 9,
+          "customPath": "M6 180 C150 -40 450 -40 594 180 C450 400 150 400 6 180 Z",
+          "specialProps": {
+            "viewBox": "0 0 600 360"
+          }
+        },
+        {
+          "id": "tr6_eye_iris",
+          "type": "shape",
+          "name": "Iris",
+          "position": {
+            "x": 1096,
+            "y": 720
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "circle",
+          "fillColor": "#B9BEFA",
+          "strokeColor": "#0B0B0D",
+          "strokeWidth": 8
+        },
+        {
+          "id": "tr6_eye_pupil",
+          "type": "shape",
+          "name": "Pupil",
+          "position": {
+            "x": 1150,
+            "y": 774
+          },
+          "size": {
+            "width": 112,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "circle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr6_eye_glint",
+          "type": "shape",
+          "name": "Glint",
+          "position": {
+            "x": 1096,
+            "y": 720
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M52 74 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 220 220"
+          }
+        },
+        {
+          "id": "tr6_eye_lid",
+          "type": "shape",
+          "name": "Lid",
+          "position": {
+            "x": 906,
+            "y": 650
+          },
+          "size": {
+            "width": 600,
+            "height": 360
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 18,
+          "customPath": "M6 180 C150 -40 450 -40 594 180",
+          "specialProps": {
+            "viewBox": "0 0 600 360",
+            "strokeOnly": true,
+            "baseStrokeWidth": 18
+          }
+        },
+        {
+          "id": "tr6_eye_lashes",
+          "type": "shape",
+          "name": "Lashes",
+          "position": {
+            "x": 906,
+            "y": 580
+          },
+          "size": {
+            "width": 600,
+            "height": 430
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr6_eye",
+          "groupName": "Eye, runs onto board 7",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M97.1 152.6 L65 109.2 M194.7 101.9 L177.8 50.6 M300 85 L300 31 M405.3 101.9 L422.2 50.6 M502.9 152.6 L535 109.2",
+          "specialProps": {
+            "viewBox": "0 0 600 430",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "tr6_toggle_caption",
+          "type": "text",
+          "name": "Caption",
+          "position": {
+            "x": 109,
+            "y": 924.6
+          },
+          "size": {
+            "width": 540,
+            "height": 71
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "content": "Turns dark at sunset",
+          "fontSize": 15,
+          "color": "#0B0B0D",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "tr6_toggle_track",
+          "type": "shape",
+          "name": "Track",
+          "position": {
+            "x": 80,
+            "y": 700
+          },
+          "size": {
+            "width": 440,
+            "height": 200
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 46,
+            "color": "rgba(11,11,13,0.25)"
+          },
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "shapeType": "rectangle",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 100
+        },
+        {
+          "id": "tr6_toggle_sun",
+          "type": "shape",
+          "name": "Sun",
+          "position": {
+            "x": 153.2,
+            "y": 788.7
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr6_toggle_rays",
+          "type": "shape",
+          "name": "Sun rays",
+          "position": {
+            "x": 126.2,
+            "y": 761.7
+          },
+          "size": {
+            "width": 110,
+            "height": 110
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M55 6 V18 M55 92 V104 M6 55 H18 M92 55 H104 M20 20 L28 28 M82 82 L90 90 M90 20 L82 28 M28 82 L20 90",
+          "specialProps": {
+            "viewBox": "0 0 110 110",
+            "strokeOnly": true,
+            "baseStrokeWidth": 7
+          }
+        },
+        {
+          "id": "tr6_toggle_knob",
+          "type": "shape",
+          "name": "Knob",
+          "position": {
+            "x": 336.8,
+            "y": 701.3
+          },
+          "size": {
+            "width": 164,
+            "height": 164
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "shapeType": "circle",
+          "fillColor": "#B9BEFA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tr6_toggle_moon",
+          "type": "shape",
+          "name": "Moon",
+          "position": {
+            "x": 366.8,
+            "y": 731.3
+          },
+          "size": {
+            "width": 104,
+            "height": 104
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tr6_toggle",
+          "groupName": "Moon toggle",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M62 10 C40 14 26 32 26 52 C26 74 44 90 64 90 C70 90 76 88 80 86 C60 82 46 66 46 46 C46 31 52 18 62 10 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tr6_phone_light",
+          "type": "device",
+          "name": "Phone, light mode",
+          "position": {
+            "x": 95,
+            "y": 1150
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(11,11,13,0.18)"
+          },
+          "groupId": "tr6_light",
+          "groupName": "Phone, light mode",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tickrow-screen-light.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#E9E9EE"
+        },
+        {
+          "id": "tr6_phone_dark",
+          "type": "device",
+          "name": "Phone, dark mode",
+          "position": {
+            "x": 391,
+            "y": 1300
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(11,11,13,0.28)"
+          },
+          "groupId": "tr6_dark",
+          "groupName": "Phone, dark mode",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tickrow-screen-night.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1A1A1E"
+        }
+      ]
+    },
+    {
+      "id": "tickrow_7",
+      "name": "Works with your apps",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F2F5",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tr7_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 80,
+            "y": 140
+          },
+          "size": {
+            "width": 1046,
+            "height": 479
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr7_head",
+          "groupName": "Headline",
+          "content": "Works with\nyour apps.",
+          "fontSize": 57,
+          "color": "#0B0B0D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "right",
+          "lineHeight": 1.04
+        },
+        {
+          "id": "tr7_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 243,
+            "y": 1200
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(11,11,13,0.24)"
+          },
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tickrow-screen-detail.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1A1A1E"
+        },
+        {
+          "id": "tr7_chat_trail",
+          "type": "shape",
+          "name": "Speed lines, chat",
+          "position": {
+            "x": 24.8,
+            "y": 1042.9
+          },
+          "size": {
+            "width": 129.6,
+            "height": 147.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M30.4 137.6 L10 56.1 M75 126.4 L45.9 10 M119.6 115.3 L99.3 33.8",
+          "specialProps": {
+            "viewBox": "0 0 129.6 147.6",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "tr7_chat_bg",
+          "type": "shape",
+          "name": "Tile, chat",
+          "position": {
+            "x": 25,
+            "y": 1215
+          },
+          "size": {
+            "width": 230,
+            "height": 230
+          },
+          "rotation": -12,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.24)"
+          },
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#2FBF71",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 62
+        },
+        {
+          "id": "tr7_chat_glyph_1",
+          "type": "shape",
+          "name": "Chat icon",
+          "position": {
+            "x": 59.5,
+            "y": 1249.5
+          },
+          "size": {
+            "width": 161,
+            "height": 161
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M7 9.5C7 8.1 8.1 7 9.5 7h13C23.9 7 25 8.1 25 9.5v9c0 1.4-1.1 2.5-2.5 2.5H14l-5 4v-4c-1.1 0-2-.9-2-2z",
+          "specialProps": {
+            "viewBox": "0 0 32 32"
+          }
+        },
+        {
+          "id": "tr7_docs_trail",
+          "type": "shape",
+          "name": "Speed lines, docs",
+          "position": {
+            "x": 1003.5,
+            "y": 776.4
+          },
+          "size": {
+            "width": 132.3,
+            "height": 148.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M10 111.7 L34.1 31.3 M54.1 124.9 L88.5 10 M98.1 138.2 L122.3 57.7",
+          "specialProps": {
+            "viewBox": "0 0 132.3 148.2",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "tr7_docs_bg",
+          "type": "shape",
+          "name": "Tile, docs",
+          "position": {
+            "x": 895,
+            "y": 945
+          },
+          "size": {
+            "width": 230,
+            "height": 230
+          },
+          "rotation": 10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.24)"
+          },
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#3D7BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 62
+        },
+        {
+          "id": "tr7_docs_glyph_1",
+          "type": "shape",
+          "name": "Docs icon",
+          "position": {
+            "x": 929.5,
+            "y": 979.5
+          },
+          "size": {
+            "width": 161,
+            "height": 161
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M10 6h9l5 5v14a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 9 25V7.5A1.5 1.5 0 0 1 10 6z",
+          "specialProps": {
+            "viewBox": "0 0 32 32"
+          }
+        },
+        {
+          "id": "tr7_docs_glyph_2",
+          "type": "shape",
+          "name": "Docs icon lines",
+          "position": {
+            "x": 929.5,
+            "y": 979.5
+          },
+          "size": {
+            "width": 161,
+            "height": 161
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#3D7BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M12.5 15h8M12.5 18.5h8M12.5 22h5",
+          "specialProps": {
+            "viewBox": "0 0 32 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "tr7_mail_trail",
+          "type": "shape",
+          "name": "Speed lines, mail",
+          "position": {
+            "x": 56.3,
+            "y": 2168.5
+          },
+          "size": {
+            "width": 132.3,
+            "height": 148.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M122.3 36.4 L98.1 116.9 M78.2 23.2 L43.7 138.2 M34.1 10 L10 90.5",
+          "specialProps": {
+            "viewBox": "0 0 132.3 148.2",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "tr7_mail_bg",
+          "type": "shape",
+          "name": "Tile, mail",
+          "position": {
+            "x": 70,
+            "y": 1930
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.24)"
+          },
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#FF5A4E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 59
+        },
+        {
+          "id": "tr7_mail_glyph_1",
+          "type": "shape",
+          "name": "Mail icon",
+          "position": {
+            "x": 103,
+            "y": 1963
+          },
+          "size": {
+            "width": 154,
+            "height": 154
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M8.5 9h15a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 6 21.5v-10A2.5 2.5 0 0 1 8.5 9z",
+          "specialProps": {
+            "viewBox": "0 0 32 32"
+          }
+        },
+        {
+          "id": "tr7_mail_glyph_2",
+          "type": "shape",
+          "name": "Mail icon lines",
+          "position": {
+            "x": 103,
+            "y": 1963
+          },
+          "size": {
+            "width": 154,
+            "height": 154
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF5A4E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M7.5 11l8.5 6.5 8.5-6.5",
+          "specialProps": {
+            "viewBox": "0 0 32 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "tr7_calendar_trail",
+          "type": "shape",
+          "name": "Speed lines, calendar",
+          "position": {
+            "x": 1021.5,
+            "y": 1918.5
+          },
+          "size": {
+            "width": 132.3,
+            "height": 148.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#0B0B0D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M98.1 10 L122.3 90.5 M54.1 23.2 L88.5 138.2 M10 36.4 L34.1 116.9",
+          "specialProps": {
+            "viewBox": "0 0 132.3 148.2",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "tr7_calendar_bg",
+          "type": "shape",
+          "name": "Tile, calendar",
+          "position": {
+            "x": 920,
+            "y": 1680
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": -9,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 44,
+            "color": "rgba(11,11,13,0.24)"
+          },
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "rectangle",
+          "fillColor": "#8B6CFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 59
+        },
+        {
+          "id": "tr7_calendar_glyph_1",
+          "type": "shape",
+          "name": "Calendar icon",
+          "position": {
+            "x": 953,
+            "y": 1713
+          },
+          "size": {
+            "width": 154,
+            "height": 154
+          },
+          "rotation": -9,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M10 8.5h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z",
+          "specialProps": {
+            "viewBox": "0 0 32 32"
+          }
+        },
+        {
+          "id": "tr7_calendar_glyph_2",
+          "type": "shape",
+          "name": "Calendar icon lines",
+          "position": {
+            "x": 953,
+            "y": 1713
+          },
+          "size": {
+            "width": 154,
+            "height": 154
+          },
+          "rotation": -9,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#8B6CFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M11.5 17.5h1M16 17.5h1M20.5 17.5h1M11.5 21.5h1M16 21.5h1",
+          "specialProps": {
+            "viewBox": "0 0 32 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "tr7_calendar_glyph_3",
+          "type": "shape",
+          "name": "Calendar icon lines",
+          "position": {
+            "x": 953,
+            "y": 1713
+          },
+          "size": {
+            "width": 154,
+            "height": 154
+          },
+          "rotation": -9,
+          "scale": 1,
+          "groupId": "tr7_phone",
+          "groupName": "Phone and app tiles",
+          "shapeType": "custom-svg",
+          "fillColor": "#8B6CFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M7.5 13.5h17",
+          "specialProps": {
+            "viewBox": "0 0 32 32",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        }
+      ]
+    }
+  ]
+}

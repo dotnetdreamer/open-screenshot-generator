@@ -173,6 +173,13 @@ const GOOGLE_FONT_STYLE_ID = 'google-font-faces';
  */
 let googleFacesDeclared: Promise<void> = Promise.resolve();
 let googleFacesPending = false;
+/** The stylesheet's address, once the page has asked for it. */
+let googleFacesHref: string | null = null;
+/** True when the last try got the stylesheet neither way, so there is no rule for any built-in family. */
+let googleFacesFailed = false;
+
+/** The <link> the stylesheet falls back to, so a later try can take a failed one away. */
+const GOOGLE_FONT_LINK_ID = 'google-font-faces-link';
 
 /**
  * Put every built-in family on the page.
@@ -186,15 +193,24 @@ let googleFacesPending = false;
  * download every font file the whole sheet mentions, which for this many
  * families is thousands of requests per exported board. Same fonts, same
  * loading behaviour, readable rules.
+ *
+ * A page opened offline gets the stylesheet neither way. It asks again when
+ * the connection comes back, and an export asks again before it captures
+ * (retryBuiltInFaces), so the fonts arrive without a reload.
  */
 export function preloadGoogleFonts(fonts: AppFont[] = GOOGLE_FONTS): void {
   if (typeof document === 'undefined') return;
   if (document.getElementById(GOOGLE_FONT_STYLE_ID)) return;
-  const href = createGoogleFontsUrl(fonts);
   const style = document.createElement('style');
   style.id = GOOGLE_FONT_STYLE_ID;
   document.head.appendChild(style);
+  googleFacesHref = createGoogleFontsUrl(fonts);
+  declareGoogleFaces(style, googleFacesHref);
+  if (typeof window !== 'undefined') window.addEventListener('online', () => void retryBuiltInFaces());
+}
 
+/** One try at the stylesheet: inlined into `style`, or else linked. */
+function declareGoogleFaces(style: HTMLStyleElement, href: string): Promise<void> {
   googleFacesPending = true;
   googleFacesDeclared = fetch(href)
     .then((response) => {
@@ -203,18 +219,29 @@ export function preloadGoogleFonts(fonts: AppFont[] = GOOGLE_FONTS): void {
     })
     .then((css) => {
       style.textContent = css;
+      googleFacesFailed = false;
+      // A <link> from a try that failed declares nothing.
+      document.getElementById(GOOGLE_FONT_LINK_ID)?.remove();
     })
     .catch((error) => {
       // The fonts matter more than the export path does: fall back to the link
       // so the editor still renders in the right faces. An export then reads
       // the sheet by fetching it instead, which fontEmbed.ts handles.
       console.warn('Could not inline the Google Fonts stylesheet', error);
+      document.getElementById(GOOGLE_FONT_LINK_ID)?.remove();
       const link = document.createElement('link');
+      link.id = GOOGLE_FONT_LINK_ID;
       link.rel = 'stylesheet';
       link.href = href;
       const loaded = new Promise<void>((resolve) => {
-        link.onload = () => resolve();
-        link.onerror = () => resolve();
+        link.onload = () => {
+          googleFacesFailed = false;
+          resolve();
+        };
+        link.onerror = () => {
+          googleFacesFailed = true;
+          resolve();
+        };
       });
       document.head.appendChild(link);
       return loaded;
@@ -222,6 +249,7 @@ export function preloadGoogleFonts(fonts: AppFont[] = GOOGLE_FONTS): void {
     .finally(() => {
       googleFacesPending = false;
     });
+  return googleFacesDeclared;
 }
 
 /**
@@ -230,6 +258,19 @@ export function preloadGoogleFonts(fonts: AppFont[] = GOOGLE_FONTS): void {
  */
 export function whenBuiltInFacesDeclared(): Promise<void> | null {
   return googleFacesPending ? googleFacesDeclared : null;
+}
+
+/**
+ * Asks for the stylesheet again when the last try got it neither way, and
+ * returns the promise that settles when this try has. Null when there is
+ * nothing to ask for: the families are declared, a try is already on its way
+ * (whenBuiltInFacesDeclared has it), or the page never asked for them.
+ */
+export function retryBuiltInFaces(): Promise<void> | null {
+  if (googleFacesPending || !googleFacesFailed || !googleFacesHref) return null;
+  const style = document.getElementById(GOOGLE_FONT_STYLE_ID);
+  if (!style) return null;
+  return declareGoogleFaces(style as HTMLStyleElement, googleFacesHref);
 }
 
 // Get font options for select components

@@ -37,7 +37,7 @@
 // same export does not wait for it again, and the families the pictures went
 // without are kept for the caller to tell the person (takeFontsLeftOut).
 
-import { GOOGLE_FONTS, whenBuiltInFacesDeclared } from '@/services/fontService';
+import { GOOGLE_FONTS, retryBuiltInFaces, whenBuiltInFacesDeclared } from '@/services/fontService';
 
 /** A single @font-face, before its files have been inlined. */
 interface FontFaceSource {
@@ -244,9 +244,13 @@ function remoteSheetFaces(href: string, waitMs: number): Promise<FontFaceSource[
   return keepUnlessEmpty(remoteSheetCache, href, pending, (faces) => faces.length === 0);
 }
 
-/** Every @font-face in the document that this node's text actually needs. */
-async function collectNeededFaces(usage: FontUsage, waitMs: number): Promise<FontFaceSource[]> {
+/**
+ * Every @font-face in the document that this node's text actually needs, and
+ * which of the node's families have a rule at all, whatever its characters.
+ */
+async function collectNeededFaces(usage: FontUsage, waitMs: number): Promise<{ faces: FontFaceSource[]; declared: Set<string> }> {
   const faces: FontFaceSource[] = [];
+  const declared = new Set<string>();
   const unreadable: Promise<FontFaceSource[]>[] = [];
 
   for (const sheet of Array.from(document.styleSheets)) {
@@ -266,6 +270,7 @@ async function collectNeededFaces(usage: FontUsage, waitMs: number): Promise<Fon
       const written = fontFaceRule.style.getPropertyValue('font-family');
       const family = normalizeFamily(written);
       if (!usage.families.has(family)) continue;
+      declared.add(family);
       const unicodeRange = fontFaceRule.style.getPropertyValue('unicode-range') || null;
       if (!coversAnyCodePoint(unicodeRange, usage.codePoints)) continue;
       // cssText is built on read, so it is only asked for once a rule is known
@@ -278,12 +283,13 @@ async function collectNeededFaces(usage: FontUsage, waitMs: number): Promise<Fon
   for (const sheetFaces of await Promise.all(unreadable)) {
     for (const face of sheetFaces) {
       if (!usage.families.has(face.family)) continue;
+      declared.add(face.family);
       if (!coversAnyCodePoint(face.unicodeRange, usage.codePoints)) continue;
       faces.push(face);
     }
   }
 
-  return faces;
+  return { faces, declared };
 }
 
 /**
@@ -457,6 +463,34 @@ function collectFaces(node: HTMLElement): Map<string, string> {
   return faces;
 }
 
+/**
+ * Whether the page draws `family` (lowercased) in a font installed on this
+ * computer, which a capture draws in too. A web font the page holds counts as
+ * no: the capture has only the rules it was handed. A family that is not
+ * there at all is drawn in the generic family after it, so it measures the
+ * same as that generic, against two different ones.
+ */
+function installedHere(family: string): boolean {
+  try {
+    let webFont = false;
+    document.fonts.forEach((face) => {
+      if (normalizeFamily(face.family) === family) webFont = true;
+    });
+    if (webFont) return false;
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return false;
+    const sample = 'mmmmmmmmmmlli1WQ@';
+    return ['monospace', 'serif'].some((generic) => {
+      context.font = `72px ${generic}`;
+      const fallback = context.measureText(sample).width;
+      context.font = `72px "${family}", ${generic}`;
+      return context.measureText(sample).width !== fallback;
+    });
+  } catch {
+    return false;
+  }
+}
+
 /** Two frames, so a page that has just been given a face has laid its text out in it. */
 function afterLayout(): Promise<void> {
   return new Promise((resolve) => {
@@ -512,7 +546,9 @@ export function whenNodeFontsLoaded(node: HTMLElement): Promise<boolean> {
       const since = Date.now();
       const families = [...collectUsage(node).families];
       builtIn = families.filter((family) => FROM_STYLESHEET.has(family));
-      const declared = builtIn.length > 0 ? whenBuiltInFacesDeclared() : null;
+      // A stylesheet that could not be had when the page opened is asked for
+      // again here, and waited for like the first try.
+      const declared = builtIn.length > 0 ? (whenBuiltInFacesDeclared() ?? retryBuiltInFaces()) : null;
       if (declared) {
         sheetHere = false;
         const landed = declared.then(() => {
@@ -569,7 +605,8 @@ export function whenNodeFontsLoaded(node: HTMLElement): Promise<boolean> {
  * and the video export, which resolves this once for all its sprites. Every
  * wait in here has an end (whenNodeFontsLoaded, fetchFileAsDataUrl), so a
  * capture is never held up for longer than a font is worth. A face whose file
- * cannot be read is left out of the picture and named by takeFontsLeftOut.
+ * cannot be read is left out of the picture and named by takeFontsLeftOut, and
+ * so is a built-in family the page has no rule for.
  */
 export async function resolveFontEmbedCss(node: HTMLElement): Promise<string> {
   const arrived = await whenNodeFontsLoaded(node);
@@ -578,7 +615,14 @@ export async function resolveFontEmbedCss(node: HTMLElement): Promise<string> {
   // Faces the page has come out of the cache. Faces it is still waiting for
   // are given the time that takes and no more.
   const fileWaitMs = arrived && !inTrouble() ? FONT_FILE_WAIT_MS : FONT_GRACE_MS;
-  const faces = await collectNeededFaces(usage, fileWaitMs);
+  const { faces, declared } = await collectNeededFaces(usage, fileWaitMs);
+  // Text set in a built-in family that no rule declares: the stylesheet did not
+  // load, so the picture draws it in the fallback. Nothing failed along the way
+  // here, and this used to export as if all was well.
+  for (const spec of collectFaces(node).keys()) {
+    const family = normalizeFamily(firstFamily(spec));
+    if (FROM_STYLESHEET.has(family) && !declared.has(family) && !installedHere(family)) leftOut(family);
+  }
   const embedded = await Promise.all(faces.map((face) => embedFaceFiles(face, fileWaitMs)));
   // The same face can be declared twice (a stylesheet loaded from two places,
   // an imported family that shadows a built-in). Keeping the first is what the

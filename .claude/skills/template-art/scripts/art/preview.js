@@ -10,6 +10,7 @@ const { STICKERS, renderLayers } = require('./stickers');
 const { FLAT } = require('./flat');
 const { COVERS } = require('./covers');
 const { REEF } = require('./reef');
+const { STUDENT } = require('./student');
 
 const SOURCES = {
   walkers: () => CAST.map((c) => [c.id, buildWalker({ ...c, pose: POSES[c.pose] }).body]),
@@ -18,6 +19,7 @@ const SOURCES = {
   flat: () => Object.entries(FLAT).map(([id, d]) => [id, d.build()]),
   covers: () => Object.entries(COVERS).map(([id, fn]) => [id, fn(), '0 0 600 600']),
   reef: () => Object.entries(REEF).map(([id, it]) => [id, it.build()]),
+  student: () => Object.entries(STUDENT).map(([id, it]) => [id, it.build()]),
 };
 
 const args = process.argv.slice(2);

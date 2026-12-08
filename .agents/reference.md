@@ -79,7 +79,7 @@ Three localStorage keys carry the `open-screenshot-generator.` prefix (`.account
 
 ## Template system
 
-Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (142 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
+Templates are plain JSON project files under [public/data/projects/](../public/data/projects/) (146 of them), fetched at runtime by the start dialog. There is **no glob and no manifest file**: a template is discovered only if its filename appears in the `files` array of a category in [templateCategories.ts](../src/lib/templateCategories.ts).
 
 ### Where things live
 
@@ -140,7 +140,7 @@ Each `TemplateCategory` is one tab. `defaultSize` is what "Start blank" produces
 
 | id | Tab label | Filename prefix | defaultSize | Files |
 |---|---|---|---|---|
-| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 103 |
+| `screenshots` | App Screenshots | none (`tunio-music.json`) | 1206 x 2622 | 107 |
 | `apple-watch` | Apple Watch | `watch-*` | 422 x 514 | 6 |
 | `mac` | Mac | `mac-*` | 2560 x 1600 | 12 |
 | `app-preview` | App Preview Videos | `pv-*` | 886 x 1920 | 6 |
@@ -974,7 +974,7 @@ Every capture pass is wrapped in `window.dispatchEvent(new CustomEvent('artboard
 
 ### Desktop (Tauri) vs web saving
 
-Every save goes through [src/lib/desktop.ts](../src/lib/desktop.ts). `<a download>` works in browsers and WebView2 but **WKWebView on macOS silently ignores it**, so never hand-roll an anchor download. Contract: `saveDataUrlToDisk` / `saveBlobToDisk` return the path in Tauri, `null` when the user cancelled the dialog, `undefined` on web. When `isTauri() && totalFiles > 1`, `pickExportDirectory()` is called once and files go through `saveDataUrlToPath` / `saveBlobToPath`; `open({ directory: true, recursive: true })` is what widens the fs scope enough for the later `writeFile` calls. `sanitizeFileName` strips `\/:*?"<>|` because native dialogs reject them (browsers sanitize themselves).
+Every save goes through [src/lib/desktop.ts](../src/lib/desktop.ts). `<a download>` works in browsers and WebView2 but **WKWebView on macOS silently ignores it**, so never hand-roll an anchor download. Contract: `saveDataUrlToDisk` / `saveBlobToDisk` return the path in Tauri, `null` when the user cancelled the dialog, `undefined` on web. When `isTauri() && totalFiles > 1`, `pickExportDirectory()` is called once and files go through `saveDataUrlToPath` / `saveBlobToPath`; `open({ directory: true, recursive: true })` is what widens the fs scope enough for the later `writeFile` calls. `sanitizeFileName` ([fileNames.ts](../src/lib/fileNames.ts)) spells every exported name the way Chrome and Edge save a download: reserved punctuation, `~`, control and invisible formatting characters become `_`, so does a dot or space at either end, and a Windows device name gets a `_` in front. The one exception is the desktop Save dialog, which keeps one dot at the start (`dialogFileName`): a desktop app can save a dotfile, and the store readiness answers must be `.app-review-readiness.json`, the name the playbook's guard reads. The export saves and reports that one spelling, and `osg render` and `osg video` wait for the names the export reports, so a name the browser would have changed is never reported missing after a good download (it was, before December 2026). A `.crdownload` or `.part` among the files means the browser had not finished, and the CLI asks for a longer `--timeout` (`cli/src/downloads.ts`). `boardFileToken` spells the artboard's part of a name and keeps it to 120 UTF-8 bytes, because Chrome cancels a download whose name the disk can't take. `osg manifest` (`boardOf`) finds a file's artboard by that spelling and the number in front of it, since two names can spell the same ("Setup: Done", "Setup? Done"). A video is numbered among all the artboards. A PNG is numbered among the screenshot artboards: all of them for `osg render`, and only the still ones for the editor's screenshot dialog, which leaves App Preview artboards out (`isAppPreviewBoard`, [src/lib/video/content.ts](../src/lib/video/content.ts)). When the two counts name different artboards, the file goes to the one with the longest matching name, or to none when two spell it the same. Header art and the icon go by their own names (`creativeFileStems`).
 
 The MCP tool path is separate: `captureArtboardForMcp` uses the same recipe but with `pixelRatio: scale` (clamped 0.1 to 4) and writes via the Rust command `abs_mcp_write_png`, because the JS fs plugin only unlocks dialog-picked paths and MCP exports are unattended.
 

@@ -309,6 +309,47 @@ test('a rim round an iPhone takes the corner of the Android phone the frame beco
   assert.equal((byId(swapDeviceInElements(plate, 'phone', 'android-punch-hole')!, 'plate') as ShapeElementProps).borderRadius, 0);
 });
 
+test("the buttons on a phone's sides go with its rim when it becomes a MacBook", () => {
+  // Postie, Lavish and Paylark draw a rim round the phone and the buttons just
+  // outside it. Kept, they stood beside the MacBook as loose slivers.
+  const buttons = ['volume-up', 'volume-down', 'side'];
+  for (const turn of [0, -8]) {
+    for (const band of [8, 0]) {
+      const upright: ArtboardElement[] = [
+        ...(band ? [rectangle('rim', PHONE.x - band, PHONE.y - band, PHONE.width + band * 2, PHONE.height + band * 2, { groupId: 'held', borderRadius: 80 })] : []),
+        rectangle('volume-up', PHONE.x - band - 7, PHONE.y + 220, 8, 90, { groupId: 'held' }),
+        rectangle('volume-down', PHONE.x - band - 7, PHONE.y + 330, 8, 90, { groupId: 'held' }),
+        rectangle('side', PHONE.x + PHONE.width + band - 1, PHONE.y + 260, 8, 140, { groupId: 'held' }),
+        heldPhone(),
+        // Not buttons: a card over the phone's side, a sliver well away from
+        // the phone, a bar longer than the side, a sliver on the screen and
+        // one that is not grouped with the phone.
+        rectangle('card', PHONE.x + PHONE.width - 120, PHONE.y + 500, 300, 200, { groupId: 'held' }),
+        rectangle('far', PHONE.x - 80, PHONE.y + 220, 8, 90, { groupId: 'held' }),
+        rectangle('long', PHONE.x - band - 7, PHONE.y - 60, 8, PHONE.height + 120, { groupId: 'held' }),
+        rectangle('on-screen', PHONE.x + 60, PHONE.y + 400, 8, 90, { groupId: 'held' }),
+        rectangle('loose', PHONE.x - band - 7, PHONE.y + 600, 8, 90),
+      ];
+      // Turned as one piece about the phone's middle.
+      const pivot = centreOf(heldPhone());
+      const angle = (turn * Math.PI) / 180;
+      const elements = upright.map((el) => {
+        const from = centreOf(el);
+        const dx = from.x - pivot.x;
+        const dy = from.y - pivot.y;
+        const cx = pivot.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+        const cy = pivot.y + dx * Math.sin(angle) + dy * Math.cos(angle);
+        return { ...el, rotation: turn, position: { x: cx - el.size.width / 2, y: cy - el.size.height / 2 } } as ArtboardElement;
+      });
+      const device = byId(elements, 'phone') as DeviceFrameElementProps;
+      const left = [...layersLeftBehind(elements, device, 'macbook')].sort();
+      assert.deepEqual(left, [...(band ? ['rim'] : []), ...buttons].sort(), `turn ${turn}, rim ${band}`);
+      // Another phone keeps the box, and with it the buttons.
+      assert.deepEqual([...layersLeftBehind(elements, device, 'android-punch-hole')], [], `turn ${turn}, rim ${band}: android`);
+    }
+  }
+});
+
 test('converting to a tablet format leaves the hand out and draws the rim round the tablet', () => {
   const source: ArtboardState = {
     id: 'board-1',

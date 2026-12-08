@@ -93,7 +93,10 @@ const b2 = board({
     headline({ id: 'st2_title', name: 'Title', content: 'Pass them\nstep by step', x: 40, y: 96, w: 1126, size: 168, align: 'center', group: g2h }),
     device({ id: 'st2_phone', name: 'Phone', x: 153, y: 940, w: 900, h: phoneH(900), src: screen('race'), frameColor: INK, shadow: HARD(22, 0), group: g2p }),
     art({ id: 'st2_peek', name: 'Walker, skipping', src: cartoon('fist-pump'), x: 870, y: 1760, h: 760, group: g2p }),
-    rect({ id: 'st2_card', name: 'Card', x: 46, y: trackY, w: 1114, h: 330, radius: 60, fill: '#FFFFFF', stroke: INK, sw: 8, shadow: HARD(16), group: g2t }),
+    // Under 92% of the artboard's width: wider, the Every device layouts read
+    // the card as a strip across the artboard and stretched it apart from its
+    // track, over the headline on a Mac (deviceSets/layout.ts, readBoard).
+    rect({ id: 'st2_card', name: 'Card', x: 49, y: trackY, w: 1108, h: 330, radius: 60, fill: '#FFFFFF', stroke: INK, sw: 8, shadow: HARD(16), group: g2t }),
     text({ id: 'st2_card_title', name: 'Card title', content: "Today's race", x: 96, y: trackY + 30, w: 600, size: 64, font: 'Baloo 2', weight: 800, color: INK, group: g2t }),
     rect({ id: 'st2_chip', name: 'Chip', x: 760, y: trackY + 40, w: 350, h: 76, radius: 38, fill: YELLOW, stroke: INK, sw: 6, group: g2t }),
     text({ id: 'st2_chip_text', name: 'Chip text (sample)', content: 'Ends in 6h', x: 760, y: trackY + 44, w: 350, size: 44, font: 'Baloo 2', weight: 800, color: INK, align: 'center', h: 70, group: g2t }),

@@ -116,9 +116,13 @@ async function launch({ width = 1720, height = 1400, dpr = 1, downloadDir } = {}
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
   if (downloadDir) {
-    fs.mkdirSync(downloadDir, { recursive: true });
+    // Headless Edge 150 cancels every download, at 0 bytes and with no error, unless the
+    // folder is an absolute path in the system's own spelling: a relative path or a
+    // C:/forward/slash one on Windows got nothing. path.resolve gives it that form.
+    const where = path.resolve(downloadDir);
+    fs.mkdirSync(where, { recursive: true });
     const cdp = await page.createCDPSession();
-    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: where, eventsEnabled: true });
   }
   return { browser, page };
 }
@@ -317,7 +321,15 @@ async function exportArtboards(page, downloadDir, expectedCount, timeoutMs = 180
     await sleep(1000);
   }
   await sleep(3000); // let the last write finish
-  return fs.readdirSync(downloadDir).filter((f) => f.endsWith('.png'));
+  files = fs.existsSync(downloadDir) ? fs.readdirSync(downloadDir).filter((f) => f.endsWith('.png')) : [];
+  // A short list used to come back as if the export had worked, and callers printed it as done.
+  if (files.length < expectedCount) {
+    throw new Error(
+      `only ${files.length} of ${expectedCount} PNGs arrived in ${path.resolve(downloadDir)} within ${Math.round(timeoutMs / 1000)} s` +
+        (files.length ? `: ${files.join(', ')}` : '')
+    );
+  }
+  return files;
 }
 
 /** Full-page screenshot ONLY — clip-based captures remount the palette. */

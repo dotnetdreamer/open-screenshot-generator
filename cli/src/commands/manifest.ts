@@ -17,9 +17,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { creativeFileStems, isScreenshotBoard } from '@/lib/creative/specs';
+import { boardFileToken } from '@/lib/fileNames';
+import { isAppPreviewBoard } from '@/lib/video/content';
+import type { ArtboardState } from '@/types/artboard';
 import { flagBool, flagString } from '../args.js';
 import { DEFAULTS, defaultFormatsFor } from '../config.js';
 import type { CommandContext } from '../context.js';
+import { isPartialDownload } from '../downloads.js';
 import { loadManifest } from '../editor/assets.js';
 import { manifestPath, resolveEditor } from '../editor/resolve.js';
 import { EXIT } from '../errors.js';
@@ -91,7 +96,7 @@ function walk(dir: string, depth = 0, prefix = ''): string[] {
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (entry.name.startsWith('.')) continue;
     // A partial download is not a produced file, it is a produced file's future.
-    if (entry.name.endsWith('.crdownload') || entry.name.endsWith('.part')) continue;
+    if (isPartialDownload(entry.name)) continue;
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       found.push(...walk(path.join(dir, entry.name), depth + 1, rel));
@@ -115,11 +120,75 @@ function localeOf(file: string, locales: string[]): string | null {
   return locales.find((code) => name.startsWith(`${code}_`)) ?? null;
 }
 
-function boardOf(file: string, boards: { id: string; name: string }[]): string | null {
-  const name = path.basename(file);
-  // captureArtboards spells a board's name with underscores for spaces.
-  const hit = boards.find((board) => board.name && name.includes(board.name.replace(/\s+/g, '_')));
-  return hit ? hit.id : null;
+/**
+ * What boardOf reads a file's board by: the boards in canvas order, their
+ * names, which of them are header and search art or the icon, and their
+ * elements, which say which ones move.
+ */
+export type NamedBoard = Pick<ArtboardState, 'id' | 'name'> &
+  Partial<Pick<ArtboardState, 'size' | 'creativeAsset' | 'appIcon' | 'elements'>>;
+
+/**
+ * The board a file came from, read off its name the way the export writes it:
+ * "<number>_<board>_..." for a screenshot or a video, after the language when a
+ * run had several, and the placement's own name for header and search art and
+ * the icon ("AppStore_Header_Summer_sale_3840x1646.png", creativeFileStems).
+ *
+ * The number is half of it. Two boards can spell their names the same ("Setup:
+ * Done" and "Setup? Done" are both "Setup__Done"), and one name can start
+ * another ("Home", "Home screen"), so the number picks among the boards whose
+ * name the file carries. A video is numbered among all the boards (`osg
+ * video`). A PNG is numbered among the screenshot boards, all of them for `osg
+ * render`, and only the ones that don't move for the editor's screenshot
+ * dialog, which leaves App Preview boards to the video export. When the two
+ * counts name different boards, or the number fits none (the boards have moved
+ * since), the file goes to the board with the longest of those names, or to
+ * none when two share it. Two boards spelled alike that have swapped places
+ * since can't be told apart by name at all.
+ */
+export function boardOf(file: string, boards: NamedBoard[], locales: string[] = []): string | null {
+  let name = path.basename(file);
+  const code = locales.find((entry) => name.startsWith(`${entry}_`));
+  if (code) name = name.slice(code.length + 1);
+
+  const stem = name.slice(0, name.length - path.extname(name).length);
+  const stems = creativeFileStems(boards.map((board) => ({ ...board, size: board.size ?? { width: 0, height: 0 } })));
+  const placed = Object.keys(stems).find((id) => stems[id] === stem);
+  if (placed) return placed;
+
+  const numbered = /^(\d+)_(.+)$/.exec(name);
+  if (!numbered) return null;
+  const number = Number(numbered[1]);
+  const rest = numbered[2];
+  // The spelled name, then the end of the name or the next "_" or ".": "Home"
+  // is in "Home_screen_...", but "Home_iPhone" is not in "Home_iPhone-6_9...".
+  const carriers = boards
+    .map((board) => ({ board, token: board.name ? boardFileToken(board.name) : '' }))
+    .filter(({ token }) => token && rest.startsWith(token) && /^(?:[_.]|$)/.test(rest.slice(token.length)));
+  const carried = new Set(carriers.map(({ board }) => board));
+  const screens = boards.filter(isScreenshotBoard);
+  const orders =
+    kindOf(name) === 'mp4'
+      ? [boards]
+      : [screens, screens.filter((board) => !isAppPreviewBoard({ ...board, elements: board.elements ?? [] }))];
+  const picks = new Set(orders.map((order) => order[number - 1]).filter((board) => board && carried.has(board)));
+  if (picks.size === 1) return [...picks][0].id;
+  const longest = Math.max(0, ...carriers.map(({ token }) => token.length));
+  const best = carriers.filter(({ token }) => token.length === longest);
+  return best.length === 1 ? best[0].board.id : null;
+}
+
+/**
+ * A board's elements as the project file holds them. The file comes from
+ * disk, so anything in the list that is not an object is left out rather than
+ * read as an element.
+ */
+function elementsOf(board: ProjectBoard | undefined): ArtboardState['elements'] | undefined {
+  const elements = board?.elements;
+  if (!Array.isArray(elements)) return undefined;
+  return elements.filter(
+    (element): element is ArtboardState['elements'][number] => !!element && typeof element === 'object'
+  );
 }
 
 /**
@@ -144,7 +213,7 @@ function describeFile(
   rel: string,
   ruleset: StoreRuleset,
   locales: string[],
-  boards: { id: string; name: string }[]
+  boards: NamedBoard[]
 ): ManifestFile {
   const file = path.join(outDir, rel);
   const stat = fs.statSync(file);
@@ -158,7 +227,7 @@ function describeFile(
     height: null,
     tier: null,
     locale: localeOf(rel, locales),
-    board: boardOf(rel, boards),
+    board: boardOf(rel, boards, locales),
     png: null,
     mp4: null,
     verdict: 'ok',
@@ -326,10 +395,25 @@ export async function run(ctx: CommandContext): Promise<number> {
     protocol = status.protocol;
   }
 
+  // A session lists the boards but not which are header art or the icon, or
+  // which move, and those decide how the files are numbered; the project file
+  // says.
+  const kinds = new Map(
+    (project?.boards ?? []).map((board) => [board.id, board as ProjectBoard & Partial<Pick<ArtboardState, 'creativeAsset' | 'appIcon'>>])
+  );
+  const named: NamedBoard[] = boards.map((board) => ({
+    id: board.id,
+    name: board.name,
+    size: { width: board.width, height: board.height },
+    creativeAsset: kinds.get(board.id)?.creativeAsset,
+    appIcon: kinds.get(board.id)?.appIcon,
+    elements: elementsOf(kinds.get(board.id)),
+  }));
+
   const files: ManifestFile[] = [];
   if (fs.existsSync(outDir)) {
     for (const rel of walk(outDir)) {
-      files.push(describeFile(outDir, rel, ruleset, locales, boards));
+      files.push(describeFile(outDir, rel, ruleset, locales, named));
     }
   } else {
     warn(`no output directory at ${outDir}, nothing has been rendered yet`);

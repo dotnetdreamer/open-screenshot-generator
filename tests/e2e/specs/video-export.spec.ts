@@ -1,3 +1,4 @@
+import type { Download } from '@playwright/test';
 import { test, expect, type Page } from '../fixtures/test';
 import { put } from '../fixtures/db';
 import { Editor } from '../helpers/editor';
@@ -208,7 +209,7 @@ test.describe('App Preview video export', () => {
     // With no recording on the board the dialog starts on the styled render,
     // and the button stays disabled until it has measured the board.
     await dialog.getByRole('button', { name: 'Export Styled Video' }).click();
-    await expect(page.getByText('Video Exported', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
 
     const frames = await page.evaluate(
       () => (window as unknown as { __framePixels: FramePixels[] }).__framePixels
@@ -227,4 +228,112 @@ test.describe('App Preview video export', () => {
     }
     expectColour(last.pixels[SWATCHES.length], WHITE, 'the background');
   });
+
+  test("a batch keeps an earlier video's font warning, and names every font", async ({ page, tauri, isDesktop }) => {
+    test.setTimeout(240_000);
+    const downloads: Download[] = [];
+    page.on('download', (download) => downloads.push(download));
+
+    const editor = new Editor(page);
+    await editor.goto();
+    test.skip(
+      !(await page.evaluate(() => typeof VideoEncoder === 'function')),
+      'This engine has no WebCodecs encoder, so it cannot export a video at all.'
+    );
+    await expect(editor.startDialog).toBeVisible();
+    await waitForProjectStore(page);
+    await put(page, 'projects', fontsProject());
+
+    await editor.goto('/');
+    await editor.startDialog.getByText('Video Fonts', { exact: true }).click();
+    await expect(editor.startDialog).toBeHidden();
+    await expect(editor.board(0).locator('[data-element-id="vf_outfit"]')).toBeVisible();
+
+    await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Export App Preview Video' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Export Styled Video' }).click();
+
+    // The test browser gets nothing from the font service (installOfflineGuard),
+    // so the first artboard's three families go out in the fallback font. The
+    // second artboard has no text. Each file had a toast of its own, so the
+    // second file's "Video exported" replaced the first file's warning, and
+    // three fonts were named only as "3 fonts".
+    const written = async () => (isDesktop ? (await tauri.files()).length : downloads.length);
+    await expect.poll(written, { timeout: 180_000 }).toBe(2);
+    const where = isDesktop ? '2 of 2 videos saved to /tmp/osg-e2e' : '2 of 2 videos downloaded';
+    await expect(page.getByText('Lilita One, Outfit and Poppins did not load', { exact: true })).toBeVisible();
+    // The artboard is called `Fonts: "A"?`. The download keeps that as
+    // "Fonts___A__", and the warning names the file it kept.
+    const saved = '01_Fonts___A___AppPreview.mp4';
+    await expect(
+      page.getByText(`${where}. "${saved}" has its text in a different font. Check your connection, then export again.`, {
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(page.getByText('Video exported', { exact: true })).toHaveCount(0);
+    const names = isDesktop
+      ? (await tauri.files()).map((file) => file.path.split('/').pop())
+      : downloads.map((download) => download.suggestedFilename());
+    expect(names).toContain(saved);
+  });
 });
+
+/** Two App Preview artboards: text in three built-in fonts on the first, a shape alone on the second. */
+function fontsProject() {
+  const mover = (id: string) => ({
+    id,
+    type: 'shape',
+    shapeType: 'rectangle',
+    name: id,
+    position: { x: 100, y: 1500 },
+    size: { width: 300, height: 200 },
+    rotation: 0,
+    scale: 1,
+    fillColor: '#2563EB',
+    strokeColor: '#000000',
+    strokeWidth: 0,
+    // What makes the artboard an App Preview one.
+    animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.2 },
+  });
+  const words = (id: string, fontFamily: string, y: number) => ({
+    id,
+    type: 'text',
+    name: fontFamily,
+    position: { x: 80, y },
+    size: { width: 726, height: 260 },
+    rotation: 0,
+    scale: 1,
+    content: fontFamily,
+    fontSize: 36,
+    color: '#111827',
+    fontFamily,
+    fontWeight: '400',
+    textAlign: 'left',
+    lineHeight: 1.2,
+  });
+  const board = (id: string, name: string, x: number, elements: unknown[]) => ({
+    id,
+    name,
+    size: BOARD,
+    backgroundColor: '#FFFFFF',
+    zoom: 1,
+    position: { x, y: 50 },
+    previewDurationSeconds: 1,
+    elements,
+  });
+  return {
+    id: 'proj_video_fonts',
+    name: 'Video Fonts',
+    timestamp: new Date('2024-05-04T10:00:00.000Z'),
+    projectData: [
+      board('artboard_video_fonts', 'Fonts: "A"?', 50, [
+        words('vf_outfit', 'Outfit', 200),
+        words('vf_lilita', 'Lilita One', 520),
+        words('vf_poppins', 'Poppins', 840),
+        mover('vf_mover_1'),
+      ]),
+      board('artboard_video_shapes', 'Shapes', 1036, [mover('vf_mover_2')]),
+    ],
+  };
+}

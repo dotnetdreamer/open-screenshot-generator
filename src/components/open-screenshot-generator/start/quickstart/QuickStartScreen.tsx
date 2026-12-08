@@ -51,6 +51,8 @@ import {
   rememberIntake,
 } from '@/lib/intake/intakeMemory';
 import { DEVICE_REGISTRY } from '@/lib/deviceRegistry';
+import { computeSpill, spillFor } from '@/lib/spanArtboards';
+import { count3dDevices } from '@/components/open-screenshot-generator/StaticArtboard';
 import type { AppListing } from '@/lib/intake/appStoreLookup';
 import { useEditorPreference } from '@/lib/editorPreferences';
 import { fuseSemantic } from '@/lib/intake/templateSemantics';
@@ -394,10 +396,15 @@ export function QuickStartScreen({
     if (shots.length === 0) return { downgraded };
     let spent = 0;
     for (const scored of ranked) {
+      if (scored.entry.cost3d === 0) continue;
+      const boards = templateById.get(scored.entry.id)?.projectData ?? [];
       const shown = deckBoardBox(scored.entry.canvas).boardsShown;
-      const cost = scored.entry.slots.filter(
-        (slot) => slot.is3d && slot.artboardIndex < shown
-      ).length;
+      // Counted with the copies a card draws of a 3D phone that reaches
+      // across a seam (Echoline's first phone): each builds a renderer too.
+      const spill = computeSpill(boards);
+      const cost = boards
+        .slice(0, shown)
+        .reduce((sum, board) => sum + count3dDevices(board, spillFor(spill, board.id)), 0);
       if (cost === 0) continue;
       if (spent + cost > LIVE_3D_BUDGET) {
         downgraded.add(scored.entry.id);
@@ -406,7 +413,7 @@ export function QuickStartScreen({
       spent += cost;
     }
     return { downgraded };
-  }, [ranked, shots.length]);
+  }, [ranked, shots.length, templateById]);
 
   const placeable = useMemo(() => toPlaceable(shots), [shots]);
 

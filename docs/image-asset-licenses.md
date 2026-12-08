@@ -462,3 +462,55 @@ and cover-moon-sleep) and the confetti sticker; the photo covers and the review
 on the boards use family-as296936711, group-as398965262, portrait-as133944415
 and portrait-as572592392 from section 1. The award, the playlist names and the
 review are made up, and no screen or board shows a real award, brand or app.
+
+The stethoscope, shield, plus sign, heart, pill capsule, cloud outline and DNA
+helix (object-stethoscope, object-medical-shield, object-plus-blue,
+object-heart-pink, object-capsule, object-cloud-outline and object-dna) are 3D
+models built in code for the Medlark template and rendered the same way with
+three.js (MIT License). The shield carries a plain red plus on a blue shield,
+not the emblem of any aid society or health service. The code is in
+`.claude/skills/template-art/scripts/art3d/medical.js`. The gold, silver and
+bronze medals (object-medal-gold, object-medal-silver and object-medal-bronze)
+are 3D models built in code for the Stepjam template: a laurel and a star on a
+plain disc, with no words or marks of any event. The code is in
+`.claude/skills/template-art/scripts/art3d/steps.js`.
+
+The Medlark and Stepjam demo screens (`public/data/projects/medlark-screen-*.jpg`
+and `stepjam-screen-*.jpg`) are HTML written for this project and set in Plus
+Jakarta Sans and Outfit (SIL Open Font License). The Medlark screens show this
+section's medical objects and portrait-as244803340 from section 1, and its
+boards also use touch-as451105828 and touch-as522881486 from section 1. The
+Stepjam screens show five Portraits photos from section 1 and the fire emoji
+from this section, on a street map drawn in code with made-up streets; its
+boards use twelve Portraits photos and touch-as522881486 from section 1 and
+this section's medals, trophy, bolt, flame, sneaker and fire, party popper and
+bullseye emoji. The subjects, the flashcard, the names, step counts and clubs
+are made up, and no screen or board shows a real school, brand, map or app.
+
+The Tickrow student (cartoon-student-worried and cartoon-student-thumbs-up) and
+the thumbs-up glove (comic-thumbs-up) are drawn in code as SVG for the Tickrow
+template, in `.claude/skills/template-art/scripts/art/student.js` (the glove
+sticker is built in `art/stickers.js` from the same code), and exported as
+trimmed PNGs like the comic stickers. The student is an invented cartoon
+person, not a likeness of anyone, and the glove is an invented design with no
+brand mark. The Tickrow demo screens (`public/data/projects/tickrow-screen-*.jpg`)
+are HTML written for this project and set in Anton and Inter Tight (SIL Open
+Font License). They show no pictures, and their app tiles are plain shapes with
+no brand mark. The tasks, names and the review are made up.
+
+The two airliners (object-airliner-climb and object-airliner-side), the two
+night horizons of the Earth (object-earth-night and object-earth-night-dawn) and
+the night globe (object-night-globe-routes) are 3D models built in code for the
+Jetpeek template and rendered with three.js (MIT License). The airliner is a
+generic twin-engine jet drawn from our own measurements, not a model of any
+maker's aircraft, in a made-up livery with no airline's name or mark. The
+continents, coasts and city lights of the Earth and the globe come from our own
+noise functions with a seed, so they show no real map. The code is in
+`.claude/skills/template-art/scripts/art3d/flight.js`. The Jetpeek demo screens
+(`public/data/projects/jetpeek-screen-*.jpg`) are HTML written for this project
+and set in Inter Tight (SIL Open Font License); their map is drawn in code with
+made-up coasts and no map tiles. The airline (Auroline), its flight numbers,
+times, gates, seats and the yearly numbers are made up; the airport codes and
+city names are real places used as sample data. The boards also use the gold
+bell from this section, and no screen or board shows a real airline, aircraft
+maker, brand or app.

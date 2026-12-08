@@ -12,6 +12,7 @@ const { STICKERS, renderLayers } = require('./stickers');
 const { FLAT } = require('./flat');
 const { COVERS } = require('./covers');
 const { REEF } = require('./reef');
+const { STUDENT } = require('./student');
 
 const KINDS = {
   walkers: {
@@ -41,6 +42,11 @@ const KINDS = {
   covers: {
     group: 'covers',
     items: () => Object.entries(COVERS).map(([id, fn]) => ({ file: id, body: fn(), viewBox: '0 0 600 600', keepViewBox: true, width: 800, trim: false, palette: false })),
+  },
+  // Tickrow's student, a bust in two moods. The glove alone is a sticker.
+  student: {
+    group: 'cartoon',
+    items: () => Object.entries(STUDENT).map(([id, it]) => ({ file: id, body: it.build(), height: it.height, maxSide: it.maxSide, margin: 8 })),
   },
   // Pawdive's cat diver and the sea life, corals and props around it.
   reef: {

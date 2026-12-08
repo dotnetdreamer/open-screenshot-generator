@@ -2,16 +2,24 @@
 // render(name, size, params) builds the scene named `name` on a transparent canvas.
 //   mascot  the apricot mascot: face=happy|wink|grin, extra=none|shades|hat, lookx= and looky= (-1 to 1, where
 //           open eyes look), turn=<degrees>, tilt=<degrees>
-//   stage options for any scene: tone=aces|neutral|agx|none, exp=, env=, key=, rim= (light strengths), margin=, lift=
+//   stage options for any scene: tone=aces|neutral|agx|none, exp=, env=, key=, rim= (light strengths), margin=, lift=,
+//           fov= (the lens, 22 degrees unless given)
 //   sunscreen, juice, sunglasses, sunhat, beachball  props
 //   footballer, soccerball, goldboot, refcards, whistle  football art, see football.js for their options
 //   poolring, watermelon, lollipop, discoball, cassette, headphones, kettlebell, microphone, icecream
 //           party and playlist props, see party.js for their options
+//   stethoscope, medshield, medplus, puffyheart, capsule, cloudring, dna
+//           medical study props, see medical.js for their options
+//   medal   a round award medal, see steps.js for its options
+//   airliner, earthnight, nightglobe  flight art, see flight.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { footballer, soccerball, goldboot, refcards, whistle } from './football.js';
 import { poolring, watermelon, lollipop, discoball, cassette, headphones, kettlebell, microphone, icecream, PARTY_FONTS } from './party.js';
+import { stethoscope, medshield, medplus, puffyheart, capsule, cloudring, dna } from './medical.js';
+import { medal } from './steps.js';
+import { airliner, earthnight, nightglobe } from './flight.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -441,6 +449,17 @@ const SCENES = {
   headphones,
   kettlebell,
   microphone,
+  stethoscope,
+  medshield,
+  medplus,
+  puffyheart,
+  capsule,
+  cloudring,
+  dna,
+  medal,
+  airliner,
+  earthnight,
+  nightglobe,
   icecream,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
@@ -482,8 +501,22 @@ export async function render(name, size, params) {
   if (!build) throw new Error('no scene ' + name);
   if (FONTS[name]) await loadFont(FONTS[name]);
   const { renderer, scene, camera } = stage(size, params);
+  // a wider lens brings the camera closer, so the near end of a long object looms larger
+  if (params.fov) camera.fov = Number(params.fov);
   const object = build(params);
   scene.add(object);
-  frame(camera, object, Number(params.margin || 1.04), Number(params.lift ?? 0.1));
+  // A scene can set its own view (the Earth's horizon, seen from orbit); the rest are framed whole.
+  const view = object.userData.view;
+  if (view) {
+    camera.fov = view.fov;
+    camera.position.copy(view.from);
+    camera.up.copy(view.up);
+    camera.lookAt(view.at);
+    camera.near = view.near;
+    camera.far = view.far;
+    camera.updateProjectionMatrix();
+  } else {
+    frame(camera, object, Number(params.margin || 1.04), Number(params.lift ?? 0.1));
+  }
   renderer.render(scene, camera);
 }
