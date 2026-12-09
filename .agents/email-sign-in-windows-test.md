@@ -77,8 +77,8 @@ Then run the same two Playwright commands for `tests/e2e/specs/account-signin.sp
 What to expect:
 
 - Types and unit match macOS. An error under `src/` or `tests/` is new.
-- `account-email-signin` on `web`: 45 passed and 3 skipped. The three live session tests skip in a build with no relay address. Leave them skipped: the only address they accept is the real relay's, and they passed on macOS.
-- `account-email-signin` on `desktop-chromium`: 44 passed and 4 skipped, the same three plus the GitHub token test, which is web only. WebView2 is Chromium, so this project is the Windows run, and it has never run these tests.
+- `account-email-signin` on `web`: 48 passed and 3 skipped. The three live session tests skip in a build with no relay address. Leave them skipped: the only address they accept is the real relay's, and they passed on macOS.
+- `account-email-signin` on `desktop-chromium`: 47 passed and 4 skipped, the same three plus the GitHub token test, which is web only. WebView2 is Chromium, so this project is the Windows run, and it has never run these tests.
 - `account-signin`: there is no macOS result since these changes. Report what you get.
 
 When a test fails only on `desktop-chromium`, say whether the app is wrong or the test assumes WebKit.
@@ -88,8 +88,9 @@ When a test fails only on `desktop-chromium`, say whether the app is wrong or th
 1. The box runs PocketBase 0.39.9 (`infra/vps/pocketbase/Dockerfile`). From the v0.39.9 release at github.com/pocketbase/pocketbase, download `pocketbase_0.39.9_windows_amd64.zip` (`windows_arm64` on an ARM PC) and `checksums.txt` into a new empty folder. Compare `Get-FileHash` with `checksums.txt`, and stop if they differ.
 2. Copy `infra\vps\pb-hooks` and `infra\vps\pb-migrations` into `$T`, so nothing PocketBase writes lands in the repo. Start it in the background:
    ```powershell
-   pocketbase.exe serve --http=127.0.0.1:8092 --dir="$T\pb_data" --hooksDir="$T\pb-hooks" --migrationsDir="$T\pb-migrations" *> "$T\logs\pb.log"
+   pocketbase.exe serve --http=127.0.0.1:8092 --dir="$T\pb_data" --hooksDir="$T\pb-hooks" --migrationsDir="$T\pb-migrations" --dev=false *> "$T\logs\pb.log"
    ```
+   Keep `--dev=false`. Run from under `%TEMP%`, PocketBase turns its dev mode on by itself, and dev mode copies every mail it sends, sign-in code included, into `pb.log`.
    `http://127.0.0.1:8092/api/health` answers 200. If the hooks fail to load on Windows, report the error, then run the same version in WSL if the PC has it (the `linux_amd64` zip, with the same checksum step). Production runs Linux.
 3. Make a superuser with `pocketbase.exe superuser upsert admin@local.test <a random password> --dir="$T\pb_data"`, and keep the password in a file in `$T`. Sign in with `POST /api/collections/_superusers/auth-with-password`.
 4. Write a small Node mail sink of your own on `127.0.0.1:2525`. It speaks plain SMTP with no TLS and no AUTH, accepts every message, and appends `{to, subject}` as one JSON line to `$T\mail.jsonl`. The code is in the subject: `123456 is your Open Screenshot Generator code`.
@@ -97,6 +98,7 @@ When a test fails only on `desktop-chromium`, say whether the app is wrong or th
 6. The box's own settings are records in the `settings` collection, each a `key` with a `value`. Set:
    - `email_code_resend_seconds` to 0;
    - `email_codes_per_hour` to 100000;
+   - `email_codes_per_address_hour` to 100, because Ada needs more codes in an hour than the 5 an address gets by default;
    - `avatar_fetch_enabled` to false;
    - `captcha_after_tries` to 1000, because the flows send many codes (C2 changes it).
 
@@ -165,7 +167,7 @@ Mark each item pass, fail or not run, with what you saw. Words in quotes are the
   - Hold `PUT /api/openscreengen/projects/<id>/share`, then choose "Share this project", then "Get a link to share".
   - While the share is held, press the account button (its name starts with "Account, ") and then "Sign out", and sign in as Bea.
   - Release the share. "Link not copied" shows, and no "Link copied" toast.
-  - The PUT carried Ada's token. Ada's copy has `visibility` link and a share slug, and Bea has no copies.
+  - The PUT carried Ada's token. Ada's copy has `visibility` link and a share slug, and Bea has no copies. Read Bea's copies within 10 seconds of her sign-in: after that, auto save gives the open project a copy in her cloud, which is by design (`src/lib/cloud/links.ts` keeps one link per local project).
   - `Get-Clipboard` still returns the marker.
 - If A, B and C pass, show that B can fail:
   - delete the line `if (input.expectUpdated) form.set('expect_updated', input.expectUpdated);` from `src/lib/cloud/api.ts`;

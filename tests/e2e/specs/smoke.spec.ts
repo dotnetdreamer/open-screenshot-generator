@@ -70,6 +70,31 @@ test.describe('editor boot', () => {
     await expect(app.canvasSizeButton).toHaveAttribute('title', /1206 × 2622/);
   });
 
+  test('a reload with a project open brings the editor back with no hydration error', async ({ app, page }) => {
+    await app.startBlankProject();
+    await expect(page).toHaveURL(/projectId=/);
+    // The tab strip writes its session once it has sat still for a moment.
+    await page.waitForTimeout(600);
+
+    // Only the browser knows the project in the address and the open tabs, so
+    // an editor drawn on the server as well comes out different, and React
+    // logs "Hydration failed" and draws it all again.
+    const hydrationErrors: string[] = [];
+    const noteHydration = (text: string) => {
+      if (/hydrat/i.test(text)) hydrationErrors.push(text.slice(0, 300));
+    };
+    page.on('pageerror', (error) => noteHydration(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') noteHydration(message.text());
+    });
+
+    await app.goto(page.url());
+    await expect(app.artboards).toHaveCount(1);
+    await expect(page.locator('[data-project-tabs]').getByRole('tab')).toHaveCount(1);
+    await expectBoardSize(app.board(0), 1206, 2622);
+    expect(hydrationErrors).toEqual([]);
+  });
+
   test('the editor survives every external host being unreachable', async ({ app, page }) => {
     // The `hermetic` fixture aborts everything off the origin. A design tool
     // must still open: the community feed, analytics and the font CDN are all

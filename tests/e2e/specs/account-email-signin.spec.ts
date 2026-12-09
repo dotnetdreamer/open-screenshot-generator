@@ -240,10 +240,11 @@ async function stored(page: Page, key: string): Promise<string | null> {
 
 /**
  * A human check the way pb-hooks/lib/humanCheck.js issues one, with a known
- * answer, so a test can see the app found it. Small, so it solves at once.
+ * answer, so a test can see the app found it. Small, so it solves at once,
+ * unless `maxNumber` and a large `number` make the device work for a while.
  */
-function puzzle(number: number, options: { door?: 'send' | 'code'; checkbox?: boolean } = {}) {
-  const maxNumber = 5_000;
+function puzzle(number: number, options: { door?: 'send' | 'code'; checkbox?: boolean; maxNumber?: number } = {}) {
+  const maxNumber = options.maxNumber ?? 5_000;
   const salt =
     `${randomBytes(12).toString('hex')}.${options.door ?? 'send'}.${'0f'.repeat(16)}.` +
     `${Math.floor(Date.now() / 1000) + 600}.${maxNumber}.`;
@@ -1497,6 +1498,123 @@ test.describe('sign in with an emailed code', () => {
     await expect(dialogTitled(page, 'Your account')).toContainText('Sam Rivera');
     expect(box.callsTo('POST /auth/email')).toHaveLength(5);
     expect(box.callsTo('POST /auth/email').at(-1)?.body).toEqual({ email: 'sam@example.com', code: '123456' });
+  });
+
+  test('the sign-in card stays in the middle of the window while it opens and closes', async ({ app, page, box }) => {
+    // The card's centre against the window's on every frame, from before it
+    // opens until it is gone. A press made during the animation only lands on
+    // the card if the card never leaves the middle.
+    await page.evaluate(() => {
+      const state = window as unknown as { cardFrames: Array<[number, number]>; cardDone?: boolean };
+      state.cardFrames = [];
+      const tick = () => {
+        const card = [...document.querySelectorAll('[role="dialog"]')].find(
+          (node) => node.querySelector('h2')?.textContent === 'Sign in'
+        );
+        if (card) {
+          const rect = card.getBoundingClientRect();
+          const view = document.documentElement;
+          state.cardFrames.push([rect.left + rect.width / 2 - view.clientWidth / 2, rect.top + rect.height / 2 - view.clientHeight / 2]);
+        }
+        if (!state.cardDone) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    const start = await openSignIn(app, page, box);
+    await expect(start.getByRole('button', { name: 'Send code', exact: true })).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Escape');
+    await expect(start).toHaveCount(0);
+
+    const frames = await page.evaluate(() => {
+      const state = window as unknown as { cardFrames: Array<[number, number]>; cardDone?: boolean };
+      state.cardDone = true;
+      return state.cardFrames;
+    });
+    expect(frames.length).toBeGreaterThan(10);
+    expect(frames.filter(([x, y]) => Math.abs(x) > 1 || Math.abs(y) > 1)).toEqual([]);
+  });
+
+  test('a code typed on the keyboard signs in with no tooltip over Sign out', async ({ app, page, box }) => {
+    box.answer('POST /auth/email/code', SENT);
+    box.answer('POST /auth/email', { status: 200, body: { token: 'tok-1', record: { ...VIEWER, name: 'Sam Rivera' }, needsName: false } });
+
+    const start = await openSignIn(app, page, box);
+    await expect(start.getByRole('textbox', { name: 'Email address', exact: true })).toBeFocused();
+    await page.keyboard.type('sam@example.com');
+    await page.keyboard.press('Enter');
+    const codeStep = dialogTitled(page, 'Enter code');
+    await expect(codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true })).toBeFocused();
+    await page.keyboard.type('123456');
+
+    // After typing, the browser treats any focus as keyboard focus, and the
+    // first control in the account view is the (i) beside its description. So
+    // the view focuses itself, and no tooltip opens over Sign out.
+    const account = dialogTitled(page, 'Your account');
+    await expect(account).toContainText('Sam Rivera');
+    await expect(account).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    // Tab still reaches the (i) and shows its words, and the next Tab hides them.
+    await page.keyboard.press('Tab');
+    await expect(account.getByRole('button', { name: 'Where projects are saved', exact: true })).toBeFocused();
+    await expect(page.getByRole('tooltip')).toContainText('Cloud projects are stored by Open Screenshot Generator');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    await account.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(dialogTitled(page, 'Sign in')).toBeVisible();
+    expect(await storedSession(page)).toBeNull();
+  });
+
+  test('with the check working, the sign-in card fits a short window without scrolling', async ({ app, page, box }) => {
+    // Enough work to keep the device busy for a second or more, so the panel is
+    // measured in its tallest state, with the line that says why.
+    const atSend = puzzle(3_000_000, { maxNumber: 4_000_000 });
+    const atCode = puzzle(3_000_000, { door: 'code', maxNumber: 4_000_000 });
+    box.answer('POST /auth/email/code', askedFor(atSend), SENT);
+    box.answer('POST /auth/email',
+      askedFor(atCode),
+      { status: 200, body: { token: 'tok-1', record: { ...VIEWER, name: 'Sam Rivera' }, needsName: false } });
+
+    // The app's smallest window, then a 1440 by 880 window at 125%.
+    const sizes = [{ width: 1024, height: 680 }, { width: 1152, height: 704 }];
+    const fits = async (title: string) => {
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        const measured = await dialogTitled(page, title).evaluate((card) => {
+          const rect = card.getBoundingClientRect();
+          return {
+            phase: card.querySelector('[data-testid="human-check"]')?.getAttribute('data-phase') ?? null,
+            hiddenBelow: card.scrollHeight - card.clientHeight,
+            top: rect.top,
+            bottom: rect.bottom,
+            windowHeight: document.documentElement.clientHeight,
+          };
+        });
+        expect(measured, `${title} at ${size.width} by ${size.height}`).toMatchObject({ phase: 'working', hiddenBelow: 0 });
+        expect(measured.top).toBeGreaterThanOrEqual(0);
+        expect(measured.bottom).toBeLessThanOrEqual(measured.windowHeight);
+      }
+    };
+
+    const start = await openSignIn(app, page, box);
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+    const panel = page.getByTestId('human-check');
+    await expect(panel).toHaveAttribute('data-phase', 'working');
+    await fits('Sign in');
+
+    const codeStep = dialogTitled(page, 'Enter code');
+    await expect(codeStep).toContainText('Enter the 6-digit code sent to sam@example.com');
+    await codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true }).fill('123456');
+    await expect(panel).toHaveAttribute('data-phase', 'working');
+    await fits('Enter code');
+
+    await expect(dialogTitled(page, 'Your account')).toContainText('Sam Rivera');
+    expect(box.callsTo('POST /auth/email').at(-1)?.body).toEqual({ email: 'sam@example.com', code: '123456', captcha: solved(atCode, 3_000_000) });
   });
 
   test('Cloud lists the account on screen, and a list still coming for the account before a switch is dropped', async ({ page, box }) => {

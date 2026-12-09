@@ -493,7 +493,17 @@ export function AccountDialog({
           }}
         />
       ) : (
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        className="outline-none sm:max-w-lg"
+        // The dialog takes the first focus itself rather than its first control,
+        // the (i) beside the description: after a code typed or pasted on the
+        // sign-in screen the browser treats any focus as keyboard focus, and the
+        // (i) would open its tooltip over Sign out. Tab still reaches it first.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CloudIcon className="h-5 w-5" />

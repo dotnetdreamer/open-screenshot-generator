@@ -843,7 +843,8 @@ function buildMcpElement(
 // the dialog's open flag from the URL means no effect briefly forces the selector
 // open before a post-mount effect reads the URL. Safe against hydration mismatch
 // because this subtree renders client-only (it sits behind the Suspense boundary
-// that useSearchParams bails out of during `output: 'export'`).
+// that useSearchParams bails out of during `output: 'export'`, and under
+// `next dev` EditorOrPanel in src/app/page.tsx holds it back until hydration).
 function getInitialProjectIdFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
   return new URLSearchParams(window.location.search).get('projectId');
