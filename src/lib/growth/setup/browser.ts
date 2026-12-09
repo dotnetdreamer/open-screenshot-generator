@@ -11,6 +11,7 @@
 // and nothing reaches Tauri.
 
 import { isTauri } from '@/lib/desktop';
+import { throwIfAborted, untilStopped } from '../http';
 import type {
   ActionAnswer,
   ControlDescription,
@@ -113,9 +114,14 @@ export function onKeyFile(listener: (file: CaughtKeyFile) => void): () => void {
   return () => keyFileListeners.delete(listener);
 }
 
-async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+/**
+ * One command to Rust. With `signal`, a Stop that comes before the command
+ * goes out sends nothing: once sent, the desktop app can't call it off.
+ */
+async function invoke<T>(command: string, args?: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   if (!isTauri()) throw new Error('The Growth browser works in the desktop app only');
   const { invoke: tauriInvoke } = await import('@tauri-apps/api/core');
+  throwIfAborted(signal);
   try {
     return await tauriInvoke<T>(command, args);
   } catch (error) {
@@ -183,20 +189,30 @@ export function setPane(box: PaneBox, visible: boolean): void {
   );
 }
 
-/** Open `url`, making the browser if there is none. */
-export async function openPage(url: string): Promise<void> {
-  await listen();
-  const answer = await invoke<{ embedded: boolean }>('abs_growth_browser_open', {
-    url,
-    bounds: pane.box,
-    visible: pane.visible,
-  });
+/**
+ * Open `url`, making the browser if there is none. With `signal`, Stop ends
+ * it and nothing is sent after it. The first open waits for the browser's
+ * events to be set up, and an open stopped during that wait went out once it
+ * was over: the browser came up after the chat said Stopped (the fourteenth
+ * audit).
+ */
+export async function openPage(url: string, signal?: AbortSignal): Promise<void> {
+  await untilStopped(listen(), signal);
+  const answer = await invoke<{ embedded: boolean }>(
+    'abs_growth_browser_open',
+    {
+      url,
+      bounds: pane.box,
+      visible: pane.visible,
+    },
+    signal
+  );
   update({ open: true, embedded: answer.embedded, url, loading: true, blocked: null });
 }
 
-export async function goTo(url: string): Promise<void> {
-  if (!state.open) return openPage(url);
-  await invoke('abs_growth_browser_go', { url });
+export async function goTo(url: string, signal?: AbortSignal): Promise<void> {
+  if (!state.open) return openPage(url, signal);
+  await invoke('abs_growth_browser_go', { url }, signal);
   update({ url, loading: true, blocked: null });
 }
 
@@ -219,9 +235,9 @@ export async function closeBrowser(): Promise<void> {
 }
 
 /** One driver command. Null while the page is between documents. */
-export async function runDriver<T>(command: DriverCommand): Promise<T | null> {
+export async function runDriver<T>(command: DriverCommand, signal?: AbortSignal): Promise<T | null> {
   if (!state.open) throw new Error('The browser is closed');
-  const text = await invoke<string>('abs_growth_browser_run', { command: JSON.stringify(command) });
+  const text = await invoke<string>('abs_growth_browser_run', { command: JSON.stringify(command) }, signal);
   if (!text) return null;
   try {
     return JSON.parse(text) as T;
@@ -258,8 +274,11 @@ export async function settle(options: { signal?: AbortSignal; limitMs?: number; 
   await pause(250, options.signal);
   while (Date.now() < limit) {
     try {
-      last = await runDriver<PingAnswer>({ cmd: 'ping' });
-    } catch {
+      // A look can take ten seconds on a busy page. Stop ends the wait for it
+      // too, not only the pauses between looks (the thirteenth audit's sweep).
+      last = await untilStopped(runDriver<PingAnswer>({ cmd: 'ping' }, options.signal), options.signal);
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
       last = null;
     }
     const loaded = last && last.ready === 'complete' && !state.loading;

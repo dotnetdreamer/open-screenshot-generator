@@ -36,6 +36,8 @@ import {
   mayReadStoreData,
   storeEvents,
   storeKeywords,
+  storeCompetitors,
+  storeCharts,
   storeInsights,
   storeListing,
   storeMetrics,
@@ -3252,13 +3254,30 @@ const TOOLS: ToolDef[] = [
   ...storeTool({
     name: 'list_store_keywords',
     description:
-      "Where the user's App Store app ranks in App Store search for each keyword tracked on Growth's Keywords screen, in each country it checks: the rank (null when the search did not list the app), how many apps the search listed, the day of the check, the change since a check 1 to 3, 7 to 10 and 30 to 37 days before (with that check's day, and none when there was no check then), misses in a row, the ranks of the apps followed on Competitors, whether the keyword's words are in the name, subtitle or keywords of the store page that country reads, and, when the user connected Apple Ads, its popularity: Apple Ads' weekly score from 1 to 100 for the country (100 is the most searched term there; a null score is a term Apple Ads does not list), with the move since a week 4 to 6 weeks before. Pass keyword for one keyword with the first apps people see for it and its rank at each check, and country to narrow to one. It reads what the checks stored and never asks Apple anything itself; Google Play apps have no keywords. Suggest keywords for the listing with get_store_listing's limits in mind; the user tracks keywords and applies listing changes in the Growth window.",
+      "Where the user's app ranks in its store's search (App Store, or Google Play in the desktop app) for each keyword tracked on Growth's Keywords screen, in each country it checks: the rank (null when the search did not list the app), how many apps the search listed, the day of the check, the change since a check 1 to 3, 7 to 10 and 30 to 37 days before (with that check's day, and none when there was no check then), misses in a row, the ranks of the apps followed on Competitors, whether the keyword's words are on the store page that country reads (App Store: name, subtitle, keywords; Google Play: title, short and full description), and scores: popularity (Apple Ads' score when connected and listed, else Growth's estimate with its confidence), difficulty (null when the store showed the size of none of the first 10 apps), opportunity, kind (own-brand, competitor-brand, generic) and movement, plus each country's visibility and share of voice against the followed apps. popularity, kept as before, is Apple Ads' weekly score from 1 to 100 (a null score is a term Apple Ads does not list), with the move since a week 4 to 6 weeks before. Pass keyword for one keyword with the first apps people see for it and its rank at each check, and country to narrow to one. It reads what the checks stored and never asks a store itself. Suggest keywords for the listing with get_store_listing's limits in mind; the user tracks keywords and applies listing changes in the Growth window.",
     properties: {
       appId: { type: 'string', description: 'Optional, see get_store_overview.' },
       keyword: { type: 'string', description: 'One tracked keyword, for its first apps and every check. Optional.' },
       country: { type: 'string', description: 'One country Keywords checks, as a two letter code (US) or a name. Optional.' },
     },
     run: storeKeywords,
+  }),
+  ...storeTool({
+    name: 'list_store_competitors',
+    description:
+      "The apps the user follows on Growth's Competitors screen, in each country Growth checks them, as its checks stored them: name, subtitle, rating and number of ratings, version, price, number of screenshots, Editors' Choice, the category chart place the App Store page shows, the stories that feature the app, its in-app events, whether its You Might Also Like list shows the user's app (place, how many it listed, the day read), and what changed in the last 30 days (screenshots, versions, names, icons, prices, subtitles, descriptions, caption text, in-app events, stories, Editors' Choice). yours has the same for the user's own app. Subtitles and the page's details come from the App Store web page, which only the desktop app reads. It never asks a store itself.",
+    properties: {
+      appId: { type: 'string', description: 'Optional, see get_store_overview.' },
+      country: { type: 'string', description: 'One country Competitors checks, as a two letter code (US) or a name. Optional.' },
+    },
+    run: storeCompetitors,
+  }),
+  ...storeTool({
+    name: 'list_store_charts',
+    description:
+      "Top charts from Growth's Charts screen: the user's app's own place day by day over the last 30 days in its category charts (free or paid by price, and grossing), and the first 10 of every chart the user follows, each with its place in the capture before, where the user's app and the apps followed on Competitors are in it. A place of null means the app was not in that chart that day. It reads the daily captures and never asks a store itself.",
+    properties: { appId: { type: 'string', description: 'Optional, see get_store_overview.' } },
+    run: storeCharts,
   }),
 ];
 
@@ -3702,6 +3721,8 @@ const READ_ONLY_TOOLS = new Set([
   'get_store_listing',
   'list_store_events',
   'list_store_keywords',
+  'list_store_competitors',
+  'list_store_charts',
   // The user's own pictures live in their own table, which no render reads.
   'list_my_images',
   'save_to_my_images',

@@ -69,6 +69,11 @@ export function startKeywordIdeas(owner: string, country: string, request: Omit<
   set(key, { running: true, error: null });
   void suggestKeywordIdeas({ ...request, signal: stop.signal })
     .then(async (terms) => {
+      // Ideas that land after a Stop are not shown or kept.
+      if (stop.signal.aborted) {
+        set(key, { running: false });
+        return;
+      }
       const at = Date.now();
       set(key, { terms, at, running: false });
       await writeMeta(keywordIdeasKey(owner, country), { terms, at });

@@ -10,6 +10,7 @@
 // replies want Customer Support or App Manager), so a 403 is reported per feed
 // with the role that feed needs, and the other feeds carry on.
 
+import { dropBody } from '@/lib/account/transport';
 import { bearerToken, describeApiError, forgetAppStoreToken, noteAppleClock } from '@/lib/publish/appStoreConnect';
 import type { AppStoreCredentials } from '@/lib/publish/types';
 import { fetchWithStop, pause, retryAfter } from './http';
@@ -135,12 +136,26 @@ interface Collection<A> {
   links?: { next?: string };
 }
 
-/** Every page of a collection, up to `maxPages`, with `included` resources pooled. */
+/** One page of a collection: its rows and the resources included with them. */
+interface CollectedPage<A> {
+  data: Resource<A>[];
+  included: Resource<Record<string, unknown>>[];
+}
+
+/**
+ * Every page of a collection, up to `maxPages`, with `included` resources
+ * pooled. `onPage` gets each page as it comes, before the next is asked for.
+ */
 export async function ascCollect<A>(
   credentials: AppStoreCredentials,
   path: string,
-  options: { maxPages?: number; signal?: AbortSignal; stop?: (page: Resource<A>[]) => boolean } = {}
-): Promise<{ data: Resource<A>[]; included: Resource<Record<string, unknown>>[] }> {
+  options: {
+    maxPages?: number;
+    signal?: AbortSignal;
+    stop?: (page: Resource<A>[]) => boolean;
+    onPage?: (page: CollectedPage<A>) => Promise<void>;
+  } = {}
+): Promise<CollectedPage<A>> {
   const data: Resource<A>[] = [];
   const included: Resource<Record<string, unknown>>[] = [];
   let next: string | undefined = path;
@@ -148,6 +163,7 @@ export async function ascCollect<A>(
     const body: Collection<A> = await ascJson<Collection<A>>(credentials, next, { signal: options.signal });
     data.push(...(body.data ?? []));
     included.push(...(body.included ?? []));
+    await options.onPage?.({ data: body.data ?? [], included: body.included ?? [] });
     if (options.stop?.(body.data ?? [])) break;
     next = body.links?.next;
   }
@@ -202,14 +218,17 @@ function readResponse(resource: Resource<Record<string, unknown>> | undefined): 
 
 /**
  * Written reviews, newest first, with the reply to each when there is one.
- * Stops at the first page that reaches reviews older than `since` (the newest
- * one already stored), so a routine refresh is one or two requests.
+ * Stops at the first page that reaches reviews older than `since`, so a
+ * routine refresh is one or two requests. `onPage` gets each page's reviews
+ * as they come, so a read that is stopped or fails on a later page can keep
+ * the pages before it (twelfth audit).
  */
 export async function fetchReviews(
   credentials: AppStoreCredentials,
   appId: string,
-  options: { since?: string; maxPages?: number; signal?: AbortSignal } = {}
+  options: { since?: string; maxPages?: number; signal?: AbortSignal; onPage?: (reviews: StoreReview[]) => Promise<void> } = {}
 ): Promise<StoreReview[]> {
+  const { onPage } = options;
   const { data, included } = await ascCollect<ReviewAttributes>(
     credentials,
     `/v1/apps/${appId}/customerReviews?limit=200&sort=-createdDate&include=response`,
@@ -218,8 +237,14 @@ export async function fetchReviews(
       signal: options.signal,
       stop: (page) =>
         !!options.since && page.some((row) => (row.attributes?.createdDate ?? '') < options.since!),
+      onPage: onPage ? (page) => onPage(readReviewPage(appId, page)) : undefined,
     }
   );
+  return readReviewPage(appId, { data, included });
+}
+
+/** A page of reviews as stored, each with the reply that came included with it. */
+function readReviewPage(appId: string, { data, included }: CollectedPage<ReviewAttributes>): StoreReview[] {
   const responses = new Map(
     included.filter((row) => row.type === 'customerReviewResponses').map((row) => [row.id, row])
   );
@@ -434,6 +459,7 @@ export async function listSegments(
 export async function downloadSegment(url: string, signal?: AbortSignal): Promise<Uint8Array> {
   const response = await fetchWithStop(url, { method: 'GET' }, signal);
   if (!response.ok) {
+    dropBody(response);
     throw new Error(`Part of App Analytics could not be downloaded (HTTP ${response.status}). Refresh to try again`);
   }
   return new Uint8Array(await response.arrayBuffer());

@@ -403,9 +403,12 @@ function LineTooltip({
 }
 
 /** The stars as five bars, five stars at the top, each with its share and count. */
-export function StarBreakdown({ stars, className }: { stars: StarCounts; className?: string }) {
+/** `sharesOnly` leaves the numbers out: a Google Play page's stars are its country's mix scaled to the whole app's count. */
+export function StarBreakdown({ stars, className, sharesOnly = false }: { stars: StarCounts; className?: string; sharesOnly?: boolean }) {
   const total = stars.reduce((sum, value) => sum + value, 0);
   const max = Math.max(1, ...stars);
+  // With nothing counted, each star's share is 0 out of 0, which read as 0% five times.
+  if (total === 0) return <p className={cn('text-xs text-muted-foreground', className)}>No stars to show yet</p>;
   return (
     <ul className={cn('space-y-1.5', className)} aria-label="Ratings by stars">
       {[5, 4, 3, 2, 1].map((star) => {
@@ -421,7 +424,7 @@ export function StarBreakdown({ stars, className }: { stars: StarCounts; classNa
             </span>
             <span className="w-24 shrink-0 text-right tabular-nums">
               <span className="font-medium">{Math.round(share * 100)}%</span>
-              <span className="ml-1.5 text-muted-foreground">{formatCount(value)}</span>
+              {!sharesOnly && <span className="ml-1.5 text-muted-foreground">{formatCount(value)}</span>}
             </span>
           </li>
         );

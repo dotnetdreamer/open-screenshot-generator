@@ -259,6 +259,8 @@ async function eachLimited<T>(items: T[], limit: number, work: (item: T, index: 
 
 const pause = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
+    // An abort listener never hears a Stop that came first.
+    if (signal?.aborted) return resolve();
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener('abort', () => {
       clearTimeout(timer);
@@ -270,6 +272,12 @@ const pause = (ms: number, signal?: AbortSignal) =>
 export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSignal; onProgress?: (progress: RunProgress) => void; transport?: Transport; pauseMs?: number } = {}): Promise<SiteRun> {
   const { signal, onProgress, transport } = options;
   const gap = options.pauseMs ?? GAP_MS;
+  // Ends the run at a Stop. fetchUrl asks for nothing after one, so the steps
+  // between these checks end at once. Before, a Stop while robots.txt was read
+  // let the run go on to read the sitemaps (the tenth audit).
+  const endIfStopped = () => {
+    if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
+  };
   const startedAt = Date.now();
   const unread: string[] = [];
   let note: string | undefined;
@@ -286,7 +294,8 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
       home = retry;
     }
   }
-  if (home.problem === 'stopped') throw new DOMException('Stopped', 'AbortError');
+  // Stopped during either read of the start page.
+  endIfStopped();
   if (home.text === null || home.status === null) throw new Error(problemWords(home) ?? `The home page answered HTTP ${home.status}`);
 
   const start = home.finalUrl;
@@ -344,7 +353,7 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
     onProgress?.({ phase: 'pages', done: done + 1, total: wanted.length + 1, current: item.url });
     await pause(gap, signal);
   });
-  if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
+  endIfStopped();
   // Two addresses that end at the same page (/about and /about/) are one page.
   const counted = new Set([urlMatchKey(start)]);
   for (const page of results) {
@@ -369,7 +378,7 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
     llmsState = folderState === 'there' ? 'there' : folderState === 'gone' && llmsState === 'gone' ? 'gone' : 'unknown';
   }
   const llmsUnknown = llmsState === 'unknown';
-  if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
+  endIfStopped();
 
   const extras: SiteExtras = {
     robotsStatus: robotsAnswer.status,

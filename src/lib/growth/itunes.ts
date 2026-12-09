@@ -7,7 +7,7 @@
 // storefronts is paced (RATING_PACE_MS) and runs in the background, busiest
 // storefronts first.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { pause } from './http';
 
 export interface LookupResult {
@@ -49,10 +49,41 @@ function numberOrNull(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** An answer from Apple's search or lookup that isn't the list of results Growth reads. */
+export class AppleAnswerUnreadable extends Error {
+  constructor(what: 'search' | 'lookup') {
+    super(`The App Store ${what} answered in a form Growth can't read`);
+    this.name = 'AppleAnswerUnreadable';
+  }
+}
+
+/**
+ * The rows of an answer from Apple's search or lookup. An answer of another
+ * shape is refused, never read as an empty list: one with no list of results
+ * (an error Apple sends as JSON has errorMessage instead), or a count that
+ * isn't the number of rows. Read as no apps, it would show every app as not
+ * found in a search, and as not sold in a lookup (eighth audit). Checked on
+ * 6 December 2026: in every search and lookup answer the count matched the
+ * rows, and an empty one said 0. A country or id Apple doesn't know got
+ * errorMessage and no results.
+ */
+export function appleRows(body: unknown, what: 'search' | 'lookup'): unknown[] {
+  const answer = body !== null && typeof body === 'object' ? (body as { resultCount?: unknown; results?: unknown }) : null;
+  if (!answer || !Array.isArray(answer.results) || answer.resultCount !== answer.results.length) throw new AppleAnswerUnreadable(what);
+  return answer.results;
+}
+
+/** An app's row: an object with Apple's id for it, a whole number. */
+export function isAppleAppRow(row: unknown): row is Record<string, unknown> {
+  if (!row || typeof row !== 'object') return false;
+  const id = (row as { trackId?: unknown }).trackId;
+  return (typeof id === 'number' && Number.isInteger(id) && id > 0) || (typeof id === 'string' && /^\d+$/.test(id));
+}
+
 export function readLookup(body: unknown): LookupResult | null {
-  const results = (body as { results?: Array<Record<string, unknown>> })?.results;
-  const row = results?.find((entry) => entry.kind === 'software' || entry.wrapperType === 'software') ?? results?.[0];
-  if (!row) return null;
+  const results = appleRows(body, 'lookup') as Array<Record<string, unknown>>;
+  const row = results.find((entry) => entry?.kind === 'software' || entry?.wrapperType === 'software') ?? results[0];
+  if (!row || typeof row !== 'object') return null;
   const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
   return {
     name: String(row.trackName ?? ''),
@@ -75,15 +106,17 @@ export function readLookup(body: unknown): LookupResult | null {
  * which is a normal answer, not an error.
  */
 export async function lookupApp(appId: string, territory: string, signal?: AbortSignal): Promise<LookupResult | null> {
-  // The stop button is checked between lookups rather than handed to the
-  // request: each one is small, and the desktop HTTP plugin keeps listeners on
-  // a signal after the request has finished.
   if (signal?.aborted) throw new DOMException('The sync was stopped', 'AbortError');
   await lookupTurn(signal);
   const doFetch = await bridgeFetch();
   const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(appId)}&country=${territory.toLowerCase()}&entity=software`;
-  const response = await doFetch(url, { method: 'GET' });
+  // The signal goes in, so Stop cancels a lookup Apple hasn't answered. It
+  // was kept out while the desktop app used the HTTP plugin's own fetch,
+  // which left listeners on a signal after the request finished;
+  // desktopFetch.ts takes them off.
+  const response = await doFetch(url, { method: 'GET', signal });
   if (!response.ok) {
+    dropBody(response);
     throw new Error(`The App Store lookup answered HTTP ${response.status}`);
   }
   return readLookup(await response.json());

@@ -15,26 +15,18 @@ import { InfoIcon, StarIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { addDays, formatDay, today, windowEndingAt } from '@/lib/growth/dates';
 import { formatCount, formatExact, formatRating } from '@/lib/growth/format';
+import { andList } from '@/lib/growth/listingChecks';
 import { ratingSummary } from '@/lib/growth/ratings';
-import {
-  countryRows,
-  historyStart,
-  ratingBuckets,
-  readingsOf,
-  reviewBuckets,
-  starTotal,
-  territoriesOf,
-  versionRatings,
-  type RatingGranularity,
-} from '@/lib/growth/ratingHistory';
+import { countryRows, historyStart, newestStars, ratingBuckets, reviewBuckets, versionRatings, wholeAppCounts, type RatingGranularity } from '@/lib/growth/ratingHistory';
 import { ratingHistogram } from '@/lib/growth/reviewTopics';
 import { listingLanguageName, territoryName, UNKNOWN_TERRITORY } from '@/lib/growth/territories';
-import type { RatingDay, StarCounts } from '@/lib/growth/types';
+import type { StarCounts } from '@/lib/growth/types';
 import { useRatingHistory } from '@/lib/growth/useRatingHistory';
 import { healthBuckets, healthFinding, playVersionNames, ratingAround, versionHealth, versionRows, type HealthStore, type VersionRelease } from '@/lib/growth/health';
 import { useAppHealth } from '@/lib/growth/useAppHealth';
 import { cn } from '@/lib/utils';
 import { InfoTip } from '../capture/InfoTip';
+import { RatingsGoalCard } from './GrowthRatingsGoal';
 import { HealthFindingCard, HealthStatus, HealthTimeline, HealthVersions, versionMarks } from './GrowthHealth';
 import { RatingLines, StarBars, StarBreakdown, appColor, type ChartBand, type LineSeries, type StarBucket } from './GrowthRatingCharts';
 import { Delta, EmptyState, Panel, SectionTitle, Stars, useGrowthView } from './GrowthShared';
@@ -74,25 +66,6 @@ function Toggle<T extends string>({ label, value, options, onChange }: { label: 
   );
 }
 
-/** The newest reading of each country that has stars, added up. */
-function latestStars(rows: RatingDay[], territory: string): { stars: StarCounts; countries: number } | null {
-  const codes = territory === 'all' ? territoriesOf(rows) : [territory];
-  let total: StarCounts = [0, 0, 0, 0, 0];
-  let countries = 0;
-  for (const code of codes) {
-    const list = readingsOf(rows, code);
-    for (let index = list.length - 1; index >= 0; index -= 1) {
-      const stars = list[index].point.stars;
-      if (stars && starTotal(stars) > 0) {
-        total = total.map((value, star) => value + stars[star]) as StarCounts;
-        countries += 1;
-        break;
-      }
-    }
-  }
-  return countries > 0 ? { stars: total, countries } : null;
-}
-
 export function GrowthRatings() {
   const view = useGrowthView();
   const play = view.store === 'playstore';
@@ -108,15 +81,17 @@ export function GrowthRatings() {
   const span = useMemo(() => windowEndingAt(today(), view.rangeDays), [view.rangeDays]);
   const before = useMemo(() => ({ from: addDays(span.from, -view.rangeDays), to: addDays(span.from, -1) }), [span, view.rangeDays]);
   const started = historyStart(rows);
+  // New ratings are counted from the second reading on: on Google Play, the second day its page was read.
+  const countedFrom = play ? wholeAppCounts(rows)[0]?.date ?? null : started;
 
   const summary = ratingSummary(view.data.ratings);
-  const countries = useMemo(() => countryRows(rows, view.data.ratings, span), [rows, view.data.ratings, span]);
+  const countries = useMemo(() => countryRows(rows, view.data.ratings, span, { play }), [rows, view.data.ratings, span, play]);
   const placeName = (code: string) => (code === UNKNOWN_TERRITORY ? 'Every country' : /^[A-Z]{2}$/.test(code) ? territoryName(code) : listingLanguageName(code));
   const territories = useMemo(() => countries.map((row) => row.territory).filter((code) => code !== UNKNOWN_TERRITORY), [countries]);
   const shownTerritory = territory !== 'all' && !territories.includes(territory) ? 'all' : territory;
 
-  const buckets = useMemo(() => ratingBuckets(rows, { territory: shownTerritory, granularity, window: span }), [rows, shownTerritory, granularity, span]);
-  const previous = useMemo(() => ratingBuckets(rows, { territory: shownTerritory, granularity: 'month', window: before }), [rows, shownTerritory, before]);
+  const buckets = useMemo(() => ratingBuckets(rows, { territory: shownTerritory, granularity, window: span, play }), [rows, shownTerritory, granularity, span, play]);
+  const previous = useMemo(() => ratingBuckets(rows, { territory: shownTerritory, granularity: 'month', window: before, play }), [rows, shownTerritory, before, play]);
   const reviewSeries = useMemo(
     () => reviewBuckets(view.data.reviews, { territory: shownTerritory, granularity, window: span, play }),
     [view.data.reviews, shownTerritory, granularity, span, play]
@@ -152,13 +127,19 @@ export function GrowthRatings() {
   const newSummed = buckets.filter((bucket) => bucket.newAverage !== null && bucket.newCount > 0);
   const newAverage = newSummed.length ? newSummed.reduce((sum, bucket) => sum + bucket.newAverage! * bucket.newCount, 0) / newSummed.reduce((sum, bucket) => sum + bucket.newCount, 0) : null;
   const earlierNew = previous.reduce((sum, bucket) => sum + bucket.newCount, 0);
-  const earlierCovered = !!started && started <= before.from;
+  const earlierCovered = !!countedFrom && countedFrom <= before.from;
   const lastAverage = [...buckets].reverse().find((bucket) => bucket.average !== null)?.average ?? null;
   const firstAverage = buckets.find((bucket) => bucket.average !== null)?.average ?? null;
   const averageChange = started && started <= span.from && lastAverage !== null && firstAverage !== null ? lastAverage - firstAverage : null;
-  const stars = latestStars(rows, shownTerritory);
+  const stars = newestStars(rows, shownTerritory, { play });
   const written = ratingHistogram(view.data.reviews.filter((review) => shownTerritory === 'all' || (play ? review.language === shownTerritory : review.territory === shownTerritory)));
   const dayAverages = buckets.some((bucket) => bucket.dayAverage !== null);
+  // Google Play counts ratings for the whole app only, from its page.
+  const wholeCount = play ? [...buckets].reverse().find((bucket) => bucket.count !== null)?.count ?? null : null;
+  const dayAverage = dayAverages ? buckets.filter((bucket) => bucket.dayAverage !== null).reduce((sum, bucket, _, all) => sum + bucket.dayAverage! / all.length, 0) : null;
+  // A country picked on Google Play has no new ratings to count, only the files' day averages.
+  const playCountry = play && shownTerritory !== 'all';
+  const newAsDayAverage = dayAverages && !buckets.some((bucket) => bucket.newCount > 0);
 
   const starts = buckets.map((bucket) => bucket.start);
   const comparedRivals = rivals.filter((rival) => compared.includes(rival.id));
@@ -166,7 +147,7 @@ export function GrowthRatings() {
     { id: 'you', label: view.app.name, color: appColor(0), values: new Map(buckets.map((bucket) => [bucket.start, bucket.average])) },
     ...comparedRivals.map((rival, index) => {
       const rivalRows = history.byApp.get(rival.id) ?? [];
-      const rivalBuckets = ratingBuckets(rivalRows, { territory: shownTerritory, granularity, window: span });
+      const rivalBuckets = ratingBuckets(rivalRows, { territory: shownTerritory, granularity, window: span, play });
       return { id: rival.id, label: rival.name, color: appColor(index + 1), values: new Map(rivalBuckets.map((bucket) => [bucket.start, bucket.average])) };
     }),
   ];
@@ -226,7 +207,7 @@ export function GrowthRatings() {
               <p>{historyNote}</p>
               <p>
                 {play
-                  ? 'Google Play: the averages come from your monthly report files, with a figure for every day. The number of ratings and the stars come from your Google Play page, which the desktop app reads twice a day.'
+                  ? "Google Play: each average comes from your monthly report files, with a figure for every day, or from your Google Play page on the days the desktop app read it there. The page also gives the number of ratings, which is the same whole-app number in every country, so Growth counts new ratings for the whole app only. The desktop app reads the page twice a day."
                   : 'App Store: Apple says how many ratings your app has in each country and their average, but not how many have each number of stars. New ratings are the difference between two days.'}
               </p>
             </InfoTip>
@@ -264,9 +245,11 @@ export function GrowthRatings() {
             {shownTerritory === 'all'
               ? summary.count !== null
                 ? `${formatExact(summary.count)} rating${summary.count === 1 ? '' : 's'} in ${summary.countries} ${summary.countries === 1 ? 'country' : 'countries'}`
-                : summary.average !== null
-                  ? 'Average of all ratings'
-                  : 'No ratings yet'
+                : wholeCount !== null
+                  ? `${formatExact(wholeCount)} rating${wholeCount === 1 ? '' : 's'} in every country`
+                  : summary.average !== null
+                    ? 'Average of all ratings'
+                    : 'No ratings yet'
               : (() => {
                   const row = countries.find((entry) => entry.territory === shownTerritory);
                   return row?.count !== null && row?.count !== undefined ? `${formatExact(row.count)} rating${row.count === 1 ? '' : 's'} in ${placeName(shownTerritory)}` : 'Average of all ratings';
@@ -284,30 +267,44 @@ export function GrowthRatings() {
 
         <Panel>
           <p className="text-xs text-muted-foreground">New ratings in the period</p>
-          {dayAverages && !buckets.some((bucket) => bucket.newCount > 0) ? (
+          {newAsDayAverage ? (
             <>
-              <p className="mt-1 text-3xl font-semibold leading-none">
-                {formatRating(buckets.filter((bucket) => bucket.dayAverage !== null).reduce((sum, bucket, _, all) => sum + bucket.dayAverage! / all.length, 0))}
+              <p className="mt-1 text-3xl font-semibold leading-none">{formatRating(dayAverage)}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Average of the ratings given each day. {playCountry ? 'Google Play counts new ratings for the whole app only.' : 'Google gives no number of new ratings.'}
               </p>
-              <p className="mt-2 text-xs text-muted-foreground">Average of the ratings given each day. Google gives no number of new ratings.</p>
+            </>
+          ) : playCountry ? (
+            <>
+              <p className="mt-1 text-3xl font-semibold leading-none">n/a</p>
+              <p className="mt-2 text-xs text-muted-foreground">Google Play counts new ratings for the whole app only. Pick All countries to see them.</p>
             </>
           ) : (
             <>
               <p className="mt-1 text-3xl font-semibold leading-none" data-testid="growth-ratings-new">
-                {started ? formatExact(newCount) : 'n/a'}
+                {countedFrom ? formatExact(newCount) : 'n/a'}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {!started
-                  ? 'Growth counts new ratings from the next refresh on'
+                {!countedFrom
+                  ? play
+                    ? 'The desktop app counts new ratings from your Google Play page'
+                    : 'Growth counts new ratings from the next refresh on'
                   : newAverage !== null
                     ? `${formatRating(newAverage)} stars on average`
-                    : newCount > 0
-                      ? 'Too many ratings in all to work out their average'
-                      : started > span.from
-                        ? `Counted from ${formatDay(started)}`
-                        : 'No new ratings'}
+                    : newCount > 0 && play
+                      ? dayAverage !== null
+                        ? `The ratings given each day average ${formatRating(dayAverage)} stars`
+                        : "Google Play doesn't say what stars they gave"
+                      : newCount > 0
+                        ? 'Too many ratings in all to work out their average'
+                        : countedFrom > span.from
+                          ? `Counted from ${formatDay(countedFrom)}`
+                          : 'No new ratings'}
               </p>
-              {earlierCovered && started && started <= span.from && earlierNew + newCount > 0 && (
+              {play && countedFrom && countedFrom > span.from && newCount > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">Counted from {formatDay(countedFrom)}</p>
+              )}
+              {earlierCovered && countedFrom && countedFrom <= span.from && earlierNew + newCount > 0 && (
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Delta change={earlierNew > 0 ? newCount / earlierNew - 1 : null} />
                   <span>vs the {view.rangeDays} days before</span>
@@ -319,10 +316,13 @@ export function GrowthRatings() {
 
         <Panel>
           <p className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
-            {stars ? 'Ratings by stars' : 'Written reviews by stars'}
+            {stars ? (shownTerritory === 'all' && play ? `Ratings by stars in ${placeName(stars.territories[0])}` : 'Ratings by stars') : 'Written reviews by stars'}
             <InfoTip label="Where the stars come from">
               {stars ? (
-                <p>From your Google Play page in {stars.countries === 1 ? '1 country' : `${stars.countries} countries`}, as the desktop app last read it.</p>
+                <p>
+                  The mix of stars on your Google Play page in {andList(stars.territories.map(placeName))}, as the desktop app last read it.
+                  {shownTerritory === 'all' ? " Each country's page has its own mix, so pick a country to see another." : ''}
+                </p>
               ) : play ? (
                 <p>The desktop app reads the stars of every rating from your Google Play page twice a day. Until then, these are the stars of your written reviews.</p>
               ) : (
@@ -330,15 +330,23 @@ export function GrowthRatings() {
               )}
             </InfoTip>
           </p>
-          <StarBreakdown stars={stars?.stars ?? (written as StarCounts)} />
+          {/* A Google Play page's stars are its country's mix, the bars near the whole app's count: the shares are real, the numbers aren't. */}
+          <StarBreakdown stars={stars?.stars ?? (written as StarCounts)} sharesOnly={!!stars && play} />
         </Panel>
       </div>
+
+      <RatingsGoalCard
+        average={shownTerritory === 'all' ? summary.average ?? lastAverage : countries.find((row) => row.territory === shownTerritory)?.average ?? null}
+        count={shownTerritory === 'all' ? summary.count : countries.find((row) => row.territory === shownTerritory)?.count ?? null}
+        country={shownTerritory === 'all' ? null : placeName(shownTerritory)}
+        play={play}
+      />
 
       {finding && (
         <HealthFindingCard
           store={store}
           finding={finding}
-          rating={ratingAround(rows, findingRow?.from ?? finding.version.from)}
+          rating={ratingAround(rows, findingRow?.from ?? finding.version.from, { play })}
           crashReviewIds={findingRow?.crashReviewIds ?? []}
           since={findingRow?.from ?? finding.version.from}
           shown={chosenVersion === finding.version.key}
@@ -410,7 +418,7 @@ export function GrowthRatings() {
         )}
 
         {mode === 'new' &&
-          (dayAverages && !buckets.some((bucket) => bucket.newCount > 0) ? (
+          (newAsDayAverage ? (
             <div>
               <p className="mb-1 text-xs font-medium">Average of the ratings given</p>
               <RatingLines
@@ -424,10 +432,16 @@ export function GrowthRatings() {
               />
               <p className="mt-2 text-xs text-muted-foreground">Google Play gives the average of each day&apos;s ratings, not how many there were.</p>
             </div>
-          ) : started ? (
+          ) : playCountry ? (
+            <p className="py-8 text-center text-xs text-muted-foreground">Google Play counts new ratings for the whole app only. Pick All countries to see them.</p>
+          ) : countedFrom ? (
             <div>
               <StarBars buckets={newBars} granularity={granularity} events={markers} what="new ratings" band={band} syncId={syncId} />
-              {started > span.from && <p className="mt-2 text-xs text-muted-foreground">Counted from {formatDay(started, { withYear: true })}, the first day Growth read your ratings.</p>}
+              {countedFrom > span.from && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Counted from {formatDay(countedFrom, { withYear: true })}, {play ? 'the first day the desktop app read your Google Play page' : 'the first day Growth read your ratings'}.
+                </p>
+              )}
             </div>
           ) : (
             <HistoryWaits started={started} />
@@ -453,7 +467,7 @@ export function GrowthRatings() {
           events={markers}
           band={band}
           syncId={syncId}
-          bars={mode === 'written' || (mode === 'new' && !!started && !(dayAverages && !buckets.some((bucket) => bucket.newCount > 0)))}
+          bars={mode === 'written' || (mode === 'new' && !!countedFrom && !newAsDayAverage && !playCountry)}
           everyCountry={shownTerritory !== 'all'}
         />
       </Panel>
@@ -471,7 +485,13 @@ export function GrowthRatings() {
       <Panel className="min-w-0">
         <SectionTitle
           title="Countries"
-          hint={started ? `New ratings and the change in the average over the last ${view.rangeDays} days` : 'The rating in each country, as Growth last read it'}
+          hint={
+            !started
+              ? 'The rating in each country, as Growth last read it'
+              : play
+                ? `The change in each country's average over the last ${view.rangeDays} days. Google Play counts ratings for the whole app only`
+                : `New ratings and the change in the average over the last ${view.rangeDays} days`
+          }
         />
         {countries.length === 0 ? (
           <p className="text-xs text-muted-foreground">No ratings by country yet</p>
@@ -482,8 +502,8 @@ export function GrowthRatings() {
                 <tr className="text-left">
                   <th className="px-3 py-2 font-medium">Country</th>
                   <th className="py-2 pr-3 text-right font-medium">Rating</th>
-                  <th className="py-2 pr-3 text-right font-medium">Ratings</th>
-                  <th className="py-2 pr-3 text-right font-medium">New</th>
+                  {!play && <th className="py-2 pr-3 text-right font-medium">Ratings</th>}
+                  {!play && <th className="py-2 pr-3 text-right font-medium">New</th>}
                   <th className="py-2 pr-3 text-right font-medium">Change</th>
                   <th className="w-32 py-2 font-medium">Stars</th>
                 </tr>
@@ -498,8 +518,8 @@ export function GrowthRatings() {
                   >
                     <td className="px-3 py-2">{placeName(row.territory)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatRating(row.average)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{row.count === null ? 'n/a' : formatExact(row.count)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{started ? formatExact(row.newCount) : 'n/a'}</td>
+                    {!play && <td className="py-2 pr-3 text-right tabular-nums">{row.count === null ? 'n/a' : formatExact(row.count)}</td>}
+                    {!play && <td className="py-2 pr-3 text-right tabular-nums">{started ? formatExact(row.newCount) : 'n/a'}</td>}
                     <td className="py-2 pr-3 text-right tabular-nums">
                       {row.change === null ? (
                         <span className="text-muted-foreground">n/a</span>
@@ -510,7 +530,7 @@ export function GrowthRatings() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2">{row.stars ? <MiniStars stars={row.stars} /> : <span className="text-muted-foreground">n/a</span>}</td>
+                    <td className="py-2">{row.stars ? <MiniStars stars={row.stars} sharesOnly={play} /> : <span className="text-muted-foreground">n/a</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -545,11 +565,13 @@ function HistoryWaits({ started }: { started: string | null }) {
   );
 }
 
-function MiniStars({ stars }: { stars: StarCounts }) {
+/** A country's stars as one bar. With `sharesOnly` (a Google Play page's mix), the tooltip gives each star's share, not the bars' numbers. */
+function MiniStars({ stars, sharesOnly = false }: { stars: StarCounts; sharesOnly?: boolean }) {
   const total = stars.reduce((sum, value) => sum + value, 0);
   if (total === 0) return <span className="text-muted-foreground">none</span>;
+  const label = (star: number) => `${star} ${star === 1 ? 'star' : 'stars'}: ${sharesOnly ? `${Math.round((stars[star - 1] / total) * 100)}%` : formatExact(stars[star - 1])}`;
   return (
-    <span className="flex h-2 w-28 overflow-hidden rounded-full bg-muted" title={[5, 4, 3, 2, 1].map((star) => `${star} stars: ${formatExact(stars[star - 1])}`).join(', ')}>
+    <span className="flex h-2 w-28 overflow-hidden rounded-full bg-muted" title={[5, 4, 3, 2, 1].map(label).join(', ')}>
       {[1, 2, 3, 4, 5].map((star) => (
         <span key={star} className="h-full" style={{ width: `${(stars[star - 1] / total) * 100}%`, background: `hsl(var(--growth-star-${star}))` }} />
       ))}

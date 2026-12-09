@@ -564,46 +564,46 @@ function promptHidden(): boolean {
  * screen (`onConnect` opens it), since this line goes the moment Apple Ads
  * is connected, and the dialog has to stay to say so.
  */
-export function PopularityPrompt({ always = false, onConnect }: { always?: boolean; onConnect: () => void }) {
+export function PopularityPrompt({ onConnect }: { onConnect: () => void }) {
   const setup = useAppleAdsSetup();
   const blocked = useAppleAdsBlocked();
   const [hidden, setHidden] = useState(true);
   useEffect(() => setHidden(promptHidden()), []);
-  if (isAppleAdsConnected(setup) || (hidden && !always)) return null;
+  if (isAppleAdsConnected(setup) || hidden) return null;
   return (
     <div
-      className={cn('flex flex-wrap items-center gap-3 rounded-lg border border-[hsl(var(--growth-series))]/30 bg-[hsl(var(--growth-series))]/5 p-3', always && 'mx-4 mb-4')}
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-[hsl(var(--growth-series))]/30 bg-[hsl(var(--growth-series))]/5 p-3"
       data-testid="growth-popularity-prompt"
     >
       <BarChart3Icon className="h-5 w-5 shrink-0 text-[hsl(var(--growth-series))]" aria-hidden />
       <div className="min-w-[200px] flex-1">
-        <p className="text-sm font-medium">{always ? 'The map needs popularity from Apple Ads' : 'See how popular each keyword is'}</p>
-        <p className="text-xs text-muted-foreground">Apple Ads gives each keyword a popularity score from 1 to 100 in each country. Growth shows the score beside each rank.</p>
+        <p className="text-sm font-medium">Use Apple&apos;s own popularity</p>
+        <p className="text-xs text-muted-foreground">
+          Growth estimates how popular each keyword is. Apple Ads gives Apple&apos;s own score from 1 to 100 in each country, and Growth shows it instead.
+        </p>
       </div>
       <Gated reason={blocked}>
         <Button size="sm" onClick={onConnect}>
           {setup.draft ? 'Finish connecting Apple Ads' : 'Connect Apple Ads'}
         </Button>
       </Gated>
-      {!always && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-8 w-8 p-0 text-muted-foreground"
-          aria-label="Hide this for now"
-          title="Hide this for now. Setup has Apple Ads too"
-          onClick={() => {
-            try {
-              window.localStorage.setItem(PROMPT_KEY, 'hidden');
-            } catch {
-              // Private mode: hidden until reload.
-            }
-            setHidden(true);
-          }}
-        >
-          <XIcon className="h-4 w-4" />
-        </Button>
-      )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="h-8 w-8 p-0 text-muted-foreground"
+        aria-label="Hide this for now"
+        title="Hide this for now. Setup has Apple Ads too"
+        onClick={() => {
+          try {
+            window.localStorage.setItem(PROMPT_KEY, 'hidden');
+          } catch {
+            // Private mode: hidden until reload.
+          }
+          setHidden(true);
+        }}
+      >
+        <XIcon className="h-4 w-4" />
+      </Button>
     </div>
   );
 }

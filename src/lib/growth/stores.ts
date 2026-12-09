@@ -30,6 +30,10 @@ export function isPlayApp(appId: string): boolean {
 export interface StoreWords {
   /** "App Store", "Google Play". */
   store: string;
+  /** The store inside a sentence: "the App Store", "Google Play". */
+  the: string;
+  /** The same at the start of a sentence: "The App Store", "Google Play". */
+  The: string;
   /** Where the developer manages the app: "App Store Connect", "Play Console". */
   console: string;
   /** Who sends the numbers: "Apple", "Google". */
@@ -39,8 +43,8 @@ export interface StoreWords {
 }
 
 export const STORE_WORDS: Record<GrowthStore, StoreWords> = {
-  appstore: { store: 'App Store', console: 'App Store Connect', owner: 'Apple', key: 'App Store Connect API key' },
-  playstore: { store: 'Google Play', console: 'Play Console', owner: 'Google', key: 'Google Play service account key' },
+  appstore: { store: 'App Store', the: 'the App Store', The: 'The App Store', console: 'App Store Connect', owner: 'Apple', key: 'App Store Connect API key' },
+  playstore: { store: 'Google Play', the: 'Google Play', The: 'Google Play', console: 'Play Console', owner: 'Google', key: 'Google Play service account key' },
 };
 
 export function wordsFor(appId: string): StoreWords {

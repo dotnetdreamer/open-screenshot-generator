@@ -32,10 +32,13 @@ import {
 import {
   analyticsReportKind,
   combineBatches,
+  isProductPagesReport,
   parseDownloadsReport,
   parseEngagementReport,
+  parseProductPagesReport,
   type AnalyticsReportKind,
 } from './analyticsReport';
+import { combinePageDays, mergePageFile, productPagesKey, type ProductPagesRecord } from './productPages';
 import { addDays, dayRange, formatDay, normalizeDay, today, windowEndingAt } from './dates';
 import { reportText } from './delimited';
 import { syncAppleHealth } from './healthSync';
@@ -43,6 +46,7 @@ import { instanceDays } from './reportDays';
 import { plural } from './format';
 import {
   announceGrowthChange,
+  deleteMeta,
   readDay,
   readDays,
   readEvents,
@@ -64,6 +68,8 @@ import { byTerritory, indexRecords } from './metrics';
 import { emptyFeedDay, mergeFeed, type FeedBatch } from './records';
 import { parseSalesReport } from './salesReport';
 import type { DayRecord, DayString, FeedId, FeedStatus, GrowthFeed, RatingPoint, SyncProgress, SyncStatus, TerritoryRating, TimelineEvent } from './types';
+import { stoppedLately } from './userStops';
+import { dropOldParts, dropParts, readPart, type PartRef } from './keptParts';
 
 export const IDLE_STATUS: SyncStatus = {
   listing: { state: 'idle' },
@@ -85,6 +91,8 @@ export interface SyncOptions {
   signal?: AbortSignal;
   onStatus?: (status: SyncStatus) => void;
   onProgress?: (progress: SyncProgress | null) => void;
+  /** A sync nobody pressed Refresh for: the background monitor's, or Growth's when the numbers are old (exclusiveSync). */
+  onItsOwn?: boolean;
 }
 
 /** What one live storefront lookup said about the app, kept for the Listing screen. */
@@ -116,11 +124,14 @@ export const metaKeys = {
   playFiles: (appId: string) => `play:files:${appId}`,
   /** Google Play: the app's name and icon, from its store page, for the app picker. */
   playApp: (appId: string) => `play:app:${appId}`,
+  /** App Store: how far back a review read that was cut short had to go (ReviewsCut). */
+  reviewsCut: (appId: string) => `reviews:cut:${appId}`,
 };
 
 export { instanceDays };
 
-const running = new Map<string, Promise<SyncStatus>>();
+/** The sync of each app running in this window, with its own Stop, which every caller's Stop reaches (stopAppSync). */
+const running = new Map<string, { work: Promise<SyncStatus>; stop: AbortController }>();
 
 /** Web Locks reach every window of the origin; the editor's tab windows each sync on their own. */
 function webLocks(): LockManager | null {
@@ -180,30 +191,56 @@ export function isSyncing(appId: string): boolean {
  * second one beside it.
  */
 export function syncApp(options: SyncOptions): Promise<SyncStatus> {
-  return exclusiveSync(options.app.id, () => runSync(options));
+  return exclusiveSync(options.app.id, options.signal, (signal) => runSync({ ...options, signal }), options.onItsOwn);
+}
+
+/**
+ * Stop the sync of this app running in this window, whoever started it: Growth
+ * or the background monitor. What it read before the Stop is kept. Growth's
+ * Stop on a sync it had joined used to stop only Growth's own wait, and the
+ * monitor's sync went on to the end (the eleventh audit).
+ */
+export function stopAppSync(appId: string): void {
+  running.get(appId)?.stop.abort();
 }
 
 /**
  * Run one app's sync unless one is running already: in this window it is
  * joined, in another editor window it is left to finish and the last saved
- * status answers. Both stores' syncs go through here (playSync.ts too).
+ * status answers. Both stores' syncs go through here (playSync.ts too). The
+ * task gets a signal that the starter's `signal` and stopAppSync both stop.
+ *
+ * A sync that starts on its own (`onItsOwn`) leaves an app the user stopped
+ * a refresh of within the hour alone, in any window, and looks for that once
+ * it holds the lock. Before, a Stop held in its own window only, so the main
+ * window's monitor started again an app stopped in a tab window (the twelfth
+ * audit's sweep).
  */
-export function exclusiveSync(appId: string, task: () => Promise<SyncStatus>): Promise<SyncStatus> {
+export function exclusiveSync(
+  appId: string,
+  signal: AbortSignal | undefined,
+  task: (signal: AbortSignal) => Promise<SyncStatus>,
+  onItsOwn = false
+): Promise<SyncStatus> {
   const existing = running.get(appId);
-  if (existing) return existing;
+  if (existing) return existing.work;
+  const stop = new AbortController();
+  const onAbort = () => stop.abort();
+  if (signal?.aborted) stop.abort();
+  else signal?.addEventListener('abort', onAbort, { once: true });
+  const saved = async (): Promise<SyncStatus> => ({ ...IDLE_STATUS, ...((await readMeta<SyncStatus>(metaKeys.status(appId)).catch(() => undefined)) ?? IDLE_STATUS) });
+  const start = async (): Promise<SyncStatus> => {
+    if (onItsOwn && (await stoppedLately('sync', appId))) return saved();
+    return task(stop.signal);
+  };
   const locks = webLocks();
   const work = (
-    locks
-      ? locks.request(`osg-growth-sync:${appId}`, { ifAvailable: true }, async (lock) => {
-          if (!lock) {
-            const saved = (await readMeta<SyncStatus>(metaKeys.status(appId))) ?? IDLE_STATUS;
-            return { ...IDLE_STATUS, ...saved };
-          }
-          return task();
-        })
-      : task()
-  ).finally(() => running.delete(appId));
-  running.set(appId, work);
+    locks ? locks.request(`osg-growth-sync:${appId}`, { ifAvailable: true }, (lock) => (lock ? start() : saved())) : start()
+  ).finally(() => {
+    signal?.removeEventListener('abort', onAbort);
+    running.delete(appId);
+  });
+  running.set(appId, { work, stop });
   return work;
 }
 
@@ -245,6 +282,13 @@ async function runSync(options: SyncOptions): Promise<SyncStatus> {
   let authFailure: string | null = null;
   const run = async (feed: GrowthFeed, task: () => Promise<FeedStatus>) => {
     if (!wanted.has(feed)) return;
+    // The feeds after a Stop do not start at all, rather than each one
+    // starting and failing on its first request.
+    if (options.signal?.aborted) {
+      status[feed] = { state: 'idle', message: 'The refresh was stopped', updatedAt: Date.now() };
+      emit();
+      return;
+    }
     // A refused key stops the feeds that use it. Ratings come from Apple's
     // public lookup and need no key, so they still run.
     if (authFailure && feed !== 'ratings') {
@@ -309,19 +353,54 @@ async function syncListing(options: SyncOptions): Promise<FeedStatus> {
 
 // --- reviews -----------------------------------------------------------------
 
+/**
+ * How far back an App Store review read that was cut short had to go, null
+ * when it was reading them all. Its pages are kept as they come, so the
+ * newest stored review is newer than where it stopped, and a refresh that
+ * counted two weeks back from that review would never read the rest.
+ */
+interface ReviewsCut {
+  since: string | null;
+}
+
 async function syncReviews(options: SyncOptions, setProgress: (value: SyncProgress | null) => void): Promise<FeedStatus> {
   const appId = options.app.id;
   const stored = await readReviews(appId);
   // Replies change on reviews already stored, so a refresh re-reads the last
   // two weeks rather than stopping at the newest review it has.
   const newest = stored[0]?.createdDate;
-  const since = newest ? `${addDays(normalizeDay(newest) ?? today(), -14)}T00:00:00Z` : undefined;
+  const fortnight = newest ? `${addDays(normalizeDay(newest) ?? today(), -14)}T00:00:00Z` : undefined;
+  // After a read that was cut short, the refresh reads down to where that one was going.
+  const cutKey = metaKeys.reviewsCut(appId);
+  const cut = await readMeta<ReviewsCut>(cutKey).catch(() => undefined);
+  const cutSince = cut && typeof cut === 'object' ? cut.since : undefined;
+  const since = cutSince === null || !fortnight ? undefined : cutSince && cutSince < fortnight ? cutSince : fortnight;
+  let marked = cut !== undefined && cutSince === (since ?? null);
   setProgress({ label: 'reviews', done: 0, total: 1 });
   try {
     // A refresh pages until it reaches `since` (fetchReviews stops there), so a
     // busy fortnight is read in full rather than cut at a page count and lost.
-    const reviews = await fetchReviews(options.credentials, appId, { since, maxPages: 25, signal: options.signal });
-    await writeReviews(carryAll(stored, reviews));
+    // Each page is stored as it comes, so a Stop or a failure on a later page
+    // keeps the ones before it (twelfth audit), and the note in `cutKey` says
+    // how far the next refresh still has to read.
+    // Only a first read, with nothing stored to reach, stops at a page count:
+    // the newest 5,000 reviews. A refresh stopped there too, called the read
+    // done, and left the reviews under those pages unread for good (the
+    // fourteenth audit's sweep). Its own count is only there in case Apple's
+    // pages never end.
+    const reviews = await fetchReviews(options.credentials, appId, {
+      since,
+      maxPages: since ? 500 : 25,
+      signal: options.signal,
+      onPage: async (page) => {
+        if (!marked) {
+          await writeMeta(cutKey, { since: since ?? null } satisfies ReviewsCut);
+          marked = true;
+        }
+        await writeReviews(carryAll(stored, page));
+      },
+    });
+    if (cut !== undefined || marked) await deleteMeta([cutKey]);
     const total = new Set([...stored.map((review) => review.id), ...reviews.map((review) => review.id)]).size;
     if (total === 0) return { state: 'empty', message: 'No written reviews yet' };
     return { state: 'ok', message: `${total} written review${total === 1 ? '' : 's'}` };
@@ -523,8 +602,29 @@ async function zeroFill(appId: string, fetched: Record<string, SalesDayState>): 
 
 // --- Analytics Reports ---------------------------------------------------------
 
+/** The reports an analytics request is read for: the two Standard ones, and the Detailed engagement one for its pages. */
+type ReportTarget = AnalyticsReportKind | 'pages';
+type ReportRefs = Partial<Record<ReportTarget, string>>;
+
 /** At most this many report instances per sync; the rest wait for the next one. */
 const MAX_INSTANCES_PER_SYNC = 150;
+
+type QueuedInstance = { instanceId: string; processingDate: string; kind: ReportTarget; snapshot: boolean };
+
+/**
+ * The instances one sync reads: the Standard reports' first, oldest first,
+ * up to `max`, and the Detailed report's (`pages`, read only for the split by
+ * product page) in whatever room they leave. The totals come from the
+ * Standard reports, so a first sync with a year of files never waits on the
+ * extra one. Exported for tests.
+ */
+export function analyticsBatch(queue: QueuedInstance[], max = MAX_INSTANCES_PER_SYNC): { batch: QueuedInstance[]; standardLeft: number } {
+  const order = (a: QueuedInstance, b: QueuedInstance) => a.processingDate.localeCompare(b.processingDate) || Number(b.snapshot) - Number(a.snapshot);
+  const standard = queue.filter((item) => item.kind !== 'pages').sort(order);
+  const pages = queue.filter((item) => item.kind === 'pages').sort(order);
+  const taken = standard.slice(0, max);
+  return { batch: [...taken, ...pages.slice(0, max - taken.length)], standardLeft: standard.length - taken.length };
+}
 
 /**
  * Raised when the import starts storing something new for files it has read
@@ -579,8 +679,18 @@ async function ensureOngoing(options: SyncOptions): Promise<{ requests: ReportRe
   return { requests, refusedCreate };
 }
 
+/**
+ * One part of an App Analytics file, whose reading keptParts.ts keeps until
+ * the whole file is written. A part never changes, so the import's version
+ * stands for the reading.
+ */
+function segmentPart(instanceId: string, segmentId: string): PartRef {
+  return { file: `analytics:${instanceId}:${segmentId}`, version: `v${ANALYTICS_IMPORT_VERSION}` };
+}
+
 async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProgress | null) => void): Promise<FeedStatus> {
   const appId = options.app.id;
+  await dropOldParts(appId).catch(() => undefined);
   let requests: ReportRequest[];
   let refusedCreate = false;
   try {
@@ -603,19 +713,22 @@ async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProg
       : { state: 'pending', message: 'Growth asked Apple to turn on App Analytics. The first numbers usually come within two days' };
   }
 
-  // Which reports to read, from each request.
-  const targets: Array<{ reportId: string; kind: AnalyticsReportKind; snapshot: boolean }> = [];
+  // Which reports to read, from each request. `pages` is the Detailed
+  // engagement report, read for its split by product page only; an empty
+  // string records that the request lists none, so it is not looked for again.
+  const targets: Array<{ reportId: string; kind: ReportTarget; snapshot: boolean }> = [];
   for (const request of requests) {
-    let refs = await readMeta<Partial<Record<AnalyticsReportKind, string>>>(metaKeys.analyticsReports(request.id));
-    if (!refs || !refs.engagement || !refs.downloads) {
-      refs = {};
+    let refs = await readMeta<ReportRefs>(metaKeys.analyticsReports(request.id));
+    if (!refs || !refs.engagement || !refs.downloads || refs.pages === undefined) {
+      refs = { pages: '' };
       for (const report of await listReports(options.credentials, request.id, options.signal)) {
         const kind = analyticsReportKind(report.name);
         if (kind && !refs[kind]) refs[kind] = report.id;
+        if (isProductPagesReport(report.name) && !refs.pages) refs.pages = report.id;
       }
       await writeMeta(metaKeys.analyticsReports(request.id), refs);
     }
-    for (const kind of ['engagement', 'downloads'] as AnalyticsReportKind[]) {
+    for (const kind of ['engagement', 'downloads', 'pages'] as ReportTarget[]) {
       const reportId = refs[kind];
       if (reportId) targets.push({ reportId, kind, snapshot: request.accessType === 'ONE_TIME_SNAPSHOT' });
     }
@@ -625,51 +738,119 @@ async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProg
   const upToDate = (await readMeta<number>(metaKeys.analyticsVersion(appId))) === ANALYTICS_IMPORT_VERSION;
   const done: Record<string, string> = upToDate ? { ...((await readMeta<Record<string, string>>(metaKeys.analyticsDone(appId))) ?? {}) } : {};
   const history: AnalyticsHistory = { ...((await readMeta<AnalyticsHistory>(metaKeys.analyticsHistory(appId))) ?? {}) };
-  const queue: Array<{ instanceId: string; processingDate: string; kind: AnalyticsReportKind; snapshot: boolean }> = [];
+  const queue: QueuedInstance[] = [];
   for (const target of targets) {
-    for (const instance of await listInstances(options.credentials, target.reportId, options.signal)) {
+    let instances: Awaited<ReturnType<typeof listInstances>>;
+    try {
+      instances = await listInstances(options.credentials, target.reportId, options.signal);
+    } catch (error) {
+      // The Detailed report only adds the split by product page: a refusal or
+      // a failure there must never stop the numbers (it is tried again next sync).
+      if (target.kind !== 'pages' || isAbort(error, options.signal)) throw error;
+      console.error('Listing the detailed App Analytics files failed', error);
+      continue;
+    }
+    for (const instance of instances) {
       if (!done[instance.id]) queue.push({ instanceId: instance.id, processingDate: instance.processingDate, kind: target.kind, snapshot: target.snapshot });
     }
   }
   // Oldest first, so a later instance's corrections land last and win. On one
   // processing date the daily file goes after the snapshot.
-  queue.sort((a, b) => a.processingDate.localeCompare(b.processingDate) || Number(b.snapshot) - Number(a.snapshot));
-  const batch = queue.slice(0, MAX_INSTANCES_PER_SYNC);
+  const { batch, standardLeft } = analyticsBatch(queue);
 
+  // Read again whole whenever `done` was read again whole, so a file read
+  // twice replaces its days rather than finding them stored by an older import.
+  let pages: ProductPagesRecord = (upToDate ? await readMeta<ProductPagesRecord>(productPagesKey(appId)) : undefined) ?? { appId, days: {} };
+  // The version goes last, with every save: it says the files noted as read,
+  // and the split by page, are this import's. It was written only once the
+  // whole batch was read, so after a first import was stopped the next
+  // refresh threw that note away, read every file again, and a Stop early in
+  // that one saved an empty split by page over the one kept (the eleventh audit).
   const save = async () => {
+    await writeMeta(productPagesKey(appId), pages);
     await writeMeta(metaKeys.analyticsDone(appId), done);
     await writeMeta(metaKeys.analyticsHistory(appId), history);
+    await writeMeta(metaKeys.analyticsVersion(appId), ANALYTICS_IMPORT_VERSION);
   };
   let processed = 0;
   setProgress({ label: 'App Analytics', done: 0, total: batch.length });
-  for (const item of batch) {
-    const segments = await listSegments(options.credentials, item.instanceId, options.signal);
-    const batches: FeedBatch[] = [];
-    for (const segment of segments) {
-      const text = await reportText(await downloadSegment(segment.url, options.signal));
-      batches.push(item.kind === 'engagement' ? parseEngagementReport(text, { appId }) : parseDownloadsReport(text, { appId }));
+  try {
+    for (const item of batch) {
+      if (item.kind === 'pages') {
+        // A Detailed file that fails or can't be read is left unread for the next
+        // sync: neither marked done nor counted as covering its days.
+        try {
+          const segments = await listSegments(options.credentials, item.instanceId, options.signal);
+          const keep = segments.length > 1;
+          const parts = [];
+          for (const segment of segments) {
+            parts.push(
+              await readPart(
+                appId,
+                segmentPart(item.instanceId, segment.id),
+                async () => parseProductPagesReport(await reportText(await downloadSegment(segment.url, options.signal)), { appId }),
+                { keep }
+              )
+            );
+          }
+          const file = combinePageDays(parts);
+          pages = mergePageFile(pages, file, instanceDays(item.processingDate, item.snapshot, file.keys()));
+          done[item.instanceId] = item.processingDate;
+          if (keep) await dropParts(appId, segments.map((segment) => segmentPart(item.instanceId, segment.id)));
+        } catch (error) {
+          if (isAbort(error, options.signal)) throw error;
+          console.error('Reading a detailed App Analytics file failed', error);
+        }
+        processed += 1;
+        setProgress({ label: 'App Analytics', done: processed, total: batch.length });
+        if (processed % 10 === 0) await save();
+        continue;
+      }
+      const segments = await listSegments(options.credentials, item.instanceId, options.signal);
+      const keep = segments.length > 1;
+      const batches: FeedBatch[] = [];
+      for (const segment of segments) {
+        batches.push(
+          await readPart(
+            appId,
+            segmentPart(item.instanceId, segment.id),
+            async () => {
+              const text = await reportText(await downloadSegment(segment.url, options.signal));
+              return item.kind === 'engagement' ? parseEngagementReport(text, { appId }) : parseDownloadsReport(text, { appId });
+            },
+            { keep }
+          )
+        );
+      }
+      const combined = combineBatches(batches);
+      const feed: FeedId = item.kind;
+      // Only the Standard reports reach here: `pages` instances are read above.
+      const writes: DayWrite[] = Array.from(combined, ([date, day]) => ({ appId, date, feed, day }));
+      // The file's quiet days are zeros, but never over numbers another file stored.
+      for (const date of instanceDays(item.processingDate, item.snapshot, combined.keys())) {
+        if (!combined.has(date)) writes.push({ appId, date, feed, day: emptyFeedDay(), onlyIfMissing: true });
+      }
+      await mergeAndWrite(writes);
+      if (keep) await dropParts(appId, segments.map((segment) => segmentPart(item.instanceId, segment.id)));
+      if (item.snapshot) history.snapshotRead = { ...history.snapshotRead, [item.kind]: true };
+      done[item.instanceId] = item.processingDate;
+      processed += 1;
+      setProgress({ label: 'App Analytics', done: processed, total: batch.length });
+      if (processed % 10 === 0) {
+        await save();
+        announceGrowthChange(appId);
+      }
     }
-    const combined = combineBatches(batches);
-    const feed: FeedId = item.kind;
-    const writes: DayWrite[] = Array.from(combined, ([date, day]) => ({ appId, date, feed, day }));
-    // The file's quiet days are zeros, but never over numbers another file stored.
-    for (const date of instanceDays(item.processingDate, item.snapshot, combined.keys())) {
-      if (!combined.has(date)) writes.push({ appId, date, feed, day: emptyFeedDay(), onlyIfMissing: true });
-    }
-    await mergeAndWrite(writes);
-    if (item.snapshot) history.snapshotRead = { ...history.snapshotRead, [item.kind]: true };
-    done[item.instanceId] = item.processingDate;
-    processed += 1;
-    setProgress({ label: 'App Analytics', done: processed, total: batch.length });
-    if (processed % 10 === 0) {
-      await save();
-      announceGrowthChange(appId);
-    }
+  } finally {
+    // The files read before a Stop or a failure stay read. Their days are
+    // written as each file is, but the record of them was saved every ten
+    // files only, so up to nine were read again next time and a Detailed
+    // file's split by product page was lost (the tenth audit's sweep).
+    await save();
   }
-  await save();
-  await writeMeta(metaKeys.analyticsVersion(appId), ANALYTICS_IMPORT_VERSION);
 
-  const remaining = queue.length - batch.length;
+  // The Standard files left: the numbers wait on those only, never on the Detailed report's.
+  const remaining = standardLeft;
   const { newest, missing } = analyticsCoverage(await readDays(appId));
   // Only with every listed file read: one still waiting may hold the days.
   if (remaining === 0 && !refusedCreate && snapshotDue(history, missing.length, Date.now())) {
@@ -795,6 +976,10 @@ async function syncRatings(options: SyncOptions, setProgress: (value: SyncProgre
   let live: LookupResult | null = null;
   let liveTerritory = '';
   let failuresInARow = 0;
+  // A Stop ends the asking, not what came back before it: the countries read
+  // are saved below, then the Stop goes on. They were kept in memory until
+  // the last country, so a Stop lost all of them (the tenth audit's sweep).
+  let stoppedBy: unknown = null;
   const total = storefronts.length;
   setProgress({ label: 'ratings', done: 0, total });
   for (const [index, territory] of storefronts.entries()) {
@@ -829,7 +1014,10 @@ async function syncRatings(options: SyncOptions, setProgress: (value: SyncProgre
       }
       failuresInARow = 0;
     } catch (error) {
-      if (isAbort(error, options.signal)) throw error;
+      if (isAbort(error, options.signal)) {
+        stoppedBy = error;
+        break;
+      }
       failuresInARow += 1;
       // Three refusals in a row is the rate limit: stop and keep what came back.
       if (failuresInARow >= 3 && ratings.length === 0) throw error;
@@ -840,7 +1028,8 @@ async function syncRatings(options: SyncOptions, setProgress: (value: SyncProgre
 
   await writeRatings(ratings);
   await recordRatings(appId, todaysReadings(readings));
-  if (fullSweep) await writeMeta(metaKeys.ratingsSwept(appId), Date.now());
+  // A sweep cut short by a Stop is not one: the next refresh asks every country again.
+  if (fullSweep && !stoppedBy) await writeMeta(metaKeys.ratingsSwept(appId), Date.now());
 
   if (live) {
     const snapshot: LiveListing = {
@@ -855,6 +1044,7 @@ async function syncRatings(options: SyncOptions, setProgress: (value: SyncProgre
     await writeMeta(metaKeys.live(appId), { ...snapshot, territory: liveTerritory });
     await recordRelease(appId, snapshot);
   }
+  if (stoppedBy) throw stoppedBy;
 
   // Between full sweeps the stored ratings from the last one are the answer.
   const known = fullSweep ? ratings : await readRatings(appId);

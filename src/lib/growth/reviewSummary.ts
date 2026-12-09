@@ -18,6 +18,7 @@ import { extractJsonCandidates } from '@/lib/ai/jsonExtract';
 import { summarizeReviews } from './ai';
 import { normalizeDay } from './dates';
 import { readMeta, writeMeta } from './db';
+import { throwIfAborted } from './http';
 import type { PublicReview } from './publicReviews';
 import { listingLanguageName, territoryName, UNKNOWN_TERRITORY } from './territories';
 import { storeOf } from './stores';
@@ -205,8 +206,10 @@ export async function readSummaries(appId: string): Promise<ReviewSummary[]> {
   return Array.isArray(rows) ? rows : [];
 }
 
-async function keepSummary(summary: ReviewSummary): Promise<void> {
+async function keepSummary(summary: ReviewSummary, signal?: AbortSignal): Promise<void> {
   const rows = await readSummaries(summary.appId);
+  // A Stop while the kept ones were read: this one is not written over them.
+  throwIfAborted(signal);
   await writeMeta(summariesKey(summary.appId), [summary, ...rows.filter((row) => row.id !== summary.id)].slice(0, KEPT_SUMMARIES));
   announceSummaries();
 }
@@ -264,9 +267,15 @@ export function writeReviewSummary(request: SummaryRequest): Promise<ReviewSumma
   if (running) return running.work;
   const controller = new AbortController();
   request.signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  // The listener hears only a Stop still to come. The scheduled pass reads
+  // and writes between its own check and this call, and a Stop there let the
+  // AI write the summary anyway (the tenth audit's sweep).
+  if (request.signal?.aborted) controller.abort();
   failures.delete(key);
   const work = (async (): Promise<ReviewSummary> => {
+    throwIfAborted(controller.signal);
     const reviews = await request.reviews(controller.signal);
+    throwIfAborted(controller.signal);
     if (reviews.length < MIN_SUMMARY_REVIEWS) {
       throw new Error(
         reviews.length === 0
@@ -276,6 +285,9 @@ export function writeReviewSummary(request: SummaryRequest): Promise<ReviewSumma
     }
     const { lines, byShortId } = summaryLines(reviews);
     const answer = await summarizeReviews({ appName: request.appName, own: request.own, lines, store: request.store, signal: controller.signal });
+    // An answer that came after Stop is dropped. The AI may finish writing it
+    // after a Stop, and it was kept as a new summary (the eleventh audit).
+    throwIfAborted(controller.signal);
     const result = readSummaryAnswer(answer, byShortId);
     const read = Array.from(byShortId.values());
     const days = read.map((review) => normalizeDay(review.date)).filter((day): day is string => !!day).sort();
@@ -293,7 +305,7 @@ export function writeReviewSummary(request: SummaryRequest): Promise<ReviewSumma
       writer: request.writer,
       reviews: read,
     };
-    await keepSummary(summary);
+    await keepSummary(summary, controller.signal);
     return summary;
   })();
   jobs.set(key, { controller, work });

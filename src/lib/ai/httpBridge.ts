@@ -8,13 +8,17 @@
  *    vLLM) and most third party OpenAI-compatible hosts send no CORS headers
  *    for our origin, so in a plain browser the request dies as an opaque
  *    "Failed to fetch". In the Tauri shell `tauri-plugin-http` performs the
- *    request in Rust, where CORS does not apply. The plugin is imported
- *    dynamically so it never lands in the web bundle.
+ *    request in Rust, where CORS does not apply. It is asked through
+ *    desktopFetch, not the plugin's own fetch, whose body reads go on after
+ *    Stop: a review summary stayed busy until the AI's answer came, then
+ *    dropped it (twelfth audit). Tauri's API is imported dynamically so it
+ *    never lands in the web bundle.
  *  - A signal that is both the caller's cancel and a timeout, without
  *    `AbortSignal.any`, which is too new for every WebView we ship on.
  */
 
 import { isTauri } from '@/lib/desktop';
+import { desktopFetch } from '@/lib/desktopFetch';
 
 /** window.fetch, or the plain global during SSR where there is no window. */
 function browserFetch(): typeof fetch {
@@ -32,9 +36,9 @@ let bridgePromise: Promise<Bridge> | null = null;
 function resolveBridge(): Promise<Bridge> {
   if (!isTauri()) return Promise.resolve({ impl: browserFetch(), viaBridge: false });
   if (!bridgePromise) {
-    bridgePromise = import('@tauri-apps/plugin-http')
-      .then((mod) => ({ impl: mod.fetch as unknown as typeof fetch, viaBridge: true }))
-      // A shell without the plugin registered is still better off with the
+    bridgePromise = import('@tauri-apps/api/core')
+      .then(({ invoke }) => ({ impl: desktopFetch(invoke), viaBridge: true }))
+      // A shell that can't load Tauri's API is still better off with the
       // webview's own fetch than with a hard failure.
       .catch(() => ({ impl: browserFetch(), viaBridge: false }));
   }

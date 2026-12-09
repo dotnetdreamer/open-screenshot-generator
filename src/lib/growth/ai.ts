@@ -137,22 +137,32 @@ export function growthAiUnavailableReason(): string | null {
   return 'Set up an AI first: sign in to Claude Code or Codex, or add a provider in the AI panel';
 }
 
-/** One prompt to whichever AI writes for Growth. */
+/**
+ * One prompt to whichever AI writes for Growth. An answer that comes after
+ * Stop is never handed back, whatever the AI did with the Stop: a provider
+ * can finish its answer after it, and a review summary written that way was
+ * kept (the eleventh audit). Claude Code and Codex stop at once already. A
+ * prompt asked for after Stop isn't sent at all (twelfth audit: Ask AI sent
+ * one after a Stop that came while it read the setup page).
+ */
 async function runGrowthPrompt(request: { system: string; user: string; signal?: AbortSignal; effort?: 'low' }): Promise<string> {
+  if (request.signal?.aborted) throw new DOMException('The AI was stopped', 'AbortError');
   const writer = pickWriter();
   if (!writer) throw new Error(growthAiUnavailableReason() ?? 'Set up an AI first');
-  if (writer.kind === 'agent') {
-    return runAgentPrompt({
-      agent: writer.agent,
-      system: request.system,
-      user: request.user,
-      signal: request.signal,
-      // Claude Code takes no effort here. Codex answers a long job at low
-      // effort and everything else at the CLI's default.
-      effort: writer.agent === 'codex' && request.effort === 'low' ? 'low' : undefined,
-    });
-  }
-  return runAiPrompt(request);
+  const answer =
+    writer.kind === 'agent'
+      ? await runAgentPrompt({
+          agent: writer.agent,
+          system: request.system,
+          user: request.user,
+          signal: request.signal,
+          // Claude Code takes no effort here. Codex answers a long job at low
+          // effort and everything else at the CLI's default.
+          effort: writer.agent === 'codex' && request.effort === 'low' ? 'low' : undefined,
+        })
+      : await runAiPrompt(request);
+  if (request.signal?.aborted) throw new DOMException('The AI was stopped', 'AbortError');
+  return answer;
 }
 
 /**

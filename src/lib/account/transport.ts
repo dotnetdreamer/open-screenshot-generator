@@ -11,6 +11,7 @@
 // endpoints, so those calls have to leave the webview entirely.
 
 import { isTauri, openExternal } from '@/lib/desktop';
+import { desktopFetch } from '@/lib/desktopFetch';
 import { AccountCancelledError } from './types';
 
 export function throwIfSignInCancelled(signal?: AbortSignal | null): void {
@@ -42,16 +43,27 @@ export function abortableSignIn<T>(promise: Promise<T>, signal?: AbortSignal | n
 }
 
 /**
- * fetch that ignores CORS on desktop. Dynamic import keeps the Tauri HTTP
- * plugin out of the web bundle, mirroring src/lib/desktop.ts and
- * src/lib/ai/freeProviders.ts.
+ * fetch that ignores CORS on desktop: the Tauri HTTP plugin's Rust side, as
+ * desktopFetch asks it (that file says why not through the plugin's own
+ * fetch). Dynamic import keeps Tauri's API out of the web bundle, mirroring
+ * src/lib/desktop.ts and src/lib/ai/freeProviders.ts.
  */
 export async function bridgeFetch(): Promise<typeof fetch> {
   if (isTauri()) {
-    const { fetch: tauriFetch } = await import('@tauri-apps/plugin-http');
-    return tauriFetch as typeof fetch;
+    const { invoke } = await import('@tauri-apps/api/core');
+    return desktopFetch(invoke);
   }
   return window.fetch.bind(window);
+}
+
+/**
+ * Lets go of an answer nobody will read, such as an error page. In the
+ * desktop app a body over 64 KB stays open on the Rust side until it is read
+ * or cancelled (desktopFetch.ts); the seventh audit found both rank searches
+ * leaving a 65 KB error page open. In a browser this stops the download.
+ */
+export function dropBody(response: Response): void {
+  if (response.body && !response.bodyUsed) void response.body.cancel().catch(() => undefined);
 }
 
 /** A request that got no answer, or lost it halfway: no connection, or one that dropped. */

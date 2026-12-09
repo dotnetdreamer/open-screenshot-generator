@@ -35,12 +35,23 @@ function gzipBase64(text: string): string {
 const tsv = (rows: string[][]) => rows.map((row) => row.join('\t')).join('\n') + '\n';
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
-/** A stored rating history, so the rating charts draw: 4.6 stars, slipping after 2.4. */
+/**
+ * A stored Google Play rating history, so the rating charts draw: 4.6 stars
+ * on the page in the United States, slipping after 2.4. Germany's 3.6 comes
+ * from the report files only, with no count, and no file gave the whole
+ * app's row, so the screen's average is the two side by side: 4.1, then 4.0.
+ */
 function ratingHistory(appId: string) {
   const at = Date.now();
   return range(-20, -1).map((offset) => {
     const date = utcDay(offset);
-    return { key: `${appId}|${date}`, appId, date, territories: { US: { average: offset < -10 ? 4.6 : 4.4, count: 1200 + (offset + 20) * 5, at: at + offset * 86_400_000 } } };
+    const read = at + offset * 86_400_000;
+    return {
+      key: `${appId}|${date}`,
+      appId,
+      date,
+      territories: { US: { average: offset < -10 ? 4.6 : 4.4, count: 1200 + (offset + 20) * 5, at: read }, DE: { average: 3.6, count: null, at: read } },
+    };
   });
 }
 
@@ -379,6 +390,8 @@ test.describe('app health on Google Play', () => {
     await expect(finding).toContainText("Version 2.4 is over Google's line for crashes");
     await expect(finding).toContainText('1.6% of people using 2.4 had a crash, up from 0.4% on 2.3, 4 times as many.');
     await expect(finding).toContainText("Google's line is 1.09%; above it, Google Play can show your app to fewer people.");
+    // The rating as the Ratings screen averages it on Google Play, Germany's report-only average beside the page's.
+    await expect(finding).toContainText('Your rating went from 4.1 to 4.0 since then.');
 
     const timeline = view.getByTestId('growth-health-timeline');
     await expect(timeline.getByRole('img', { name: 'People with a crash or a freeze per day' })).toBeVisible();

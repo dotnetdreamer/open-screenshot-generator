@@ -21,7 +21,7 @@ import {
   startingCountries,
   type RivalStorefront,
 } from '@/lib/growth/rivals';
-import { RATING_PACE_MS, lookupTurn } from '@/lib/growth/itunes';
+import { RATING_PACE_MS, lookupTurn, readLookup } from '@/lib/growth/itunes';
 
 const SHOT = (path: string, host = 'is1-ssl', size = '392x696bb.jpg') => `https://${host}.mzstatic.com/image/thumb/PurpleSource221/v4/${path}/${size}`;
 
@@ -267,6 +267,38 @@ test('a refused lookup is an error, for the check to count', async () => {
   const apple = fakeApple(() => ({ status: 403, body: {} }));
   try {
     await assert.rejects(() => lookupStorefronts(['1'], 'US'), /HTTP 403/);
+  } finally {
+    apple.restore();
+  }
+});
+
+test('a lookup answer of another shape is an error too, never every app not sold in the country', async () => {
+  // Read as no rows, it marked each followed app as gone from the country (found with the eighth audit's search case).
+  for (const body of [
+    { errorMessage: 'Invalid value(s) for key(s): [country]', queryParameters: { output: 'json' } },
+    { resultCount: 2, results: [LUDO_KING_US] },
+    { resultCount: 1, results: [{ ...LUDO_KING_US, trackId: undefined }] },
+  ]) {
+    const apple = fakeApple(() => ({ body }));
+    try {
+      await assert.rejects(() => lookupStorefronts(['993090598'], 'US'), { name: 'AppleAnswerUnreadable' }, JSON.stringify(body).slice(0, 60));
+    } finally {
+      apple.restore();
+    }
+  }
+  // The same for the ratings lookup, which read it as an app not sold there.
+  assert.throws(() => readLookup({ errorMessage: 'Invalid value(s) for key(s): [country]' }), { name: 'AppleAnswerUnreadable' });
+  assert.equal(readLookup({ resultCount: 0, results: [] }), null, 'no rows is an app not sold there');
+});
+
+test('an app row with no name is an error too, never an app not sold there or one missing from the search', async () => {
+  // Each row of a lookup or a search is an app Apple sells in that country, so
+  // one Growth can't read is a changed answer (the eighth audit's review).
+  const nameless = { ...LUDO_KING_US, trackName: undefined };
+  const apple = fakeApple(() => ({ body: { resultCount: 1, results: [nameless] } }));
+  try {
+    await assert.rejects(() => lookupStorefronts(['993090598'], 'US'), { name: 'AppleAnswerUnreadable' });
+    await assert.rejects(() => findRivals('ludo', { territory: 'US' }), { name: 'AppleAnswerUnreadable' });
   } finally {
     apple.restore();
   }

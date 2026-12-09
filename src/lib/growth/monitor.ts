@@ -15,6 +15,7 @@
 
 import { listApps, type AscApp } from './asc';
 import { dueForAutoSync, noteAutoSync } from './autoSync';
+import { stoppedLately } from './userStops';
 import { bucketFromUri } from './play';
 import { syncPlayApp } from './playSync';
 import { isPlayApp, playAppId } from './stores';
@@ -163,7 +164,9 @@ export async function runMonitorPass(options: MonitorPassOptions): Promise<Monit
         : null;
     const app: GrowthApp | undefined = playApp ?? apps.find((candidate) => candidate.id === entry.appId);
     if (!app) continue;
-    if (entry.due) {
+    // A refresh the user stopped within the hour, in this window or another,
+    // waits: the stored Stop is read here and again under the sync's lock.
+    if (entry.due && !(await stoppedLately('sync', app.id))) {
       noteAutoSync(app.id);
       const current = getGrowthSettings();
       try {
@@ -174,6 +177,7 @@ export async function runMonitorPass(options: MonitorPassOptions): Promise<Monit
             bucket: bucketFromUri(current.playReportsUri),
             historyDays: current.historyDays,
             signal: options.signal,
+            onItsOwn: true,
           });
         } else if (options.credentials) {
           await syncApp({
@@ -183,6 +187,7 @@ export async function runMonitorPass(options: MonitorPassOptions): Promise<Monit
             vendorNumber: current.vendorNumber,
             historyDays: current.historyDays,
             signal: options.signal,
+            onItsOwn: true,
           });
         }
       } catch (error) {

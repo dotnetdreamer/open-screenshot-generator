@@ -212,6 +212,55 @@ export function parseStorePerformanceBySource(text: string): FeedBatch {
   return batch;
 }
 
+/** A search term's store listing visitors and installs in one month. */
+export interface SearchTermCount {
+  visitors: number;
+  acquisitions: number;
+}
+
+/** What Google writes in the Search term column when it names no term. */
+const NO_TERM = new Set(['', 'other', 'no search terms specified', 'no search term specified', 'unknown']);
+
+/**
+ * The Google Play searches that brought visitors, month by month, from the
+ * traffic source file's "Search term" column. Two sources count, because
+ * Google splits searches between them: "Google Play search" is a search for
+ * the app's own name or brand, and "Google Play explore" takes every other
+ * search, such as a category like "racing game" or an autocomplete
+ * suggestion (Play Console Help 9859173, read 2026-12-05). "Ads and
+ * referrals" rows are left out: a term there is a search that ended on an ad
+ * the developer paid for. So are the placeholders Google writes when it
+ * names no term ("Other", "No search terms specified"): Google names a term
+ * only once enough people used it. Ludo Wala's files from August to November
+ * 2026 had no "Google Play search" row at all, Explore rows with only those
+ * placeholders, and one named term, under Ads and referrals. Terms are
+ * lowercased and their spaces collapsed, as keywords are kept, so a term
+ * matches a tracked keyword written the same way.
+ */
+export function parseSearchTerms(text: string): Map<string, Map<string, SearchTermCount>> {
+  const { header, rows } = parseCsv(text);
+  const columns = storePerformanceColumns(header);
+  const source = columnIndex(header, 'Traffic source', 'Traffic Source');
+  const termColumn = columnIndex(header, 'Search term', 'Search Term');
+  const out = new Map<string, Map<string, SearchTermCount>>();
+  if (columns.date < 0 || columns.visitors < 0 || source < 0 || termColumn < 0) return out;
+  for (const row of rows) {
+    const type = playSourceType(cell(row, source));
+    if (type !== 'search' && type !== 'browse') continue;
+    const day = normalizeDay(cell(row, columns.date));
+    const term = cell(row, termColumn).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!day || NO_TERM.has(term)) continue;
+    const month = day.slice(0, 7).replace('-', '');
+    const terms = out.get(month) ?? new Map<string, SearchTermCount>();
+    out.set(month, terms);
+    const count = terms.get(term) ?? { visitors: 0, acquisitions: 0 };
+    count.visitors += numberCell(cell(row, columns.visitors));
+    count.acquisitions += columns.acquisitions >= 0 ? numberCell(cell(row, columns.acquisitions)) : 0;
+    terms.set(term, count);
+  }
+  return out;
+}
+
 function addVisits(
   counts: { pageViews?: number; uniquePageViews?: number; pageDownloads?: number },
   row: string[],

@@ -47,7 +47,8 @@ import { openExternal } from '@/lib/desktop';
 import { addDays, formatDay, formatWindow, previousWindow, today } from '@/lib/growth/dates';
 import { onGrowthChange, readMeta, writeMeta } from '@/lib/growth/db';
 import { formatAgo, formatCount, formatMoney, formatPerDay, formatRate, formatRating, plural } from '@/lib/growth/format';
-import { dueForAutoSync, noteAutoSync } from '@/lib/growth/autoSync';
+import { autoSyncDueAt, noteAutoSync, waitUntil } from '@/lib/growth/autoSync';
+import { stopHeldUntil } from '@/lib/growth/userStops';
 import { covers, dailySeries, metricValue, relativeChange } from '@/lib/growth/metrics';
 import { markInsightsSeen } from '@/lib/growth/monitor';
 import { getGrowthSettings } from '@/lib/growth/settings';
@@ -326,25 +327,63 @@ export function GrowthToday() {
   }, [view.active, loaded, shownKey]);
 
   // Apps refreshed before are refreshed again once their numbers are older
-  // than the setting, on showing and every ten minutes while Today shows.
+  // than the setting, on showing and every ten minutes while Today shows. An
+  // app the user stopped a refresh of within the hour, in any window, waits
+  // without that counting as an attempt. Counted as one, it kept the app
+  // waiting a second hour after the hold ended (the thirteenth audit).
+  // Whatever holds an app back, Today looks again the moment the first hold
+  // ends, and again when a refresh under way ends. Before, a look that came
+  // while another app refreshed was dropped, and a Stop in this window counts
+  // as an attempt, so its hour was never read. Either way the app waited for
+  // the ten-minute tick (the fourteenth audit).
   const latest = useRef({ inputs, view });
   latest.current = { inputs, view };
+  const refreshingNow = !!view.refreshing;
   useEffect(() => {
     if (!view.active || !loaded) return;
-    const check = () => {
+    let gone = false;
+    let later: number | undefined;
+    // Each app refreshed before, with when it is due. None while a refresh
+    // runs: this runs again when it ends.
+    const dueTimes = () => {
       const { inputs: now, view: current } = latest.current;
+      if (!current.active || current.refreshing) return [];
       const hours = getGrowthSettings().refreshHours;
-      const due = now.filter(
-        (input) => input.data.lastSync && !current.refreshReason(input.app.id) && dueForAutoSync(input.app.id, input.data.lastSync, hours)
-      );
-      if (due.length === 0 || current.refreshing) return;
-      for (const input of due) noteAutoSync(input.app.id);
-      current.refreshApps(due.map((input) => input.app.id));
+      return now.flatMap((input) => {
+        const at = input.data.lastSync && !current.refreshReason(input.app.id) ? autoSyncDueAt(input.app.id, input.data.lastSync, hours) : null;
+        return at === null ? [] : [{ input, at }];
+      });
     };
-    check();
-    const timer = window.setInterval(check, 10 * 60_000);
-    return () => window.clearInterval(timer);
-  }, [view.active, loaded]);
+    const dueNow = () => {
+      const moment = Date.now();
+      return dueTimes().filter((entry) => entry.at <= moment).map((entry) => entry.input);
+    };
+    const check = async () => {
+      const times = dueTimes();
+      const moment = Date.now();
+      const due = times.filter((entry) => entry.at <= moment).map((entry) => entry.input);
+      const held = await Promise.all(due.map((input) => stopHeldUntil('sync', input.app.id)));
+      if (gone) return;
+      const ends = [...times.filter((entry) => entry.at > moment).map((entry) => entry.at), ...held.filter((until): until is number => until !== null)];
+      if (ends.length > 0) {
+        window.clearTimeout(later);
+        later = window.setTimeout(() => void check(), waitUntil(Math.min(...ends)));
+      }
+      // Looked at again as they are now: a refresh may have started while the notes were read.
+      const still = new Set(dueNow().map((input) => input.app.id));
+      const go = due.filter((input, index) => held[index] === null && still.has(input.app.id));
+      if (go.length === 0) return;
+      for (const input of go) noteAutoSync(input.app.id);
+      latest.current.view.refreshApps(go.map((input) => input.app.id), { onItsOwn: true });
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 10 * 60_000);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+      window.clearTimeout(later);
+    };
+  }, [view.active, loaded, refreshingNow]);
 
   const noApps = view.apps.length === 0;
   const hasNumbers = apps.some((entry) => entry.counted);

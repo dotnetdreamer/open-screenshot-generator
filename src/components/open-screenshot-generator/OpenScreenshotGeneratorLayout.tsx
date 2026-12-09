@@ -260,6 +260,7 @@ import { useGrowthMonitor } from '@/lib/growth/useGrowthMonitor';
 import { storeOf } from '@/lib/growth/stores';
 import { useRivalWatch } from '@/lib/growth/useRivalWatch';
 import { useKeywordWatch } from '@/lib/growth/useKeywordWatch';
+import { useChartWatch } from '@/lib/growth/useChartWatch';
 import type { GrowthTab, GrowthTabOptions } from './growth/GrowthShared';
 import { localeForAppleLocale, localeForPlayLanguage } from '@/lib/publish/storeTargets';
 import { ProjectNameField } from './ProjectNameField';
@@ -1844,6 +1845,8 @@ export function OpenScreenshotGeneratorLayout() {
   );
   // The tracked keywords' daily ranks, checked from the main window only (keywordWatch.ts).
   useKeywordWatch({ enabled: !isSecondaryWindow });
+  // The followed charts and the user's own charts, captured once a day from the main window (chartWatch.ts).
+  useChartWatch({ enabled: !isSecondaryWindow });
   const rivalWatch = useRivalWatch({
     enabled: !isSecondaryWindow,
     onFound: (news) => {

@@ -8,7 +8,7 @@
 // IP address to Google, and the privacy policy says the site has no tracking
 // and names GitHub Pages as the only one that sees visitors.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { storeImageSource } from '@/lib/growth/storeImages';
 import { getCustomFontRows } from '@/services/customFonts';
 import { GOOGLE_FONTS } from '@/services/fontService';
@@ -101,7 +101,10 @@ export async function iconFromUrl(url: string): Promise<string> {
   // comes through the app's own request first.
   const run = await bridgeFetch();
   const response = await run(source, { method: 'GET' });
-  if (!response.ok) throw new Error(`The icon could not be loaded (HTTP ${response.status})`);
+  if (!response.ok) {
+    dropBody(response);
+    throw new Error(`The icon could not be loaded (HTTP ${response.status})`);
+  }
   const blob = await response.blob();
   const local = URL.createObjectURL(blob);
   try {
@@ -151,7 +154,10 @@ export function playPackageOf(url: string): string | null {
 export async function lookupStoreFacts(appId: string, signal?: AbortSignal): Promise<StoreFacts | null> {
   const run = await bridgeFetch();
   const response = await run(`https://itunes.apple.com/lookup?id=${encodeURIComponent(appId)}&entity=software`, { method: 'GET', signal });
-  if (!response.ok) throw new Error(`The App Store answered with an error (${response.status})`);
+  if (!response.ok) {
+    dropBody(response);
+    throw new Error(`The App Store answered with an error (${response.status})`);
+  }
   const body = (await response.json()) as { results?: Array<Record<string, unknown>> };
   const row = body.results?.find((entry) => entry.kind === 'software' || entry.wrapperType === 'software') ?? body.results?.[0];
   if (!row) return null;

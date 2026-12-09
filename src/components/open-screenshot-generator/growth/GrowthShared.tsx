@@ -38,6 +38,7 @@ export type GrowthTab =
   | 'keywords'
   | 'listing'
   | 'competitors'
+  | 'charts'
   | 'markets'
   | 'timeline'
   | 'reports'
@@ -131,8 +132,8 @@ export interface GrowthView {
   goTo: (tab: GrowthTab, options?: GrowthTabOptions) => void;
   /** Show another app in the picker and open one of its sections, as Today does. */
   openApp: (appId: string, tab: GrowthTab, options?: GrowthTabOptions) => void;
-  /** Today: refresh these apps one after another, and stop that. */
-  refreshApps: (appIds: string[]) => void;
+  /** Today: refresh these apps one after another, and stop that. `onItsOwn` when nobody pressed Refresh (sync.ts). */
+  refreshApps: (appIds: string[], how?: { onItsOwn?: boolean }) => void;
   stopRefresh: () => void;
   /** Today: the refresh of several apps under way, and the app it is on. */
   refreshing: { appId: string; index: number; total: number } | null;

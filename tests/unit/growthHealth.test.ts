@@ -26,6 +26,7 @@ import {
   parseCrashesReport,
   parseSessionsReport,
   playVersionNames,
+  ratingAround,
   readHangMetrics,
   readVitalsRows,
   releaseNamesOf,
@@ -38,11 +39,12 @@ import {
   type AppHealth,
   type HealthRows,
 } from '@/lib/growth/health';
-import { today } from '@/lib/growth/dates';
+import { addDays, today } from '@/lib/growth/dates';
 import { disabledApiUrl } from '@/lib/growth/play';
 import { instanceDays } from '@/lib/growth/sync';
 import { bandArea, releaseLines } from '@/components/open-screenshot-generator/growth/GrowthRatingCharts';
-import type { StoreReview } from '@/lib/growth/types';
+import { ratingBuckets } from '@/lib/growth/ratingHistory';
+import type { RatingDay, StoreReview } from '@/lib/growth/types';
 
 const APP = '6797975644';
 
@@ -581,4 +583,20 @@ test('a release line names its version, and a bucket with more than one release 
   assert.deepEqual(releaseLines(events, days).map((line) => [line.x, line.label]), [['2026-11-06', '2.4'], ['2026-11-10', 'Build 159'], ['2026-10-23', '2.3']]);
   const months = [{ start: '2026-10-01', end: '2026-10-31' }, { start: '2026-11-01', end: '2026-11-30' }];
   assert.deepEqual(releaseLines(events, months).map((line) => [line.x, line.label]), [['2026-11-01', '2 versions'], ['2026-10-01', '2.3']]);
+});
+
+test("on Google Play the rating around a version is the one the Ratings screen shows, with a country known only from the report files", () => {
+  // The page was read in the United States, which gives the whole app's count
+  // and the country's own average. Germany has only its report file's
+  // average, and no file gave the whole app's row.
+  const from = addDays(today(), -3);
+  const at = Date.parse(`${from}T12:00:00Z`);
+  const rows: RatingDay[] = [
+    { key: `p|${from}`, appId: 'p', date: from, territories: { US: { average: 4.1, count: 10_345_284, at }, DE: { average: 3, count: null, at } } },
+  ];
+  const shown = ratingBuckets(rows, { territory: 'all', granularity: 'day', window: { from, to: today() }, play: true }).at(-1)?.average;
+  assert.equal(shown, 3.55);
+  assert.deepEqual(ratingAround(rows, from, { play: true }), { before: null, now: 3.55 });
+  // On the App Store a country with a count outweighs one without.
+  assert.deepEqual(ratingAround(rows, from), { before: null, now: 4.1 });
 });

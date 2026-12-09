@@ -15,6 +15,12 @@
 // what "Within reach" means everywhere in Keywords. Higher up, the keyword
 // is searched more. Each dot is coloured by where the user's app ranks now,
 // as the summary bar colours ranks.
+//
+// The height is the keyword's popularity: Apple Ads' score where it lists the
+// keyword, Growth's estimate otherwise (keywordScores.ts), so the map works
+// without Apple Ads too. A Google Play search shows no rating counts, so a
+// Google Play app's map runs across difficulty instead (axis "difficulty"),
+// easier to the left, with no line of the user's own.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, MinusIcon } from 'lucide-react';
@@ -22,6 +28,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { bucketOf } from '@/lib/growth/keywords';
 import { dayOf, formatDay, formatMonth } from '@/lib/growth/dates';
 import { formatCount, formatExact } from '@/lib/growth/format';
+import { difficultyWords, popularityWords, type PopularityScore } from '@/lib/growth/keywordScores';
 import { everyCountShown, latestPoint, periodWords, sinceWords, tierWords, type Competition, type KeywordPopularity, type PopularityPoint, type PopularityTrend } from '@/lib/growth/popularity';
 import { territoryName } from '@/lib/growth/territories';
 import { cn } from '@/lib/utils';
@@ -203,9 +210,12 @@ export interface MapKeyword {
   term: string;
   /** The user's rank now: undefined not checked, null not found. */
   rank: number | null | undefined;
-  record?: KeywordPopularity;
+  /** Apple Ads' score or Growth's estimate. Null before the first check. */
+  score: PopularityScore | null;
   /** Null without a search to read the first ten from. */
   competition: Competition | null;
+  /** 0 to 100, for the difficulty axis. Null without a search. */
+  difficulty: number | null;
 }
 
 type DotKind = 'top10' | 'top50' | 'lower' | 'none' | 'unchecked';
@@ -254,6 +264,7 @@ export function KeywordMap({
   selected,
   onSelect,
   refreshing,
+  axis = 'ratings',
 }: {
   keywords: MapKeyword[];
   ownRatings: number | null;
@@ -262,52 +273,62 @@ export function KeywordMap({
   selected: string | null;
   onSelect: (term: string) => void;
   refreshing: boolean;
+  /** What runs across: the fewest ratings in the first ten (App Store), or difficulty (Google Play). */
+  axis?: 'ratings' | 'difficulty';
 }) {
   const [box, width] = useWidth();
   const [hovered, setHovered] = useState<string | null>(null);
+  const byDifficulty = axis === 'difficulty';
 
   const placed = useMemo(
     () =>
       keywords.flatMap((keyword) => {
-        const point = latestPoint(keyword.record);
+        const score = keyword.score;
+        if (!score) return [];
+        if (byDifficulty) return typeof keyword.difficulty === 'number' ? [{ ...keyword, score, across: keyword.difficulty }] : [];
         const weakest = keyword.competition?.weakest;
-        return point && keyword.competition && everyCountShown(keyword.competition) && typeof weakest === 'number' ? [{ ...keyword, point, weakest }] : [];
+        return keyword.competition && everyCountShown(keyword.competition) && typeof weakest === 'number' ? [{ ...keyword, score, across: weakest }] : [];
       }),
-    [keywords]
+    [keywords, byDifficulty]
   );
-  const noScore = keywords.filter((keyword) => keyword.record && keyword.record.points.length === 0);
-  const waitingScore = keywords.filter((keyword) => !keyword.record);
-  const waitingSearch = keywords.filter((keyword) => latestPoint(keyword.record) && !keyword.competition);
+  const waitingSearch = keywords.filter((keyword) => !keyword.score || (byDifficulty ? keyword.difficulty === null : !keyword.competition));
   // Searched, but the first ten have no rating count to place the keyword by: none at all, or not every app's.
-  const noCounts = keywords.filter((keyword) => latestPoint(keyword.record) && keyword.competition && keyword.competition.counted === 0);
-  const someCounts = keywords.filter(
-    (keyword) => latestPoint(keyword.record) && keyword.competition && keyword.competition.counted > 0 && !everyCountShown(keyword.competition)
-  );
+  const noCounts = byDifficulty ? [] : keywords.filter((keyword) => keyword.score && keyword.competition && keyword.competition.counted === 0);
+  const someCounts = byDifficulty
+    ? []
+    : keywords.filter((keyword) => keyword.score && keyword.competition && keyword.competition.counted > 0 && !everyCountShown(keyword.competition));
   const kinds = new Set(placed.map((keyword) => dotKind(keyword.rank)));
 
-  const top = Math.max(3, Math.ceil(Math.max(at(ownRatings ?? 0), ...placed.map((keyword) => at(keyword.weakest))) + 0.05));
-  const ticks = RATING_TICKS.filter((tick) => at(tick) <= top + 0.001);
+  const top = byDifficulty ? 100 : Math.max(3, Math.ceil(Math.max(at(ownRatings ?? 0), ...placed.map((keyword) => at(keyword.across))) + 0.05));
+  const ticks = byDifficulty ? [0, 25, 50, 75, 100] : RATING_TICKS.filter((tick) => at(tick) <= top + 0.001);
   const plotWidth = Math.max(0, width - PAD.left - PAD.right);
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
-  const x = (count: number) => PAD.left + (at(count) / top) * plotWidth;
+  const x = (value: number) => PAD.left + ((byDifficulty ? value : at(value)) / top) * plotWidth;
   const y = (score: number) => PAD.top + (1 - score / 100) * plotHeight;
-  const line = ownRatings !== null ? x(ownRatings) : null;
+  const line = !byDifficulty && ownRatings !== null ? x(ownRatings) : null;
 
   const shown = placed.find((keyword) => keyword.term === hovered) ?? null;
   const describe = (keyword: (typeof placed)[number]) =>
-    `${keyword.term}: popularity ${keyword.point.score}, fewest ratings in the top 10 ${formatExact(keyword.weakest)}, ${
-      typeof keyword.rank === 'number' ? `your rank ${keyword.rank}` : keyword.rank === null ? 'your app not found' : 'your rank not checked'
-    }`;
+    `${keyword.term}: popularity ${keyword.score.value}${keyword.score.source === 'estimate' ? ', estimated' : ''}, ${
+      byDifficulty ? `difficulty ${keyword.across}` : `fewest ratings in the top 10 ${formatExact(keyword.across)}`
+    }, ${typeof keyword.rank === 'number' ? `your rank ${keyword.rank}` : keyword.rank === null ? 'your app not found' : 'your rank not checked'}`;
 
   return (
     <div className="space-y-3 px-4 pb-4" data-testid="growth-keyword-map">
       <p className="text-xs text-muted-foreground">
-        Each dot is a keyword in {territoryName(country)}. Higher up, the keyword is searched more. Left of the dashed line, an app with no more ratings
-        than yours is in the top 10.
+        {byDifficulty
+          ? `Each dot is a keyword in ${territoryName(country)}. Higher up, the keyword is searched more. Further left, its top 10 is easier to join.`
+          : `Each dot is a keyword in ${territoryName(country)}. Higher up, the keyword is searched more. Left of the dashed line, an app with no more ratings than yours is in the top 10.`}
       </p>
       <div ref={box} className="relative w-full" style={{ height: HEIGHT }}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="group" aria-label={`Keyword map for ${territoryName(country)}: popularity against the fewest ratings in the top 10`} className="overflow-visible">
+          <svg
+            width={width}
+            height={HEIGHT}
+            role="group"
+            aria-label={`Keyword map for ${territoryName(country)}: popularity against ${byDifficulty ? 'difficulty' : 'the fewest ratings in the top 10'}`}
+            className="overflow-visible"
+          >
             {/* Within reach: the side of the line where the top 10 has an app no stronger than yours. */}
             {line !== null && line > PAD.left && (
               <rect x={PAD.left} y={PAD.top} width={Math.min(plotWidth, line - PAD.left)} height={plotHeight} fill="hsl(var(--growth-good) / 0.06)" />
@@ -322,12 +343,12 @@ export function KeywordMap({
             ))}
             {ticks.map((tick) => (
               <text key={tick} x={x(tick)} y={PAD.top + plotHeight + 16} textAnchor="middle" fontSize={11} fill="hsl(var(--muted-foreground))" className="tabular-nums">
-                {formatCount(tick)}
+                {byDifficulty ? tick : formatCount(tick)}
               </text>
             ))}
             <line x1={PAD.left} x2={PAD.left + plotWidth} y1={PAD.top + plotHeight} y2={PAD.top + plotHeight} stroke="hsl(var(--border))" />
             <text x={PAD.left + plotWidth / 2} y={HEIGHT - 4} textAnchor="middle" fontSize={11} fill="hsl(var(--muted-foreground))">
-              Fewest ratings in the top 10
+              {byDifficulty ? 'Difficulty' : 'Fewest ratings in the top 10'}
             </text>
             <text x={12} y={PAD.top + plotHeight / 2} textAnchor="middle" fontSize={11} fill="hsl(var(--muted-foreground))" transform={`rotate(-90 12 ${PAD.top + plotHeight / 2})`}>
               Popularity
@@ -355,8 +376,8 @@ export function KeywordMap({
               const kind = dotKind(keyword.rank);
               const style = DOT_KINDS.find((entry) => entry.id === kind)!;
               const color = style.color;
-              const cx = x(keyword.weakest);
-              const cy = y(keyword.point.score);
+              const cx = x(keyword.across);
+              const cy = y(keyword.score.value);
               const isSelected = keyword.term === selected;
               const hollow = !!style.hollow;
               return (
@@ -388,6 +409,7 @@ export function KeywordMap({
                     cx={cx}
                     cy={cy}
                     r={isSelected ? 6 : 5}
+                    data-estimate={keyword.score.source === 'estimate' ? '' : undefined}
                     fill={hollow ? 'hsl(var(--card))' : color}
                     stroke={hollow ? color : 'hsl(var(--card))'}
                     strokeWidth={2}
@@ -415,11 +437,11 @@ export function KeywordMap({
           </svg>
         )}
         {shown && width > 0 && (
-          <MapTooltip keyword={shown} ownRatings={ownRatings} left={x(shown.weakest)} top={y(shown.point.score)} width={width} />
+          <MapTooltip keyword={shown} ownRatings={ownRatings} left={x(shown.across)} top={y(shown.score.value)} width={width} byDifficulty={byDifficulty} />
         )}
         {width > 0 && placed.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-xs text-muted-foreground" style={{ paddingLeft: PAD.left, paddingBottom: PAD.bottom }}>
-            {refreshing ? 'Asking Apple Ads for the popularity of your keywords' : 'Keywords show here once each one has a popularity score and a check'}
+            {refreshing ? 'Asking Apple Ads for the popularity of your keywords' : 'Keywords show here after their first check'}
           </div>
         )}
       </div>
@@ -449,11 +471,8 @@ export function KeywordMap({
         )}
       </ul>
 
-      {(noScore.length > 0 || noCounts.length > 0 || someCounts.length > 0 || waitingScore.length > 0 || waitingSearch.length > 0) && (
+      {(noCounts.length > 0 || someCounts.length > 0 || waitingSearch.length > 0) && (
         <div className="space-y-1.5 border-t pt-3 text-[11px] text-muted-foreground">
-          {noScore.length > 0 && (
-            <OffMap label={`Not on the map, no popularity score from Apple Ads (${noScore.length})`} terms={noScore.map((keyword) => keyword.term)} onSelect={onSelect} />
-          )}
           {noCounts.length > 0 && (
             <OffMap label={`Not on the map, no other app in the top 10 shows its ratings (${noCounts.length})`} terms={noCounts.map((keyword) => keyword.term)} onSelect={onSelect} />
           )}
@@ -463,9 +482,6 @@ export function KeywordMap({
               terms={someCounts.map((keyword) => keyword.term)}
               onSelect={onSelect}
             />
-          )}
-          {waitingScore.length > 0 && (
-            <OffMap label={`Waiting for Apple Ads (${waitingScore.length})`} terms={waitingScore.map((keyword) => keyword.term)} onSelect={onSelect} />
           )}
           {waitingSearch.length > 0 && (
             <OffMap label={`Waiting for the first check (${waitingSearch.length})`} terms={waitingSearch.map((keyword) => keyword.term)} onSelect={onSelect} />
@@ -495,12 +511,14 @@ function MapTooltip({
   left,
   top,
   width,
+  byDifficulty,
 }: {
-  keyword: MapKeyword & { point: PopularityPoint; weakest: number };
+  keyword: MapKeyword & { score: PopularityScore; across: number };
   ownRatings: number | null;
   left: number;
   top: number;
   width: number;
+  byDifficulty: boolean;
 }) {
   // To the left of the dot on the right half, so the tooltip never runs off the panel.
   const flip = left > width / 2;
@@ -515,17 +533,30 @@ function MapTooltip({
       {/* The value first and the label after it, since the reader came for the number. */}
       <div className="mt-1 space-y-0.5">
         <p className="flex items-baseline gap-2">
-          <span className="font-semibold tabular-nums">{keyword.point.score}</span>
-          <span className="text-muted-foreground">Popularity, {tierWords(keyword.point.tier).toLowerCase()}</span>
+          <span className="font-semibold tabular-nums">
+            {keyword.score.source === 'estimate' ? '~' : ''}
+            {keyword.score.value}
+          </span>
+          <span className="text-muted-foreground">
+            Popularity, {popularityWords(keyword.score.value).toLowerCase()}
+            {keyword.score.source === 'estimate' ? ', estimated' : ''}
+          </span>
         </p>
         <p className="flex items-baseline gap-2">
           <span className="font-semibold tabular-nums">{rank}</span>
           <span className="text-muted-foreground">Your rank</span>
         </p>
-        <p className="flex items-baseline gap-2">
-          <span className="font-semibold tabular-nums">{formatExact(keyword.weakest)}</span>
-          <span className="text-muted-foreground">Fewest ratings in the top 10{ownRatings !== null ? `, yours ${formatExact(ownRatings)}` : ''}</span>
-        </p>
+        {byDifficulty ? (
+          <p className="flex items-baseline gap-2">
+            <span className="font-semibold tabular-nums">{keyword.across}</span>
+            <span className="text-muted-foreground">Difficulty, {difficultyWords(keyword.across).toLowerCase()}</span>
+          </p>
+        ) : (
+          <p className="flex items-baseline gap-2">
+            <span className="font-semibold tabular-nums">{formatExact(keyword.across)}</span>
+            <span className="text-muted-foreground">Fewest ratings in the top 10{ownRatings !== null ? `, yours ${formatExact(ownRatings)}` : ''}</span>
+          </p>
+        )}
       </div>
     </div>
   );

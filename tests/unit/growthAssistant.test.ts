@@ -311,11 +311,14 @@ function standInBrowser() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    open: async (url) => {
+    // As the real browser does: a page asked for with Stop pressed is not sent.
+    open: async (url, signal) => {
+      if (signal?.aborted) throw new DOMException('The sync was stopped', 'AbortError');
       state.open = true;
       state.url = url;
     },
-    go: async (url) => {
+    go: async (url, signal) => {
+      if (signal?.aborted) throw new DOMException('The sync was stopped', 'AbortError');
       state.url = url;
     },
     close: async () => {
@@ -902,6 +905,262 @@ test('Stop ends the prompt under way', async () => {
   await idle();
   assert.equal(lastOf('notice')!.text, 'Stopped');
 });
+
+test('a refresh that ends after Stop waits for the next message and does not ask the AI on its own (the eleventh audit)', async () => {
+  let endRefresh = () => {};
+  const { growth } = await fresh([
+    json({ actions: [{ do: 'refresh' }], next: 'continue' }),
+    () =>
+      new Promise<string>((_resolve, reject) => {
+        growth.signal()?.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError')));
+      }),
+    json({ say: 'Your numbers are in.', next: 'user' }),
+  ]);
+  growth.env.refresh = () =>
+    new Promise((resolve) => (endRefresh = () => resolve({ appName: 'Ludo Wala', lines: ['Reviews and replies: Up to date'] })));
+  sendMessage('Load my numbers');
+  await until(() => growth.prompts.length === 2 && assistantSnapshot().phase === 'thinking', 'the prompt after the refresh started');
+  stopAssistant();
+  await idle();
+  assert.equal(lastOf('notice')!.text, 'Stopped');
+  endRefresh();
+  await until(() => lastOf('refresh')?.state === 'done', 'the refresh to end');
+  // Before, the end of the refresh woke the assistant, which sent the AI a
+  // new prompt and showed its answer, after the user had pressed Stop.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(assistantSnapshot().running, false);
+  assert.equal(growth.prompts.length, 2);
+  // What the refresh found goes into the prompt the user's next message starts.
+  sendMessage('What did it find?');
+  await idle();
+  assert.equal(growth.prompts.length, 3);
+  assert.match(growth.prompts[2], /The refresh of Ludo Wala ended: Reviews and replies: Up to date/);
+  assert.equal(lastOf('assistant')!.text, 'Your numbers are in.');
+});
+
+test("Stop while the assistant looks at a control: nothing is pressed and no question waits (the tenth audit's sweep)", async () => {
+  // A click waits on a look at its control first. A Stop during that look let
+  // the click go ahead, and a question asked then stayed on screen after the
+  // run had stopped, waiting for an answer.
+  for (const [name, asks] of [
+    ['Copy', false],
+    ['Send invite', true],
+  ] as const) {
+    let looking = false;
+    let letGo = () => {};
+    const { browser } = await fresh([
+      json({ actions: [{ do: 'open', url: 'https://play.google.com/console' }], next: 'continue' }),
+      () => {
+        browser.show('https://play.google.com/console', `[8] button "${name}"`, [[8, { ok: true, role: 'button', name }]]);
+        const describe = browser.port.driver.describe;
+        browser.port.driver.describe = async (ref) => {
+          looking = true;
+          await new Promise<void>((resolve) => (letGo = resolve));
+          return describe(ref);
+        };
+        return json({ actions: [{ do: 'click', ref: 8 }], next: 'continue' });
+      },
+    ]);
+    sendMessage('Go');
+    try {
+      await until(() => looking, `the look at ${name}`);
+      stopAssistant();
+      letGo();
+      // The old code never ended this turn: it waited on the question.
+      await until(() => !assistantSnapshot().running || items().some((item) => item.kind === 'approval'), `the turn after ${name} to end`);
+      assert.deepEqual(browser.clicks, [], `${name} was pressed after Stop`);
+      assert.equal(items().filter((item) => item.kind === 'approval').length, 0, `${name}${asks ? ', which asks first,' : ''}: a question came after Stop`);
+      await idle();
+      assert.equal(lastOf('notice')?.text, 'Stopped', name);
+    } finally {
+      // A question left waiting would hold up every test after this one.
+      for (const item of items()) if (item.kind === 'approval' && item.state === 'asking') answerApproval(item.id, false);
+    }
+  }
+});
+
+test('Stop while the assistant reads the page: nothing is read after it and no prompt goes out (the twelfth audit)', async () => {
+  const url = 'https://appstoreconnect.apple.com/access/integrations/api';
+  let reading = false;
+  let letGo = () => {};
+  let copies = 0;
+  const { browser, growth } = await fresh([
+    () => {
+      browser.show(url, 'Integrations');
+      return json({ actions: [{ do: 'open', url }], next: 'continue' });
+    },
+    json({ say: 'Sent after Stop', next: 'user' }),
+  ]);
+  // The read of the page that opened waits, as the desktop app's can.
+  const snapshot = browser.port.driver.snapshot;
+  browser.port.driver.snapshot = async (max) => {
+    if (!browser.port.state().open || reading) return snapshot(max);
+    reading = true;
+    await new Promise<void>((resolve) => (letGo = resolve));
+    return snapshot(max);
+  };
+  browser.port.driver.copied = async () => {
+    copies += 1;
+    return { texts: ['Copied after Stop'] };
+  };
+  sendMessage('Go');
+  await until(() => reading, 'the page read');
+  assert.equal(growth.prompts.length, 1);
+  stopAssistant();
+  letGo();
+  await idle();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Before, the turn went on once the read came back: it read what the page
+  // copied and sent the AI a new prompt, after the user had pressed Stop.
+  assert.equal(copies, 0, 'what the page copied was read after Stop');
+  assert.equal(growth.prompts.length, 1, 'a prompt went out after Stop');
+  assert.equal(lastOf('notice')?.text, 'Stopped');
+});
+
+for (const read of ['snapshot', 'copied'] as const) {
+  test(`Stop ends the turn while the ${read === 'snapshot' ? 'page' : "page's copied text"} is still being read`, async () => {
+    const url = 'https://appstoreconnect.apple.com/access/integrations/api';
+    let reading = false;
+    let letGo = () => {};
+    const { browser, growth } = await fresh([
+      () => {
+        browser.show(url, 'Integrations');
+        return json({ actions: [{ do: 'open', url }], next: 'continue' });
+      },
+      json({ say: 'Sent after Stop', next: 'user' }),
+    ]);
+    // The first read once the page is open waits. The desktop app can't
+    // cancel either read, so Stop must not wait for one to come back.
+    const held = async () => {
+      if (!browser.port.state().open || reading) return;
+      reading = true;
+      await new Promise<void>((resolve) => (letGo = resolve));
+    };
+    const driver = browser.port.driver;
+    if (read === 'snapshot') {
+      const snapshot = driver.snapshot;
+      driver.snapshot = async (max) => {
+        await held();
+        return snapshot(max);
+      };
+    } else {
+      const copied = driver.copied;
+      driver.copied = async () => {
+        await held();
+        return copied();
+      };
+    }
+    sendMessage('Go');
+    await until(() => reading, 'the read');
+    stopAssistant();
+    try {
+      await until(() => !assistantSnapshot().running, 'the turn to end with the read still out');
+      assert.equal(lastOf('notice')?.text, 'Stopped');
+      letGo();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(growth.prompts.length, 1, 'a prompt went out after Stop');
+    } finally {
+      // As below: a failure leaves the read out, and the next test would fail for it.
+      letGo();
+      await until(() => !assistantSnapshot().running, 'the turn to end once the read was let go').catch(() => undefined);
+    }
+  });
+}
+
+// The thirteenth audit: every call into the page in a turn gives way to Stop,
+// not only the page reads. Each can take ten seconds on a busy page, and the
+// desktop app can't call one off.
+const HELD_CALLS = [
+  { call: 'describe', action: { do: 'pick', ref: 2, option: 'Pakistan' } },
+  { call: 'pick', action: { do: 'pick', ref: 2, option: 'Pakistan' } },
+  { call: 'describe', action: { do: 'click', ref: 3 } },
+  { call: 'click', action: { do: 'click', ref: 3 } },
+  { call: 'describe', action: { do: 'type', ref: 4, text: 'ludo' } },
+  { call: 'type', action: { do: 'type', ref: 4, text: 'ludo' } },
+  { call: 'scroll', action: { do: 'scroll', to: 'down' } },
+  { call: 'point', action: { do: 'point', ref: 3 } },
+  { call: 'open', action: null },
+  // With the browser already open, the page is changed instead (the fourteenth audit).
+  { call: 'go', action: null },
+] as const;
+
+for (const { call, action } of HELD_CALLS) {
+  test(`Stop ends the turn while the browser still answers ${call}${action ? ` for ${action.do}` : ''}, and nothing after it starts`, async () => {
+    const url = 'https://appstoreconnect.apple.com/access/users';
+    const calls: string[] = [];
+    let held = false;
+    let letGo = () => {};
+    const { browser, growth } = await fresh([
+      () => {
+        browser.show(url, 'Users\n[2] combobox "Country"\n[3] button "Show more"\n[4] textbox "Search"', [
+          [2, { ok: true, role: 'combobox', name: 'Country', options: ['Pakistan', 'Peru'] }],
+          [3, { ok: true, role: 'button', name: 'Show more' }],
+          [4, { ok: true, role: 'textbox', name: 'Search' }],
+        ]);
+        return json({ actions: action ? [{ do: 'open', url }, action] : [{ do: 'open', url }], next: 'continue' });
+      },
+      json({ say: 'Sent after Stop', next: 'user' }),
+    ]);
+    // Every call is noted, and the one under test waits until it is let go.
+    const hold = async (name: string) => {
+      calls.push(name);
+      if (name !== call || held) return;
+      held = true;
+      await new Promise<void>((resolve) => (letGo = resolve));
+    };
+    const driver = browser.port.driver as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    for (const name of Object.keys(driver)) {
+      const real = driver[name];
+      driver[name] = async (...args) => {
+        await hold(name);
+        return real(...args);
+      };
+    }
+    if (call === 'go') await browser.port.open('https://appstoreconnect.apple.com/');
+    const open = browser.port.open;
+    browser.port.open = async (address, stopSignal) => {
+      await hold('open');
+      return open(address, stopSignal);
+    };
+    // Counts the page changes the browser made, not only the ones asked for.
+    let went = 0;
+    const go = browser.port.go;
+    browser.port.go = async (address, stopSignal) => {
+      await hold('go');
+      await go(address, stopSignal);
+      went += 1;
+    };
+    sendMessage('Go');
+    await until(() => held, `the ${call}`);
+    const before = calls.length;
+    stopAssistant();
+    try {
+      await until(() => !assistantSnapshot().running, `the turn to end with the ${call} still out`);
+      assert.equal(lastOf('notice')?.text, 'Stopped');
+      // The step the call was part of says it was stopped, not that a sync was.
+      if (call === 'click' || call === 'type' || call === 'open' || call === 'go') {
+        const last = lastOf('step');
+        const step = call === 'go' ? 'open' : call;
+        assert.deepEqual({ step: last?.step, state: last?.state, detail: last?.detail }, { step, state: 'failed', detail: 'Stopped' });
+      }
+      letGo();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      // Before, the turn waited for the call and went on: after a look at a
+      // list, its option preview started, and the turn ran until that ended too.
+      assert.deepEqual(calls.slice(before), [], 'the browser was asked for more after Stop');
+      assert.equal(growth.prompts.length, 1, 'a prompt went out after Stop');
+      // The fourteenth audit: the browser got no Stop, so an open still
+      // waiting to go out went out after it, and the browser came up.
+      if (call === 'open') assert.equal(browser.port.state().open, false, 'the browser opened after Stop');
+      if (call === 'go') assert.equal(went, 0, 'the browser went to the page after Stop');
+    } finally {
+      // A failure above leaves the call out. It is let go here, so the next
+      // test starts after this turn has ended and fails, or not, on its own.
+      letGo();
+      await until(() => !assistantSnapshot().running, 'the turn to end once the call was let go').catch(() => undefined);
+    }
+  });
+}
 
 test('New chat during a turn leaves the new conversation empty', async () => {
   const { growth } = await fresh([

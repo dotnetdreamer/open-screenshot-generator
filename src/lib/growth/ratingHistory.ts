@@ -25,6 +25,16 @@
 // the average of every rating and the average of the ratings given that day,
 // and no counts. Those days have `dayAverage` and no steps.
 //
+// Google Play's web page is different from Apple's in a way that matters
+// here: every country's page gives the whole app's count, with that
+// country's own average and mix of stars (measured on Ludo King's pages in
+// four countries, 2026-12-05). The star bars come near the count without
+// adding up to it, the pages don't always agree on the count, and a page's
+// count can fall and rise again. So on Google Play the counts and the new ratings
+// belong to the app as a whole, are never added up across countries, and
+// come from one country's page at a time (`playSteps`); a country has its
+// average and its mix of stars (`play` below).
+//
 // Everything here is pure. `recordRatings` is the one writer, and syncs,
 // the Google Play import and the competitors check all go through it.
 
@@ -75,9 +85,13 @@ export function asStarCounts(values: unknown, order: 'five-first' | 'one-first')
  */
 export function mergePoint(before: RatingPoint | undefined, reading: RatingPoint): RatingPoint {
   if (!before) return reading;
+  // Google Play's files give an average with no count. Over a reading of the
+  // Google Play page that day, the page's average, count and stars stay
+  // together, as the page showed them, and the files add the day's average.
+  if (reading.count === null && before.count !== null) {
+    return reading.dayAverage === undefined ? before : { ...before, dayAverage: reading.dayAverage };
+  }
   const merged: RatingPoint = { ...before, ...stripUndefined(reading) };
-  // Google Play's files give no count; a count the store page gave that day stays.
-  if (reading.count === null && before.count !== null) merged.count = before.count;
   if (!reading.stars && before.stars && reading.count !== null && reading.count !== before.count) delete merged.stars;
   return merged;
 }
@@ -164,7 +178,7 @@ export interface RatingStep {
   version?: string;
 }
 
-/** The steps of one country's readings. */
+/** The steps of one country's readings. Google Play's go through playSteps instead. */
 export function stepsOf(readings: Array<{ date: DayString; point: RatingPoint }>, territory: string): RatingStep[] {
   const steps: RatingStep[] = [];
   for (let index = 1; index < readings.length; index += 1) {
@@ -258,12 +272,14 @@ export interface RatingBucket {
 /**
  * The history in buckets, for one country or all of them. The total is each
  * country's newest reading up to the bucket's end, so a refresh that read
- * only one country leaves the others as they were last read.
+ * only one country leaves the others as they were last read. With `play`,
+ * see playBuckets.
  */
 export function ratingBuckets(
   rows: RatingDay[],
-  options: { territory: string | 'all'; granularity: RatingGranularity; window: DayWindow }
+  options: { territory: string | 'all'; granularity: RatingGranularity; window: DayWindow; play?: boolean }
 ): RatingBucket[] {
+  if (options.play) return playBuckets(rows, options);
   // All countries is the whole app's row where the store has one (Google
   // Play's files), since its countries have averages and no counts to add up.
   const known = territoriesOf(rows);
@@ -318,6 +334,184 @@ export function ratingBuckets(
   });
 }
 
+/**
+ * Each country's readings of its Google Play page that have a count, oldest
+ * first, with the country read on the most days first and the first by code
+ * on a tie. The report files' readings have no count and are left out.
+ */
+function playSeries(rows: RatingDay[]): Array<[string, Array<{ date: DayString; point: RatingPoint }>]> {
+  const series = new Map<string, Array<{ date: DayString; point: RatingPoint }>>();
+  for (const row of rows) {
+    for (const [territory, point] of Object.entries(row.territories)) {
+      if (territory === UNKNOWN_TERRITORY || point.count === null) continue;
+      const list = series.get(territory) ?? [];
+      list.push({ date: row.date, point });
+      series.set(territory, list);
+    }
+  }
+  for (const list of series.values()) list.sort((a, b) => a.date.localeCompare(b.date));
+  return Array.from(series.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+/**
+ * Google Play's count for the whole app, one reading a day: the page of the
+ * country playSteps counts from, where it was read that day, else the next
+ * country in the same order, so the count doesn't move between pages.
+ */
+export function wholeAppCounts(rows: RatingDay[]): Array<{ date: DayString; point: RatingPoint }> {
+  const order = playSeries(rows).map(([territory]) => territory);
+  const out: Array<{ date: DayString; point: RatingPoint }> = [];
+  for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
+    const territory = order.find((code) => typeof row.territories[code]?.count === 'number');
+    if (territory) out.push({ date: row.date, point: row.territories[territory] });
+  }
+  return out;
+}
+
+/**
+ * Google Play's new ratings, for the whole app. Every country's page gives
+ * the whole app's count, but the pages don't always agree, and a page's count
+ * can go down: Ludo King's pages in the US, UK, India and Germany said
+ * 10,345,283 to 10,345,286 at 14:38 UTC on 2026-12-05, and its pages in
+ * India, Japan, the US and the UK all said 10,345,178 at 18:03 UTC (the
+ * third audit read India's and Japan's 144 apart within a second). So a step
+ * is always between two readings of one country's page. A step from one
+ * country's page to another's would count that gap as new ratings whenever
+ * the reading moved back to the page that was ahead. The country read on the
+ * most days gives the steps, and another country fills only the time those
+ * steps don't cover, as when the countries read change. A page can also fall
+ * behind and catch up again, so a step counts only what goes past the
+ * highest count that page has shown.
+ *
+ * When the country changes, the page taken up can be catching up with
+ * ratings another page counted already: in the fourth audit India's page
+ * rose by 144 one day and Japan's the next, the same 144 counted twice. So
+ * the new ratings never take the total past the highest count any page has
+ * shown by then, starting from the highest count on the first day read. A
+ * page that was ahead on that first day holds back as many new ratings as it
+ * was ahead, once.
+ *
+ * The stars are left out: a page's bars are its country's mix and don't add
+ * up to its count (Ludo King's page in Japan on 2026-11-15: 10,292,817 in the
+ * bars, 10,339,552 on the page).
+ */
+export function playSteps(rows: RatingDay[]): RatingStep[] {
+  const series = playSeries(rows);
+  const chosen: RatingStep[] = [];
+  for (const [territory, readings] of series) {
+    let highest = readings[0].point.count!;
+    for (let index = 1; index < readings.length; index += 1) {
+      const count = readings[index].point.count!;
+      const step: RatingStep = {
+        date: readings[index].date,
+        since: readings[index - 1].date,
+        territory,
+        newCount: Math.max(0, count - highest),
+        newSum: null,
+        newStars: null,
+        reset: false,
+      };
+      highest = Math.max(highest, count);
+      // Time another country's steps already cover.
+      if (chosen.some((other) => other.since < step.date && step.since < other.date)) continue;
+      chosen.push(step);
+    }
+  }
+  chosen.sort((a, b) => a.date.localeCompare(b.date) || a.since.localeCompare(b.since));
+  const read = series.flatMap(([, readings]) => readings).sort((a, b) => a.date.localeCompare(b.date));
+  if (read.length === 0) return chosen;
+  // The count reached so far, and the highest any page has shown by a step's day.
+  let level = Math.max(...read.filter((entry) => entry.date === read[0].date).map((entry) => entry.point.count!));
+  let ceiling = level;
+  let next = 0;
+  for (const step of chosen) {
+    for (; next < read.length && read[next].date <= step.date; next += 1) ceiling = Math.max(ceiling, read[next].point.count!);
+    step.newCount = Math.max(0, Math.min(step.newCount, ceiling - level));
+    level += step.newCount;
+  }
+  return chosen;
+}
+
+/**
+ * Google Play's buckets. The count and the new ratings are the whole app's,
+ * from wholeAppCounts and playSteps, and show with every country picked; a
+ * country picked on its own has its average and no count, since Google Play
+ * gives none for it. The average with every country picked is the whole
+ * app's row from the report files where there is one, else the countries'
+ * averages side by side.
+ */
+function playBuckets(rows: RatingDay[], options: { territory: string | 'all'; granularity: RatingGranularity; window: DayWindow }): RatingBucket[] {
+  const all = options.territory === 'all';
+  const known = territoriesOf(rows);
+  const averaged = !all ? [options.territory] : known.includes(UNKNOWN_TERRITORY) ? [UNKNOWN_TERRITORY] : known;
+  const readings = new Map(averaged.map((code) => [code, readingsOf(rows, code)]));
+  const counts = all ? wholeAppCounts(rows) : [];
+  const steps = all ? playSteps(rows) : [];
+  return bucketsIn(options.window, options.granularity).map(({ start, end }) => {
+    let count: number | null = null;
+    for (const entry of counts) {
+      if (entry.date > end) break;
+      count = entry.point.count;
+    }
+    const averages: number[] = [];
+    for (const code of averaged) {
+      let newest: RatingPoint | null = null;
+      for (const entry of readings.get(code) ?? []) {
+        if (entry.date > end) break;
+        newest = entry.point;
+      }
+      if (newest) averages.push(newest.average);
+    }
+    const inside = steps.filter((step) => step.date >= start && step.date <= end);
+    const newCount = inside.reduce((total, step) => total + step.newCount, 0);
+    const days = averaged.flatMap((code) =>
+      (readings.get(code) ?? []).filter((entry) => entry.date >= start && entry.date <= end && entry.point.dayAverage !== undefined).map((entry) => entry.point.dayAverage!)
+    );
+    return {
+      start,
+      end,
+      count,
+      average: averages.length > 0 ? averages.reduce((a, b) => a + b, 0) / averages.length : null,
+      newCount,
+      newAverage: null,
+      newStars: null,
+      newUnknown: newCount,
+      dayAverage: days.length > 0 ? days.reduce((a, b) => a + b, 0) / days.length : null,
+      reset: inside.some((step) => step.reset),
+      spansGap: inside.some((step) => step.since < start && step.newCount > 0),
+    };
+  });
+}
+
+/**
+ * The stars to show for one country, or for every country: the newest
+ * reading that has them. On the App Store, every country's newest stars added
+ * up. On Google Play each country's page has its own mix of stars, its bars
+ * near the whole app's count, so adding them up would count the app once per
+ * country: every country shows one page's mix, the newest read, and the
+ * first read of that day when several were.
+ */
+export function newestStars(rows: RatingDay[], territory: string, options: { play?: boolean } = {}): { stars: StarCounts; territories: string[] } | null {
+  const codes = territory === 'all' ? territoriesOf(rows) : [territory];
+  const newest: Array<{ code: string; date: DayString; point: RatingPoint }> = [];
+  for (const code of codes) {
+    const list = readingsOf(rows, code);
+    for (let index = list.length - 1; index >= 0; index -= 1) {
+      const stars = list[index].point.stars;
+      if (stars && starTotal(stars) > 0) {
+        newest.push({ code, date: list[index].date, point: list[index].point });
+        break;
+      }
+    }
+  }
+  if (newest.length === 0) return null;
+  if (options.play) {
+    const [first] = [...newest].sort((a, b) => b.date.localeCompare(a.date) || a.point.at - b.point.at);
+    return { stars: first.point.stars!, territories: [first.code] };
+  }
+  return { stars: newest.reduce((total, entry) => addStars(total, entry.point.stars!), emptyStars()), territories: newest.map((entry) => entry.code) };
+}
+
 /** One country in the table. */
 export interface CountryRatingRow {
   territory: string;
@@ -336,9 +530,10 @@ export interface CountryRatingRow {
 /**
  * Each country as it is now (the ratings table, which every refresh rewrites),
  * with what the history says about the window. A country the history has
- * never read still shows, with no new ratings.
+ * never read still shows, with no new ratings. With `play`, a country has no
+ * count and no new ratings: Google Play's pages give the whole app's.
  */
-export function countryRows(rows: RatingDay[], current: TerritoryRating[], window: DayWindow): CountryRatingRow[] {
+export function countryRows(rows: RatingDay[], current: TerritoryRating[], window: DayWindow, options: { play?: boolean } = {}): CountryRatingRow[] {
   const byTerritory = new Map(current.map((rating) => [rating.territory, rating]));
   const territories = Array.from(new Set([...current.map((rating) => rating.territory), ...territoriesOf(rows)]));
   return territories
@@ -352,7 +547,7 @@ export function countryRows(rows: RatingDay[], current: TerritoryRating[], windo
       // ratings: the history keeps it, for the first rating there to count
       // as new, but the table has nothing to show for it.
       if (!now || now.count === 0) return null;
-      const steps = stepsOf(list, territory).filter((step) => inWindow(step.date, window));
+      const steps = options.play ? [] : stepsOf(list, territory).filter((step) => inWindow(step.date, window));
       const newCount = steps.reduce((total, step) => total + step.newCount, 0);
       const summed = steps.filter((step) => step.newSum !== null && step.newCount > 0);
       const summedCount = summed.reduce((total, step) => total + step.newCount, 0);
@@ -364,7 +559,7 @@ export function countryRows(rows: RatingDay[], current: TerritoryRating[], windo
       return {
         territory,
         average: now.average,
-        count: now.count,
+        count: options.play ? null : now.count,
         ...(now.stars ?? latest?.stars ? { stars: now.stars ?? latest?.stars } : {}),
         newCount,
         newAverage: summedCount > 0 ? summed.reduce((total, step) => total + (step.newSum ?? 0), 0) / summedCount : null,

@@ -44,6 +44,7 @@ import {
   GlobeIcon,
   LayoutDashboardIcon,
   LightbulbIcon,
+  ListOrderedIcon,
   Loader2Icon,
   MessageSquareIcon,
   MessageSquareReplyIcon,
@@ -89,11 +90,12 @@ import { completeThrough, defaultWindow, indexRecords } from '@/lib/growth/metri
 import { getGrowthSettings, setGrowthSettings, useGrowthSettings } from '@/lib/growth/settings';
 import { localDay, manualCounts, useManualTodos } from '@/lib/growth/manualTodos';
 import { configureAssistant, useAssistantNeedsYou, type RefreshResult } from '@/lib/growth/setup/assistant';
-import { isSyncing, metaKeys, syncApp } from '@/lib/growth/sync';
+import { isSyncing, metaKeys, stopAppSync, syncApp } from '@/lib/growth/sync';
 import { bucketFromUri } from '@/lib/growth/play';
 import { syncPlayApp } from '@/lib/growth/playSync';
 import { STORE_WORDS, isPlayApp, playAppId, storeOf, type GrowthStore } from '@/lib/growth/stores';
-import { dueForAutoSync, forgetAutoSync, noteAutoSync } from '@/lib/growth/autoSync';
+import { autoSyncDueAt, dueForAutoSync, forgetAutoSync, noteAutoSync, waitUntil } from '@/lib/growth/autoSync';
+import { noteUserStop, stopHeldUntil } from '@/lib/growth/userStops';
 import { appsListKey, markInsightsSeen } from '@/lib/growth/monitor';
 import type { GrowthApp, SyncProgress, SyncStatus } from '@/lib/growth/types';
 import { useGrowthData } from '@/lib/growth/useGrowthData';
@@ -132,6 +134,7 @@ import { GrowthReviews } from './GrowthReviews';
 import { GrowthRivalReviews } from './GrowthRivalReviews';
 import { Gated, GrowthProvider, StoreImage, type GrowthTab, type GrowthTabOptions, type GrowthView, type OpenProject } from './GrowthShared';
 import { GrowthTimeline } from './GrowthTimeline';
+import { GrowthTopCharts } from './GrowthTopCharts';
 import { GrowthToday, TodayAppStack } from './GrowthToday';
 
 const DESKTOP_URL = 'https://openscrgen.app';
@@ -184,6 +187,7 @@ const NAV: Array<{ label?: string; items: NavItem[] }> = [
       { tab: 'keywords', label: 'Keywords', icon: SearchIcon },
       { tab: 'listing', label: 'Store page', icon: TypeIcon },
       { tab: 'competitors', label: 'Competitors', icon: EyeIcon },
+      { tab: 'charts', label: 'Charts', icon: ListOrderedIcon },
       { tab: 'markets', label: 'Countries', icon: GlobeIcon },
       { tab: 'timeline', label: 'Timeline', icon: CalendarClockIcon },
       { tab: 'reports', label: 'Reports', icon: FileTextIcon },
@@ -247,6 +251,24 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   // its feed states and its Stop belong to the app it is reading.
   const [syncs, setSyncs] = useState<Record<string, { progress: SyncProgress | null; status: SyncStatus | null }>>({});
   const controllers = useRef(new Map<string, AbortController>());
+  // The apps whose sync the user stopped, and stopSync, which every Stop of a
+  // sync calls. Such a stop counts as an automatic sync's attempt, so none
+  // starts again for a while. Before, the stopped attempt was forgotten and
+  // the view started the app again within two seconds, so Stop on an app due
+  // a refresh never stuck (found by the tenth audit's e2e). The Stop is
+  // stored too, for the other windows: the main window's monitor started an
+  // app stopped in a tab window again (the twelfth audit's sweep).
+  const stoppedByUser = useRef(new Set<string>());
+  const stopSync = useCallback((id: string) => {
+    const stop = controllers.current.get(id);
+    if (!stop) return;
+    stoppedByUser.current.add(id);
+    noteUserStop('sync', id);
+    stop.abort();
+    // The sync itself, also one the background monitor started that this
+    // view joined: stopping the view's own wait left that one running.
+    stopAppSync(id);
+  }, []);
   // The sync running per app in this view, for the assistant to wait on.
   const syncWork = useRef(new Map<string, Promise<SyncStatus>>());
   // Apps that owe a sync since Setup changed what a sync reads (syncAfterSetup).
@@ -368,7 +390,8 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   const rivalOwner = picked?.id ?? '';
   const rivals = useRivals(appKnown ? rivalOwner : null);
   // The keyword ranks of an App Store app, for what Ask AI answers from.
-  const keywordState = useKeywords(appKnown && picked && store === 'appstore' ? rivalOwner : null, { days: 40, searches: false });
+  // Ask AI's few lines about keywords, for either store: a Google Play app's list is read too (the web build has none).
+  const keywordState = useKeywords(appKnown && picked ? rivalOwner : null, { days: 40, searches: false });
 
   const loadedData = useGrowthData(picked);
   // With no app there is nothing to wait for: the screens draw empty at once.
@@ -396,7 +419,8 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
 
   // Any app of the account, not only the one in the picker: Today refreshes
   // them all.
-  const runSyncFor = useCallback((target: GrowthApp | null): Promise<SyncStatus> | undefined => {
+  // `onItsOwn`: nobody pressed Refresh (exclusiveSync in sync.ts).
+  const runSyncFor = useCallback((target: GrowthApp | null, how: { onItsOwn?: boolean } = {}): Promise<SyncStatus> | undefined => {
     // Read at call time rather than from the render: a key saved a moment ago
     // under Setup is in the store before this component re-renders.
     const latest = getStoreCredentials();
@@ -409,6 +433,10 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
     // A sync the background monitor started is joined (syncApp hands back the
     // one running), so the header shows it rather than a Refresh that does nothing.
     if (controllers.current.has(id)) return syncWork.current.get(id);
+    // Every sync that starts counts as an attempt, the user's own too (autoSync.ts).
+    // Today looks again the moment a refresh ends, before it has read the new
+    // numbers, and an app the user had just refreshed looked due again then.
+    noteAutoSync(id);
     // A sync that starts now reads the settings as they are, and pays what
     // the app owed. One joined began earlier, so the debt stays for after it.
     if (!isSyncing(id)) owed.current.delete(id);
@@ -421,6 +449,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
     const callbacks = {
       historyDays: current.historyDays,
       signal: stop.signal,
+      onItsOwn: how.onItsOwn,
       onStatus: (next: SyncStatus) => patch({ status: next }),
       onProgress: (next: SyncProgress | null) => patch({ progress: next }),
     };
@@ -432,8 +461,10 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
       .catch((error) => console.error('Growth sync failed', error))
       .finally(() => {
         if (syncWork.current.get(id) === work) syncWork.current.delete(id);
-        // Stopped before it finished: the next look may try again at once.
-        if (stop.signal.aborted) forgetAutoSync(id);
+        // Stopped by the user: no automatic sync for a while, as after any
+        // attempt. Stopped as the view went: showing it again tries again.
+        if (stoppedByUser.current.delete(id)) noteAutoSync(id);
+        else if (stop.signal.aborted) forgetAutoSync(id);
         controllers.current.delete(id);
         setSyncs((all) => {
           const next = { ...all };
@@ -457,7 +488,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   const latestRunSyncFor = useRef(runSyncFor);
   latestRunSyncFor.current = runSyncFor;
   const everyAppRef = useRef<GrowthApp[]>([]);
-  const refreshApps = useCallback((appIds: string[]) => {
+  const refreshApps = useCallback((appIds: string[], how: { onItsOwn?: boolean } = {}) => {
     if (refreshStop.current) return;
     const list = everyAppRef.current.filter((entry) => appIds.includes(entry.id));
     if (list.length === 0) return;
@@ -468,9 +499,11 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
         for (const [index, target] of list.entries()) {
           if (stop.signal.aborted) break;
           setRefreshing({ appId: target.id, index, total: list.length });
-          const work = latestRunSyncFor.current(target);
+          const work = latestRunSyncFor.current(target, how);
           if (!work) continue;
           // Stop ends the app being read too, not only the ones after it.
+          // The header's Stop marks it as the user's (stopSync); this also
+          // runs when the view goes, which is not the user's Stop.
           const end = () => controllers.current.get(target.id)?.abort();
           stop.signal.addEventListener('abort', end);
           try {
@@ -520,12 +553,47 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   // again whenever the numbers age past it with the view on screen. The
   // attempt is shared with the background monitor (autoSync.ts), so a sync
   // that fails is retried an hour later, not on every render.
+  // A refresh the user stopped within the hour, in this window or another,
+  // holds here too (userStops.ts). That is no attempt: counted as one, it kept
+  // the app waiting a second hour after the hold ended (the thirteenth audit).
+  // Whatever holds the app back, the view looks again the moment it ends.
+  // Before, only a Stop in another window got that look. A Stop in this
+  // window counts as an attempt as well, so the view never read the Stop's
+  // hour and waited for its ten-minute tick (the fourteenth audit).
+  const autoLatest = useRef({ active, picked, lastSync: data.lastSync, refreshHours: settings.refreshHours });
+  autoLatest.current = { active, picked, lastSync: data.lastSync, refreshHours: settings.refreshHours };
   useEffect(() => {
     if (!active || !data.loaded || !picked || (!ascApp && !isPlayApp(picked.id))) return;
-    if (!dueForAutoSync(picked.id, data.lastSync, settings.refreshHours)) return;
-    noteAutoSync(picked.id);
-    void runSync();
-  }, [active, data.loaded, data.lastSync, picked, ascApp, settings.refreshHours, runSync, staleCheck]);
+    const dueAt = autoSyncDueAt(picked.id, data.lastSync, settings.refreshHours);
+    if (dueAt === null) return;
+    const app = picked;
+    let gone = false;
+    let later: number | undefined;
+    const lookAgain = (at: number) => {
+      window.clearTimeout(later);
+      later = window.setTimeout(() => setStaleCheck((value) => value + 1), waitUntil(at));
+    };
+    if (dueAt > Date.now()) {
+      lookAgain(dueAt);
+      return () => window.clearTimeout(later);
+    }
+    void stopHeldUntil('sync', app.id).then((until) => {
+      if (until !== null) {
+        if (!gone) lookAgain(until);
+        return;
+      }
+      // Looked at again as it is now: the view may have moved on, or started
+      // the app, while the note was read.
+      const now = autoLatest.current;
+      if (!now.active || now.picked?.id !== app.id || !dueForAutoSync(app.id, now.lastSync, now.refreshHours)) return;
+      noteAutoSync(app.id);
+      void runSyncFor(app, { onItsOwn: true });
+    });
+    return () => {
+      gone = true;
+      window.clearTimeout(later);
+    };
+  }, [active, data.loaded, data.lastSync, picked, ascApp, settings.refreshHours, runSyncFor, staleCheck]);
 
   // Syncs carry on with the editor in front, and stop when the view goes
   // with its window.
@@ -649,7 +717,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
             listing: now.data.listing,
             listingIssues: now.listingIssues,
             today: today(),
-            keywords: now.keywordState.list ? keywordDigest(now.keywordState.list, now.keywordState.history, today()) : null,
+            keywords: now.keywordState.list ? keywordDigest(now.keywordState.list, now.keywordState.history, today(), storeOf(app.id)) : null,
           });
           digestCache.current = { records: now.data.records, reviews: now.data.reviews, insights: now.insights, keywords: now.keywordState.history, digest };
         }
@@ -925,7 +993,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
                   className="h-8"
                   onClick={() => {
                     stopRefresh();
-                    for (const stop of controllers.current.values()) stop.abort();
+                    for (const id of Array.from(controllers.current.keys())) stopSync(id);
                   }}
                   title="Stop refreshing and keep everything loaded so far"
                 >
@@ -951,7 +1019,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
               )}
             </>
           ) : syncing ? (
-            <Button variant="outline" size="sm" className="h-8" onClick={() => controllers.current.get(app.id)?.abort()} title="Stop refreshing and keep everything loaded so far">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => stopSync(app.id)} title="Stop refreshing and keep everything loaded so far">
               <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
               Stop
             </Button>
@@ -972,7 +1040,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
         )}
       </header>
 
-      {mounted && !picked && tab !== 'competitors' && tab !== 'keywords' && tab !== 'ask' && tab !== 'rival-reviews' && tab !== 'review-summary' && tab !== 'today' && (
+      {mounted && !picked && tab !== 'competitors' && tab !== 'keywords' && tab !== 'charts' && tab !== 'ask' && tab !== 'rival-reviews' && tab !== 'review-summary' && tab !== 'today' && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/50 px-4 py-2 text-xs" role="status" data-testid="growth-no-app">
           <span className="min-w-0 flex-1">{appReason}.</span>
           {!desktop ? (
@@ -1044,6 +1112,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
               {tab === 'keywords' && <GrowthKeywords />}
               {tab === 'listing' && <GrowthListing />}
               {tab === 'competitors' && <GrowthCompetitors />}
+              {tab === 'charts' && <GrowthTopCharts />}
               {tab === 'markets' && <GrowthMarkets />}
               {tab === 'timeline' && <GrowthTimeline />}
               {tab === 'reports' && <GrowthReports />}

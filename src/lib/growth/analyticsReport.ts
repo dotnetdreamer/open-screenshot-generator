@@ -193,6 +193,91 @@ export function parseDownloadsReport(text: string, options: ParseOptions = {}): 
   return batch;
 }
 
+/**
+ * Whether a report name is the Detailed level of App Store Discovery and
+ * Engagement, the only report with a `Page Title` column: the name of the
+ * custom product page behind each page view and tap. Read for that split
+ * alone (productPages.ts), never for totals, since the Standard report holds
+ * the same counts and is what the totals come from.
+ */
+export function isProductPagesReport(name: string): boolean {
+  const text = name.toLowerCase();
+  return text.includes('discovery') && text.includes('engagement') && text.includes('detailed');
+}
+
+/** A Detailed engagement file without a column the per-page split needs. */
+export class ProductPagesUnreadable extends Error {
+  constructor(missing: string[]) {
+    super(`The detailed App Analytics file has no ${missing.join(', ')} column, so its split by product page could not be read`);
+    this.name = 'ProductPagesUnreadable';
+  }
+}
+
+/** Product page views and Get taps of one page on one day. */
+export interface PageCounts {
+  views: number;
+  gets: number;
+}
+
+/** The key of the default product page, whatever case Apple writes it in. */
+export const DEFAULT_PAGE = 'default product page';
+
+/**
+ * A `Page Title` cell as a key: the custom product page's name as the user
+ * set it, DEFAULT_PAGE for the default one, and null for "no page" or an
+ * empty cell, which name no product page.
+ */
+export function pageTitleKey(value: string | undefined): string | null {
+  const title = (value ?? '').replace(/\s+/g, ' ').trim();
+  const folded = title.toLowerCase();
+  if (!title || folded === 'null' || folded === 'no page') return null;
+  return folded === DEFAULT_PAGE ? DEFAULT_PAGE : title;
+}
+
+/**
+ * Product page views and Get taps per page and day, from a Detailed
+ * engagement file. A page view counts when it is on a product page; a Get
+ * tap counts when its Engagement Type is Get (Get, Buy or Pre-order, Apple's
+ * documentation says) and it was on a product page. Every date with rows
+ * gets an entry, empty when no row named a page, as the other parsers do.
+ * Throws ProductPagesUnreadable when a column it reads is missing: a renamed
+ * Engagement Type would otherwise read as no Get taps on every page, and the
+ * file would be marked read with its days covered.
+ */
+export function parseProductPagesReport(text: string, options: ParseOptions = {}): Map<string, Record<string, PageCounts>> {
+  const { header, rows } = parseDelimited(text);
+  const col = {
+    date: columnIndex(header, 'Date'),
+    event: columnIndex(header, 'Event'),
+    page: columnIndex(header, 'Page Type'),
+    title: columnIndex(header, 'Page Title'),
+    engagement: columnIndex(header, 'Engagement Type'),
+    counts: columnIndex(header, 'Counts'),
+  };
+  const names: Record<keyof typeof col, string> = { date: 'Date', event: 'Event', page: 'Page Type', title: 'Page Title', engagement: 'Engagement Type', counts: 'Counts' };
+  const missing = (Object.keys(col) as Array<keyof typeof col>).filter((key) => col[key] < 0).map((key) => names[key]);
+  if (missing.length > 0) throw new ProductPagesUnreadable(missing);
+  const out = new Map<string, Record<string, PageCounts>>();
+  const keep = rowFilter(header, options.appId);
+  for (const row of rows) {
+    if (!keep(row)) continue;
+    const date = normalizeDay(row[col.date]);
+    if (!date) continue;
+    const day = out.get(date) ?? {};
+    out.set(date, day);
+    if (!isProductPage(row[col.page])) continue;
+    const title = pageTitleKey(row[col.title]);
+    if (!title) continue;
+    const event = (row[col.event] ?? '').trim().toLowerCase();
+    const counts = numberCell(row[col.counts]);
+    const engagement = (row[col.engagement] ?? '').trim().toLowerCase();
+    const page = (day[title] ??= { views: 0, gets: 0 });
+    if (event.startsWith('page view')) page.views += counts;
+    else if (event.startsWith('tap') && engagement === 'get') page.gets += counts;
+  }
+  return out;
+}
+
 /** Merge several parsed segments of one instance into one batch, before it replaces anything. */
 export function combineBatches(batches: FeedBatch[]): FeedBatch {
   const out: FeedBatch = new Map();

@@ -62,7 +62,8 @@ import { LISTING_LANGUAGES, TERRITORY_CODES, languageCovers, listingLanguageFor,
 import { type ListingChange, type ListingField, type ListingIssue, type ListingSnapshot } from '@/lib/growth/types';
 import { cn } from '@/lib/utils';
 import { EmptyState, Gated, Panel, SectionTitle, StoreImage, useGrowthView } from './GrowthShared';
-import { RankText } from './GrowthKeywords';
+import { RankText } from './GrowthKeywordRanks';
+import { FeaturingReadiness } from './GrowthFeaturing';
 
 const MULTILINE: ListingField[] = ['description', 'whatsNew', 'promotionalText'];
 
@@ -641,6 +642,8 @@ export function GrowthListing() {
             </ul>
           )}
         </Panel>
+
+        {!play && <FeaturingReadiness />}
       </div>
     </div>
   );
