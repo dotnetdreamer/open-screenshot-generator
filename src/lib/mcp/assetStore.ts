@@ -19,7 +19,7 @@ import { db } from '@/database';
 import { writeForCall, type McpCall } from '@/lib/mcp/call';
 import { withBasePath } from '@/lib/basePath';
 import { waitForPicture } from '@/lib/templatePictures';
-import { ASSET_REF_PREFIX, isAssetRef, assetIdFromRef, type MediaAsset } from '@/lib/mediaStore';
+import { ASSET_REF_PREFIX, isAssetRef, assetIdFromRef, typedBlob, type MediaAsset } from '@/lib/mediaStore';
 
 export { ASSET_REF_PREFIX, isAssetRef } from '@/lib/mediaStore';
 const ASSET_ID_PREFIX = 'asset_';
@@ -169,7 +169,7 @@ export async function resolveAssetRef(ref: string): Promise<string> {
   const id = assetIdFromRef(ref);
   const row = await db.media.get(id);
   if (!row) throw new Error(`No asset "${id}". Call list_assets, or upload it again with upload_asset.`);
-  return blobToDataUrl(row.blob);
+  return blobToDataUrl(typedBlob(row.blob, row.mimeType));
 }
 
 /**

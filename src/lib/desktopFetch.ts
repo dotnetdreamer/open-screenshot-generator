@@ -1,13 +1,14 @@
 // The desktop app's fetch: tauri-plugin-http's Rust side, asked through its
 // own commands, with Stop followed until the answer's body has been read.
 //
-// The plugin's own fetch (2.5.9) has two faults this file goes around. It
+// The plugin's own fetch (2.5.9) has three faults this file goes around. It
 // puts listeners on the caller's AbortSignal and never takes them off, so a
 // Stop on a signal shared by many requests, as a look a to z shares one,
 // closed the body of every request that had finished. Each of those bodies
 // was closed already, and the second close failed with "The resource id N is
-// invalid" in a promise nothing catches. And its body stream asks the Rust
-// side for the next chunk on its own, so reads go on after Stop.
+// invalid" in a promise nothing catches. Its body stream asks the Rust side
+// for the next chunk on its own, so reads go on after Stop. And its Response
+// has no headers of its own, so blob() gave every download no type.
 //
 // Here every read is this file's: up to 64 KB are read as soon as the answer
 // comes, as a browser's fetch reads ahead, and the rest when the caller
@@ -195,7 +196,16 @@ export function desktopFetch(invoke: Invoke): typeof fetch {
       if (signal?.aborted) throw stopError(signal);
     }
     const readAhead = answer.status >= 400 ? ERROR_READ_AHEAD_BYTES : READ_AHEAD_BYTES;
-    const response = new Response(empty ? null : bodyOf(invoke, answer.rid, signal, readAhead), { status: answer.status, statusText: answer.statusText });
+    // The headers go to the Response itself as well: blob() takes its type
+    // from these, not from the headers property set below. The plugin's fetch
+    // gives its Response none, so every download's blob had no type, and an
+    // SVG with no type draws nothing (a project opened from Google Drive lost
+    // its SVG pictures). The Response leaves out set-cookie by itself.
+    const response = new Response(empty ? null : bodyOf(invoke, answer.rid, signal, readAhead), {
+      status: answer.status,
+      statusText: answer.statusText,
+      headers: answer.headers,
+    });
     // A Response made here has no url and drops set-cookie from its headers,
     // so both are set as the plugin's fetch sets them, on its copies too.
     const shape = (each: Response) => {

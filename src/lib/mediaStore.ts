@@ -39,6 +39,18 @@ export interface MediaAsset {
   createdAt: Date;
 }
 
+/**
+ * The blob, with the row's type when the blob has none. A blob: URL or a data
+ * URL takes its type from the blob, and an SVG with no type draws nothing (a
+ * PNG still draws: browsers tell it by its bytes). Projects the desktop app
+ * opened from Google Drive were stored with such blobs, because its downloads
+ * came back with no type until desktopFetch.ts kept it. Opening a project
+ * again keeps the rows it has, so they are fixed here, where they are read.
+ */
+export function typedBlob(blob: Blob, mimeType: string | undefined): Blob {
+  return blob.type || !mimeType ? blob : blob.slice(0, blob.size, mimeType);
+}
+
 export interface VideoProbeResult {
   width: number;
   height: number;
@@ -188,7 +200,7 @@ export async function getMediaUrl(id: string): Promise<string | null> {
   if (cached) return cached;
   const asset = await db.media.get(id);
   if (!asset) return null;
-  const url = URL.createObjectURL(asset.blob);
+  const url = URL.createObjectURL(typedBlob(asset.blob, asset.mimeType));
   // Another caller may have raced us; keep the first minted URL.
   const winner = urlCache.get(id);
   if (winner) {

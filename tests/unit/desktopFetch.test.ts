@@ -27,8 +27,9 @@ type Resource =
  * waits for release() before it answers, as when that answer is on its way.
  * `bodyText` is every answer's body, "an answer" unless given; "" is empty.
  * `chunkBytes` hands it over in pieces of that size, as the network may.
+ * `contentType` is every answer's type, "text/plain" unless given.
  */
-function rustSide(options: { heldAnswers?: string[]; heldReads?: Record<string, number[]>; slowEnds?: string[]; status?: number; bodyText?: string; chunkBytes?: number } = {}) {
+function rustSide(options: { heldAnswers?: string[]; heldReads?: Record<string, number[]>; slowEnds?: string[]; status?: number; bodyText?: string; chunkBytes?: number; contentType?: string } = {}) {
   let next = 1;
   const open = new Map<number, Resource>();
   const invalid: string[] = [];
@@ -70,7 +71,7 @@ function rustSide(options: { heldAnswers?: string[]; heldReads?: Record<string, 
               held: options.heldReads?.[url] ?? [],
               slowEnd: options.slowEnds?.includes(url) ?? false,
             });
-            resolve({ status: options.status ?? 200, statusText: 'OK', url, headers: [['content-type', 'text/plain'], ['set-cookie', 'seen=1']], rid: body } as T);
+            resolve({ status: options.status ?? 200, statusText: 'OK', url, headers: [['content-type', options.contentType ?? 'text/plain'], ['set-cookie', 'seen=1']], rid: body } as T);
           };
           resource.cancel = () => {
             open.delete(rid);
@@ -351,6 +352,17 @@ test('the request goes out as the caller wrote it, and the answer keeps its addr
   assert.equal(copy.url, 'https://example.com/form');
   assert.equal(await copy.text(), 'an answer');
   assert.equal(await response.text(), 'an answer');
+});
+
+test('a downloaded blob has the type the server gave, as from a browser fetch, so an SVG picture from Drive draws', { timeout: 5_000 }, async () => {
+  const side = rustSide({ contentType: 'image/svg+xml', bodyText: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+  const response = await side.fetch('https://example.com/picture.svg');
+  const copy = response.clone();
+  assert.equal((await response.blob()).type, 'image/svg+xml');
+  assert.equal((await copy.blob()).type, 'image/svg+xml');
+  // The headers property still shows set-cookie, which a Response leaves out.
+  assert.equal(response.headers.get('set-cookie'), 'seen=1');
+  assert.equal(copy.headers.get('set-cookie'), 'seen=1');
 });
 
 test('an answer with no body leaves nothing open on the Rust side', { timeout: 5_000 }, async () => {
