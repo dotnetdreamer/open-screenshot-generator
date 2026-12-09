@@ -17,6 +17,38 @@ A dev server on `:9002` is started automatically, and an existing one is reused
 (`reuseExistingServer` is on everywhere except CI), so `npm run dev` in another
 terminal makes the suite start instantly.
 
+## Memory guard (macOS)
+
+Playwright's WebKit GPU process has grown to between 5 and 31 GB in minutes on
+a 16 GB Mac four times, and each time macOS ended the user's login session,
+closing every app. The growth lands in the kernel's wired memory, not in the
+process's RSS, so watching the browser processes alone never caught it.
+
+[memory-guard.ts](memory-guard.ts) runs as the config's global setup, so every
+`playwright test` on a Mac gets it. It waits to start while less than 30% of
+memory is free, the memory compressor holds more than 85% of its page limit, or
+another run's test browsers are open (up to five minutes, then it refuses).
+During the run it checks every second and ends the run, killing its browsers and
+workers, when free memory falls under 20%, the compressor passes 95% of its
+limit, wired memory grows by 3 GB, swap grows by 2 GB, or one test browser
+process passes 3 GB (the editor's WebKit page process reaches about 2 GB in a
+normal run). A stopped run prints `[memory guard] Stopped this test run` and
+exits with 99; a finished one prints its lowest free memory and largest growth.
+
+The compressor check is there because free memory can look fine while the Mac is
+in trouble. On 2026-12-05 the compressor held 98% of its limit
+(`sysctl vm.compressor.pages_compressed vm.compressor.pages_compressed_limit`),
+macOS kept killing its own background services for compressor space and
+starting them again, the load average stayed over 300, and free memory read
+51%. It was still there 10 minutes after the last test run ended.
+
+The `E2E_GUARD_*` variables at the top of the file change the limits, and
+`E2E_MEMORY_GUARD=off` turns it off. Don't turn it off on a Mac that has other
+work open. The config also caps runs at 2 workers, and at 1 for each WebKit
+project (`desktop`, `web-webkit`, `web-mobile`). Run one spec file per
+`playwright test` call: the GPU process lives as long as the browser, which a
+worker keeps for its whole run.
+
 ## Projects
 
 | Project | Engine | Tauri | Why it exists |
