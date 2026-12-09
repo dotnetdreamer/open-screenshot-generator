@@ -1569,6 +1569,46 @@ test.describe('sign in with an emailed code', () => {
     expect(await storedSession(page)).toBeNull();
   });
 
+  test('the (i) buttons on the sign-in card line up with what is beside them', async ({ app, page, box }) => {
+    box.answer('POST /auth/email/code', SENT);
+    const middle = (rect: { y: number; height: number } | null) => (rect ? rect.y + rect.height / 2 : NaN);
+
+    const start = await openSignIn(app, page, box);
+    await expect(start.getByRole('button', { name: 'Send code', exact: true })).toBeVisible();
+    // Measured once the card has finished opening.
+    await page.waitForTimeout(400);
+
+    // The (i) under the buttons: its icon ends level with their right edge.
+    const storageInfo = start.getByRole('button', { name: 'What Google Drive and GitHub can save', exact: true });
+    const github = await start.getByRole('button', { name: /^Continue with GitHub/ }).boundingBox();
+    const icon = await storageInfo.locator('svg').boundingBox();
+    expect(github).not.toBeNull();
+    expect(icon).not.toBeNull();
+    expect(Math.abs(icon!.x + icon!.width - (github!.x + github!.width))).toBeLessThanOrEqual(1);
+    // A web build with GitHub sign-in puts it on the line of the token link.
+    // Without that link it has a line of its own under the buttons.
+    const tokenLink = start.getByRole('button', { name: 'Use a GitHub access token', exact: true });
+    const info = await storageInfo.boundingBox();
+    if (await tokenLink.isVisible()) {
+      expect(Math.abs(middle(info) - middle(await tokenLink.boundingBox()))).toBeLessThanOrEqual(1);
+    } else {
+      expect(info!.y).toBeGreaterThanOrEqual(github!.y + github!.height);
+    }
+
+    // The (i) on the code step sits in the middle of the first line of the words.
+    await start.getByRole('textbox', { name: 'Email address', exact: true }).fill('sam@example.com');
+    await start.getByRole('button', { name: 'Send code', exact: true }).click();
+    const codeStep = dialogTitled(page, 'Enter code');
+    await expect(codeStep.getByRole('textbox', { name: 'Sign-in code', exact: true })).toBeVisible();
+    await page.waitForTimeout(400);
+    const firstLine = await codeStep.locator('p', { hasText: 'Enter the 6-digit code sent to' }).evaluate((words) => {
+      const { top } = words.getBoundingClientRect();
+      return { y: top, height: parseFloat(getComputedStyle(words).lineHeight) };
+    });
+    const help = await codeStep.getByRole('button', { name: 'Help with email codes', exact: true }).boundingBox();
+    expect(Math.abs(middle(help) - middle(firstLine))).toBeLessThanOrEqual(1);
+  });
+
   test('with the check working, the sign-in card fits a short window without scrolling', async ({ app, page, box }) => {
     // Enough work to keep the device busy for a second or more, so the panel is
     // measured in its tallest state, with the line that says why.

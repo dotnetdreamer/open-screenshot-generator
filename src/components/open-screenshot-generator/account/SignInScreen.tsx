@@ -508,10 +508,14 @@ export function SignInScreen({
                   </DialogPrimitive.Description>
 
                   <div className="mt-6 sm:mt-8 sm:[@media(max-height:50rem)]:mt-6">
-                    <StorageProviderButtons signIn={storage} variant="hero" disabled={isSending && !waitingForTick} />
-                    <div className="mt-2 flex justify-end">
-                      <StorageSignInInfo />
-                    </div>
+                    <StorageProviderButtons
+                      signIn={storage}
+                      variant="hero"
+                      disabled={isSending && !waitingForTick}
+                      // The icon, not the 20px button around it, ends level
+                      // with the right edge of the buttons above.
+                      info={<StorageSignInInfo className="-mr-[3px]" />}
+                    />
                   </div>
 
                   {emailPaused && (
@@ -579,7 +583,9 @@ export function SignInScreen({
                       Enter the 6-digit code sent to{' '}
                       <span className="break-all font-medium text-neutral-900 dark:text-neutral-100">{email}</span>
                     </DialogPrimitive.Description>
-                    <InfoTip label="Help with email codes">
+                    {/* 2px down puts the 20px button in the middle of the
+                        first line of the words, which is 24px tall. */}
+                    <InfoTip label="Help with email codes" className="mt-0.5">
                       <p>Check your spam folder if the code is missing</p>
                       <p>
                         Only the latest code works

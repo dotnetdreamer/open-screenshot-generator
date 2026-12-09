@@ -26,14 +26,22 @@ export function StorageProviderButtons({
   signIn,
   variant,
   disabled = false,
+  info,
 }: {
   signIn: StorageSignIn;
   disabled?: boolean;
   /** `hero` is the large sign-in screen; `panel` sits inside the account view. */
   variant: 'hero' | 'panel';
+  /**
+   * An (i) for the right end of the line under the buttons. It shares that line
+   * with "Use a GitHub access token" when the link shows, and gets a line of its
+   * own when it does not.
+   */
+  info?: React.ReactNode;
 }) {
   const { busyProvider, showTokenField, setShowTokenField, token, setToken, deviceCode } = signIn;
   const hero = variant === 'hero';
+  const tokenLink = !isTauri() && hasGithubLogin() && !showTokenField;
 
   return (
     <div className={hero ? 'space-y-2.5' : 'space-y-3'}>
@@ -83,15 +91,18 @@ export function StorageProviderButtons({
 
             {/* With a sign-in Worker the popup is the normal path, but a token
                 still works for anyone who prefers it. */}
-            {id === 'github' && !isTauri() && hasGithubLogin() && !showTokenField && (
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-xs text-muted-foreground"
-                onClick={() => setShowTokenField(true)}
-              >
-                Use a GitHub access token
-              </Button>
+            {id === 'github' && tokenLink && (
+              <div className="flex items-center justify-between gap-3">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs text-muted-foreground"
+                  onClick={() => setShowTokenField(true)}
+                >
+                  Use a GitHub access token
+                </Button>
+                {info}
+              </div>
             )}
 
             {id === 'github' && showTokenField && !isTauri() && (
@@ -167,13 +178,14 @@ export function StorageProviderButtons({
           </div>
         );
       })}
+      {info && !tokenLink && <div className="flex justify-end">{info}</div>}
     </div>
   );
 }
 
-export function StorageSignInInfo() {
+export function StorageSignInInfo({ className }: { className?: string }) {
   return (
-    <InfoTip label="What Google Drive and GitHub can save">
+    <InfoTip label="What Google Drive and GitHub can save" className={className}>
       <p>Google Drive saves projects with videos</p>
       <p>GitHub saves projects without videos</p>
     </InfoTip>
