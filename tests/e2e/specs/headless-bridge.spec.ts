@@ -30,8 +30,11 @@ import { Editor } from '../helpers/editor';
  * the row of the project being opened copies that project, not the canvas.
  * An edit the project being left took before the switch is still saved to
  * that project, and a translation that finishes after the switch is saved
- * nowhere. The last test is a document with no artboards, which the editor
- * does not open at all.
+ * nowhere. An export that goes past an artboard is refused, so the CLI does
+ * not report the files that came out as the whole set, and the files an export
+ * names are the ones saved, whatever its artboards are called. A video export
+ * finds the artboards that move without the export dialog ever opening. Then a
+ * document with no artboards, which the editor does not open at all.
  */
 
 interface BridgeStatus {
@@ -864,6 +867,211 @@ test.describe('the headless bridge', () => {
     expect(after.get('proj_left')).toBe(before.get('proj_left'));
     expect(after.get('proj_right')).toBe(before.get('proj_right'));
     expect([...after.values()].join('')).not.toContain('Übersetzt');
+  });
+
+  test('an export that goes past an artboard is refused in its own words, so osg render cannot call the short set done', async ({
+    page,
+    context,
+    isDesktop,
+  }) => {
+    test.setTimeout(120_000);
+    // The second artboard's template picture never loads, so the export goes
+    // past it. The bridge handed the CLI the one file that came out, and
+    // `osg render` listed it as the whole set.
+    await context.route('**/data/projects/e2e-missing-picture.png*', (route) => route.abort('internetdisconnected'));
+    await openHeadless(page);
+    const phone = { position: { x: 0, y: 0 }, size: { width: 1206, height: 2622 }, backgroundColor: '#1e6a56', backgroundType: 'solid', zoom: 1 };
+    const boards = [
+      { ...phone, id: 'ab_bridge_whole', name: 'Whole', elements: [] },
+      {
+        ...phone,
+        id: 'ab_bridge_hole',
+        name: 'Missing picture',
+        position: { x: 1306, y: 0 },
+        elements: [
+          {
+            id: 'bridge_hole_picture',
+            type: 'image',
+            name: 'Picture',
+            imageSrc: '/data/projects/e2e-missing-picture.png',
+            position: { x: 303, y: 1100 },
+            size: { width: 600, height: 400 },
+            rotation: 0,
+            scale: 1,
+          },
+        ],
+      },
+    ];
+    const opened = await page.evaluate(
+      (data) =>
+        (
+          window as unknown as {
+            __osg: { loadProject: (d: unknown[], n: string, i: string) => Promise<boolean> };
+          }
+        ).__osg.loadProject(data, 'Short set', 'proj_short_set'),
+      boards
+    );
+    expect(opened).toBe(true);
+    await expect.poll(async () => (await bridgeStatus(page)).artboards.length).toBe(2);
+
+    const outcome = await page.evaluate(async () => {
+      const bridge = (
+        window as unknown as {
+          __osg: { exportImages: (selection: unknown) => Promise<{ filename: string }[]> };
+        }
+      ).__osg;
+      try {
+        const saved = await bridge.exportImages({ asIs: true, generateFormats: [], currentArtboardOnly: false });
+        return { saved: saved.map((file) => file.filename) };
+      } catch (error) {
+        return { refused: (error as Error).message };
+      }
+    });
+    expect(outcome).toEqual({
+      refused:
+        `"Missing picture" wasn't exported. 1 of 2 images ${isDesktop ? 'saved to /tmp/osg-e2e' : 'downloaded'}. ` +
+        'Some pictures in "Missing picture" did not load. Check your connection, then export again.',
+    });
+  });
+
+  test('the files the bridge names are the files that were saved, whatever the artboards are called', async ({
+    page,
+    isDesktop,
+    tauri,
+  }) => {
+    test.setTimeout(120_000);
+    // The download keeps "Duel: 2 > 1?" as "Duel__2___1_", but the bridge
+    // handed the CLI the name the export asked for, so `osg render` waited
+    // for a file that never came and called a good download missing.
+    const downloads: string[] = [];
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
+    await openHeadless(page);
+    const phone = { size: { width: 1206, height: 2622 }, backgroundColor: '#1e6a56', backgroundType: 'solid', zoom: 1, elements: [] };
+    const boards = [
+      'Duel: 2 > 1? "Yes" / No | maybe * \\ ~ fun',
+      'Family \u{1F468}‍\u{1F469}‍\u{1F467} soft­hyphen',
+      'Long '.repeat(60),
+    ].map((name, index) => ({ ...phone, id: `ab_bridge_name_${index}`, name, position: { x: index * 1306, y: 0 } }));
+    const opened = await page.evaluate(
+      (data) =>
+        (
+          window as unknown as {
+            __osg: { loadProject: (d: unknown[], n: string, i: string) => Promise<boolean> };
+          }
+        ).__osg.loadProject(data, 'Odd names', 'proj_odd_names'),
+      boards
+    );
+    expect(opened).toBe(true);
+    await expect.poll(async () => (await bridgeStatus(page)).artboards.length).toBe(3);
+
+    const named = await page.evaluate(async () => {
+      const saved = await (
+        window as unknown as {
+          __osg: { exportImages: (selection: unknown) => Promise<{ filename: string }[]> };
+        }
+      ).__osg.exportImages({ asIs: true, generateFormats: [], currentArtboardOnly: false });
+      return saved.map((file) => file.filename);
+    });
+    expect(named).toHaveLength(3);
+    let written: string[];
+    if (isDesktop) {
+      written = (await tauri.waitForFiles(3, 60_000)).map((file) => file.path.split('/').pop() ?? file.path);
+    } else {
+      await expect.poll(() => downloads.length, { timeout: 60_000 }).toBe(3);
+      written = downloads;
+    }
+    expect([...written].sort()).toEqual([...named].sort());
+    // A name past 255 bytes is one a browser will not save at all.
+    for (const name of named) expect(new TextEncoder().encode(name).length).toBeLessThan(255);
+  });
+
+  test('a video export through the bridge renders the artboard that moves, numbered among all the artboards, for osg video', async ({
+    page,
+    isDesktop,
+    tauri,
+  }) => {
+    test.setTimeout(180_000);
+    // The editor read which artboards move only while its export dialog was
+    // open. `osg video` never opens it, so the export found no artboard to
+    // render and saved nothing, whatever the project held.
+    const downloads: string[] = [];
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
+    await openHeadless(page);
+    test.skip(
+      !(await page.evaluate(() => typeof VideoEncoder === 'function')),
+      'This engine has no WebCodecs encoder, so it cannot export a video at all.'
+    );
+    const board = (id: string, name: string, x: number, size: { width: number; height: number }, extra: Record<string, unknown> = {}) => ({
+      id,
+      name,
+      position: { x, y: 0 },
+      size,
+      backgroundColor: '#1e6a56',
+      backgroundType: 'solid',
+      zoom: 1,
+      previewDurationSeconds: 1,
+      elements: [] as unknown[],
+      ...extra,
+    });
+    const mover = {
+      id: 'bridge_mover',
+      type: 'shape',
+      shapeType: 'rectangle',
+      name: 'Mover',
+      position: { x: 100, y: 1500 },
+      size: { width: 300, height: 200 },
+      rotation: 0,
+      scale: 1,
+      fillColor: '#2563EB',
+      strokeColor: '#000000',
+      strokeWidth: 0,
+      animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.2 },
+    };
+    const phone = { width: 1206, height: 2622 };
+    // Header art first: a video is numbered among every artboard, which is how
+    // osg manifest reads the number back.
+    const boards = [
+      board('ab_bridge_header', 'Summer sale', 0, { width: 3840, height: 1646 }, { creativeAsset: 'header' }),
+      board('ab_bridge_still', 'Setup: Done', 3940, phone),
+      board('ab_bridge_moving', 'Setup? Done', 5246, phone, { elements: [mover] }),
+    ];
+    const opened = await page.evaluate(
+      (data) =>
+        (
+          window as unknown as {
+            __osg: { loadProject: (d: unknown[], n: string, i: string) => Promise<boolean> };
+          }
+        ).__osg.loadProject(data, 'Moving set', 'proj_moving_set'),
+      boards
+    );
+    expect(opened).toBe(true);
+    await expect.poll(async () => (await bridgeStatus(page)).artboards.length).toBe(3);
+
+    // What `osg video --mode styled` sends.
+    const named = await page.evaluate(async () => {
+      const saved = await (
+        window as unknown as {
+          __osg: { exportVideo: (request: unknown) => Promise<{ filename: string }[]> };
+        }
+      ).__osg.exportVideo({
+        fps: 30,
+        durationSeconds: 1,
+        sizeMode: 'appstore-portrait',
+        rawRecordingOnly: false,
+        keepOverlays: false,
+        currentArtboardOnly: false,
+      });
+      return saved.map((file) => file.filename);
+    });
+    expect(named).toEqual(['03_Setup__Done_AppPreview.mp4']);
+    let written: string[];
+    if (isDesktop) {
+      written = (await tauri.waitForFiles(1, 120_000)).map((file) => file.path.split('/').pop() ?? file.path);
+    } else {
+      await expect.poll(() => downloads.length, { timeout: 120_000 }).toBe(1);
+      written = downloads;
+    }
+    expect(written).toEqual(named);
   });
 
   test('a document with no artboards is not opened, and nothing is stored', async ({ page }) => {

@@ -21,6 +21,7 @@
 import { useSyncExternalStore } from 'react';
 import { parseServiceAccount } from '@/lib/publish/googlePlay';
 import type { AppStoreCredentials, PlayCredentials } from '@/lib/publish/types';
+import { untilStopped } from '../http';
 import type { GrowthStore } from '../stores';
 import { growthBrowser, onDownloadRefused, onDownloadStarted, onKeyFile, type BrowserPort, type CaughtKeyFile } from './browser';
 import {
@@ -236,10 +237,18 @@ export function assistantGoal(): 'stores' | 'seo' {
 let resetAfter = false;
 /** Prompts left before the user has to do something (MAX_STEPS). */
 let budget = MAX_STEPS;
+/**
+ * The user pressed Stop, so nothing wakes the assistant until they do
+ * something. A refresh it started, or a key file the browser saves, still goes
+ * into what it reads next. Before, a refresh that ended after Stop started a
+ * new turn on its own: a prompt to the AI and an answer (the eleventh audit).
+ */
+let quiet = false;
 
-/** The user did something: the assistant may take MAX_STEPS more prompts. */
+/** The user did something: the assistant may take MAX_STEPS more prompts, and things may wake it again. */
 function userActed(): void {
   budget = MAX_STEPS;
+  quiet = false;
 }
 
 function publish(patch: Partial<AssistantSnapshot>): void {
@@ -603,6 +612,8 @@ function wake(what: string, fileKind?: 'apple' | 'play'): void {
     wakeAfter = true;
     return;
   }
+  // Stopped by the user: what woke it waits in `events` for their next word.
+  if (quiet) return;
   // Without an AI the app still saves key files; nobody is there to answer.
   if (env && !env.reason && snapshot.items.length > 0) void run();
 }
@@ -665,6 +676,10 @@ export function answerApproval(id: string, allowed: boolean): void {
 }
 
 function askApproval(action: string, signal: AbortSignal, verb: 'press' | 'choose', where: string | null): Promise<boolean> {
+  // A Stop pressed while the control was looked at: no question is put on
+  // screen, where it waited for an answer after the run had stopped (the
+  // tenth audit's sweep). Its abort listener hears only a Stop still to come.
+  if (signal.aborted) return Promise.reject(stopped());
   const site = (() => {
     try {
       return new URL(browser.state().url ?? '').hostname;
@@ -761,8 +776,13 @@ async function allowed(
 async function step(
   kind: StepKind,
   text: string,
+  signal: AbortSignal,
   work: () => Promise<{ ok: boolean; error?: string } | null>
 ): Promise<{ ok: boolean; error?: string }> {
+  // A click, typing or a choice waits on a look at its control first. A Stop
+  // pressed during that look let the action go ahead anyway (the tenth
+  // audit's sweep), so every action checks here, before it touches the page.
+  if (signal.aborted) throw stopped();
   publish({ phase: 'acting' });
   const id = add({ kind: 'step', step: kind, text, state: 'running' });
   try {
@@ -772,14 +792,43 @@ async function step(
     change(id, { state: ok ? 'done' : 'failed', detail: error });
     return { ok, error };
   } catch (error) {
-    change(id, { state: 'failed', detail: error instanceof Error ? error.message : 'The page did not answer' });
+    const detail = isAbort(error) || signal.aborted ? 'Stopped' : error instanceof Error ? error.message : 'The page did not answer';
+    change(id, { state: 'failed', detail });
     throw error;
   }
+}
+
+/**
+ * The browser's driver for one turn. A look at a control, a click, a choice
+ * or a read of the page can each take up to ten seconds on a busy page, and
+ * the desktop app can't call one off, so Stop ends the wait for it at once
+ * and nothing after it starts. Before, only the page reads did: a Stop while
+ * a list was looked at let its option preview start once the look came
+ * back, and the turn ran until the preview ended too (the thirteenth audit).
+ */
+function stoppable(signal: AbortSignal): BrowserPort['driver'] {
+  const driver = browser.driver;
+  const wrap =
+    <A extends unknown[], R>(call: (...args: A) => Promise<R>) =>
+    (...args: A): Promise<R> =>
+      untilStopped(call.apply(driver, args), signal);
+  return {
+    snapshot: wrap(driver.snapshot),
+    describe: wrap(driver.describe),
+    click: wrap(driver.click),
+    type: wrap(driver.type),
+    pick: wrap(driver.pick),
+    scroll: wrap(driver.scroll),
+    point: wrap(driver.point),
+    clear: wrap(driver.clear),
+    copied: wrap(driver.copied),
+  };
 }
 
 async function performOne(action: AssistantAction, signal: AbortSignal): Promise<Outcome> {
   const current = env;
   if (!current) return 'stop';
+  const page = stoppable(signal);
   // Each job changes only its own setup, whatever the answer asks for.
   if (goal === 'seo' && (STORE_ACTIONS.has(action.do) || (action.do === 'ask_for_key_file' && action.kind === 'apple'))) {
     return failed(
@@ -792,9 +841,11 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
   switch (action.do) {
     case 'open': {
       if (!mayOpen(action.url)) return failed(`open ${action.url}: not allowed. Only the App Store Connect, Google Cloud, Play Console, Search Console and Google Analytics sites open here.`);
-      const done = await step('open', `Opened ${host(action.url)}`, async () => {
-        if (browser.state().open) await browser.go(action.url);
-        else await browser.open(action.url);
+      const done = await step('open', `Opened ${host(action.url)}`, signal, async () => {
+        // The browser gets the Stop too, so a page that waits to be sent is
+        // never sent after it (the fourteenth audit).
+        if (browser.state().open) await untilStopped(browser.go(action.url, signal), signal);
+        else await untilStopped(browser.open(action.url, signal), signal);
         await browser.settle({ signal });
         return { ok: true };
       });
@@ -803,7 +854,7 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
     }
     case 'click': {
       if (!browser.state().open) return failed(`click [${action.ref}]: the browser is closed`);
-      const control = await browser.driver.describe(action.ref);
+      const control = await page.describe(action.ref);
       if (!control?.ok) return failed(`click [${action.ref}]: ${control?.error ?? 'that control is no longer on the page'}. Read the page again.`);
       const name = control.name || `control ${action.ref}`;
       const dialog = control.dialog || null;
@@ -813,8 +864,8 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       const refusal = await allowed(verdict, `click [${action.ref}] "${name}"`, signal, 'press', dialog && isBareAnswer(name) ? dialog : null);
       if (refusal) return refusal;
       // The driver presses it only if it is still the control judged above.
-      const done = await step('click', `Clicked "${name}"`, async () => {
-        const answer = await browser.driver.click(action.ref, expectation(control));
+      const done = await step('click', `Clicked "${name}"`, signal, async () => {
+        const answer = await page.click(action.ref, expectation(control));
         if (answer?.ok) await browser.settle({ signal });
         return answer;
       });
@@ -826,13 +877,13 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       const problem = judgeTyping(action.text);
       if (problem) return failed(`type [${action.ref}]: ${problem}`);
       if (lastPage?.signIn) return failed(`type [${action.ref}]: refused on a sign-in page. The developer signs in themselves.`);
-      const control = await browser.driver.describe(action.ref);
+      const control = await page.describe(action.ref);
       if (!control?.ok) return failed(`type [${action.ref}]: ${control?.error ?? 'that box is no longer on the page'}`);
       const name = control.name || 'the box';
       // The driver looks for a sign-in form again as it types: a click
       // earlier in this answer may have brought one up.
-      const done = await step('type', `Typed in "${name}"`, async () => {
-        const answer = await browser.driver.type(action.ref, action.text, expectation(control));
+      const done = await step('type', `Typed in "${name}"`, signal, async () => {
+        const answer = await page.type(action.ref, action.text, expectation(control));
         if (answer?.ok) await browser.settle({ signal, limitMs: 3000, quietMs: 300 });
         return answer;
       });
@@ -841,12 +892,12 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
     }
     case 'pick': {
       if (!browser.state().open) return failed(`pick in [${action.ref}]: the browser is closed`);
-      const control = await browser.driver.describe(action.ref);
+      const control = await page.describe(action.ref);
       if (!control?.ok) return failed(`pick in [${action.ref}]: ${control?.error ?? 'that list is no longer on the page'}. Read the page again.`);
       const name = control.name || 'the list';
       // A page can act on a choice at once, so the option is judged before
       // it is chosen, by the text the list really has.
-      const preview = await browser.driver.pick(action.ref, action.option, { preview: true });
+      const preview = await page.pick(action.ref, action.option, { preview: true });
       if (!preview?.ok || !preview.picked) {
         return failed(`pick "${action.option}" in [${action.ref}] "${name}": failed: ${preview?.error ?? 'no answer'}`);
       }
@@ -855,9 +906,9 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       const verdict = judgePick(name, option, action.changes, { dialog });
       const refusal = await allowed(verdict, `pick "${option}" in [${action.ref}] "${name}"`, signal, 'choose', name);
       if (refusal) return refusal;
-      const done = await step('pick', `Chose "${option}" in "${name}"`, async () => {
+      const done = await step('pick', `Chose "${option}" in "${name}"`, signal, async () => {
         // The option the user said yes to: the same text, setting the same value.
-        const answer = await browser.driver.pick(action.ref, option, { exact: true, value: preview.value, expect: expectation(control) });
+        const answer = await page.pick(action.ref, option, { exact: true, value: preview.value, expect: expectation(control) });
         if (answer?.ok) await browser.settle({ signal, limitMs: 3000, quietMs: 300 });
         return answer;
       });
@@ -866,14 +917,14 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
     }
     case 'scroll': {
       if (!browser.state().open) return failed('scroll: the browser is closed');
-      const answer = await browser.driver.scroll(action.to);
+      const answer = await page.scroll(action.to);
       await browser.settle({ signal, limitMs: 2000, quietMs: 300 });
       events.push(`scroll ${action.to}: ${answer?.ok ? 'done' : answer?.error ?? 'failed'}`);
       return 'continue';
     }
     case 'point': {
       if (!browser.state().open) return failed('point: the browser is closed');
-      const answer = await browser.driver.point(action.ref, action.note);
+      const answer = await page.point(action.ref, action.note);
       events.push(`point at [${action.ref}]: ${answer?.ok ? 'shown to the developer' : answer?.error ?? 'failed'}`);
       return 'done';
     }
@@ -994,25 +1045,35 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
 
 // --- the loop ---------------------------------------------------------------------
 
-async function readBrowser(): Promise<string | null> {
+/**
+ * The page open in the browser, and what it copied. Stop ends the wait for
+ * either read, which the desktop app can't cancel, and nothing after it runs.
+ * Before, a Stop while the page was read let the turn go on once the read
+ * came back: it read what the page copied and sent the AI a new prompt (the
+ * twelfth audit).
+ */
+async function readBrowser(signal: AbortSignal): Promise<string | null> {
   if (!browser.state().open) {
     lastPage = null;
     return null;
   }
   publish({ phase: 'reading' });
+  const look = stoppable(signal);
   let page: PageSnapshot | null = null;
   try {
-    page = await browser.driver.snapshot();
+    page = await look.snapshot();
   } catch {
+    if (signal.aborted) throw stopped();
     page = null;
   }
+  if (signal.aborted) throw stopped();
   if (!page) return `Address: ${browser.state().url ?? 'unknown'}\n(The page is still loading.)`;
   // The driver hides keys already; this holds if a page slips one past it.
   page = { ...page, text: redactSecrets(page.text) };
   lastPage = page;
   remember(page.text);
   try {
-    const copied = await browser.driver.copied();
+    const copied = await look.copied();
     for (const text of copied?.texts ?? []) {
       if (!seen.includes(text)) {
         remember(text);
@@ -1021,6 +1082,7 @@ async function readBrowser(): Promise<string | null> {
     }
   } catch {
     // Copies are only a convenience.
+    if (signal.aborted) throw stopped();
   }
   return page.text;
 }
@@ -1045,7 +1107,9 @@ async function run(): Promise<void> {
     while (budget > 0) {
       const current = env;
       if (!current || current.reason) break;
-      const page = await readBrowser();
+      const page = await readBrowser(stop.signal);
+      // No prompt goes out after a Stop, whatever the page read did with it.
+      if (stop.signal.aborted) throw stopped();
       publish({ phase: 'thinking' });
       const numbers = current.numbers();
       const prompt = turnPrompt({
@@ -1134,12 +1198,14 @@ export function sendMessage(text: string): void {
 }
 
 export function stopAssistant(): void {
+  if (controller) quiet = true;
   controller?.abort();
 }
 
 function reset(): void {
   goal = 'stores';
   conversation += 1;
+  quiet = false;
   transcript.length = 0;
   events = [];
   seen = [];

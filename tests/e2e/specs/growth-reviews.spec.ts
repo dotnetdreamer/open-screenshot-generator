@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import type { TauriHttpRule } from '../fixtures/tauri-runtime';
 import { TEST_ACCOUNT_RULES, TEST_APP, TEST_KEY, connectTestAccount, gateOf, growthMeta, openGrowth, openGrowthSection, putGrowthRows, section } from '../helpers/growth';
@@ -148,6 +148,34 @@ async function openApp(page: Page) {
   const view = await openGrowthSection(page, 'Overview');
   await expect(view.getByRole('combobox', { name: 'App' })).toContainText(TEST_APP.name);
   return view;
+}
+
+type HeldRead = { __heldRead: { held: boolean; release(): void } };
+
+/**
+ * Holds the growth database's next read (`get`) of the meta row `key` until
+ * `__heldRead.release()`. Dexie takes the answer in the request's
+ * `onsuccess`, so that handler is called late. `__heldRead.held` turns true
+ * once it is held.
+ */
+async function holdNextRead(page: Page, key: string): Promise<void> {
+  await page.evaluate((key) => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const hold = { held: false, release: () => open() };
+    (window as unknown as HeldRead).__heldRead = hold;
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, query: IDBValidKey | IDBKeyRange) {
+      const request = get.call(this, query);
+      if (this.name === 'meta' && query === key && !hold.held) {
+        hold.held = true;
+        let handler: ((this: IDBRequest, event: Event) => unknown) | null = null;
+        Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => handler, set: (value) => (handler = value) });
+        request.addEventListener('success', (event) => void gate.then(() => handler?.call(request, event)));
+      }
+      return request;
+    };
+  }, key);
 }
 
 async function httpRequests(page: Page): Promise<Array<{ method: string; url: string; body: string | null }>> {
@@ -428,6 +456,289 @@ test.describe('growth ratings and reviews', () => {
         await expect(view.locator('[data-review-id]')).toHaveCount(2);
         await expect(view.locator(`[data-review-id="${newest[0].id}"]`)).toBeVisible();
         await expect(view.locator(`[data-review-id="${newest[1].id}"]`)).toBeVisible();
+      });
+    });
+
+    test.describe("when the second page of a competitor's reviews fails", () => {
+      // A full first page of new reviews, and a second page Apple fails on.
+      const NEWEST = Array.from({ length: 50 }, (_, index) => ({ id: String(9101 + index), rating: 4, title: `New ${index + 1}`, body: `A new review, number ${index + 1}.`, days: 0 }));
+      const FEED = (page: number) => `^GET https://itunes\\.apple\\.com/us/rss/customerreviews/page=${page}/id=${RIVAL_ID}/sortby=mostrecent/json$`;
+      test.use({
+        tauriConfig: {
+          http: [
+            ...TEST_ACCOUNT_RULES,
+            { match: FEED(1), headers: { 'content-type': 'text/javascript; charset=UTF-8' }, body: feed(NEWEST) },
+            { match: FEED(2), status: 500, body: '' },
+            ...RIVAL_RULES,
+          ],
+        },
+      });
+
+      test('the page read before it is kept, and the kept reviews keep their date and depth (twelfth audit)', async ({ app, page }) => {
+        await followRival(page);
+        // Two pages kept from a week ago, so showing the reviews reads both again.
+        const weekAgo = Date.now() - 7 * 86_400_000;
+        const kept = [8001, 8002, 8003].map((id, index) => ({
+          id: String(id),
+          appId: RIVAL_ID,
+          territory: 'US',
+          rating: 3,
+          title: `Kept ${index + 1}`,
+          body: 'Read a week ago.',
+          author: `reviewer ${id}`,
+          date: new Date(weekAgo - (index + 1) * 86_400_000).toISOString(),
+        }));
+        const key = `rivals:reviews:${RIVAL_ID}:US`;
+        await putGrowthRows(page, { meta: [{ key, value: { appId: RIVAL_ID, territory: 'US', reviews: kept, fetchedAt: weekAgo, pages: 2, complete: false } }] });
+        await app.goto();
+        await app.dismissStartDialog();
+        const view = await openApp(page);
+        await section(view, 'Competitor reviews').click();
+        const screen = view.getByTestId('growth-rival-reviews');
+        await expect(screen.getByText('The App Store did not send the reviews. Try again in a minute')).toBeVisible({ timeout: 30_000 });
+        const set = await growthMeta<{ reviews: Array<{ id: string }>; pages: number; fetchedAt: number; complete: boolean }>(page, key);
+        // The twelfth audit's sweep: a failure or a Stop on a later page lost
+        // the pages read before it.
+        expect(set?.reviews).toHaveLength(53);
+        // The new page doesn't reach the kept reviews yet, so the set keeps
+        // its date and depth, and the next read starts at the newest page again.
+        expect(set).toEqual(expect.objectContaining({ pages: 2, fetchedAt: weekAgo, complete: false }));
+      });
+    });
+
+    test.describe("when a competitor's reviews fail on the second page and are shown again", () => {
+      // A full first page of new reviews, a second page Apple fails on at
+      // first, and a third that reaches the reviews kept a week ago.
+      const NEWEST = Array.from({ length: 50 }, (_, index) => ({ id: String(9301 + index), rating: 4, title: `Newest ${index + 1}`, body: `A new review, number ${index + 1}.`, days: 0 }));
+      const MIDDLE = Array.from({ length: 50 }, (_, index) => ({ id: String(9401 + index), rating: 2, title: `Middle ${index + 1}`, body: `A review from the second page, number ${index + 1}.`, days: 1 }));
+      const OLDER = [8001, 8002, 8003].map((id, index) => ({ id: String(id), rating: 3, title: `Kept ${index + 1}`, body: 'Read a week ago.', days: 8 + index }));
+      const FEED = (page: number) => `^GET https://itunes\\.apple\\.com/us/rss/customerreviews/page=${page}/id=${RIVAL_ID}/sortby=mostrecent/json$`;
+      const JS = { 'content-type': 'text/javascript; charset=UTF-8' };
+      test.use({
+        tauriConfig: {
+          http: [
+            ...TEST_ACCOUNT_RULES,
+            { match: FEED(1), headers: JS, body: feed(NEWEST) },
+            { match: FEED(2), status: 500, body: '' },
+            { match: FEED(3), headers: JS, body: feed(OLDER) },
+            ...RIVAL_RULES,
+          ],
+        },
+      });
+
+      const key = `rivals:reviews:${RIVAL_ID}:US`;
+      const failed = 'The App Store did not send the reviews. Try again in a minute';
+      /** The three reviews kept from three pages, read at `fetchedAt`. */
+      async function keepOlder(page: Page, fetchedAt: number) {
+        const kept = OLDER.map((entry) => ({
+          id: entry.id,
+          appId: RIVAL_ID,
+          territory: 'US',
+          rating: entry.rating,
+          title: entry.title,
+          body: entry.body,
+          author: `reviewer ${entry.id}`,
+          date: new Date(Date.now() - entry.days * 86_400_000).toISOString(),
+        }));
+        await putGrowthRows(page, { meta: [{ key, value: { appId: RIVAL_ID, territory: 'US', reviews: kept, fetchedAt, pages: 3, complete: false } }] });
+      }
+      /** Apple answers the second page now, and the reviews are shown again. They are read from the newest page down to the kept ones. */
+      async function showAgain(page: Page, view: Locator, since: number) {
+        await page.evaluate(
+          ({ body, headers }) => {
+            for (const rule of (window as any).__E2E_TAURI__.config.http) {
+              if (String(rule.match).includes('page=2/')) Object.assign(rule, { status: 200, body, headers });
+            }
+          },
+          { body: feed(MIDDLE), headers: JS }
+        );
+        const asked = (await httpRequests(page)).length;
+        await section(view, 'Reviews').click();
+        await section(view, 'Competitor reviews').click();
+        await expect.poll(async () => (await growthMeta<{ fetchedAt: number }>(page, key))?.fetchedAt, { timeout: 30_000 }).toBeGreaterThan(since);
+        const set = await growthMeta<{ reviews: Array<{ id: string }>; loose?: string[] }>(page, key);
+        // Before, this read met the reviews the failed one had kept on its
+        // first page, called the set read, and the second page's fifty stayed
+        // missing for good.
+        expect(set?.reviews.map((review) => review.id)).toEqual(expect.arrayContaining(MIDDLE.map((entry) => entry.id)));
+        expect(set?.reviews).toHaveLength(103);
+        expect(set?.loose).toBeUndefined();
+        const pages = (await httpRequests(page))
+          .slice(asked)
+          .filter((request) => request.url.includes('/rss/customerreviews/'))
+          .map((request) => /page=(\d+)/.exec(request.url)?.[1]);
+        expect(pages).toEqual(['1', '2', '3']);
+      }
+
+      test('the next read goes past the page it kept and fills the gap under it (thirteenth audit)', async ({ app, page }) => {
+        await followRival(page);
+        // Kept a week ago, so showing the reviews reads them again.
+        const weekAgo = Date.now() - 7 * 86_400_000;
+        await keepOlder(page, weekAgo);
+        await app.goto();
+        await app.dismissStartDialog();
+        const view = await openApp(page);
+        await section(view, 'Competitor reviews').click();
+        const screen = view.getByTestId('growth-rival-reviews');
+        await expect(screen.getByText(failed)).toBeVisible({ timeout: 30_000 });
+        expect((await growthMeta<{ reviews: unknown[] }>(page, key))?.reviews).toHaveLength(53);
+        await showAgain(page, view, weekAgo);
+      });
+
+      test('a Refresh that fails on the second page is read again the next time, though the reviews are new (thirteenth audit)', async ({ app, page }) => {
+        await followRival(page);
+        // Kept an hour ago: new enough that showing them reads nothing.
+        const hourAgo = Date.now() - 3_600_000;
+        await keepOlder(page, hourAgo);
+        await app.goto();
+        await app.dismissStartDialog();
+        const view = await openApp(page);
+        await section(view, 'Competitor reviews').click();
+        const screen = view.getByTestId('growth-rival-reviews');
+        await expect(screen.getByText('Kept 1', { exact: true })).toBeVisible({ timeout: 30_000 });
+        await screen.getByRole('button', { name: 'Refresh', exact: true }).click();
+        await expect(screen.getByText(failed)).toBeVisible({ timeout: 30_000 });
+        const kept = await growthMeta<{ reviews: unknown[]; fetchedAt: number }>(page, key);
+        expect(kept?.reviews).toHaveLength(53);
+        expect(kept?.fetchedAt).toBe(hourAgo);
+        // Before, the set still counted as new, so showing it again read
+        // nothing and the gap stayed until it was six hours old.
+        await showAgain(page, view, hourAgo);
+      });
+    });
+
+    test.describe("when a competitor's reviews kept a week ago fill one page", () => {
+      // A busy week: two full pages of new reviews. The page kept a week ago
+      // is the third now, and a fourth, short page ends the feed.
+      const NEWEST = Array.from({ length: 50 }, (_, index) => ({ id: String(9501 + index), rating: 4, title: `This week ${index + 1}`, body: `A new review, number ${index + 1}.`, days: 0 }));
+      const MIDDLE = Array.from({ length: 50 }, (_, index) => ({ id: String(9601 + index), rating: 2, title: `Earlier this week ${index + 1}`, body: `A review from the second page, number ${index + 1}.`, days: 2 }));
+      const OLDER = Array.from({ length: 50 }, (_, index) => ({ id: String(8101 + index), rating: 3, title: `Week old ${index + 1}`, body: 'Read a week ago.', days: 8 + Math.floor(index / 5) }));
+      const OLDEST = [8001, 8002].map((id, index) => ({ id: String(id), rating: 5, title: `Last month ${index + 1}`, body: 'From last month.', days: 30 + index }));
+      const FEED = (page: number) => `^GET https://itunes\\.apple\\.com/us/rss/customerreviews/page=${page}/id=${RIVAL_ID}/sortby=mostrecent/json$`;
+      const JS = { 'content-type': 'text/javascript; charset=UTF-8' };
+      test.use({
+        tauriConfig: {
+          http: [
+            ...TEST_ACCOUNT_RULES,
+            { match: FEED(1), headers: JS, body: feed(NEWEST) },
+            { match: FEED(2), headers: JS, body: feed(MIDDLE) },
+            { match: FEED(3), headers: JS, body: feed(OLDER) },
+            { match: FEED(4), headers: JS, body: feed(OLDEST) },
+            ...RIVAL_RULES,
+          ],
+        },
+      });
+
+      const key = `rivals:reviews:${RIVAL_ID}:US`;
+      const weekAgo = Date.now() - 7 * 86_400_000;
+      const asKept = (entries: Array<{ id: string; rating: number; title: string; body: string; days: number }>) =>
+        entries.map((entry) => ({
+          id: entry.id,
+          appId: RIVAL_ID,
+          territory: 'US',
+          rating: entry.rating,
+          title: entry.title,
+          body: entry.body,
+          author: `reviewer ${entry.id}`,
+          date: new Date(Date.now() - entry.days * 86_400_000).toISOString(),
+        }));
+      /** The pages of the feed asked for since `from` requests. */
+      const pagesAsked = async (page: Page, from: number) =>
+        (await httpRequests(page))
+          .slice(from)
+          .filter((request) => request.url.includes('/rss/customerreviews/'))
+          .map((request) => /page=(\d+)/.exec(request.url)?.[1]);
+      /** Shows Competitor reviews and waits for the read that starts, which reads past `since`. */
+      async function show(page: Page, view: Locator, since: number) {
+        await section(view, 'Competitor reviews').click();
+        await expect.poll(async () => (await growthMeta<{ fetchedAt: number }>(page, key))?.fetchedAt, { timeout: 30_000 }).toBeGreaterThan(since);
+        return (await growthMeta<{ reviews: Array<{ id: string }>; loose?: string[]; fetchedAt: number }>(page, key))!;
+      }
+
+      test('showing them reads on past that page until it meets the kept reviews (fourteenth audit)', async ({ app, page }) => {
+        await followRival(page);
+        await putGrowthRows(page, { meta: [{ key, value: { appId: RIVAL_ID, territory: 'US', reviews: asKept(OLDER), fetchedAt: weekAgo, pages: 1, complete: false } }] });
+        await app.goto();
+        await app.dismissStartDialog();
+        const view = await openApp(page);
+        const set = await show(page, view, weekAgo);
+        // Before, the read stopped at the one page the set had, called the set
+        // read, and the second page's fifty never showed.
+        expect(set.reviews.map((review) => review.id)).toEqual(expect.arrayContaining(MIDDLE.map((entry) => entry.id)));
+        expect(set.reviews).toHaveLength(150);
+        expect(set.loose).toBeUndefined();
+        expect(await pagesAsked(page, 0)).toEqual(['1', '2', '3']);
+
+        // Refresh reads those three pages again, and not the fourth: it meets
+        // the kept reviews on the first page, and stops at the depth it had.
+        const asked = (await httpRequests(page)).length;
+        await view.getByTestId('growth-rival-reviews').getByRole('button', { name: 'Refresh', exact: true }).click();
+        await expect.poll(async () => (await growthMeta<{ fetchedAt: number }>(page, key))?.fetchedAt, { timeout: 30_000 }).toBeGreaterThan(set.fetchedAt);
+        expect(await pagesAsked(page, asked)).toEqual(['1', '2', '3']);
+      });
+
+      test('after a read that stopped on its second page, the next one reads on past the one page kept (fourteenth audit)', async ({ app, page }) => {
+        await followRival(page);
+        // What a read that stopped on the second page leaves: the first page,
+        // marked as having a gap under it, over the one page kept a week ago.
+        await putGrowthRows(page, {
+          meta: [
+            {
+              key,
+              value: {
+                appId: RIVAL_ID,
+                territory: 'US',
+                reviews: [...asKept(NEWEST), ...asKept(OLDER)],
+                fetchedAt: weekAgo,
+                pages: 1,
+                complete: false,
+                loose: NEWEST.map((entry) => entry.id),
+              },
+            },
+          ],
+        });
+        await app.goto();
+        await app.dismissStartDialog();
+        const view = await openApp(page);
+        const set = await show(page, view, weekAgo);
+        // Before, it read the first page again, stopped at the depth of one
+        // page, and dropped the mark of the gap: the fifty under the first
+        // page stayed missing, and the set counted as read for six hours.
+        expect(set.reviews.map((review) => review.id)).toEqual(expect.arrayContaining(MIDDLE.map((entry) => entry.id)));
+        expect(set.reviews).toHaveLength(150);
+        expect(set.loose).toBeUndefined();
+        expect(await pagesAsked(page, 0)).toEqual(['1', '2', '3']);
+      });
+    });
+
+    test.describe('with Claude Code signed in, its answer held', () => {
+      test.use({
+        tauriConfig: { http: [...TEST_ACCOUNT_RULES, ...RIVAL_RULES], responses: { abs_claude_detect: CLAUDE_READY }, held: ['abs_claude_prompt'] },
+      });
+
+      test('Stop while the summaries kept are read keeps no summary from the answer', async ({ page, tauri }) => {
+        await tauri.setResponse(
+          'abs_claude_prompt',
+          JSON.stringify({ headline: 'People like the streaks', liked: [{ theme: 'Streaks', detail: 'People like keeping a streak.', reviews: ['r1', 'r2'] }], disliked: [], requests: [], ideas: [] })
+        );
+        const view = await openApp(page);
+        await section(view, 'Review summary').click();
+        const summary = view.getByTestId('growth-review-summary');
+        await summary.getByRole('button', { name: 'Write summary' }).click();
+        await expect.poll(async () => (await tauri.callsTo('abs_claude_prompt')).length, { timeout: 30_000 }).toBe(1);
+        // The answer comes, and the read of the summaries kept before it waits.
+        await holdNextRead(page, `reviews:summaries:${TEST_APP.id}`);
+        await page.evaluate(() => (window as unknown as { __E2E_TAURI__: { releaseCommands(): number } }).__E2E_TAURI__.releaseCommands());
+        await expect.poll(() => page.evaluate(() => (window as unknown as HeldRead).__heldRead.held), { timeout: 10_000 }).toBe(true);
+        await summary.getByRole('button', { name: 'Stop', exact: true }).click();
+        await page.evaluate(() => (window as unknown as HeldRead).__heldRead.release());
+        await expect(summary.getByRole('button', { name: 'Stop', exact: true })).toBeHidden({ timeout: 10_000 });
+        await page.waitForTimeout(1_000);
+        // The eleventh audit: an answer that came as the user pressed Stop was
+        // kept as a new summary.
+        expect(await growthMeta(page, `reviews:summaries:${TEST_APP.id}`), 'the answer was kept as a summary').toBeUndefined();
+        await expect(view.getByTestId('growth-review-summary-card')).toHaveCount(0);
+        await expect(summary.getByRole('button', { name: 'Write summary', exact: true })).toBeVisible();
       });
     });
   });

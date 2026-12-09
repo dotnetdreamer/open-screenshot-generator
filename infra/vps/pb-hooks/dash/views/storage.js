@@ -100,6 +100,20 @@ const CAP_DIRS = 4000;
  */
 const LIST_CAP = 25;
 
+const ITEM_NAMES = {
+  users: 'Accounts',
+  posts: 'Posts',
+  comments: 'Comments',
+  post_likes: 'Post likes',
+  post_saves: 'Saved posts',
+  comment_likes: 'Comment likes',
+  follows: 'Follows',
+  cloud_projects: 'Cloud projects',
+  cloud_project_assets: 'Project attachments',
+  settings: 'Settings',
+  mod_log: 'Moderation actions',
+};
+
 /** Milliseconds, printed so a slow walk reads as slow rather than as a big number. */
 function took(ms) {
   const value = Number(ms);
@@ -121,7 +135,7 @@ function took(ms) {
 function ownerLabel(row) {
   if (row.name) return row.name;
   if (row.handle) return `@${row.handle}`;
-  return row.u || 'no owner id';
+  return row.u || 'Owner unknown';
 }
 
 const ownerIsOrphan = (row) => !row.name && !row.handle;
@@ -174,10 +188,10 @@ function nameChart(host, label) {
 function diskPanel(disk, measured) {
   if (!measured) {
     return emptyState(
-      'The disk has not been walked yet',
-      `Nothing on this page has touched the filesystem. Measure disk walks the storage directory and totals every file on it, which is the only way to see the post images, the avatars and anything else the database has no size column for. It stops at ${n(
+      'Uploaded files haven\'t been measured',
+      `Choose Measure files to count up to ${n(
         CAP_FILES
-      )} files or ${n(CAP_DIRS)} directories, whichever comes first`
+      )} files or ${n(CAP_DIRS)} folders, whichever comes first`
     );
   }
 
@@ -191,8 +205,8 @@ function diskPanel(disk, measured) {
      * further down the page are unaffected by it.
      */
     return errorState(
-      'The walk ran and could not read the filesystem',
-      'The box answered with no disk figure at all, which means the storage directory could not be opened or the data directory is not where this process expects it. Everything below still holds: those numbers come from the database and never touch a file'
+      'Could not measure uploaded files',
+      'Choose Measure again to retry. The saved project totals are below'
     );
   }
 
@@ -203,19 +217,17 @@ function diskPanel(disk, measured) {
   const floor = capped ? 'at least ' : '';
 
   const capNote = capped
-    ? `<p class="note">${chip('capped', 'warn')}
-        <span class="dim">The walk hit its bound of ${esc(n(CAP_FILES))} files or ${esc(
-          n(CAP_DIRS)
-        )} directories and stopped there, so every number in this panel is a floor and the real totals are larger. Nothing here is wrong, it is incomplete</span></p>`
+    ? `<p class="note">${chip('partial total', 'warn')}
+        <span class="dim">The check stopped at ${esc(n(CAP_FILES))} files or ${esc(n(CAP_DIRS))} folders. The full totals may be higher</span></p>`
     : '';
 
   return (
     `<dl class="kv">
-      <dt>Path</dt><dd class="mono">${esc(disk.path || 'unknown')}</dd>
-      <dt>Total on disk</dt><dd class="strong">${esc(floor)}${esc(bytes(disk.bytes))}</dd>
+      <dt>Folder location</dt><dd class="mono">${esc(disk.path || 'unknown')}</dd>
+      <dt>Uploaded file size</dt><dd class="strong">${esc(floor)}${esc(bytes(disk.bytes))}</dd>
       <dt>Files</dt><dd>${esc(floor)}${esc(n(disk.files))}</dd>
-      <dt>Directories</dt><dd>${esc(floor)}${esc(n(disk.dirs))}</dd>
-      <dt>Walk took</dt><dd>${esc(took(disk.ms))}</dd>
+      <dt>Folders</dt><dd>${esc(floor)}${esc(n(disk.dirs))}</dd>
+      <dt>Time taken</dt><dd>${esc(took(disk.ms))}</dd>
     </dl>` + capNote
   );
 }
@@ -242,16 +254,16 @@ function diskGap(disk, tracked) {
   if (gap > 0) {
     return `<p class="note">${esc(capped ? 'At least ' : '')}${esc(
       bytes(gap)
-    )} of what the walk found is not accounted for by any byte column: post images, avatars, and every other file uploaded through a field that does not record a size. The database half of this page cannot see any of it</p>`;
+    )} more than the saved project total below. Post images, profile pictures and other uploads can account for the difference</p>`;
   }
 
   if (capped) {
-    return `<p class="note">The capped walk totalled less than the database already accounts for, which is what a cap looks like rather than a problem: it stopped before it reached the cloud project files. There is nothing to read into the difference until a walk finishes without being cut short</p>`;
+    return `<p class="note">The check stopped early. The file total is incomplete</p>`;
   }
 
-  return `<p class="note">The walk completed and found ${esc(
-    bytes(Math.abs(gap))
-  )} less than the two byte columns claim. That is a contradiction: either files were deleted from the disk without their rows going with them, or a save recorded a size it never wrote. Integrity is the page that looks at drift like this</p>`;
+  if (gap === 0) return '';
+
+  return `<p class="note">The measured files take up ${esc(bytes(Math.abs(gap)))} less than the saved project totals. Some files may be missing, or a saved size may be out of date</p>`;
 }
 
 // ------------------------------------------------------- the database half ---
@@ -264,19 +276,19 @@ function kpis(data) {
 
   const tiles = [
     {
-      label: 'Tracked bytes',
+      label: 'Total cloud project size',
       value: bytes(tracked),
-      meta: `documents and assets across ${n(projects.projects)} projects`,
+      meta: `project files and attachments across ${n(projects.projects)} projects`,
     },
     {
-      label: 'Project documents',
+      label: 'Project files',
       value: bytes(projects.doc_bytes),
-      meta: 'one project.json per row',
+      meta: 'one main file per project',
     },
     {
-      label: 'Project assets',
+      label: 'Project attachments',
       value: bytes(projects.asset_bytes),
-      meta: `${n(projects.assets)} asset rows, ${pct(projects.asset_bytes, tracked)} of tracked`,
+      meta: `${n(projects.assets)} files, ${pct(projects.asset_bytes, tracked)} of cloud project size`,
     },
     {
       label: 'Cloud projects',
@@ -284,14 +296,14 @@ function kpis(data) {
       meta: `${n(projects.shared)} shared by link, ${n(projects.hidden)} hidden`,
     },
     {
-      label: 'Posts carrying images',
+      label: 'Posts with images',
       value: n(images.posts),
-      meta: 'no size column exists for these',
+      meta: '',
     },
     {
-      label: 'Screens declared',
+      label: 'Screenshots listed on posts',
       value: n(images.screens),
-      meta: 'what the share form reported, summed over every post and not only the ones above',
+      meta: 'total entered when posts were published',
     },
   ];
 
@@ -300,7 +312,7 @@ function kpis(data) {
       (tile) => `<div class="kpi">
         <div class="kpi-label">${esc(tile.label)}</div>
         <div class="kpi-value">${esc(tile.value)}</div>
-        <div class="kpi-meta">${esc(tile.meta)}</div>
+        ${tile.meta ? `<div class="kpi-meta">${esc(tile.meta)}</div>` : ''}
       </div>`
     )
     .join('');
@@ -322,18 +334,12 @@ function assetDriftLine(projects) {
   const actual = Number(projects.asset_size_sum || 0);
 
   if (cached === actual) {
-    return `<p class="note">${chip('agrees', 'good')}
-      <span>The project rows and the asset rows both total ${esc(
-        bytes(actual)
-      )}, so the cached column is current</span></p>`;
+    return `<p class="note">${chip('matches', 'good')}
+      <span>Projects and their listed attachments show the same total of ${esc(bytes(actual))}</span></p>`;
   }
 
-  return `<p class="note">${chip('disagrees', 'warn')}
-    <span class="dim">The project rows total ${esc(bytes(cached))} in assets and the asset rows themselves total ${esc(
-      bytes(actual)
-    )}, a difference of ${esc(
-      bytes(Math.abs(cached - actual))
-    )}. The asset rows are the ones that came from real uploads, so the cached column on the project is the stale half</span></p>`;
+  return `<p class="note">${chip('sizes differ', 'warn')}
+    <span class="dim">Projects report ${esc(bytes(cached))} for attachments. The listed attachments add up to ${esc(bytes(actual))}, a difference of ${esc(bytes(Math.abs(cached - actual)))}</span></p>`;
 }
 
 // ----------------------------------------------------------------- the page ---
@@ -360,25 +366,19 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Storage</h2>
-        <div class="sub">What is on the disk, what the database can count, and the large part of it that no column records</div>
+        <div class="sub">Check how much space uploads and cloud projects use</div>
       </div>
     </div>
 
     <div class="finding is-active">
       <div class="finding-head">
         <div>
-          <h3>Post images are not counted in anything below</h3>
-          <div class="sub">Every byte total on this page comes from the two size columns a cloud project save writes. Nothing in this schema records the size of an uploaded post image</div>
+          <h3>Where to find the size of post images</h3>
         </div>
       </div>
       <div class="finding-body">
         <div class="card-body">
-          <p class="note">
-            <span class="mono">posts.images</span> is a list of filenames and <span class="mono">image_meta</span> carries aspect, fit and label. Neither one carries a size, and no other column on this box does either, so the database cannot answer how much disk the feed is using. It is not that the number is zero, it is that there is no number to read
-          </p>
-          <p class="note">
-            Measure disk, below, walks the storage directory and totals the files themselves. That is the only way to see the post images, the avatars, and everything else uploaded through a file field
-          </p>
+          <p class="note">Choose Measure files to include post images and profile pictures in the total. The saved project sizes below cover cloud projects and their attachments only.</p>
         </div>
       </div>
     </div>
@@ -443,7 +443,7 @@ export async function render(root) {
     // this branch tests for the absence of data and not for `loading`.
     if (!state.data) {
       body.innerHTML =
-        (state.error ? errorState('Storage could not be read', state.error) : '') +
+        (state.error ? errorState('Could not load storage figures', state.error) : '') +
         (state.error
           ? '<div class="btn-row"><button class="btn" type="button" data-load data-measure="0">Try again</button></div>'
           : skeleton('tiles', 6) + skeleton('rows', 4));
@@ -468,18 +468,17 @@ export async function render(root) {
     const ownedMissing = Math.max(0, Number(projects.projects || 0) - ownedShown);
 
     body.innerHTML = `
-      ${state.error ? errorState('The last refresh failed, so these figures are the previous ones', state.error) : ''}
+      ${state.error ? errorState('Could not refresh. Showing the most recent figures', state.error) : ''}
 
-      <div class="section-title">Disk</div>
+      <div class="section-title">Uploaded files</div>
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>The storage directory</h3>
-            <div class="sub">A bounded walk of every file PocketBase has written, run only when asked</div>
+            <h3>Size of uploaded files</h3>
           </div>
           <div class="spacer"></div>
           <button class="btn btn-primary" type="button" data-load data-measure="1">
-            ${state.measured ? 'Measure again' : 'Measure disk'}
+            ${state.measured ? 'Measure again' : 'Measure files'}
           </button>
         </div>
         <div class="card-body">
@@ -488,15 +487,15 @@ export async function render(root) {
         </div>
       </div>
 
-      <div class="section-title">What the database counts</div>
+      <div class="section-title">Saved project and community totals</div>
       <div class="grid grid-kpi">${kpis(data)}</div>
 
       <div class="grid grid-2 grid-top">
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>Documents and assets</h3>
-              <div class="sub">How the tracked bytes divide, from the two columns that carry them</div>
+              <h3>Project files and attachments</h3>
+              <div class="sub">How cloud projects use storage</div>
             </div>
           </div>
           <div class="card-body" id="st-split"></div>
@@ -504,41 +503,41 @@ export async function render(root) {
         <div class="card">
           <div class="card-head">
             <div>
-              <h3>Rows per collection</h3>
-              <div class="sub">Row counts, not bytes: a join table row is tiny and a screenshot is not</div>
+              <h3>Items by type</h3>
+              <div class="sub">Number of saved items in each category</div>
             </div>
           </div>
           <div class="card-body" id="st-tables"></div>
         </div>
       </div>
 
-      <div class="section-title">Who is holding it</div>
+      <div class="section-title">Storage by account</div>
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>Top owners by bytes</h3>
-            <div class="sub">Documents plus assets, per account, biggest first. Post images are not in these numbers either</div>
+            <h3>Accounts using the most space</h3>
+            <div class="sub">Cloud project files and attachments, largest totals first</div>
           </div>
         </div>
         <div class="card-body" id="st-owners"></div>
       </div>
 
-      <div class="section-title">The biggest projects</div>
+      <div class="section-title">Largest cloud projects</div>
       <div class="card">
         <div class="table-wrap"><table class="data">
           <thead><tr>
-            <th>Project</th><th>Owner</th><th class="num">Boards</th><th class="num">Size</th><th class="num">Updated</th>
+            <th>Project</th><th>Owner</th><th class="num">Artboards</th><th class="num">Size</th><th class="num">Updated</th>
           </tr></thead>
           <tbody>${
             biggest.length
               ? biggest
                   .map(
                     (row) => `<tr class="clickable" data-project="${esc(row.id)}">
-                      <td><a href="#/project/${esc(row.id)}">${esc(row.name || 'no name')}</a></td>
+                      <td><a href="#/project/${esc(row.id)}">${esc(row.name || 'Untitled project')}</a></td>
                       <td class="truncate" style="--truncate-cap:180px">${
                         row.owner_name
                           ? esc(row.owner_name)
-                          : '<span class="muted">no account row</span>'
+                          : '<span class="muted">Account unavailable</span>'
                       }</td>
                       <td class="num">${esc(n(row.boards))}</td>
                       <td class="num">${esc(bytes(row.bytes))}</td>
@@ -548,7 +547,7 @@ export async function render(root) {
                   .join('')
               : `<tr><td colspan="5">${emptyState(
                   'No cloud projects have been saved',
-                  'A save from the editor with cloud projects switched on puts the first row here'
+                  'Projects appear after someone saves one to the cloud'
                 )}</td></tr>`
           }</tbody>
         </table></div>
@@ -556,12 +555,10 @@ export async function render(root) {
           biggest.length
             ? `<div class="card-body"><div class="muted tiny">${esc(
                 Number(projects.projects || 0) > biggest.length
-                  ? `Top ${n(biggest.length)} of ${n(projects.projects)} projects by size. The route answers at most ${n(
-                      LIST_CAP
-                    )} and stops there`
+                  ? `Top ${n(biggest.length)} of ${n(projects.projects)} projects by size`
                   : `All ${n(biggest.length)} ${
                       biggest.length === 1 ? 'project' : 'projects'
-                    } on the box, biggest first. The route would answer at most ${n(LIST_CAP)}`
+                    }, largest first`
               )}</div></div>`
             : ''
         }
@@ -573,8 +570,8 @@ export async function render(root) {
     if (tracked > 0) {
       const ring = donut({
         rows: [
-          { label: 'Documents', value: Number(projects.doc_bytes || 0) },
-          { label: 'Assets', value: Number(projects.asset_bytes || 0) },
+          { label: 'Project files', value: Number(projects.doc_bytes || 0) },
+          { label: 'Attachments', value: Number(projects.asset_bytes || 0) },
         ],
         total: tracked,
         format: bytes,
@@ -583,21 +580,22 @@ export async function render(root) {
       // "1.6 MB total" and nothing else at all.
       nameChart(
         ring,
-        `Tracked bytes split between documents and assets, ${bytes(tracked)} in total. ` +
-          'The same figures are listed beside the ring, and Table view under it gives every share'
+        `Cloud project space split between project files and attachments, ${bytes(tracked)} in total`
       );
       split.replaceChildren(ring);
       split.insertAdjacentHTML('beforeend', assetDriftLine(projects));
     } else {
       split.innerHTML = emptyState(
-        'Nothing has been saved to the cloud yet',
-        'The first project saved from the editor records a document size and an asset size, and this is where they land'
+        'No cloud projects yet',
+        'File sizes appear after someone saves a project to the cloud'
       );
     }
 
     const tablesHost = body.querySelector('#st-tables');
     if (tables.length) {
-      tablesHost.replaceChildren(barList(tables));
+      tablesHost.replaceChildren(
+        barList(tables.map((row) => ({ ...row, label: ITEM_NAMES[row.k] || row.k })))
+      );
       /*
        * `mod_log` ships in a migration while the route that counts it ships in
        * the hooks, and docker-compose binds those as two separate mounts. The
@@ -610,13 +608,13 @@ export async function render(root) {
         tablesHost.insertAdjacentHTML(
           'beforeend',
           `<p class="note">${chip('missing', 'warn')}
-            <span class="dim">mod_log is not in this list, which means the collection is not on the box. Its migration has not run, so nothing any moderation action does is being written down</span></p>`
+            <span class="dim">The dashboard could not find the moderation history. Ask whoever manages the server to check it</span></p>`
         );
       }
     } else {
       tablesHost.innerHTML = emptyState(
-        'No row counts came back',
-        'Every count in this panel is one UNION over the collections. An empty list means those queries could not run, which is a server problem rather than an empty box'
+        'Could not load item totals',
+        'Refresh the page to try again'
       );
     }
 
@@ -638,12 +636,10 @@ export async function render(root) {
         ownedMissing
           ? `<p class="note">${chip(`top ${n(LIST_CAP)}`, 'warn')}
               <span class="dim">${esc(
-                `The route answers at most ${n(LIST_CAP)} owners and there are more than that on this box: ${n(
-                  ownedMissing
-                )} ${ownedMissing === 1 ? 'project belongs' : 'projects belong'} to owners below the cut and are not on this list`
+                `Another ${n(ownedMissing)} ${ownedMissing === 1 ? 'project belongs' : 'projects belong'} to accounts outside this list`
               )}</span></p>`
           : `<p class="muted tiny">${esc(
-              `Every owner on the box is on this list. The route would answer at most ${n(LIST_CAP)}`
+              `Showing all accounts that own cloud projects`
             )}</p>`
       );
 
@@ -653,15 +649,15 @@ export async function render(root) {
           `<p class="note">${chip('no account', 'warn')}
             <span class="dim">${esc(
               orphaned === 1
-                ? '1 owner in this list has no account row left, so its id is shown instead of a name'
-                : `${n(orphaned)} owners in this list have no account row left, so their ids are shown instead of names`
-            )}. The owner relation cascades on delete, so a project outliving its owner is a cascade that did not fire. Integrity counts these as orphans</span></p>`
+                ? '1 owner is missing. The list shows their account ID'
+                : `${n(orphaned)} owners are missing. The list shows their account IDs`
+            )}.</span></p>`
         );
       }
     } else {
       ownersHost.innerHTML = emptyState(
-        'Nobody is holding any cloud storage',
-        'An account appears here as soon as it saves its first project from the editor'
+        'No accounts with cloud projects',
+        'Accounts appear after they save a project to the cloud'
       );
     }
 
@@ -690,7 +686,7 @@ export async function render(root) {
     if (button) {
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
-      if (measure) button.textContent = 'Measuring the disk';
+      if (measure) button.textContent = 'Measuring files…';
     }
 
     try {
@@ -705,11 +701,11 @@ export async function render(root) {
         if (data.disk) {
           const capped = data.disk.truncated === true;
           toast(
-            `Walked ${capped ? 'at least ' : ''}${n(data.disk.files)} files in ${took(data.disk.ms)}`,
+            `Measured ${capped ? 'at least ' : ''}${n(data.disk.files)} files in ${took(data.disk.ms)}`,
             capped ? '' : 'good'
           );
         } else {
-          toast('The disk walk could not read the filesystem', 'bad');
+          toast('Could not measure uploaded files', 'bad');
         }
       }
     } catch (err) {

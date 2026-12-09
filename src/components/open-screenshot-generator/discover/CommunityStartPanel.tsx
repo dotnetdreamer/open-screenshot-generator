@@ -121,7 +121,7 @@ function CommunityGrid({
   /** Same bargain as the feed: a guest's press opens the sign-in dialog. */
   const requireSession = (what: string): boolean => {
     if (canInteract) return true;
-    onRequestSignIn?.(`Connect Google Drive or GitHub to ${what} in Discover.`);
+    onRequestSignIn?.(`Sign in to ${what} in Discover`);
     return false;
   };
 

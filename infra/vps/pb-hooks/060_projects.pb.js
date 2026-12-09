@@ -52,27 +52,47 @@ routerAdd('GET', '/api/openscreengen/projects', (e) => {
   const auth = openscreengen.authUser($app, e);
   if (auth.fail) return e.json(auth.fail.status, { error: auth.fail.error });
 
+  /*
+   * One page of 200, the latest change first. An account on a plan with no
+   * project limit can keep more than that, so `more` says another page follows
+   * and the editor asks for `?page=2` and on until it is false. A request with
+   * no page gets the first, which is all an editor from before paging reads.
+   * Pages are cut by position, so a project saved from another device while
+   * the pages are read can show up twice or a page late: the editor drops the
+   * repeats, and the next listing has it in place.
+   */
+  const PAGE_SIZE = 200;
+  const asked = Math.floor(Number(openscreengen.queryValue(openscreengen.queryOf(e), 'page', '1')));
+  const page = Number.isFinite(asked) ? Math.max(1, Math.min(10000, asked)) : 1;
+
   let rows = [];
   try {
     rows = $app.findRecordsByFilter(
       'cloud_projects',
       'owner = {:u}',
-      '-updated',
-      200,
-      0,
+      '-updated,-id',
+      PAGE_SIZE + 1,
+      (page - 1) * PAGE_SIZE,
       { u: auth.user.id }
     );
   } catch (err) {
     console.warn('openscreengen: could not list cloud projects —', err);
     return e.json(500, { error: 'those could not be listed' });
   }
+  const more = rows.length > PAGE_SIZE;
+  if (more) rows = rows.slice(0, PAGE_SIZE);
 
   // The asset index is left off the list on purpose: it is one query per project
   // and the list only shows a size, which `asset_bytes` already carries. The
   // detail route is what a load reads.
+  // The account's plan sets the limit (lib/openscreengen.js planFor). Null is
+  // no limit, and the editor then shows no count.
+  const plan = openscreengen.planFor($app, auth.user, config);
   return e.json(200, {
     projects: rows.map((row) => openscreengen.cloudProjectOf(row, null, { owner: true })),
-    limit: config.max_cloud_projects,
+    limit: plan.projects > 0 ? plan.projects : null,
+    page: page,
+    more: more,
   });
 });
 
@@ -107,12 +127,17 @@ routerAdd(
     }
 
     /*
-     * Every asset the finished project needs, as `[{ id, kind }]`.
+     * Every asset the finished project needs, as `[{ id, kind, size }]`.
      *
      * The client sends the whole list rather than a diff, so this route can both
      * tell it what is missing and drop what the project no longer references. A
      * body that omits the key entirely is read as "no assets", which is right:
      * that is what a project with no recordings and no imported fonts sends.
+     *
+     * `size` is how many bytes the client will upload for an asset, so the byte
+     * limits below can check the project as it will be once every file is in.
+     * An editor from before sizes sends none, and those count as 0: its save is
+     * checked on what it holds, and each of its uploads on arrival, as before.
      */
     let wanted = [];
     try {
@@ -122,6 +147,7 @@ routerAdd(
       wanted = [];
     }
     const wantedIds = {};
+    const wantedSize = {};
     let counted = 0;
     for (const entry of wanted) {
       // Bounded, because the rest of this handler walks the list and
@@ -131,35 +157,66 @@ routerAdd(
       const id = openscreengen.clampText(entry && entry.id, 120);
       if (!id || wantedIds[id]) continue;
       wantedIds[id] = entry && entry.kind === 'font' ? 'font' : 'media';
+      const size = Math.floor(Number(entry && entry.size));
+      wantedSize[id] = isFinite(size) && size > 0 ? size : 0;
       counted += 1;
     }
 
-    let row = null;
-    try {
-      row = $app.findFirstRecordByFilter('cloud_projects', 'owner = {:u} && project_id = {:p}', {
-        u: user.id,
-        p: projectId,
+    const findRow = () => {
+      try {
+        return $app.findFirstRecordByFilter('cloud_projects', 'owner = {:u} && project_id = {:p}', {
+          u: user.id,
+          p: projectId,
+        });
+      } catch {
+        return null;
+      }
+    };
+    let row = findRow();
+
+    /*
+     * The copy this save was checked against: the `updated` the editor saw
+     * when it looked for a newer copy, or `none` when it saw no copy. The
+     * editor looks before it packages the project, which takes a while for a
+     * big one, and another device can save in between. Writing over that save
+     * unasked is what the look was for, so a stamp that has moved stops this
+     * save with a 409 that carries the copy up there now, and the editor asks.
+     * The stamp is checked again inside the write below. A copy deleted in
+     * between is not a conflict: saving puts the project back. An editor from
+     * before sends nothing and is not checked, as before.
+     */
+    const expected = openscreengen.clampText(openscreengen.formValue(e, 'expect_updated'), 40);
+    const stampOf = (record) => record.getDateTime('updated').string();
+    const conflict = (current) =>
+      e.json(409, {
+        error: 'this project was saved from another device since this save began',
+        project: openscreengen.cloudProjectOf(current, openscreengen.projectAssets($app, current.id), { owner: true }),
       });
-    } catch {
-      row = null;
-    }
+    if (expected && row && stampOf(row) !== expected) return conflict(row);
+
+    // The account's plan sets all three limits (lib/openscreengen.js planFor),
+    // and 0 in any of them is no limit.
+    const plan = openscreengen.planFor($app, user, config);
+    const existed = !!row;
 
     if (!row) {
       // Counted only when a row would be created. Overwriting one of the
       // existing projects always works, so reaching the cap never locks somebody
-      // out of the project they have open.
-      let projectCount = 0;
-      try {
-        projectCount = $app.findRecordsByFilter('cloud_projects', 'owner = {:u}', '', 500, 0, {
-          u: user.id,
-        }).length;
-      } catch {
-        projectCount = 0;
-      }
-      if (projectCount >= config.max_cloud_projects) {
-        return e.json(409, {
-          error: `that is ${config.max_cloud_projects} projects in the cloud, which is the limit. Delete one to save another`,
-        });
+      // out of the project they have open. A plan with no cap skips the count.
+      if (plan.projects > 0) {
+        let projectCount = 0;
+        try {
+          projectCount = $app.findRecordsByFilter('cloud_projects', 'owner = {:u}', '', plan.projects + 1, 0, {
+            u: user.id,
+          }).length;
+        } catch {
+          projectCount = 0;
+        }
+        if (projectCount >= plan.projects) {
+          return e.json(409, {
+            error: `that is ${plan.projects} ${plan.projects === 1 ? 'project' : 'projects'} in the cloud, the most your plan keeps. Delete one to save another`,
+          });
+        }
       }
       row = new Record($app.findCollectionByNameOrId('cloud_projects'));
       row.set('owner', user.id);
@@ -172,16 +229,107 @@ routerAdd(
       row.set('hidden', false);
     }
 
+    /*
+     * The two byte limits, for the project as it will be once this save is
+     * done: the new document, the blobs it still lists, and the files still to
+     * come at the sizes the client sent. Checked here, before anything changes,
+     * because the blobs the project stopped listing are deleted below, ahead of
+     * the uploads. A save refused now leaves the project as it was. A save let
+     * through now and refused file by file later would leave it without files.
+     *
+     * A project counts at the larger of what it holds and the room its last
+     * save was given (`allowed_bytes` while `room_until` has not passed, then
+     * the part that never lapses, `roomKept`), as the account total does. A
+     * save that makes neither the project nor the account bigger always goes
+     * through, so somebody over a lowered limit can still save the project they
+     * have open, swap a file for a smaller one, or retry files that did not
+     * arrive.
+     *
+     * A file still to come that is bigger than one upload may be would be
+     * refused when it arrived, after the file it replaces had gone. So that is
+     * refused here too, with the project left as it was.
+     */
+    const now = Date.now();
+    let heldBytes = 0;
+    let keptBytes = 0;
+    const heldIds = {};
+    if (existed) {
+      for (const asset of openscreengen.projectAssets($app, row.id)) {
+        const size = asset.getInt('size') || 0;
+        const id = asset.getString('asset_id');
+        heldBytes += size;
+        if (wantedIds[id]) {
+          keptBytes += size;
+          heldIds[id] = true;
+        }
+      }
+    }
+    let comingBytes = 0;
+    for (const id in wantedIds) {
+      if (heldIds[id]) continue;
+      if (wantedSize[id] > config.max_cloud_asset_bytes) {
+        return e.json(413, {
+          error: 'a file in this project is too large for cloud storage. Use a smaller one, then save again',
+        });
+      }
+      comingBytes += wantedSize[id];
+    }
+    const storedNow = existed ? (row.getInt('doc_bytes') || 0) + heldBytes : 0;
+    const projectNow = existed ? Math.max(storedNow, openscreengen.roomAllowed(row, now)) : 0;
+    const keptBefore = existed ? openscreengen.roomKept(row) : 0;
+    const projectAfter = doc.size + keptBytes + comingBytes;
+    if (plan.projectBytes > 0 && projectAfter > plan.projectBytes && projectAfter > projectNow) {
+      return e.json(413, { error: 'this project has reached the size limit for cloud storage' });
+    }
+    if (plan.storageBytes > 0) {
+      const accountNow = openscreengen.cloudBytesForUser($app, user.id);
+      const accountAfter = accountNow - projectNow + projectAfter;
+      if (accountAfter > plan.storageBytes && accountAfter > accountNow) {
+        return e.json(413, { error: 'your cloud storage is full. Delete a project to free some space' });
+      }
+    }
+
     row.set('name', openscreengen.clampText(openscreengen.formValue(e, 'name'), 120) || 'Untitled project');
     row.set('doc', doc);
     row.set('doc_bytes', doc.size);
     row.set('doc_encoding', openscreengen.formValue(e, 'doc_encoding') === 'gzip' ? 'gzip' : 'none');
     row.set('boards', Math.max(0, Math.min(500, Number(openscreengen.formValue(e, 'boards')) || 0)));
     row.set('format_version', Math.max(1, Math.min(99, Number(openscreengen.formValue(e, 'format_version')) || 1)));
+    // The room the files still to come may fill, and for how long. The upload
+    // route reads all three, holds the room again each time a file arrives,
+    // and ends it once they are all in. The space the project already had
+    // (what it stores, or the part of an earlier room that never lapses) stays
+    // held until then, since the files this save drops are deleted below. Only
+    // the space this save adds on top lapses at `room_until`. Going by what the
+    // project stores, not by a room that is still open, is what stops a save
+    // repeated within 30 minutes from turning added space into space that
+    // never lapses. With nothing to send there is no room at all.
+    row.set('allowed_bytes', projectAfter);
+    row.set('kept_bytes', comingBytes > 0 ? Math.min(projectAfter, Math.max(storedNow, keptBefore)) : 0);
+    row.set('room_until', comingBytes > 0 ? now + openscreengen.CLOUD_ROOM_MS : 0);
 
+    // The last look at the stamp and the write go in one transaction, so a save
+    // from another device that lands while this one was checked above is not
+    // written over either. Writes to the box go one at a time, so nothing can
+    // land between the two.
+    let movedTo = null;
     try {
-      $app.save(row);
+      $app.runInTransaction((txApp) => {
+        if (expected && existed) {
+          const fresh = txApp.findRecordById('cloud_projects', row.id);
+          if (stampOf(fresh) !== expected) {
+            movedTo = fresh;
+            throw new Error('saved from another device during this save');
+          }
+        }
+        txApp.save(row);
+      });
     } catch (err) {
+      if (movedTo) return conflict(movedTo);
+      // Two devices creating the project at once meet at the unique index, and
+      // the one that lost finds the other's copy here.
+      const other = expected && !existed ? findRow() : null;
+      if (other) return conflict(other);
       console.warn('openscreengen: could not save a cloud project —', err);
       return e.json(500, { error: 'that project could not be saved' });
     }
@@ -378,26 +526,46 @@ routerAdd(
      * per-account one is about the disk. Both are computed from the rows rather
      * than from a stored total, so a delete that half failed cannot leave
      * somebody permanently over their limit.
+     *
+     * A project counts at the larger of what it holds and the room its last
+     * save was given (`allowed_bytes` while `room_until` has not passed, then
+     * the part that never lapses, `roomKept`), as the save route and the
+     * account total count it. A file that keeps the project within that adds
+     * nothing to what the account is charged, so it always goes in, over a
+     * lowered limit too. That is how the new file of a swap arrives after the
+     * save has deleted the old one, however late. Only a file that makes the
+     * project bigger meets the ceilings.
      */
+    const now = Date.now();
+    const roomOpen = (project.getInt('room_until') || 0) > now;
     const held = openscreengen.projectAssets($app, project.id);
-    let projectBytes = project.getInt('doc_bytes') || 0;
+    let otherBytes = 0;
     let existing = null;
     for (const row of held) {
       if (row.getString('asset_id') === assetId) {
         existing = row;
         continue; // replaced, so its bytes are not part of the new total
       }
-      projectBytes += row.getInt('size') || 0;
+      otherBytes += row.getInt('size') || 0;
     }
-    if (projectBytes + file.size > config.max_cloud_project_bytes) {
+    const docBytes = project.getInt('doc_bytes') || 0;
+    const allowed = openscreengen.roomAllowed(project, now);
+    const projectNow = Math.max(docBytes + otherBytes + (existing ? existing.getInt('size') || 0 : 0), allowed);
+    const projectAfter = Math.max(docBytes + otherBytes + file.size, allowed);
+    const growth = projectAfter - projectNow;
+    // Both ceilings are the account's plan's, and 0 there is no ceiling.
+    const plan = openscreengen.planFor($app, user, config);
+    if (growth > 0 && plan.projectBytes > 0 && projectAfter > plan.projectBytes) {
       return e.json(413, { error: 'this project has reached the size limit for cloud storage' });
     }
 
-    const userBytes = openscreengen.cloudBytesForUser($app, user.id) - (existing ? existing.getInt('size') || 0 : 0);
-    if (userBytes + file.size > config.max_cloud_user_bytes) {
-      return e.json(413, {
-        error: 'your cloud storage is full. Delete a project to free some space',
-      });
+    if (growth > 0 && plan.storageBytes > 0) {
+      const accountAfter = openscreengen.cloudBytesForUser($app, user.id) + growth;
+      if (accountAfter > plan.storageBytes) {
+        return e.json(413, {
+          error: 'your cloud storage is full. Delete a project to free some space',
+        });
+      }
     }
 
     let meta = {};
@@ -430,6 +598,17 @@ routerAdd(
     for (const row of assets) assetBytes += row.getInt('size') || 0;
     try {
       project.set('asset_bytes', assetBytes);
+      // Once the project holds all its save allowed for, the room is over, the
+      // space kept for the files as well. Until then a file arriving means the
+      // save is still sending, so a room that is still open holds for another
+      // while. A room that has lapsed stays lapsed: the space its save added
+      // was given back, and bringing it back here would skip the limits.
+      if ((project.getInt('allowed_bytes') || 0) <= docBytes + assetBytes) {
+        project.set('room_until', 0);
+        project.set('kept_bytes', 0);
+      } else if (roomOpen) {
+        project.set('room_until', now + openscreengen.CLOUD_ROOM_MS);
+      }
       $app.save(project);
     } catch (err) {
       console.warn('openscreengen: could not restate asset_bytes —', err);

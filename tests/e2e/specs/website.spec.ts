@@ -661,6 +661,38 @@ test.describe('website', () => {
       const back = await openWebsite(page);
       await expect(back.getByTestId('website-status')).toHaveText('Changes not online yet');
     });
+
+    test("Cancel while GitHub's answer about the new sign-in is still coming keeps no sign-in", async ({ app, page, isDesktop }) => {
+      test.skip(!isDesktop, "GitHub's device sign-in and the app's HTTP client are the desktop app's");
+      type Fake = { httpBodiesHeld: number[]; httpBodiesCutShort: number[]; httpInvalid: unknown[]; httpOpen: Record<string, { kind: string }>; releaseHttp(): number };
+      await projectWithText(app);
+      const view = await openWebsite(page);
+      await makeSite(page, view);
+      // The second answer about the token is the Website view's own check
+      // (the first is the sign-in's): its headers come, its body waits.
+      await answerFirst(page, { match: '^GET https://api\\.github\\.com/user$', ...json({ id: 7, login: 'octo', name: 'Octo Cat' }, 200, { 'x-oauth-scopes': 'gist, public_repo' }), holdBody: 2 });
+      await openSection(view, /^Publish/);
+      await view.getByRole('button', { name: 'Sign in with GitHub' }).click();
+      await expect(view.getByTestId('site-device-code')).toHaveText('ABCD-1234');
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __E2E_TAURI__: Fake }).__E2E_TAURI__.httpBodiesHeld.length), { timeout: 20_000 }).toBe(1);
+      await view.getByRole('button', { name: 'Cancel', exact: true }).click();
+      // Cancel ends the sign-in at once, before the body comes.
+      await expect(view.getByTestId('site-device-code')).toHaveCount(0);
+      await expect(view.getByRole('button', { name: 'Sign in with GitHub' })).toBeEnabled();
+      // The body was closed on the Rust side at Cancel, which ended its read and the connection, before any of it came.
+      const held = () =>
+        page.evaluate(() => {
+          const state = (window as unknown as { __E2E_TAURI__: Fake }).__E2E_TAURI__;
+          return { open: state.httpBodiesHeld.map((rid) => state.httpOpen[rid] ?? null), cutShort: state.httpBodiesCutShort.length };
+        });
+      await expect.poll(held).toEqual({ open: [null], cutShort: 1 });
+      // Nothing is waiting any more, and nothing was kept.
+      expect(await page.evaluate(() => (window as unknown as { __E2E_TAURI__: Fake }).__E2E_TAURI__.releaseHttp())).toBe(0);
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => localStorage.getItem('open-screenshot-generator.website.github'))).toBeNull();
+      await expect(view.getByText('github.com/octo', { exact: true })).toHaveCount(0);
+      expect(await page.evaluate(() => (window as unknown as { __E2E_TAURI__: Fake }).__E2E_TAURI__.httpInvalid)).toEqual([]);
+    });
   });
 
   test.describe('with an account sign-in that has gist access only', () => {

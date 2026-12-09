@@ -24,7 +24,7 @@
 // the meta table), newest first, so the screens open at once and a check
 // adds to what is there rather than starting over.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { readMeta, readMetaWithPrefix, writeMeta, deleteMeta } from './db';
 import { throwIfAborted } from './http';
 import { lookupTurn } from './itunes';
@@ -61,6 +61,12 @@ export interface PublicReviewSet {
   pages: number;
   /** No more pages to read: the last one was short, or the feed's ten were read. */
   complete: boolean;
+  /**
+   * Reviews kept from a read that stopped or failed before it met the ones
+   * kept before it, so there may be a gap under them. They don't count as
+   * met: the next read starts at the newest page and reads on past them.
+   */
+  loose?: string[];
 }
 
 /** The feed's own limit: ten pages of fifty. */
@@ -122,10 +128,13 @@ export async function fetchReviewPage(appId: string, territory: string, page: nu
   await lookupTurn(signal);
   throwIfAborted(signal);
   const fetcher = await bridgeFetch();
-  const response = await fetcher(feedUrl(appId, territory, page), { headers: { Accept: 'application/json' } });
+  const response = await fetcher(feedUrl(appId, territory, page), { headers: { Accept: 'application/json' }, signal });
   throwIfAborted(signal);
-  if (response.status === 404) return [];
-  if (!response.ok) throw new Error(`The App Store reviews feed answered ${response.status}`);
+  if (!response.ok) {
+    dropBody(response);
+    if (response.status === 404) return [];
+    throw new Error(`The App Store reviews feed answered ${response.status}`);
+  }
   return readReviewFeed(await response.json(), appId, territory);
 }
 
@@ -150,21 +159,27 @@ export function mergePublicReviews(kept: PublicReview[], fresh: PublicReview[]):
 /**
  * Fold reviews into the kept set. `newest` says the read included the newest
  * reviews (the feed's first page, a Google Play page), which is what dates the set.
+ * `loose` names the reviews that may have a gap under them (PublicReviewSet);
+ * without it the set has none.
  */
 export async function savePublicReviews(
   appId: string,
   territory: string,
   fresh: PublicReview[],
-  options: { pages?: number; complete?: boolean; newest?: boolean } = {}
+  options: { pages?: number; complete?: boolean; newest?: boolean; loose?: string[] } = {}
 ): Promise<PublicReviewSet> {
   const kept = await readPublicReviews(appId, territory);
+  const reviews = mergePublicReviews(kept?.reviews ?? [], fresh).slice(0, MAX_FEED_PAGES * PAGE_SIZE);
+  const shown = new Set(reviews.map((review) => review.id));
+  const loose = (options.loose ?? []).filter((id) => shown.has(id));
   const set: PublicReviewSet = {
     appId,
     territory,
-    reviews: mergePublicReviews(kept?.reviews ?? [], fresh).slice(0, MAX_FEED_PAGES * PAGE_SIZE),
+    reviews,
     fetchedAt: options.newest || !kept ? Date.now() : kept.fetchedAt,
     pages: options.pages ?? kept?.pages ?? 0,
     complete: options.complete ?? kept?.complete ?? false,
+    ...(loose.length > 0 ? { loose } : {}),
   };
   await writeMeta(publicReviewKeys.set(appId, territory), set);
   return set;
@@ -181,7 +196,17 @@ export async function forgetPublicReviews(appIds: string[]): Promise<void> {
  * `pages` pages. A set read within PUBLIC_REVIEWS_FRESH_MS reads on from its
  * last page. An older one (or `force`) starts again at the newest page and
  * reads on until it meets a review it already has, so a busy week leaves no
- * hole between the new reviews and the kept ones.
+ * hole between the new reviews and the kept ones. Pages read before a Stop
+ * or a failure are kept (twelfth audit). When that read hadn't met the kept
+ * reviews yet, the ones it kept don't count as met: the next read met them
+ * on its first page, called the set read, and left the gap under them for
+ * good (the thirteenth audit).
+ *
+ * Nor does a read stop at the depth the set had while it still hasn't met the
+ * kept reviews. A set of one page read a week ago, or one whose read stopped
+ * on its second page, read only its first page again, called itself read,
+ * dropped the note of the gap, and showed no sign of the reviews missing under
+ * that page (the fourteenth audit).
  */
 export async function loadPublicReviews(
   appId: string,
@@ -189,29 +214,47 @@ export async function loadPublicReviews(
   options: { pages?: number; force?: boolean; signal?: AbortSignal; onPage?: (done: number, total: number) => void } = {}
 ): Promise<PublicReviewSet> {
   const kept = await readPublicReviews(appId, territory);
+  const loose = new Set(kept?.loose ?? []);
   const wanted = Math.min(MAX_FEED_PAGES, Math.max(1, options.pages ?? 1));
-  const fresh = !!kept && !options.force && Date.now() - kept.fetchedAt < PUBLIC_REVIEWS_FRESH_MS;
+  // A set with a gap is never fresh: the next read starts at the newest page and fills it.
+  const fresh = !!kept && !options.force && loose.size === 0 && Date.now() - kept.fetchedAt < PUBLIC_REVIEWS_FRESH_MS;
   if (kept && fresh && (kept.complete || kept.pages >= wanted)) return kept;
-  const keptIds = new Set(kept?.reviews.map((review) => review.id) ?? []);
+  const keptIds = new Set(kept?.reviews.filter((review) => !loose.has(review.id)).map((review) => review.id) ?? []);
   const first = kept && fresh ? kept.pages + 1 : 1;
-  const last = kept && !fresh ? Math.max(wanted, Math.min(MAX_FEED_PAGES, kept.pages)) : wanted;
+  // From the newest page with reviews kept to meet, the read goes as far as
+  // the feed does, and stops once it has met them and read the pages wanted.
+  const last = !kept || fresh ? wanted : keptIds.size > 0 ? MAX_FEED_PAGES : Math.max(wanted, Math.min(MAX_FEED_PAGES, kept.pages));
   let found: PublicReview[] = [];
   let pages = first - 1;
   let complete = false;
   let joined = !!kept && fresh;
-  for (let page = first; page <= last; page += 1) {
-    const reviews = await fetchReviewPage(appId, territory, page, options.signal);
-    found = [...found, ...reviews];
-    pages = page;
-    complete = reviews.length < PAGE_SIZE || page === MAX_FEED_PAGES;
-    options.onPage?.(page - first + 1, last - first + 1);
-    if (complete) break;
-    if (!joined && reviews.some((review) => keptIds.has(review.id))) {
-      joined = true;
-      if (page >= wanted) break;
-    }
-  }
   // Joined to the kept reviews, the read goes as deep as both together.
-  const deepest = joined && kept ? Math.max(kept.pages, pages) : pages;
-  return savePublicReviews(appId, territory, found, { pages: deepest, complete: complete || (joined && !!kept?.complete), newest: first === 1 });
+  const save = () => {
+    const deepest = joined && kept ? Math.max(kept.pages, pages) : pages;
+    return savePublicReviews(appId, territory, found, { pages: deepest, complete: complete || (joined && !!kept?.complete), newest: first === 1 });
+  };
+  try {
+    for (let page = first; page <= last; page += 1) {
+      const reviews = await fetchReviewPage(appId, territory, page, options.signal);
+      found = [...found, ...reviews];
+      pages = page;
+      complete = reviews.length < PAGE_SIZE || page === MAX_FEED_PAGES;
+      options.onPage?.(page - first + 1, last - first + 1);
+      if (complete) break;
+      if (!joined && reviews.some((review) => keptIds.has(review.id))) joined = true;
+      if (joined && page >= wanted) break;
+    }
+  } catch (error) {
+    if (pages >= first) {
+      // A read from the newest page that hasn't met the kept reviews yet
+      // leaves a hole under its pages. The set keeps its date and depth
+      // then, and notes its reviews as loose, so the next read starts at the
+      // newest page again and reads on until it meets the ones below the hole.
+      const keeping =
+        kept && !joined ? savePublicReviews(appId, territory, found, { loose: [...loose, ...found.map((review) => review.id)] }) : save();
+      await keeping.catch((failure) => console.error('Keeping the competitor reviews read before the stop failed', failure));
+    }
+    throw error;
+  }
+  return save();
 }

@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { flagNumber, flagString } from '../args.js';
 import type { CommandContext } from '../context.js';
+import { unaskedFilesFix } from '../downloads.js';
 import type { SavedFile, Session } from '../driver/session.js';
 import { EXIT, driverError, usageError } from '../errors.js';
 import { bold, debug, emit, humanBytes, humanMs, info, ok, step, warn } from '../log.js';
@@ -340,7 +341,7 @@ export async function run(ctx: CommandContext): Promise<number> {
     throw driverError(
       `${missing.length} of ${filenames.length} videos never arrived in ${ctx.outDir}: ${missing.join(', ')}`,
       unexpected.length
-        ? `The browser saved these instead: ${unexpected.join(', ')}. Clear the output directory, or render into a fresh --out.`
+        ? unaskedFilesFix(missing, unexpected, Math.round(waitMs / 1000))
         : `An MP4 is large and lands after the render finishes. Raise --timeout above ${Math.round(waitMs / 1000)}s, ` +
           `or check that ${ctx.outDir} is writable.`,
       { missing, unexpected, written: written.map((file) => file.filename) }

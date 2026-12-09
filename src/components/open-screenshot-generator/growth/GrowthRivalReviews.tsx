@@ -235,7 +235,7 @@ export function GrowthRivalReviews() {
               </InfoTip>
             )}
           </p>
-          <StarBreakdown stars={pageStars ?? histogram} />
+          <StarBreakdown stars={pageStars ?? histogram} sharesOnly={!!pageStars} />
         </Panel>
         <Panel>
           <p className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">

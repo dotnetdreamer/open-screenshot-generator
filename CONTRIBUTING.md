@@ -31,6 +31,8 @@ The editor is in [src/components/open-screenshot-generator/](src/components/open
 2. Put the JSON file in [public/data/projects/](public/data/projects/).
 3. Add its filename to the right category in [src/lib/templateCategories.ts](src/lib/templateCategories.ts).
 4. Run `npm run gen:ai-catalog` so the AI agent can find it.
+5. Run `npm run gen:template-embeddings` so Quick start can match it to people's apps. It needs Chrome with WebGPU and takes about a minute. Without it, matching turns off for every template, and `npm run test:unit` fails.
+6. Commit the template with `public/data/ai/catalog.txt` and `public/data/ai/template-embeddings.json`.
 
 ## House style for visible copy
 

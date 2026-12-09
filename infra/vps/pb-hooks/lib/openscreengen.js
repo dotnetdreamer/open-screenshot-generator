@@ -96,23 +96,46 @@ const DEFAULTS = {
   // features on the same box, and the disk filling is a reason to stop one
   // without stopping the other.
   cloud_projects_enabled: true,
-  max_cloud_projects: 30,
+  // Plans hold the projects, storage and project size of each account. These
+  // three rows apply only when no plan can be read (planFor below).
+  max_cloud_projects: 5,
   max_cloud_doc_bytes: 12 * 1024 * 1024,
   max_cloud_asset_bytes: 96 * 1024 * 1024,
   max_cloud_project_bytes: 256 * 1024 * 1024,
   max_cloud_user_bytes: 1024 * 1024 * 1024,
+  // Sign in with an emailed code (pb-hooks/045_email_auth.pb.js). The door also
+  // needs PocketBase's own mail settings; see emailDoorOpen.
+  email_signin_enabled: true,
+  email_code_minutes: 10,
+  email_code_attempts: 5,
+  email_code_resend_seconds: 30,
+  email_codes_per_address_hour: 5,
+  email_codes_per_address_day: 10,
+  email_codes_per_ip_hour: 20,
+  email_codes_per_hour: 300,
+  // The human check in front of the code door (lib/humanCheck.js). Work is the
+  // most hashes a device tries; a laptop tries a million in under a second, and
+  // an old phone takes a few times as long.
+  captcha_enabled: true,
+  captcha_after_tries: 5,
+  captcha_window_minutes: 60,
+  captcha_box_tries_per_hour: 500,
+  captcha_work: 1000000,
+  captcha_max_work: 16000000,
+  captcha_checkbox: false,
 };
 
 /**
- * The two booleans that default OFF and only the exact word `true` turns on.
+ * The booleans that default OFF and only the exact word `true` turns on.
  *
  * The opposite polarity to every other switch here, and they earn it. Every
  * other boolean defaults ON and reads anything that is not an explicit "false"
  * as on, so a blank row leaves a working feature working. `github_allow_pat`
  * widens who may sign in, so a blank row, a typo or a half-finished edit must
- * leave it shut rather than open.
+ * leave it shut rather than open. `captcha_checkbox` adds a click to signing
+ * in, so a blank row leaves it out.
  */
-const STRICT_BOOLEANS = ['github_allow_pat'];
+const STRICT_BOOLEANS = ['github_allow_pat', 'captcha_checkbox'];
 
 // ---------- settings ----------
 
@@ -167,6 +190,72 @@ function settings(app) {
   cache = config;
   cachedAt = now;
   return config;
+}
+
+// ---------- plans ----------
+
+/**
+ * Every plan, in the dashboard's order.
+ *
+ * Read fresh on each call, unlike the settings. Only the project routes and the
+ * sign in screen ask, and the table holds a handful of rows, while a cache kept
+ * per VM would hold an account moved to a new plan to the default plan's limits
+ * for as long as it lived.
+ *
+ * A plan's three limits are whole numbers of at least 0, and 0 means no limit.
+ * A table that cannot be read gives an empty list, and `planFor` then falls
+ * back to the settings rows.
+ */
+function plans(app) {
+  const limit = (value) => {
+    const n = Math.floor(Number(value));
+    return isFinite(n) && n > 0 ? n : 0;
+  };
+  let list = [];
+  try {
+    list = app.findRecordsByFilter('plans', 'id != ""', 'sort,created', 100, 0).map((row) => ({
+      id: row.id,
+      key: row.getString('key'),
+      name: row.getString('name'),
+      projects: limit(row.getInt('projects')),
+      storageBytes: limit(row.getInt('storage_bytes')),
+      projectBytes: limit(row.getInt('project_bytes')),
+      isDefault: row.getBool('is_default'),
+    }));
+  } catch (err) {
+    console.warn('openscreengen: could not read the plans, using the settings rows:', err);
+    list = [];
+  }
+  return list;
+}
+
+/**
+ * The plan an account is on: the one it names, else the default, else the
+ * first plan. With no plan to read, the three settings rows stand in for one,
+ * read the way a plan is, so 0 there is no limit too.
+ */
+function planFor(app, user, config) {
+  const list = plans(app);
+  let chosen = '';
+  try {
+    chosen = user ? String(user.getString('plan') || '') : '';
+  } catch {
+    chosen = '';
+  }
+  let plan = chosen ? list.find((item) => item.id === chosen) : null;
+  if (!plan) plan = list.find((item) => item.isDefault) || list[0] || null;
+  if (plan) return plan;
+
+  const settingsRow = config || settings(app);
+  return {
+    id: '',
+    key: '',
+    name: '',
+    projects: settingsRow.max_cloud_projects,
+    storageBytes: settingsRow.max_cloud_user_bytes,
+    projectBytes: settingsRow.max_cloud_project_bytes,
+    isDefault: true,
+  };
 }
 
 /** A comma separated settings row as a clean list. */
@@ -724,6 +813,26 @@ function toggle(app, e, spec) {
 function upsertAccount(app, e, identity) {
   let user = findAccount(app, identity);
 
+  /*
+   * Somebody who made their account with an emailed code, now signing in with
+   * Google under the same address.
+   *
+   * Only when the caller proved the address itself (`identity.emailProven`,
+   * which the Google door sets only where Google hosts the address: see
+   * `googleHostsEmail`), and only onto an account that has this very address
+   * proven (`emailProven`) and no key for this door yet. Both sides then showed
+   * control of the same mailbox, so it is one person. An address that came from
+   * GitHub is never matched on: GitHub does not tell this box whether a public
+   * address was verified.
+   */
+  if (!user && identity.emailProven && identity.email) {
+    const holder = findUserByEmail(app, identity.email);
+    if (holder && emailProven(holder) && !holder.getString(identity.field)) {
+      user = holder;
+      user.set(identity.field, identity.key);
+    }
+  }
+
   // Checked before anything is written, so a banned account cannot refresh its
   // own display name by signing in again.
   if (user && user.getBool('banned')) return e.json(403, { error: 'banned' });
@@ -747,10 +856,36 @@ function upsertAccount(app, e, identity) {
     user.setVerified(true);
   }
 
-  user.set('email', identity.email);
+  /*
+   * The address, but never one another account holds.
+   *
+   * `users.email` is unique, so writing an address somebody else has fails the
+   * save, and the sign-in with it. A new account takes `identity.fallbackEmail`
+   * instead (an address nobody can receive mail at, so the code door can never
+   * open it) and is a separate account. An existing one keeps the address it
+   * had.
+   */
+  const holder = identity.email ? findUserByEmail(app, identity.email) : null;
+  if (identity.email && (!holder || holder.id === user.id)) {
+    user.set('email', identity.email);
+  } else if (isNew) {
+    user.set('email', identity.fallbackEmail);
+  }
   // Never in any answer this box gives. `authorOf` above does not name it
   // either; this is the belt to that braces.
   user.set('emailVisibility', false);
+
+  /*
+   * The address this sign-in proved, kept as the address itself: `emailProven`
+   * compares it with the one on the account. Google proves an address only
+   * where it hosts it. When Google moves an account to an address it does not
+   * host, the proof stays with the old address and stops matching, so a code
+   * sent to the new one does not open the account.
+   */
+  const provenAddress = String(identity.email || '').toLowerCase();
+  if (identity.emailProven && provenAddress && String(user.getString('email') || '').toLowerCase() === provenAddress) {
+    user.set('proven_email', provenAddress);
+  }
 
   // A name somebody set for themselves is never overwritten by a later sign-in,
   // which is what makes the profile editable at all.
@@ -784,22 +919,26 @@ function upsertAccount(app, e, identity) {
     user = created;
   }
 
-  /*
-   * The session.
-   *
-   * `newAuthToken()` mints against the collection's own duration and hands back
-   * nothing else, which is what lets the answer below be exactly the fields the
-   * client wants rather than a serialized record with an email in it.
-   */
+  return sessionAnswer(app, e, user);
+}
+
+/**
+ * Mint a session for an account that has passed a door, and answer with it.
+ *
+ * `newAuthToken()` mints against the collection's own duration and hands back
+ * nothing else, which is what lets the answer be exactly the fields the client
+ * wants rather than a serialized record with an email in it. `extras` adds the
+ * flags one door has and the others do not, such as `isNew` from the code door.
+ */
+function sessionAnswer(app, e, user, extras) {
   let token = '';
   try {
     token = user.newAuthToken();
   } catch (err) {
-    console.warn('openscreengen: newAuthToken failed —', err);
+    console.warn('openscreengen: newAuthToken failed:', err);
     return e.json(500, { error: 'could not start a session' });
   }
-
-  return e.json(200, { token: token, record: authorOf(app, user, user.id) });
+  return e.json(200, Object.assign({ token: token, record: authorOf(app, user, user.id) }, extras || {}));
 }
 
 /** The account keyed on this provider identity, or null. */
@@ -809,6 +948,342 @@ function findAccount(app, identity) {
   } catch {
     return null;
   }
+}
+
+// ---------- the email door ----------
+
+/** The longest address SMTP carries. */
+const MAX_EMAIL = 254;
+
+/*
+ * What an address may look like here. Stricter than RFC 5322 on purpose: no
+ * quotes, no spaces, no brackets, no comments, so nothing the mailer turns into
+ * a second header or a second recipient can get through. Internationalized
+ * domains work in their xn-- form.
+ */
+const EMAIL_RE = /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const TLD_RE = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+
+/**
+ * The address as the email door keys on it: trimmed and in lower case, or ''
+ * when it is not one worth sending mail to.
+ *
+ * Lower case because every mail service people actually use treats the part
+ * before the @ that way, and two accounts for John@ and john@ would be one
+ * person locked out of the other.
+ */
+function normalizeEmail(value) {
+  if (typeof value !== 'string') return '';
+  const email = value.trim().toLowerCase();
+  if (!email || email.length > MAX_EMAIL) return '';
+  if (!EMAIL_RE.test(email)) return '';
+  if (email.indexOf('..') !== -1 || email.charAt(0) === '.' || email.indexOf('.@') !== -1) return '';
+  if (!TLD_RE.test(email.slice(email.lastIndexOf('.') + 1))) return '';
+  return email;
+}
+
+/**
+ * The account holding this address, compared without case, or null.
+ *
+ * Raw SQL with COLLATE NOCASE because the unique index PocketBase keeps on
+ * `users.email` compares case, while a GitHub address can arrive capitalised.
+ */
+function findUserByEmail(app, email) {
+  if (!email) return null;
+  try {
+    const row = new DynamicModel({ id: '' });
+    app
+      .db()
+      .newQuery("SELECT id FROM users WHERE email = {:email} COLLATE NOCASE AND email != '' LIMIT 1")
+      .bind({ email: email })
+      .one(row);
+    return row.id ? app.findRecordById('users', row.id) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether Google speaks for this address today, so its `email_verified` shows
+ * the signer holds the mailbox now.
+ *
+ * Google's own rule (developers.google.com/identity/gsi/web/guides/verify-google-id-token,
+ * "Using email, email_verified and hd"): Google is authoritative for a Gmail
+ * address, and for a verified address on a Workspace account, which carries
+ * `hd`. Any other address on a Google account was verified once, when that
+ * account was made, and the mailbox may have changed hands since.
+ */
+function googleHostsEmail(email, hostedDomain, verified) {
+  if (!verified || !email) return false;
+  const domain = String(email).toLowerCase().split('@')[1] || '';
+  return domain === 'gmail.com' || domain === 'googlemail.com' || !!String(hostedDomain || '').trim();
+}
+
+/**
+ * Whether a code sent to this account's address may open it: this box has seen
+ * that very address proven for this account, by an emailed code or by a Google
+ * sign-in under an address Google hosts (`users.proven_email`).
+ *
+ * The proof is the address rather than a yes or no, so it cannot follow the
+ * account to another address. Google can move an account to an address it does
+ * not host, and its word on that one can be years old (see `googleHostsEmail`).
+ * GitHub's public address is never proof, so an account that only ever signed
+ * in through GitHub is never opened by a code.
+ */
+function emailProven(user) {
+  if (!user) return false;
+  const address = String(user.getString('email') || '').toLowerCase();
+  return !!address && String(user.getString('proven_email') || '').toLowerCase() === address;
+}
+
+/*
+ * The code door also shuts for a while when the mail server could not be used
+ * at all: a form that cannot deliver is worse than no form, and the editor
+ * offers Google and GitHub in its place. Kept in the app's memory store, so a
+ * restart opens the door again and the next code tries the server afresh.
+ */
+const MAIL_DOWN_KEY = 'openscreengen.mailDownUntil';
+const MAIL_DOWN_MS = 5 * MINUTE;
+
+/** Seconds until the code door opens again after a mail server failure, or 0. */
+function mailDownSeconds(app) {
+  let until = 0;
+  try {
+    until = Number(app.store().get(MAIL_DOWN_KEY)) || 0;
+  } catch {
+    until = 0;
+  }
+  return until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+}
+
+/** Shut the code door for `MAIL_DOWN_MS`. Returns the seconds it stays shut. */
+function markMailDown(app) {
+  try {
+    app.store().set(MAIL_DOWN_KEY, Date.now() + MAIL_DOWN_MS);
+  } catch (err) {
+    console.warn('openscreengen: could not note that the mail server is down:', err);
+  }
+  return Math.ceil(MAIL_DOWN_MS / 1000);
+}
+
+/**
+ * Whether a failed send means the mail server could not be used at all, for
+ * any address: it could not be reached, timed out, failed TLS, turned down the
+ * box's own sign-in, or said it is shutting down (421). A refusal of one
+ * recipient (a 5xx after RCPT) does not count, or anybody could shut the door
+ * for everybody by asking for codes to addresses the server refuses.
+ */
+function mailServerUnusable(err) {
+  const text = String(err && err.message ? err.message : err);
+  return /dial |connection refused|connection reset|reset by peer|i\/o timeout|timed out|timeout|no such host|unreachable|broken pipe|\bEOF\b|tls|x509|certificate|unencrypted connection|\b421\b|\b530\b|\b535\b|authentication/i.test(text);
+}
+
+/*
+ * How long the last sign-in emails took to send. An address that is sent
+ * nothing, a banned account's, gets its answer after one of these times, so
+ * the time an answer takes does not say whether a mail went out. Kept in the
+ * app's memory store like the mail pause; a restart starts the list again.
+ */
+const MAIL_TIMES_KEY = 'openscreengen.mailSendTimes';
+const MAIL_TIMES_KEPT = 20;
+/** Before this box has sent a mail, a guess at how long one takes. */
+const MAIL_TIME_GUESS_MS = 600;
+/** The longest wait in place of a mail, whatever the list holds. */
+const MAIL_TIME_MAX_MS = 10 * SECOND;
+
+function mailTimes(app) {
+  let text = '';
+  try {
+    text = String(app.store().get(MAIL_TIMES_KEY) || '');
+  } catch {
+    text = '';
+  }
+  if (!text) return [];
+  return text
+    .split(',')
+    .map(Number)
+    .filter((ms) => isFinite(ms) && ms >= 0);
+}
+
+/** Note how long a sign-in email took to send. */
+function noteMailTime(app, ms) {
+  try {
+    const times = mailTimes(app);
+    times.push(Math.round(Math.min(Math.max(0, ms), MAIL_TIME_MAX_MS)));
+    app.store().set(MAIL_TIMES_KEY, times.slice(-MAIL_TIMES_KEPT).join(','));
+  } catch (err) {
+    console.warn('openscreengen: could not note how long a mail took:', err);
+  }
+}
+
+/** Wait as long as one of the last sign-in emails took, picked at random. */
+function waitAsLongAsAMail(app) {
+  const times = mailTimes(app);
+  const ms = times.length
+    ? times[Math.floor(Math.random() * times.length)]
+    : MAIL_TIME_GUESS_MS * (0.75 + Math.random() * 0.5);
+  sleep(Math.min(ms, MAIL_TIME_MAX_MS));
+}
+
+/**
+ * Whether the code door can be used right now.
+ *
+ * The settings rows, plus PocketBase's own mail settings: with SMTP off,
+ * PocketBase falls back to a `sendmail` binary the container does not have, so
+ * every code would fail at the last step. Shut, too, for a few minutes after
+ * the mail server could not be used (`markMailDown`). A shut door is hidden in
+ * the editor, which beats a form that cannot deliver.
+ */
+function emailDoorOpen(app, config) {
+  if (!config.enabled || !config.signin_enabled || !config.email_signin_enabled) return false;
+  try {
+    const current = app.settings();
+    if (!(current.smtp && current.smtp.enabled && current.smtp.host && current.meta && current.meta.senderAddress)) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  return mailDownSeconds(app) === 0;
+}
+
+/**
+ * The key the code hashes are made with.
+ *
+ * Derived from the users collection's token secret, which never leaves this box
+ * and which an operator already guards. Prefixed, so the HMAC here can never be
+ * mistaken for anything the secret signs elsewhere. Rotating that secret signs
+ * everybody out and, as a side effect, voids codes sent in the last few minutes.
+ */
+function emailCodeKey(app) {
+  let secret = '';
+  try {
+    secret = String(app.findCollectionByNameOrId('users').authToken.secret || '');
+  } catch {
+    secret = '';
+  }
+  return `openscreengen email code\n${secret}`;
+}
+
+function emailCodeHash(app, email, code) {
+  return $security.hs256(`${email}\n${code}`, emailCodeKey(app));
+}
+
+/** An HMAC of an IP, for the per-IP limit without keeping the IP. */
+function ipHash(app, ip) {
+  return ip ? $security.hs256(`ip\n${ip}`, emailCodeKey(app)) : '';
+}
+
+/** Whether the box knows real client IPs, which the per-IP limit needs. */
+function knowsRealIPs(app) {
+  try {
+    const proxy = app.settings().trustedProxy;
+    return !!(proxy && proxy.headers && proxy.headers.length);
+  } catch {
+    return false;
+  }
+}
+
+/** A moment `ms` ago, in the text form PocketBase stores `created` in. */
+function storedTimeAgo(ms) {
+  return new Date(Date.now() - ms).toISOString().replace('T', ' ');
+}
+
+/**
+ * Rows in `email_codes` matching `where` since `ms` ago, plus the oldest one's
+ * time, so a refusal can say when the window opens again.
+ *
+ * Fails CLOSED, unlike `countSince`: these limits stand between the form and
+ * somebody else's inbox, and a broken count is not a reason to send mail.
+ */
+function countEmailCodes(app, where, params, ms) {
+  try {
+    const row = new DynamicModel({ n: 0, oldest: '' });
+    app
+      .db()
+      .newQuery(
+        `SELECT COUNT(*) AS n, COALESCE(MIN(created), '') AS oldest FROM email_codes WHERE ${where} AND created >= {:since}`
+      )
+      .bind(Object.assign({ since: storedTimeAgo(ms) }, params || {}))
+      .one(row);
+    return { n: row.n, oldest: row.oldest };
+  } catch (err) {
+    console.warn('openscreengen: could not count email codes:', err);
+    return { n: Number.MAX_SAFE_INTEGER, oldest: '' };
+  }
+}
+
+/** Seconds until a row written at `stored` is older than `ms`. At least 1. */
+function secondsUntilOlderThan(stored, ms) {
+  const at = Date.parse(String(stored || '').replace(' ', 'T'));
+  if (!isFinite(at)) return Math.ceil(ms / 1000);
+  return Math.max(1, Math.ceil((at + ms - Date.now()) / 1000));
+}
+
+/**
+ * Sign in the person who just typed the right code for `email`.
+ *
+ * Three cases. An account whose address was proven before is theirs. An
+ * account made through GitHub, or through Google under an address Google does
+ * not host, never had its address vouched for, so it is refused with a reason
+ * the editor turns into "Continue with GitHub" or "Continue with Google". No
+ * account at all makes one.
+ *
+ * A new account gets a made-up handle and no display name. The local part of
+ * an address is often a real name or a work alias, and the handle and the name
+ * are public in Discover, so neither is taken from the address. The editor asks
+ * for a name right after (`needsName`).
+ */
+function signInWithEmail(app, e, email) {
+  let user = findUserByEmail(app, email);
+
+  if (user) {
+    if (user.getBool('banned')) return e.json(403, { error: 'banned' });
+    if (!emailProven(user)) {
+      return user.getString('google_sub')
+        ? e.json(409, { error: 'Continue with Google to open this account', reason: 'google_account' })
+        : e.json(409, { error: 'Continue with GitHub to open this account', reason: 'github_account' });
+    }
+    if (!user.getBool('email_login')) {
+      user.set('email_login', true);
+      try {
+        app.save(user);
+      } catch (err) {
+        // Only a marker. The person has proven the address either way.
+        console.warn('openscreengen: could not mark an account as email login:', err);
+      }
+    }
+    return sessionAnswer(app, e, user, { needsName: !user.getString('display_name') });
+  }
+
+  user = new Record(app.findCollectionByNameOrId('users'));
+  user.set('email', email);
+  user.set('emailVisibility', false);
+  user.set('email_login', true);
+  user.set('proven_email', email);
+  user.set('handle', freeHandle(app, `maker${$security.randomStringWithAlphabet(4, '0123456789')}`));
+  user.set('display_name', '');
+  user.set('banned', false);
+  user.set('followers', 0);
+  user.set('post_count', 0);
+  // Required on an auth collection, generated and forgotten, as in upsertAccount.
+  user.setPassword($security.randomString(40));
+  user.setVerified(true);
+
+  try {
+    app.save(user);
+  } catch (err) {
+    // Two tabs with the same code at once: the other one made the account.
+    const created = findUserByEmail(app, email);
+    if (!created || !created.getBool('email_login')) {
+      console.warn('openscreengen: could not save an email account:', err);
+      return e.json(500, { error: 'could not save your account' });
+    }
+    if (created.getBool('banned')) return e.json(403, { error: 'banned' });
+    user = created;
+  }
+
+  return sessionAnswer(app, e, user, { isNew: true, needsName: !user.getString('display_name') });
 }
 
 // ---------- odds and ends ----------
@@ -1002,33 +1477,102 @@ function projectAssets(app, projectId) {
 }
 
 /**
- * Bytes this account is holding across every cloud project.
+ * Bytes this account is holding across every cloud project: each project's
+ * document and each of its blobs, the same total the dashboard shows against
+ * the plan's storage, plus the room a save gave a project for files that have
+ * not arrived yet.
  *
- * Summed from the asset rows rather than kept as a column on the account: a
- * stored total drifts the first time a delete half fails, and the one place it is
- * read (before accepting a new upload) is the one place a wrong answer costs
- * disk. `countRecords` cannot help here — it counts rows, and this needs a sum —
- * and PocketBase's filter language has no aggregate, so it is a bounded read.
+ * That room is `allowed_bytes` above what the project holds (see the migration
+ * 1787000000_openscreengen_project_room.js). Counted so that the space one save
+ * was given cannot also be given to another save while the first one's files
+ * are still uploading. Once they are in, the project holds that much and the
+ * extra is 0. Only until `room_until`, though: a save whose files stopped
+ * coming gives back the space it added when its room lapses (`CLOUD_ROOM_MS`).
+ * The space the project already had before that save stays held for those
+ * files (`kept_bytes`, see `roomKept` and 1787100000_openscreengen_project_room_lapse.js).
+ *
+ * Summed on every read rather than kept as a column on the account: a stored
+ * total drifts the first time a delete half fails, and the two places it is
+ * read (before taking a save and before taking an upload) are the places a
+ * wrong answer costs disk. The blobs are summed from their own rows, not from
+ * `asset_bytes`, for the same reason. Three SQL sums, so no number of projects
+ * or blobs is too many to count.
  */
 function cloudBytesForUser(app, userId) {
-  let total = 0;
   try {
-    const rows = app.findRecordsByFilter(
-      'cloud_project_assets',
-      'owner = {:u}',
-      '',
-      2000,
-      0,
-      { u: userId }
-    );
-    for (const row of rows) total += row.getInt('size') || 0;
+    const docs = new DynamicModel({ n: 0 });
+    app
+      .db()
+      .newQuery('SELECT COALESCE(SUM(doc_bytes), 0) AS n FROM cloud_projects WHERE owner = {:u}')
+      .bind({ u: userId })
+      .one(docs);
+    const blobs = new DynamicModel({ n: 0 });
+    app
+      .db()
+      .newQuery('SELECT COALESCE(SUM(size), 0) AS n FROM cloud_project_assets WHERE owner = {:u}')
+      .bind({ u: userId })
+      .one(blobs);
+    return (Number(docs.n) || 0) + (Number(blobs.n) || 0) + roomSum(app, userId);
   } catch (err) {
-    console.warn('openscreengen: could not total a user\'s cloud bytes —', err);
+    console.warn("openscreengen: could not total a user's cloud bytes:", err);
     // Fail CLOSED, unlike the anti-flood counters. This one guards the disk, and
     // "the query broke so let them upload" is how a box runs out of it.
     return Number.MAX_SAFE_INTEGER;
   }
-  return total;
+}
+
+/**
+ * How long a save holds room for its files, and how long each file that
+ * arrives holds it again. Long enough for the largest file on a slow
+ * connection: 96MB at half a megabit a second is about 26 minutes.
+ */
+const CLOUD_ROOM_MS = 30 * 60 * 1000;
+
+/**
+ * The part of a project's room that never lapses: the space the project already
+ * had before its last save (`kept_bytes`), up to what that save allowed.
+ *
+ * A save that swaps a file for a smaller one deletes the old file at once. If
+ * that space lapsed with the rest of the room, a new file that arrived late
+ * would count as growth, be refused over a lowered limit, and leave the cloud
+ * copy without either file. Only space a save added on top lapses.
+ */
+function roomKept(project) {
+  return Math.min(project.getInt('kept_bytes') || 0, project.getInt('allowed_bytes') || 0);
+}
+
+/** A project's room: `allowed_bytes` while it holds, then the part that never lapses. */
+function roomAllowed(project, now) {
+  return (project.getInt('room_until') || 0) > now ? project.getInt('allowed_bytes') || 0 : roomKept(project);
+}
+
+/** The rooms across an account's projects, past what each one stores. Throws when SQL fails. */
+function roomSum(app, userId) {
+  const room = new DynamicModel({ n: 0 });
+  app
+    .db()
+    .newQuery(
+      'SELECT COALESCE(SUM(MAX(0, ' +
+        '(CASE WHEN p.room_until > {:now} THEN p.allowed_bytes ELSE MIN(p.kept_bytes, p.allowed_bytes) END) - ' +
+        'p.doc_bytes - COALESCE((SELECT SUM(a.size) FROM cloud_project_assets a WHERE a.project = p.id), 0))), 0) AS n ' +
+        'FROM cloud_projects p WHERE p.owner = {:u} AND (p.room_until > {:now} OR p.kept_bytes > 0)'
+    )
+    .bind({ u: userId, now: Date.now() })
+    .one(room);
+  return Number(room.n) || 0;
+}
+
+/**
+ * The bytes an account's saves are holding for files not uploaded yet, for the
+ * dashboard to show beside what the account stores. 0 when it cannot tell.
+ */
+function cloudRoomForUser(app, userId) {
+  try {
+    return roomSum(app, userId);
+  } catch (err) {
+    console.warn("openscreengen: could not total a user's held cloud room:", err);
+    return 0;
+  }
 }
 
 /**
@@ -1169,6 +1713,8 @@ module.exports = {
   GITHUB_USER_URL,
   DEFAULTS,
   settings,
+  plans,
+  planFor,
   idList,
   readBody,
   queryOf,
@@ -1191,6 +1737,24 @@ module.exports = {
   writeTagColumns,
   toggle,
   upsertAccount,
+  sessionAnswer,
+  MAX_EMAIL,
+  normalizeEmail,
+  findUserByEmail,
+  googleHostsEmail,
+  emailProven,
+  mailDownSeconds,
+  markMailDown,
+  mailServerUnusable,
+  noteMailTime,
+  waitAsLongAsAMail,
+  emailDoorOpen,
+  emailCodeHash,
+  ipHash,
+  knowsRealIPs,
+  countEmailCodes,
+  secondsUntilOlderThan,
+  signInWithEmail,
   findRecord,
   bump,
   freeHandle,
@@ -1202,6 +1766,10 @@ module.exports = {
   ownedProject,
   projectAssets,
   cloudBytesForUser,
+  cloudRoomForUser,
+  roomAllowed,
+  roomKept,
+  CLOUD_ROOM_MS,
   cloudProjectOf,
   serveStoredFile,
 };

@@ -24,7 +24,7 @@ body{width:402px;height:874px;overflow:hidden;position:relative;-webkit-font-smo
 .homebar{position:absolute;bottom:8px;left:50%;width:140px;height:5px;border-radius:3px;margin-left:-70px;z-index:50}
 `;
 
-const FONTS = '<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Baloo+2:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=block" rel="stylesheet">';
+const FONTS = '<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Baloo+2:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&display=block" rel="stylesheet">';
 
 const page = (css, body) => `<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>${BASE_CSS}${css}</style></head><body>${body}</body></html>`;
 

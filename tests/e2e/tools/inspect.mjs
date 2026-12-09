@@ -10,9 +10,27 @@
 //   node tests/e2e/tools/inspect.mjs --click 'Blank canvas' --shot start.png
 //
 // Requires the dev server (npm run dev) on :9002, or E2E_BASE_URL.
+//
+// On a Mac the browser runs under the same memory guard as `playwright test`
+// (../memory-guard.ts): it waits for enough free memory and for other test
+// browsers to close, and kills this script's browser when memory runs low.
+// Playwright's WebKit ended the user's login session four times by running the
+// Mac out of memory, so without the guard the scout opens no browser there.
+// Node 22.18 or later loads the guard's TypeScript as it is.
 
 import { chromium, webkit } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+
+let stopGuard;
+try {
+  const { default: memoryGuard } = await import('../memory-guard.ts');
+  stopGuard = await memoryGuard();
+} catch (error) {
+  if (process.platform === 'darwin') {
+    console.error('[inspect] Not opening a browser: the memory guard did not start.', error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -166,3 +184,4 @@ if (shot && typeof shot === 'string') {
 }
 
 await browser.close();
+await stopGuard?.();

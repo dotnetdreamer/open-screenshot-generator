@@ -12,7 +12,7 @@
 // Store images, the web build) loads as a plain image.
 
 import { useEffect, useState } from 'react';
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { isTauri } from '@/lib/desktop';
 
 const loaded = new Map<string, Promise<string>>();
@@ -38,7 +38,10 @@ export function storeImageSource(url: string): Promise<string> {
     image = (async () => {
       const doFetch = await bridgeFetch();
       const response = await doFetch(url, { method: 'GET' });
-      if (!response.ok) throw new Error(`The image server answered HTTP ${response.status}`);
+      if (!response.ok) {
+        dropBody(response);
+        throw new Error(`The image server answered HTTP ${response.status}`);
+      }
       return URL.createObjectURL(await response.blob());
     })();
     // A failed load is asked again next time rather than kept.

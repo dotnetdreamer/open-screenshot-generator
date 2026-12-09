@@ -31,7 +31,7 @@
 
 import { getSession, setSession } from '@/lib/account/store';
 import { githubProvider } from '@/lib/account/providers/github';
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { AccountCancelledError } from '@/lib/account/types';
 import { SITE_MARKER } from './render';
 import type { SiteFile } from './types';
@@ -125,8 +125,11 @@ export async function checkToken(token: string, options: { fetchImpl?: typeof fe
     if (options.signal?.aborted) throw error;
     throw new GithubPublishError("GitHub didn't answer. Check your internet connection and try again", 'other');
   }
-  if (response.status === 401) throw new GithubPublishError('GitHub turned down the sign-in. Sign in again', 'auth', 401);
-  if (!response.ok) throw new GithubPublishError(`GitHub answered with an error (${response.status}). Try again in a minute`, 'other', response.status);
+  if (!response.ok) {
+    dropBody(response);
+    if (response.status === 401) throw new GithubPublishError('GitHub turned down the sign-in. Sign in again', 'auth', 401);
+    throw new GithubPublishError(`GitHub answered with an error (${response.status}). Try again in a minute`, 'other', response.status);
+  }
   const user = (await response.json()) as { login: string; name?: string | null; avatar_url?: string };
   const header = response.headers.get('x-oauth-scopes');
   return {
@@ -178,6 +181,8 @@ export async function signInForWebsite(options: {
   const session = await githubProvider.signIn({ scopes: ['public_repo'], token: options.token, signal: options.signal, onUserCode: options.onUserCode });
   if (options.signal?.aborted) throw new AccountCancelledError();
   const who = await checkToken(session.accessToken, options);
+  // Cancel can come while GitHub's answer is read: nothing is kept then.
+  if (options.signal?.aborted) throw new AccountCancelledError();
   const account = getSession();
   const keepsGist = who.scopes === null || who.scopes.includes('gist');
   if (account?.provider === 'github' && account.account.id === session.account.id && keepsGist) {
@@ -524,7 +529,10 @@ export async function isServing(input: { siteUrl: string; build: string; signal?
   const run = await doFetch(input.fetchImpl);
   try {
     const response = await run(`${input.siteUrl}${SITE_MARKER}?look=${Date.now()}`, { cache: 'no-store', signal: input.signal });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      dropBody(response);
+      return false;
+    }
     const body = (await response.json()) as { build?: string };
     return body.build === input.build;
   } catch (error) {

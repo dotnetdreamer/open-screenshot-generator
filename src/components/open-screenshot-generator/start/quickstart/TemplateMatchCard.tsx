@@ -9,6 +9,7 @@ import { withBasePath } from '@/lib/basePath';
 import { StaticArtboard } from '@/components/open-screenshot-generator/StaticArtboard';
 import type { ArtboardState, DeviceFrameElementProps, Project } from '@/types/artboard';
 import { fillTemplate, type FillOptions, type PlaceableShot } from '@/lib/intake/autoFill';
+import { computeSpill, spillFor } from '@/lib/spanArtboards';
 import type { TemplateScore } from '@/lib/intake/templateIndex';
 import { deckBoardBox, flattenBoard3d } from './deckLayout';
 
@@ -96,15 +97,22 @@ export function TemplateMatchCard({
     return () => observer.disconnect();
   }, []);
 
-  const boards = useMemo((): ArtboardState[] | null => {
+  const filled = useMemo((): ArtboardState[] | null => {
     if (!live || !visible || shots.length === 0) return null;
     // 'keep' rather than the caller's policy: a card is a look at the design,
     // and trimming boards out of the preview would make two templates that fit
     // differently look identical.
     const result = fillTemplate(template, shots, { ...fillOptions, unusedBoards: 'keep' });
-    const filled = (result.project.projectData ?? []).slice(0, box.boardsShown);
-    return downgrade3d ? filled.map(flattenBoard3d) : filled;
-  }, [live, visible, shots, template, fillOptions, box.boardsShown, downgrade3d]);
+    const all = result.project.projectData ?? [];
+    return downgrade3d ? all.map(flattenBoard3d) : all;
+  }, [live, visible, shots, template, fillOptions, downgrade3d]);
+  // Elements that reach across a seam from a neighbouring artboard, drawn on
+  // this one as the editor and the export draw them (Tickrow's second phone
+  // starts on the first artboard). Read over every artboard, so the last one
+  // shown also gets what reaches back from the first one hidden. The 3D frames
+  // are already flattened here, so a copy of a phone is as flat as the phone.
+  const spill = useMemo(() => (filled ? computeSpill(filled) : null), [filled]);
+  const boards = useMemo(() => filled?.slice(0, box.boardsShown) ?? null, [filled, box.boardsShown]);
 
   const isPlaceholder = !template.previewImage || template.previewImage.includes('placehold.co');
   const columns = boards?.length ?? box.boardsShown;
@@ -128,6 +136,9 @@ export function TemplateMatchCard({
       : scored.fits === shots.length
         ? `Holds all ${shots.length}`
         : `Fits ${scored.fits} of ${shots.length}`;
+  // The first reason is often the badge's own words ("Holds all 3"), and the
+  // card said them twice.
+  const reasons = scored.reasons.filter((reason) => reason !== badge);
 
   return (
     <div
@@ -157,7 +168,7 @@ export function TemplateMatchCard({
       {/* Card chrome stays OUTSIDE whatever StaticArtboard marks with
           data-artboard-surface, or it inherits the forced-light artboard
           palette and stops reading in dark mode. */}
-      <div className="relative overflow-hidden bg-muted/40 p-3">
+      <div className="overflow-hidden bg-muted/40 p-3">
         {boards && boards.length > 0 ? (
           <div className="flex gap-2 overflow-hidden">
             {boards.map((board) => {
@@ -173,7 +184,11 @@ export function TemplateMatchCard({
                     lit && 'shadow-[0_0_0_3px_hsl(var(--primary))]'
                   )}
                 >
-                  <StaticArtboard artboard={board} scale={box.boardHeight / board.size.height} />
+                  <StaticArtboard
+                    artboard={board}
+                    scale={box.boardHeight / board.size.height}
+                    spill={spillFor(spill, board.id)}
+                  />
                 </div>
               );
             })}
@@ -192,18 +207,19 @@ export function TemplateMatchCard({
           <div className="w-full rounded bg-muted" style={{ height: box.boardHeight }} />
         )}
 
-        {/* One badge, and it says the thing that actually decides the pick. */}
-        <span className="absolute right-4 top-4 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-foreground shadow-sm backdrop-blur">
-          {badge}
-        </span>
-
-        {/* Say so when the design has more boards than the card can show, or a
-            five board template and a three board one look identical here. */}
-        {boards && scored.entry.boardCount > boards.length && (
-          <span className="absolute bottom-4 right-4 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground shadow-sm backdrop-blur">
-            {`+${scored.entry.boardCount - boards.length} more`}
-          </span>
-        )}
+        {/* Under the boards, not on them: in a corner, the badge covered
+            Stepjam's third headline. One badge, and it says the thing that
+            decides the pick. The count on the right says when the design has
+            more boards than the card shows, or a five board template and a
+            three board one look the same here. */}
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium tabular-nums">
+          <span className="rounded-full bg-background/90 px-2 py-0.5 text-foreground shadow-sm">{badge}</span>
+          {boards && scored.entry.boardCount > boards.length && (
+            <span className="rounded-full bg-background/90 px-2 py-0.5 text-muted-foreground shadow-sm">
+              {`+${scored.entry.boardCount - boards.length} more`}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 border-t p-3">
@@ -222,9 +238,9 @@ export function TemplateMatchCard({
             <ArrowRight className="h-3 w-3" />
           </Button>
         </div>
-        {scored.reasons.length > 0 && (
+        {reasons.length > 0 && (
           <ul className="flex flex-wrap gap-1">
-            {scored.reasons.map((reason) => (
+            {reasons.map((reason) => (
               <li
                 key={reason}
                 className="inline-flex items-center gap-1 rounded-full border bg-muted/60 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground"

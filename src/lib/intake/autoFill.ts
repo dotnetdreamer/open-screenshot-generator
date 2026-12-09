@@ -31,6 +31,8 @@ import {
 } from '@/lib/deviceRegistry';
 import { normalizeGradient } from '@/lib/artboardBackground';
 import { fitTextBox } from '@/lib/textFit';
+import { artboardStripOffsets, spansArtboards } from '@/lib/spanArtboards';
+import { screenshotBoards } from '@/lib/creative/specs';
 
 /** The minimum an image has to carry to be placed. */
 export interface PlaceableShot {
@@ -104,6 +106,168 @@ function deviceElements(board: ArtboardState): DeviceFrameElementProps[] {
   return (board.elements ?? []).filter(
     (el): el is DeviceFrameElementProps => el.type === 'device'
   );
+}
+
+/** Shots of each kind, or frames of each kind, split the way shotQueues splits them. */
+interface Kinds {
+  watch: number;
+  other: number;
+}
+
+function framesOf(board: ArtboardState): Kinds {
+  const frames = { watch: 0, other: 0 };
+  for (const device of deviceElements(board)) {
+    if (isWatchFrame(device.deviceType)) frames.watch++;
+    else frames.other++;
+  }
+  return frames;
+}
+
+/**
+ * The boards the fill passes over, by index.
+ *
+ * Filled in order, a board with more frames than there are shots left was
+ * kept on the strength of the ones it got, with the rest of its frames empty
+ * (or, under 'keep', still showing the template's demo screens beside the
+ * user's). Tickrow's sixth board holds two phones: three shots put the third
+ * into one of them, and the seventh board, which holds one, went without.
+ * When every shot left fits, whole, on boards further on, such a board is
+ * passed over and they go there. When they do not, it is filled as far as it
+ * goes, as before, so passing over never costs a shot.
+ *
+ * Not for 'repeat', which fills every frame anyway.
+ */
+function boardsPassedOver(boards: ArtboardState[], shots: Kinds): Set<number> {
+  const frames = boards.map(framesOf);
+  const fits = (need: Kinds, have: Kinds) => need.watch <= have.watch && need.other <= have.other;
+  const passed = new Set<number>();
+  const left = { ...shots };
+  boards.forEach((_board, index) => {
+    const need = frames[index];
+    if (left.watch + left.other === 0) return;
+    if (fits(need, left)) {
+      left.watch -= need.watch;
+      left.other -= need.other;
+      return;
+    }
+    const partly = { watch: Math.min(need.watch, left.watch), other: Math.min(need.other, left.other) };
+    // A board none of the shots left can go on (watch faces, and no watch
+    // shot) gets nothing either way.
+    if (partly.watch + partly.other === 0) return;
+    const rest = { ...left };
+    for (let later = index + 1; later < boards.length && rest.watch + rest.other > 0; later++) {
+      if (!fits(frames[later], rest)) continue;
+      rest.watch -= frames[later].watch;
+      rest.other -= frames[later].other;
+    }
+    if (rest.watch + rest.other === 0) {
+      passed.add(index);
+      return;
+    }
+    left.watch -= partly.watch;
+    left.other -= partly.other;
+  });
+  return passed;
+}
+
+/** How far a layer's own box reaches across, in its board's px: rotated, with no effects. */
+function bodyAcross(element: ArtboardElement): { left: number; right: number } {
+  const scale = element.scale || 1;
+  const width = element.size.width * scale;
+  const height = element.size.height * scale;
+  const radians = ((element.rotation || 0) * Math.PI) / 180;
+  const half = (Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians))) / 2;
+  const centre = element.position.x + width / 2;
+  return { left: centre - half, right: centre + half };
+}
+
+/** A layer that only touches the board beside it, by less than this, is not on it. */
+const SEAM_SLACK = 2;
+
+/**
+ * How much of a drawing has to stay on the boards it was drawn for to still
+ * read as itself. Past the edge of the last board it reads as running off the
+ * picture; Tickrow's eye, cut in half there, reads as broken.
+ */
+const WHOLE_ENOUGH = 2 / 3;
+
+/**
+ * Settle the layers that carried on onto a board beside theirs
+ * (spanArtboards) when the trim took that board away, or put another one in
+ * its place.
+ *
+ * A drawing narrower than its board that keeps less than WHOLE_ENOUGH of
+ * itself on the boards it was drawn for goes: half an eye at the end of the
+ * strip reads as broken. A bigger one stays, cut at the edge the way it is cut
+ * on its own board anyway: Clacksum's calculator is most of its first board,
+ * and taking it away left the board bare. Whatever stays, when a board it was
+ * not drawn for now sits where it carried on to, stops at its own board's edge
+ * instead of running onto that one (the calculator used to cover the phone on
+ * the board that took the second one's place). A group is settled as one, so
+ * no half of a drawing stays behind. Frames, words, and groups holding either
+ * are the board's content: they never go, they only stop at the edge.
+ */
+function settleCutSpans(all: ArtboardState[], kept: ArtboardState[]): void {
+  const strip = screenshotBoards(all);
+  if (strip.length < 2) return;
+  const offsets = artboardStripOffsets(strip);
+  const stays = new Set(kept);
+  const unbroken = (from: number, to: number) =>
+    strip.slice(Math.min(from, to), Math.max(from, to) + 1).every((board) => stays.has(board));
+  const keptStrip = strip.filter((board) => stays.has(board));
+  const keptOffsets = new Map(artboardStripOffsets(keptStrip).map((offset, index) => [keptStrip[index], offset]));
+
+  // A group's id and a layer's id can be the same string, so each is tagged.
+  const unitOf = (element: ArtboardElement) => (element.groupId ? `group:${element.groupId}` : `layer:${element.id}`);
+  strip.forEach((board, index) => {
+    if (!stays.has(board)) return;
+    const units = new Map<string, ArtboardElement[]>();
+    for (const element of board.elements) {
+      const key = unitOf(element);
+      units.set(key, [...(units.get(key) ?? []), element]);
+    }
+    const goes = new Set<string>();
+    for (const [key, members] of units) {
+      if (!members.some(spansArtboards)) continue;
+      let left = Infinity;
+      let right = -Infinity;
+      for (const member of members) {
+        const body = bodyAcross(member);
+        left = Math.min(left, offsets[index] + body.left);
+        right = Math.max(right, offsets[index] + body.right);
+      }
+      if (right - left <= 0) continue;
+      const on = (from: number, width: number, shift = 0) =>
+        Math.max(0, Math.min(right + shift, from + width) - Math.max(left + shift, from));
+      let shown = on(offsets[index], board.size.width);
+      let lost = false;
+      strip.forEach((other, otherIndex) => {
+        if (otherIndex === index || on(offsets[otherIndex], other.size.width) <= SEAM_SLACK) return;
+        if (unbroken(index, otherIndex)) shown += on(offsets[otherIndex], other.size.width);
+        else lost = true;
+      });
+      if (!lost) continue;
+      // Where the kept boards now sit, does the drawing run onto one it was not drawn for?
+      const shift = keptOffsets.get(board)! - offsets[index];
+      const misplaced = keptStrip.some(
+        (other) =>
+          other !== board &&
+          !unbroken(index, strip.indexOf(other)) &&
+          on(keptOffsets.get(other)!, other.size.width, shift) > SEAM_SLACK
+      );
+      const content = members.some((member) => member.type === 'device' || member.type === 'text');
+      const share = (misplaced ? on(offsets[index], board.size.width) : shown) / (right - left);
+      if (!content && right - left < board.size.width && share < WHOLE_ENOUGH) {
+        goes.add(key);
+      } else if (misplaced) {
+        for (const member of members) {
+          delete member.spanArtboards;
+          delete member.spanBehind;
+        }
+      }
+    }
+    if (goes.size > 0) board.elements = board.elements.filter((element) => !goes.has(unitOf(element)));
+  });
 }
 
 /**
@@ -240,6 +404,10 @@ export function fillTemplate(
   // rest (frameTakesScreenshot). Each kind keeps the order it was dropped in.
   // With no watch on either side this is one queue, the upload as it came.
   const queues = shotQueues(shots);
+  const passedOver =
+    unusedBoards === 'repeat'
+      ? new Set<number>()
+      : boardsPassedOver(boards, { watch: queues.watch.shots.length, other: queues.other.shots.length });
 
   // The device every frame should become, when the caller asked for that. Only
   // the majority device is used: a mixed upload set has no single answer, and
@@ -262,6 +430,10 @@ export function fillTemplate(
 
   boards.forEach((board, boardIndex) => {
     for (const device of deviceElements(board)) {
+      if (passedOver.has(boardIndex)) {
+        unfilled++;
+        continue;
+      }
       const queue = isWatchFrame(device.deviceType) ? queues.watch : queues.other;
       const shot =
         queue.next < queue.shots.length
@@ -304,13 +476,18 @@ export function fillTemplate(
   // that is half somebody else's app.
   let trimmed = 0;
   if (unusedBoards === 'trim' && filledBoards.size > 0) {
+    // A board with no device frame at all is decorative (a title card, a
+    // feature graphic) and is kept when the board before it was kept, so two
+    // of them in a row stay together: Orlume lost its second art board, the
+    // one with the moving picture, even with every phone filled.
+    let previousKept = false;
     const kept = boards.filter((board, index) => {
-      // A board with no device frame at all is decorative (a title card, a
-      // feature graphic) and is kept as long as anything before it survived.
-      if (deviceElements(board).length === 0) return index === 0 || filledBoards.has(index - 1);
-      return filledBoards.has(index);
+      const keep = deviceElements(board).length === 0 ? index === 0 || previousKept : filledBoards.has(index);
+      previousKept = keep;
+      return keep;
     });
     trimmed = boards.length - kept.length;
+    if (trimmed > 0) settleCutSpans(boards, kept);
     boards = kept;
 
     // A board with several frames can be kept on the strength of one of them.
@@ -380,7 +557,13 @@ export function slotOwners(
   const owners = new Map<string, number>();
   if (shots.length === 0) return owners;
   const queues = shotQueues(shots.map((shot, index) => ({ width: shot.width, height: shot.height, index })));
-  for (const board of template.projectData ?? []) {
+  const boards = template.projectData ?? [];
+  const passedOver =
+    unusedBoards === 'repeat'
+      ? new Set<number>()
+      : boardsPassedOver(boards, { watch: queues.watch.shots.length, other: queues.other.shots.length });
+  for (const [boardIndex, board] of boards.entries()) {
+    if (passedOver.has(boardIndex)) continue;
     for (const device of deviceElements(board)) {
       const queue = isWatchFrame(device.deviceType) ? queues.watch : queues.other;
       if (queue.next < queue.shots.length) {

@@ -39,6 +39,7 @@ ID (`<group>-as<ID>.png`) so every file traces to its Stock page at
 | touch-as703311334.png | 703311334 | Woman hand touching virtual screen isolated on white background |
 | touch-as727752847.png | 727752847 | Hand touching or pointing on isolated background |
 | touch-as522881486.png | 522881486 | Black hand holding phone facing camera isolated on white background. (licensed 2026-11-25) |
+| touch-as522881486-tipped.png | 522881486 | The same photo with its phone cut out and fitted to a phone tipped back: the thumb and palm drawn a little shorter, and the third fingertip copied once as a fourth (licensed 2026-11-25) |
 
 ### Girls
 
@@ -297,13 +298,24 @@ in editable templates, not standalone downloads.
 | repwell-fitness-screen-meals.jpg | 565185576, 180087870 | App screen with food-drink-as565185576 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
 | repwell-fitness-screen-macros.jpg | 565185576, 208931948, 180087870 | App screen with food-drink-as565185576, food-drink-as208931948 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
 | dingly-reminders-screen-family.png | 244803340, 488338515, 171305309, 303512281 | App screen with small round head crops of those portraits beside the shared list's people and tasks (section 1) | dingly-reminders.json |
+| orlume-portraits-style-*.jpg (linen, sunset, snow, sea, autumn, neon, noir, velvet, dunes, bloom, rooftop, lights) | 555020605 | portrait-as555020605 set in twelve scenes drawn in code, with colour grades and light layers masked to her outline; in each her jacket and top are recoloured, and she is framed from a close-up to a far shot, some of them mirrored (section 1) | orlume-portraits.json |
+| orlume-portraits-avatar-linen.jpg, -velvet.jpg, -sea.jpg | 555020605 | Head crops of portrait-as555020605 in three of those scenes (section 1) | orlume-portraits.json |
+| orlume-portraits-screen-add.jpg, -styles.jpg, -shoot.jpg | 555020605 | App screens with portrait-as555020605 in those scenes, as the selfie, the style grid and the finished shoot (section 1) | orlume-portraits.json |
+| orlume-portraits-clip.jpg | 555020605 | portrait-as555020605 in a park drawn in code, behind a drawn hedge, with her jacket and top recoloured cream and olive, as the frame of a short clip (section 1) | orlume-portraits.json |
+| larderbee-screen-plan.jpg | 180087870, 208931948, 834740214, 555020605 | App screen with calora-as180087870 (this section), food-drink-as208931948 and food-drink-as834740214 as meal pictures, and a small round head crop of portrait-as555020605 as the profile picture (section 1) | larderbee-pantry.json |
+| larderbee-screen-scan.jpg | 208931948, 180087870, 438421128, 564036246, 598694052, 964112254, 522536425, 299431825, 377891922 | Camera screen over a fridge drawn in code, its shelves holding food-drink-as208931948, calora-as180087870, calora-as438421128 (this section) and the tomato, avocado, mandarin, lettuce, spinach and cucumber photos food-drink-as564036246-whole, -as598694052, -as964112254, -as522536425, -as299431825 and -as377891922 (section 1); the cartons, yogurt cups and eggs are drawn | larderbee-pantry.json |
+| larderbee-screen-soon.jpg | 299431825, 564036246, 598694052, 375635271, 555020605 | App screen with food-drink-as299431825, food-drink-as564036246-whole, food-drink-as598694052 and food-drink-as375635271 as small food pictures, and a head crop of portrait-as555020605 as the profile picture (section 1) | larderbee-pantry.json |
+| larderbee-screen-list.jpg | 555020605 | App screen with a small round head crop of portrait-as555020605 as the profile picture (section 1); its food icons are drawn | larderbee-pantry.json |
+| larderbee-screen-house.jpg | 555020605, 244803340, 187373690, 168466766 | App screen with small round head crops of those portraits beside the household's people (section 1) | larderbee-pantry.json |
+| larderbee-recipe-bowl.jpg | 208931948 | food-drink-as208931948 (section 1) on a grey table drawn in code, with a drawn shadow and light | larderbee-pantry.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
 a drawn golf course, and the backdrops askadeck-backdrop-sea.png,
 askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
-stood, the setting is filled in from its own colours either side.
+stood, the setting is filled in from its own colours either side. So is
+larderbee-kitchen.jpg, a kitchen drawn in soft shapes and blurred.
 
 ## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
@@ -402,3 +414,167 @@ Fonts under the SIL Open Font License (Lilita One, Baloo 2, Inter Tight, Plus
 Jakarta Sans), and use these pictures. The Mellowtape home screen also shows
 portrait-as555020605 from section 1, and the Mellowtape template places
 portrait-as163642346 from section 1 on its first board.
+
+The apricot mascot (mascot-apricot-happy, mascot-apricot-wink,
+mascot-apricot-shades, mascot-apricot-hat and mascot-apricot-look-up) and the
+sunscreen tube, juice, sunglasses, sun hat and beach ball (object-sunscreen,
+object-juice, object-sunglasses, object-sun-hat and object-beach-ball) are 3D
+models built in code for the Tanzy template and rendered with three.js (MIT
+License) in Chromium, then trimmed. The mascot is an invented character, and
+the tube and the cup carry no brand. The straw weave, the striped straw, the
+orange slice and the tube's label are drawn in code; the label's "SPF 50" is
+set in Fredoka (SIL Open Font License). The code is in
+`.claude/skills/template-art/scripts/art3d/`. The Tanzy demo screens
+(`public/data/projects/tanzy-screen-*.png`) are HTML written for this project,
+set in Fredoka and Plus Jakarta Sans (SIL Open Font License), and show the
+mascot; the skin check screen also shows portrait-as203786863 from section 1.
+
+The footballers (mascot-footballer-point, mascot-footballer-cheer,
+mascot-footballer-fist, mascot-footballer-ready, mascot-footballer-rival and
+mascot-footballer-rival-wave) and the football, golden boot, referee cards and
+whistle (object-soccer-ball, object-golden-boot, object-referee-cards and
+object-whistle) are 3D models built in code for the Kikzo template and rendered
+the same way with three.js (MIT License). The players are invented characters
+in plain kits with a blank crest: no club, number, name or brand. The ball's
+panel pattern is computed from an icosahedron in code. The code is in
+`.claude/skills/template-art/scripts/art3d/football.js`.
+
+The "Under the sea" group (the four pawdive-cat-* poses and the reef-* fish,
+sea animals, corals, seaweed, rocks, pearl, clam, chest, dive log and phone on
+a hook) is drawn in code as SVG for the Pawdive template, in
+`.claude/skills/template-art/scripts/art/reef.js`, and exported as trimmed PNGs
+like the comic stickers. The cat diver is an invented character; the phone on
+the hook shows no real app.
+
+The Pollnest, Kikzo and Pawdive demo screens
+(`public/data/projects/pollnest-screen-*.png`, `kikzo-screen-*.png` and
+`pawdive-screen-*.png`) are HTML written for this project and set in Outfit,
+Oswald, Anton, Ranchers, Fredoka and Inter Tight (SIL Open Font License). They
+show only art from this section and section 1: the 3D coins, the footballers,
+the reef art and, on the Pollnest survey list, portrait-as555020605. The
+Pollnest boards also use girls-as479330034, touch-as499928144,
+portrait-as133944415, portrait-as244803340 and portrait-as555020605 from
+section 1. No screen or board shows a real brand, club, player or app logo.
+
+The pool ring, watermelon, heart lollipop, disco ball, cassette, headphones,
+kettlebells, microphone and ice cream (object-pool-ring, object-watermelon,
+object-heart-lollipop, object-disco-ball, object-cassette, object-headphones,
+object-kettlebell, object-kettlebell-black, object-microphone and
+object-ice-cream) are 3D models built in code for the Popsleeve template and
+rendered the same way with three.js (MIT License). The cassette's label is set
+in Permanent Marker (Apache License 2.0); the tape, the mirror tiles, the
+lollipop's swirl and the cone's waffle are drawn in code. The code is in
+`.claude/skills/template-art/scripts/art3d/party.js`.
+
+The Popsleeve demo screens (`public/data/projects/popsleeve-screen-*.jpg`) are
+HTML written for this project and set in Plus Jakarta Sans, Anton, Bungee,
+Titan One, Righteous, Alfa Slab One, Instrument Serif, DM Serif Display,
+Playfair Display and Pacifico (SIL Open Font License) and Luckiest Guy (Apache
+License 2.0). The playlist covers on the screens and boards are made from this
+section's 3D objects, three album covers (cover-night-drive, cover-golden-hour
+and cover-moon-sleep) and the confetti sticker; the photo covers and the review
+on the boards use family-as296936711, group-as398965262, portrait-as133944415
+and portrait-as572592392 from section 1. The award, the playlist names and the
+review are made up, and no screen or board shows a real award, brand or app.
+
+The stethoscope, shield, plus sign, heart, pill capsule, cloud outline and DNA
+helix (object-stethoscope, object-medical-shield, object-plus-blue,
+object-heart-pink, object-capsule, object-cloud-outline and object-dna) are 3D
+models built in code for the Medlark template and rendered the same way with
+three.js (MIT License). The shield carries a plain red plus on a blue shield,
+not the emblem of any aid society or health service. The code is in
+`.claude/skills/template-art/scripts/art3d/medical.js`. The gold, silver and
+bronze medals (object-medal-gold, object-medal-silver and object-medal-bronze)
+are 3D models built in code for the Stepjam template: a laurel and a star on a
+plain disc, with no words or marks of any event. The code is in
+`.claude/skills/template-art/scripts/art3d/steps.js`.
+
+The Medlark and Stepjam demo screens (`public/data/projects/medlark-screen-*.jpg`
+and `stepjam-screen-*.jpg`) are HTML written for this project and set in Plus
+Jakarta Sans and Outfit (SIL Open Font License). The Medlark screens show this
+section's medical objects and portrait-as244803340 from section 1, and its
+boards also use touch-as451105828 and touch-as522881486 from section 1. The
+Stepjam screens show five Portraits photos from section 1 and the fire emoji
+from this section, on a street map drawn in code with made-up streets; its
+boards use twelve Portraits photos and touch-as522881486 from section 1 and
+this section's medals, trophy, bolt, flame, sneaker and fire, party popper and
+bullseye emoji. The subjects, the flashcard, the names, step counts and clubs
+are made up, and no screen or board shows a real school, brand, map or app.
+
+The Tickrow student (cartoon-student-worried and cartoon-student-thumbs-up) and
+the thumbs-up glove (comic-thumbs-up) are drawn in code as SVG for the Tickrow
+template, in `.claude/skills/template-art/scripts/art/student.js` (the glove
+sticker is built in `art/stickers.js` from the same code), and exported as
+trimmed PNGs like the comic stickers. The student is an invented cartoon
+person, not a likeness of anyone, and the glove is an invented design with no
+brand mark. The Tickrow demo screens (`public/data/projects/tickrow-screen-*.jpg`)
+are HTML written for this project and set in Anton and Inter Tight (SIL Open
+Font License). They show no pictures, and their app tiles are plain shapes with
+no brand mark. The tasks, names and the review are made up.
+
+The two airliners (object-airliner-climb and object-airliner-side), the two
+night horizons of the Earth (object-earth-night and object-earth-night-dawn) and
+the night globe (object-night-globe-routes) are 3D models built in code for the
+Jetpeek template and rendered with three.js (MIT License). The airliner is a
+generic twin-engine jet drawn from our own measurements, not a model of any
+maker's aircraft, in a made-up livery with no airline's name or mark. The
+continents, coasts and city lights of the Earth and the globe come from our own
+noise functions with a seed, so they show no real map. The code is in
+`.claude/skills/template-art/scripts/art3d/flight.js`. The Jetpeek demo screens
+(`public/data/projects/jetpeek-screen-*.jpg`) are HTML written for this project
+and set in Inter Tight (SIL Open Font License); their map is drawn in code with
+made-up coasts and no map tiles. The airline (Auroline), its flight numbers,
+times, gates, seats and the yearly numbers are made up; the airport codes and
+city names are real places used as sample data. The boards also use the gold
+bell from this section, and no screen or board shows a real airline, aircraft
+maker, brand or app.
+
+The green app icon (object-app-forward) and the green shield with a check mark
+(object-shield-check) are 3D models built in code for the Textferry template
+and rendered with three.js (MIT License). The icon is an invented mark, two
+offset speech bubbles linked by a curved arrow on a rounded tile, and not any
+app's logo. The code is in
+`.claude/skills/template-art/scripts/art3d/forward.js`. The Textferry demo
+screens (`public/data/projects/textferry-screen-*.jpg`) are HTML written for
+this project and set in Inter Tight (SIL Open Font License). Their icons for
+email, team chat, webhooks, sheets, bots, phones, computers and cloud folders
+are plain shapes with no brand mark, and no screen or board names a real
+messaging service. The messages, senders, codes, times and counts are made up;
+the phone number is in the 555 0100 to 0199 block set aside for fiction, and the
+addresses use example.com. Board 3 also uses a hand photo from the Touch group
+(section 1).
+
+The silver vintage camera (object-vintage-camera) is a 3D model built in code
+for the Orlume template and rendered with three.js (MIT License). It is a
+made-up 35 mm rangefinder drawn from our own measurements, with no maker's name,
+logo or model mark. The code is in
+`.claude/skills/template-art/scripts/art3d/camera.js`. The Orlume demo screens
+(`public/data/projects/orlume-portraits-screen-*.jpg`) are HTML written for this
+project and set in Bricolage Grotesque and Inter Tight (both SIL Open Font
+License). The style cards, the profile pictures and the clip on board 3 are one
+library portrait in scenes drawn in code, her clothes recoloured for each look
+(section 4). The app (Orlume), its
+mark, the style names, the counts and the handle are made up. The boards also
+use the glossy heart (object-heart) from this section.
+
+The carrot, banana, tomato, broccoli, mushroom, pea pod, egg, roast chicken
+drumstick, frying pan and small fridge (object-carrot, object-banana,
+object-tomato, object-broccoli, object-mushroom, object-pea-pod, object-egg,
+object-drumstick, object-skillet and object-fridge) are 3D models built in code
+for the Larderbee template and rendered with three.js (MIT License). The pan and
+the fridge are generic designs from our own measurements, with no maker's name,
+logo or model mark. The code is in
+`.claude/skills/template-art/scripts/art3d/pantry.js`. object-skillet-corner is
+the part of that pan the third Larderbee board shows in its lower left corner,
+cut from a bigger render of it by
+`.claude/skills/template-art/scripts/tools/corner-pan.js`. The Larderbee demo
+screens (`public/data/projects/larderbee-screen-*.jpg`) are HTML written for
+this project and set in Plus Jakarta Sans, and the boards in Fredoka, Plus
+Jakarta Sans and Caveat (all SIL Open Font License); the library photos in the
+screens are listed in section 4. The boards also use food-drink-as834740214 and
+food-drink-as565185576 (section 1) and calora-as180087870 (section 4) as recipe
+pictures, and touch-as522881486-tipped, the deep-tone hand photo with its
+phone cut out, made by `.claude/skills/template-art/scripts/tools/tip-hand.js`
+(section 1). The app (Larderbee), its jar mark, the recipes, the household's
+names, the times, counts and the rating are made up, and no screen or board
+shows a real brand, shop or app.

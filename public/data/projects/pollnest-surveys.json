@@ -1,0 +1,4069 @@
+{
+  "id": "template_pollnest_surveys",
+  "name": "Pollnest Paid Surveys",
+  "description": "App Store & Play Store screenshots for a paid surveys, polls, rewards, cashback or earn money app. Heavy rounded Outfit headlines on electric blue, periwinkle, orange and green, white phones, handwritten Caveat notes, a hand-drawn circle and underline, 3D gold coins and a party popper. Six boards: a hero with a smiling woman on her phone, a yellow paid-out seal and earning toasts, payout cards for bank, gift card and wallet, a poll with a slider card popping out of the phone, a survey list with a hand tapping Start, a payout sent screen with a notification, and reviews with a 4.8 rating and a button. The payout cards, slider card, survey card, seal, chips, toasts, reviews and button are editable shapes and text; the woman, the hand and the review faces are library photos, the coins and popper are in the Images palette (3D objects). Amounts, coin counts, names, reviews, the rating and the payout count are samples, marked in the layer names, and the screens in the phones are pictures: swap them for your own.",
+  "previewImage": "/data/projects/previews/pollnest-surveys.jpg",
+  "timestamp": "2026-12-04T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "pollnest_1",
+      "name": "Say what you think",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2449FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn1_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -380,
+            "y": 240
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 160,
+          "groupId": "pn1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#7C98FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn1_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1500
+          },
+          "size": {
+            "width": 1100,
+            "height": 1100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.4,
+          "blur": 160,
+          "groupId": "pn1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#8E5BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn1_halo",
+          "type": "shape",
+          "name": "Halo",
+          "position": {
+            "x": 43,
+            "y": 1140
+          },
+          "size": {
+            "width": 1120,
+            "height": 1120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.08,
+          "groupId": "pn1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn1_ring",
+          "type": "shape",
+          "name": "Ring",
+          "position": {
+            "x": -137,
+            "y": 960
+          },
+          "size": {
+            "width": 1480,
+            "height": 1480
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.16,
+          "groupId": "pn1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pn1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn1_head",
+          "groupName": "Headline",
+          "content": "Say what\nyou think.",
+          "fontSize": 51,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40,
+            "y": 490
+          },
+          "size": {
+            "width": 1126,
+            "height": 225
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn1_head",
+          "groupName": "Headline",
+          "content": "Get paid.",
+          "fontSize": 51,
+          "color": "#FFD93B",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 712
+          },
+          "size": {
+            "width": 1086,
+            "height": 153
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn1_head",
+          "groupName": "Headline",
+          "content": "Quick polls and surveys\nthat pay real cash",
+          "fontSize": 16.2,
+          "color": "rgba(255,255,255,0.92)",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.25
+        },
+        {
+          "id": "pn1_person",
+          "type": "image",
+          "name": "Person (library photo)",
+          "position": {
+            "x": 28,
+            "y": 1155
+          },
+          "size": {
+            "width": 1150,
+            "height": 1466.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn1_photo",
+          "groupName": "Photo",
+          "imageSrc": "/elements/images/girls/girls-as479330034.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 96,
+            "y": 1880
+          },
+          "size": {
+            "width": 200,
+            "height": 125.6
+          },
+          "rotation": -16,
+          "scale": 1,
+          "groupId": "pn1_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar-tilt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_coin_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 1000,
+            "y": 930
+          },
+          "size": {
+            "width": 130,
+            "height": 156.5
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pn1_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-spin-1.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_coin_3",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 930,
+            "y": 2330
+          },
+          "size": {
+            "width": 300,
+            "height": 260.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 6,
+          "groupId": "pn1_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-flat-3.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_toast_1_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 44,
+            "y": 960
+          },
+          "size": {
+            "width": 470,
+            "height": 150
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn1_toast_1",
+          "groupName": "Earning toast",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "pn1_toast_1_coin",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 68.5,
+            "y": 988.7
+          },
+          "size": {
+            "width": 114,
+            "height": 116.7
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "pn1_toast_1",
+          "groupName": "Earning toast",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_toast_1_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 204.6,
+            "y": 969
+          },
+          "size": {
+            "width": 290,
+            "height": 88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "pn1_toast_1",
+          "groupName": "Earning toast",
+          "content": "+$1.20",
+          "fontSize": 19.8,
+          "color": "#14B866",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_toast_1_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 210.5,
+            "y": 1042.7
+          },
+          "size": {
+            "width": 290,
+            "height": 51
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "pn1_toast_1",
+          "groupName": "Earning toast",
+          "content": "Poll finished",
+          "fontSize": 11.4,
+          "color": "#5B648F",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_toast_2_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 716,
+            "y": 2070
+          },
+          "size": {
+            "width": 440,
+            "height": 150
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn1_toast_2",
+          "groupName": "Earning toast",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "pn1_toast_2_coin",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 740.2,
+            "y": 2078.3
+          },
+          "size": {
+            "width": 114,
+            "height": 116.7
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "pn1_toast_2",
+          "groupName": "Earning toast",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn1_toast_2_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 879,
+            "y": 2089.1
+          },
+          "size": {
+            "width": 260,
+            "height": 88
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "pn1_toast_2",
+          "groupName": "Earning toast",
+          "content": "+$0.30",
+          "fontSize": 19.8,
+          "color": "#14B866",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_toast_2_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 877.1,
+            "y": 2163.1
+          },
+          "size": {
+            "width": 260,
+            "height": 51
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "pn1_toast_2",
+          "groupName": "Earning toast",
+          "content": "Daily bonus",
+          "fontSize": 11.4,
+          "color": "#5B648F",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_seal_shape",
+          "type": "shape",
+          "name": "Seal",
+          "position": {
+            "x": 776,
+            "y": 1230
+          },
+          "size": {
+            "width": 380,
+            "height": 380
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(16,26,110,0.32)"
+          },
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 8 A7.29 7.29 0 0 1 64.36 10.53 A7.29 7.29 0 0 1 77 17.83 A7.29 7.29 0 0 1 86.37 29 A7.29 7.29 0 0 1 91.36 42.71 A7.29 7.29 0 0 1 91.36 57.29 A7.29 7.29 0 0 1 86.37 71 A7.29 7.29 0 0 1 77 82.17 A7.29 7.29 0 0 1 64.36 89.47 A7.29 7.29 0 0 1 50 92 A7.29 7.29 0 0 1 35.64 89.47 A7.29 7.29 0 0 1 23 82.17 A7.29 7.29 0 0 1 13.63 71 A7.29 7.29 0 0 1 8.64 57.29 A7.29 7.29 0 0 1 8.64 42.71 A7.29 7.29 0 0 1 13.63 29 A7.29 7.29 0 0 1 23 17.83 A7.29 7.29 0 0 1 35.64 10.53 A7.29 7.29 0 0 1 50 8 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn1_seal_ring",
+          "type": "shape",
+          "name": "Ring",
+          "position": {
+            "x": 817.8,
+            "y": 1271.8
+          },
+          "size": {
+            "width": 296.4,
+            "height": 296.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#0D1440",
+          "strokeWidth": 4
+        },
+        {
+          "id": "pn1_seal_value",
+          "type": "text",
+          "name": "Paid out (sample)",
+          "position": {
+            "x": 771.3,
+            "y": 1324.4
+          },
+          "size": {
+            "width": 380,
+            "height": 138
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "content": "$4M+",
+          "fontSize": 31.2,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_seal_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 785.6,
+            "y": 1441.2
+          },
+          "size": {
+            "width": 380,
+            "height": 66
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "content": "paid out",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 760,
+            "y": 1210
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn1_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1110,
+            "y": 1660
+          },
+          "size": {
+            "width": 50,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn1_seal",
+          "groupName": "Paid out badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn1_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 78,
+            "y": 2440
+          },
+          "size": {
+            "width": 340,
+            "height": 100
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(16,26,110,0.25)"
+          },
+          "groupId": "pn1_chip_1",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "pn1_chip_1_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 78.1,
+            "y": 2459
+          },
+          "size": {
+            "width": 340,
+            "height": 66
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn1_chip_1",
+          "groupName": "Chip",
+          "content": "Quick polls",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 440,
+            "y": 2452
+          },
+          "size": {
+            "width": 352,
+            "height": 100
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(16,26,110,0.25)"
+          },
+          "groupId": "pn1_chip_2",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "pn1_chip_2_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 439.9,
+            "y": 2471
+          },
+          "size": {
+            "width": 352,
+            "height": 66
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn1_chip_2",
+          "groupName": "Chip",
+          "content": "Brand tests",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn1_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 814,
+            "y": 2436
+          },
+          "size": {
+            "width": 314,
+            "height": 100
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(16,26,110,0.25)"
+          },
+          "groupId": "pn1_chip_3",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "pn1_chip_3_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 814.1,
+            "y": 2455
+          },
+          "size": {
+            "width": 314,
+            "height": 66
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn1_chip_3",
+          "groupName": "Chip",
+          "content": "AI ratings",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#3D66FF",
+        "color2": "#1631D9",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pollnest_2",
+      "name": "60+ ways to cash out",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#DDE4FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn2_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 300,
+            "y": 1100
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "blur": 160,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn2_title",
+          "type": "text",
+          "name": "Title (sample)",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn2_head",
+          "groupName": "Headline",
+          "content": "60+ ways\nto cash out",
+          "fontSize": 51,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_circle",
+          "type": "shape",
+          "name": "Hand-drawn circle",
+          "position": {
+            "x": 178,
+            "y": 118
+          },
+          "size": {
+            "width": 436,
+            "height": 316
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "pn2_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#2449FF",
+          "strokeWidth": 9,
+          "customPath": "M50 12 C26 12 12 28 13 50 C14 73 31 88 53 87 C76 86 89 68 88 47 C87 27 70 13 50 14 C36 15 24 24 19 36",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "pn2_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 580
+          },
+          "size": {
+            "width": 1086,
+            "height": 153
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn2_head",
+          "groupName": "Headline",
+          "content": "Bank, gift cards or your\nmobile wallet, your pick",
+          "fontSize": 16.2,
+          "color": "#5B648F",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.25
+        },
+        {
+          "id": "pn2_card_1_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 150,
+            "y": 800
+          },
+          "size": {
+            "width": 900,
+            "height": 470
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#121A4D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "#28327E",
+            "color2": "#0D1545",
+            "angle": 135
+          }
+        },
+        {
+          "id": "pn2_card_1_slot",
+          "type": "shape",
+          "name": "Hang slot",
+          "position": {
+            "x": 484.1,
+            "y": 836.7
+          },
+          "size": {
+            "width": 200,
+            "height": 32
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#3A4590",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 16
+        },
+        {
+          "id": "pn2_card_1_disc",
+          "type": "shape",
+          "name": "Icon disc",
+          "position": {
+            "x": 205.1,
+            "y": 917.7
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "shapeType": "circle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn2_card_1_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 240.1,
+            "y": 952.7
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M26 8 H74 V94 H26 ZM34 18 H42 V26 H34 ZM46 18 H54 V26 H46 ZM58 18 H66 V26 H58 ZM34 32 H42 V40 H34 ZM46 32 H54 V40 H46 ZM58 32 H66 V40 H58 ZM34 46 H42 V54 H34 ZM46 46 H54 V54 H46 ZM58 46 H66 V54 H58 ZM34 60 H42 V68 H34 ZM46 60 H54 V68 H46 ZM58 60 H66 V68 H58 ZM43 76 H57 V94 H43 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "pn2_card_1_label",
+          "type": "text",
+          "name": "Payout name",
+          "position": {
+            "x": 216.1,
+            "y": 1074.8
+          },
+          "size": {
+            "width": 480,
+            "height": 74
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "content": "Bank transfer",
+          "fontSize": 16.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_card_1_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 548.3,
+            "y": 869.2
+          },
+          "size": {
+            "width": 440,
+            "height": 278
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "pn2_card_1",
+          "groupName": "Payout card",
+          "content": "$25",
+          "fontSize": 63,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_card_2_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 166,
+            "y": 1230
+          },
+          "size": {
+            "width": 900,
+            "height": 470
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "#FFFFFF",
+            "color2": "#ECEFFB",
+            "angle": 135
+          }
+        },
+        {
+          "id": "pn2_card_2_slot",
+          "type": "shape",
+          "name": "Hang slot",
+          "position": {
+            "x": 525.6,
+            "y": 1266.3
+          },
+          "size": {
+            "width": 200,
+            "height": 32
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#DCE2F6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 16
+        },
+        {
+          "id": "pn2_card_2_disc",
+          "type": "shape",
+          "name": "Icon disc",
+          "position": {
+            "x": 230.1,
+            "y": 1303.6
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "shapeType": "circle",
+          "fillColor": "#FFF1DE",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn2_card_2_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 265.1,
+            "y": 1338.6
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF8A1F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 26 C42 10 24 10 24 19 C24 26 38 26 50 26 C62 26 76 26 76 19 C76 10 58 10 50 26 Z M12 28 H88 A4 4 0 0 1 92 32 V40 A4 4 0 0 1 88 44 H12 A4 4 0 0 1 8 40 V32 A4 4 0 0 1 12 28 ZM14 48 H86 V92 H14 ZM44 28 H47 V92 H44 ZM53 28 H56 V92 H53 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "pn2_card_2_label",
+          "type": "text",
+          "name": "Payout name",
+          "position": {
+            "x": 222.9,
+            "y": 1484.1
+          },
+          "size": {
+            "width": 480,
+            "height": 74
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "content": "Gift cards",
+          "fontSize": 16.8,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_card_2_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 566.4,
+            "y": 1322.9
+          },
+          "size": {
+            "width": 440,
+            "height": 278
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "pn2_card_2",
+          "groupName": "Payout card",
+          "content": "$10",
+          "fontSize": 63,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_card_3_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 140,
+            "y": 1660
+          },
+          "size": {
+            "width": 900,
+            "height": 470
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "#5074FF",
+            "color2": "#1C37DE",
+            "angle": 135
+          }
+        },
+        {
+          "id": "pn2_card_3_slot",
+          "type": "shape",
+          "name": "Hang slot",
+          "position": {
+            "x": 480.4,
+            "y": 1696.3
+          },
+          "size": {
+            "width": 200,
+            "height": 32
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "shapeType": "rectangle",
+          "fillColor": "#6C88FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 16
+        },
+        {
+          "id": "pn2_card_3_disc",
+          "type": "shape",
+          "name": "Icon disc",
+          "position": {
+            "x": 196.8,
+            "y": 1766.6
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn2_card_3_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 231.8,
+            "y": 1801.6
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M14 26 H86 A8 8 0 0 1 94 34 V78 A8 8 0 0 1 86 86 H14 A8 8 0 0 1 6 78 V34 A8 8 0 0 1 14 26 ZM64 46 H90 A4 4 0 0 1 94 50 V62 A4 4 0 0 1 90 66 H64 A4 4 0 0 1 60 62 V50 A4 4 0 0 1 64 46 ZM71 56 A5 5 0 1 0 81 56 A5 5 0 1 0 71 56 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "pn2_card_3_label",
+          "type": "text",
+          "name": "Payout name",
+          "position": {
+            "x": 203.6,
+            "y": 1929.8
+          },
+          "size": {
+            "width": 480,
+            "height": 74
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "content": "Mobile wallet",
+          "fontSize": 16.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_card_3_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 539.1,
+            "y": 1735.1
+          },
+          "size": {
+            "width": 440,
+            "height": 278
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "pn2_card_3",
+          "groupName": "Payout card",
+          "content": "$5",
+          "fontSize": 63,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 970,
+            "y": 720
+          },
+          "size": {
+            "width": 170,
+            "height": 174
+          },
+          "rotation": 14,
+          "scale": 1,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn2_heap_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 50,
+            "y": 2346.4
+          },
+          "size": {
+            "width": 260.4,
+            "height": 186.4
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "imageSrc": "/elements/images/objects/object-coin-flat-1.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn2_heap_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 218,
+            "y": 2380
+          },
+          "size": {
+            "width": 252,
+            "height": 163.8
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "imageSrc": "/elements/images/objects/object-coin-flat-2.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn2_heap_3",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 117.2,
+            "y": 2245.6
+          },
+          "size": {
+            "width": 235.2,
+            "height": 147.7
+          },
+          "rotation": -14,
+          "scale": 1,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "imageSrc": "/elements/images/objects/object-coin-dollar-tilt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn2_heap_4",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 285.2,
+            "y": 2170
+          },
+          "size": {
+            "width": 168,
+            "height": 171.9
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pn2_extras",
+          "groupName": "Coins and badge",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn2_more_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 790,
+            "y": 2040
+          },
+          "size": {
+            "width": 340,
+            "height": 340
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 60,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn2_more",
+          "groupName": "More badge",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn2_more_n",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 790,
+            "y": 2118
+          },
+          "size": {
+            "width": 340,
+            "height": 159
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn2_more",
+          "groupName": "More badge",
+          "content": "+57",
+          "fontSize": 36,
+          "color": "#2449FF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn2_more_t",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 790,
+            "y": 2248
+          },
+          "size": {
+            "width": 340,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn2_more",
+          "groupName": "More badge",
+          "content": "more",
+          "fontSize": 16.8,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EEF2FF",
+        "color2": "#C6D2FF",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pollnest_3",
+      "name": "Quick polls, real money",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#DDE4FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn3_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 150,
+            "y": 1300
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "blur": 160,
+          "groupId": "pn3_coins",
+          "groupName": "Coins",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_head",
+          "groupName": "Headline",
+          "content": "Quick polls,\nreal money",
+          "fontSize": 51,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn3_swoosh",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 160,
+            "y": 486
+          },
+          "size": {
+            "width": 880,
+            "height": 120
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn3_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M4.21 74.67 L6.09 74.54 L8.45 74.31 L11.21 73.97 L14.32 73.51 L17.68 72.93 L21.24 72.22 L24.9 71.37 L28.6 70.38 L32.28 69.23 L35.82 67.94 L39.3 66.47 L42.84 64.82 L46.43 63 L50.03 61.04 L53.63 58.96 L57.19 56.78 L60.68 54.53 L64.07 52.23 L67.33 49.91 L70.45 47.58 L73.56 45.11 L76.73 42.43 L79.88 39.63 L82.95 36.77 L85.89 33.92 L88.63 31.17 L91.12 28.59 L93.29 26.24 L95.08 24.2 L96.44 22.55 A0.7 0.7 0 0 1 95.56 21.45 L93.64 22.43 L91.29 23.81 L88.57 25.51 L85.57 27.45 L82.36 29.58 L79 31.81 L75.57 34.08 L72.14 36.32 L68.78 38.45 L65.55 40.42 L62.32 42.34 L58.97 44.35 L55.55 46.39 L52.09 48.47 L48.62 50.54 L45.17 52.59 L41.76 54.59 L38.44 56.52 L35.23 58.36 L32.18 60.06 L29.13 61.67 L25.92 63.22 L22.62 64.73 L19.31 66.18 L16.07 67.57 L12.98 68.89 L10.12 70.13 L7.58 71.29 L5.44 72.36 L3.79 73.33 L4.21 74.67 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn3_note",
+          "type": "text",
+          "name": "Note (sample)",
+          "position": {
+            "x": 596,
+            "y": 610
+          },
+          "size": {
+            "width": 560,
+            "height": 119
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "pn3_note",
+          "groupName": "Note",
+          "content": "from $0.50 each!",
+          "fontSize": 27,
+          "color": "#2449FF",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn3_burst",
+          "type": "shape",
+          "name": "Burst lines",
+          "position": {
+            "x": 500,
+            "y": 600
+          },
+          "size": {
+            "width": 110,
+            "height": 110
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_note",
+          "groupName": "Note",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#2449FF",
+          "strokeWidth": 7,
+          "customPath": "M50 30 L50 4 M64.14 35.86 L82.53 17.47 M70 50 L96 50 M64.14 64.14 L82.53 82.53 M50 70 L50 96 M35.86 64.14 L17.47 82.53 M30 50 L4 50 M35.86 35.86 L17.47 17.47",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "pn3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 213,
+            "y": 840
+          },
+          "size": {
+            "width": 780,
+            "height": 1638
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(16,26,110,0.28)"
+          },
+          "groupId": "pn3_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pollnest-screen-poll.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FFFFFF"
+        },
+        {
+          "id": "pn3_arrow",
+          "type": "shape",
+          "name": "Arrow",
+          "position": {
+            "x": 676,
+            "y": 800
+          },
+          "size": {
+            "width": 320,
+            "height": 320
+          },
+          "rotation": 110,
+          "scale": 1,
+          "groupId": "pn3_note",
+          "groupName": "Note",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#2449FF",
+          "strokeWidth": 9,
+          "customPath": "M10 78 C28 34 58 24 84 40 M70 28 L86 41 L68 52",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 10
+          }
+        },
+        {
+          "id": "pn3_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 150,
+            "y": 1352
+          },
+          "size": {
+            "width": 906,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(16,26,110,0.3)"
+          },
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#2449FF",
+          "strokeWidth": 8,
+          "borderRadius": 48
+        },
+        {
+          "id": "pn3_card_label",
+          "type": "text",
+          "name": "Answer (sample)",
+          "position": {
+            "x": 204,
+            "y": 1376
+          },
+          "size": {
+            "width": 520,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "content": "1. Outdoors",
+          "fontSize": 18,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn3_card_value",
+          "type": "text",
+          "name": "Share (sample)",
+          "position": {
+            "x": 802,
+            "y": 1376
+          },
+          "size": {
+            "width": 210,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "content": "35%",
+          "fontSize": 18,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn3_card_track",
+          "type": "shape",
+          "name": "Slider track",
+          "position": {
+            "x": 204,
+            "y": 1482
+          },
+          "size": {
+            "width": 806,
+            "height": 20
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "shapeType": "rectangle",
+          "fillColor": "#E6EAFB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 10
+        },
+        {
+          "id": "pn3_card_fill",
+          "type": "shape",
+          "name": "Slider fill",
+          "position": {
+            "x": 204,
+            "y": 1482
+          },
+          "size": {
+            "width": 282,
+            "height": 20
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "shapeType": "rectangle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 10
+        },
+        {
+          "id": "pn3_card_knob",
+          "type": "shape",
+          "name": "Slider knob",
+          "position": {
+            "x": 451,
+            "y": 1457
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 16,
+            "color": "rgba(16,26,110,0.35)"
+          },
+          "groupId": "pn3_answer",
+          "groupName": "Answer card",
+          "shapeType": "circle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 10
+        },
+        {
+          "id": "pn3_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 1000,
+            "y": 1720
+          },
+          "size": {
+            "width": 160,
+            "height": 163.7
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pn3_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn3_coin_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 40,
+            "y": 1980
+          },
+          "size": {
+            "width": 130,
+            "height": 150.6
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "pn3_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-spin-2.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn3_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 90,
+            "y": 1250
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pn3_coins",
+          "groupName": "Coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn3_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1100,
+            "y": 1230
+          },
+          "size": {
+            "width": 50,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn3_coins",
+          "groupName": "Coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EEF2FF",
+        "color2": "#C6D2FF",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pollnest_4",
+      "name": "New surveys every hour",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF8A1F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn4_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -300,
+            "y": 300
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.6,
+          "blur": 160,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "shapeType": "circle",
+          "fillColor": "#FFE08A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn4_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 600,
+            "y": 1700
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.3,
+          "blur": 160,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "shapeType": "circle",
+          "fillColor": "#FF5A5A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,60,0,0.3)"
+          },
+          "groupId": "pn4_head",
+          "groupName": "Headline",
+          "content": "New surveys\nevery hour",
+          "fontSize": 51,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 213,
+            "y": 700
+          },
+          "size": {
+            "width": 780,
+            "height": 1638
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(16,26,110,0.28)"
+          },
+          "groupId": "pn4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pollnest-screen-surveys.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FFFFFF"
+        },
+        {
+          "id": "pn4_row_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 110,
+            "y": 1379
+          },
+          "size": {
+            "width": 986,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(140,60,0,0.3)"
+          },
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "pn4_row_coin",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 140,
+            "y": 1409
+          },
+          "size": {
+            "width": 140,
+            "height": 143.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_row_title",
+          "type": "text",
+          "name": "Survey (sample)",
+          "position": {
+            "x": 310,
+            "y": 1413
+          },
+          "size": {
+            "width": 540,
+            "height": 77
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "content": "Shopping habits",
+          "fontSize": 17.4,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn4_row_meta",
+          "type": "text",
+          "name": "Reward (sample)",
+          "position": {
+            "x": 312,
+            "y": 1491
+          },
+          "size": {
+            "width": 540,
+            "height": 53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "content": "Up to 830 coins, 12 min",
+          "fontSize": 12,
+          "color": "#5B648F",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn4_row_btn",
+          "type": "shape",
+          "name": "Start button",
+          "position": {
+            "x": 846,
+            "y": 1431
+          },
+          "size": {
+            "width": 220,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "shapeType": "rectangle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "pn4_row_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 846,
+            "y": 1448
+          },
+          "size": {
+            "width": 220,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_row",
+          "groupName": "Survey card",
+          "content": "Start",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn4_tap_1",
+          "type": "shape",
+          "name": "Tap ring",
+          "position": {
+            "x": 866,
+            "y": 1389
+          },
+          "size": {
+            "width": 180,
+            "height": 180
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "groupId": "pn4_tap",
+          "groupName": "Hand and tap",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 6
+        },
+        {
+          "id": "pn4_tap_2",
+          "type": "shape",
+          "name": "Tap ring",
+          "position": {
+            "x": 816,
+            "y": 1339
+          },
+          "size": {
+            "width": 280,
+            "height": 280
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.4,
+          "groupId": "pn4_tap",
+          "groupName": "Hand and tap",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5
+        },
+        {
+          "id": "pn4_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 851,
+            "y": 1469
+          },
+          "size": {
+            "width": 440,
+            "height": 1139.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_tap",
+          "groupName": "Hand and tap",
+          "imageSrc": "/elements/images/touch/touch-as499928144.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 36,
+            "y": 1180
+          },
+          "size": {
+            "width": 150,
+            "height": 180.6
+          },
+          "rotation": -14,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-spin-1.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_heap_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 30,
+            "y": 2359.6
+          },
+          "size": {
+            "width": 235.6,
+            "height": 168.6
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-flat-1.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_heap_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 182,
+            "y": 2390
+          },
+          "size": {
+            "width": 228,
+            "height": 148.2
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-flat-2.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_heap_3",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 90.8,
+            "y": 2268.4
+          },
+          "size": {
+            "width": 212.8,
+            "height": 133.7
+          },
+          "rotation": -14,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar-tilt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_heap_4",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 242.8,
+            "y": 2200
+          },
+          "size": {
+            "width": 152,
+            "height": 155.5
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn4_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1080,
+            "y": 640
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn4_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 70,
+            "y": 760
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn4_coins",
+          "groupName": "Coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF3C2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FFB648",
+        "color2": "#FF7612",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pollnest_5",
+      "name": "Cash out in minutes",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#14B866",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn5_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -300,
+            "y": 200
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.45,
+          "blur": 160,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "shapeType": "circle",
+          "fillColor": "#B6FFD8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn5_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 500,
+            "y": 1500
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.25,
+          "blur": 160,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "shapeType": "circle",
+          "fillColor": "#FFE76A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(0,80,40,0.3)"
+          },
+          "groupId": "pn5_head",
+          "groupName": "Headline",
+          "content": "Cash out\nin minutes",
+          "fontSize": 51,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn5_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 580
+          },
+          "size": {
+            "width": 1086,
+            "height": 153
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn5_head",
+          "groupName": "Headline",
+          "content": "Straight to your bank,\ngift card or wallet",
+          "fontSize": 16.2,
+          "color": "rgba(255,255,255,0.92)",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1.25
+        },
+        {
+          "id": "pn5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 820
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(16,26,110,0.28)"
+          },
+          "groupId": "pn5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/pollnest-screen-payout.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FFFFFF"
+        },
+        {
+          "id": "pn5_popper",
+          "type": "image",
+          "name": "Party popper",
+          "position": {
+            "x": 850,
+            "y": 640
+          },
+          "size": {
+            "width": 350,
+            "height": 371
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-party-popper.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_heap_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 10,
+            "y": 2141.2
+          },
+          "size": {
+            "width": 223.2,
+            "height": 159.8
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-coin-flat-1.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_heap_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 154,
+            "y": 2170
+          },
+          "size": {
+            "width": 216,
+            "height": 140.4
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-coin-flat-2.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_heap_3",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 67.6,
+            "y": 2054.8
+          },
+          "size": {
+            "width": 201.6,
+            "height": 126.6
+          },
+          "rotation": -14,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar-tilt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_heap_4",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 211.6,
+            "y": 1990
+          },
+          "size": {
+            "width": 144,
+            "height": 147.3
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 40,
+            "y": 960
+          },
+          "size": {
+            "width": 190,
+            "height": 119.3
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "imageSrc": "/elements/images/objects/object-coin-dollar-tilt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn5_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 120,
+            "y": 1500
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn5_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1090,
+            "y": 1340
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "pn5_extras",
+          "groupName": "Popper and coins",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn5_note_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 60,
+            "y": 2250
+          },
+          "size": {
+            "width": 1086,
+            "height": 250
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 60,
+            "color": "rgba(0,70,35,0.3)"
+          },
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "pn5_note_icon_bg",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 100.3,
+            "y": 2314.9
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#2449FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 39,
+          "fillGradient": {
+            "color1": "#4B74FF",
+            "color2": "#1F3BE0",
+            "angle": 160
+          }
+        },
+        {
+          "id": "pn5_note_icon_bubble",
+          "type": "shape",
+          "name": "App icon bubble",
+          "position": {
+            "x": 130.5,
+            "y": 2350.9
+          },
+          "size": {
+            "width": 90,
+            "height": 90
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 20 Q12 12 20 12 H80 Q88 12 88 20 V60 Q88 68 80 68 H46 L28 88 L32 68 H20 Q12 68 12 60 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn5_note_icon_coin",
+          "type": "shape",
+          "name": "App icon coin",
+          "position": {
+            "x": 188.9,
+            "y": 2331.8
+          },
+          "size": {
+            "width": 39,
+            "height": 39
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "shapeType": "circle",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn5_note_app",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 280.3,
+            "y": 2295.5
+          },
+          "size": {
+            "width": 560,
+            "height": 61
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "content": "Pollnest",
+          "fontSize": 13.8,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn5_note_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 883.9,
+            "y": 2282.3
+          },
+          "size": {
+            "width": 220,
+            "height": 53
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "content": "now",
+          "fontSize": 12,
+          "color": "#5B648F",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn5_note_msg",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 283.3,
+            "y": 2350.8
+          },
+          "size": {
+            "width": 824,
+            "height": 122
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn5_note",
+          "groupName": "Notification",
+          "content": "Your $25.00 payout is on its way.\nCheck your mobile wallet.",
+          "fontSize": 13.2,
+          "color": "#2A3366",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.22
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2EDB83",
+        "color2": "#0B9C53",
+        "angle": 180
+      }
+    },
+    {
+      "id": "pollnest_6",
+      "name": "Real people, real payouts",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#2449FF",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "pn6_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -380,
+            "y": 300
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 160,
+          "groupId": "pn6_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#7C98FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn6_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1700
+          },
+          "size": {
+            "width": 1100,
+            "height": 1100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 160,
+          "groupId": "pn6_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#8E5BFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 150
+          },
+          "size": {
+            "width": 1126,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_head",
+          "groupName": "Headline",
+          "content": "Real people,\nreal payouts",
+          "fontSize": 51,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 240,
+            "y": 600
+          },
+          "size": {
+            "width": 190,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "pn6_rating",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 403,
+            "y": 590
+          },
+          "size": {
+            "width": 400,
+            "height": 291
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_rating",
+          "groupName": "Rating",
+          "content": "4.8",
+          "fontSize": 66,
+          "color": "#FFD93B",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 776,
+            "y": 600
+          },
+          "size": {
+            "width": 190,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "pn6_reviews",
+          "type": "text",
+          "name": "Review count (sample)",
+          "position": {
+            "x": 203,
+            "y": 880
+          },
+          "size": {
+            "width": 800,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_rating",
+          "groupName": "Rating",
+          "content": "from 120k reviews",
+          "fontSize": 14.4,
+          "color": "rgba(255,255,255,0.88)",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_1_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 100,
+            "y": 1020
+          },
+          "size": {
+            "width": 1006,
+            "height": 380
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 60,
+            "color": "rgba(16,26,110,0.32)"
+          },
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "pn6_rev_1_disc",
+          "type": "shape",
+          "name": "Photo backdrop",
+          "position": {
+            "x": 141.8,
+            "y": 1077.4
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "circle",
+          "fillColor": "#FFE3A3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn6_rev_1_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 141.8,
+            "y": 1077.4
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "imageSrc": "/elements/images/portraits/portrait-as133944415.png",
+          "objectFit": "cover",
+          "borderRadius": 75
+        },
+        {
+          "id": "pn6_rev_1_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 322.4,
+            "y": 1076.1
+          },
+          "size": {
+            "width": 440,
+            "height": 66
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "content": "Jess, Leeds",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_1_star_0",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 324.7,
+            "y": 1152.9
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_1_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 380.6,
+            "y": 1150.9
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_1_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 436.6,
+            "y": 1149
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_1_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 492.6,
+            "y": 1147
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_1_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 548.5,
+            "y": 1145.1
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_1_chip",
+          "type": "shape",
+          "name": "Earned chip",
+          "position": {
+            "x": 806.7,
+            "y": 1068.4
+          },
+          "size": {
+            "width": 252,
+            "height": 84
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#E7F8EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "pn6_rev_1_earned",
+          "type": "text",
+          "name": "Earned (sample)",
+          "position": {
+            "x": 806.8,
+            "y": 1083.4
+          },
+          "size": {
+            "width": 252,
+            "height": 59
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "content": "+$212",
+          "fontSize": 13.2,
+          "color": "#14B866",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_1_quote",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 147.5,
+            "y": 1245.9
+          },
+          "size": {
+            "width": 918,
+            "height": 131
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "pn6_rev_1",
+          "groupName": "Review",
+          "content": "Paid for my coffee every week.\nPolls take two minutes!",
+          "fontSize": 14.4,
+          "color": "#2A3366",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "pn6_rev_2_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 100,
+            "y": 1440
+          },
+          "size": {
+            "width": 1006,
+            "height": 380
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 60,
+            "color": "rgba(16,26,110,0.32)"
+          },
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "pn6_rev_2_disc",
+          "type": "shape",
+          "name": "Photo backdrop",
+          "position": {
+            "x": 146.7,
+            "y": 1470.6
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "circle",
+          "fillColor": "#C9F2DC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn6_rev_2_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 146.7,
+            "y": 1470.6
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "imageSrc": "/elements/images/portraits/portrait-as244803340.png",
+          "objectFit": "cover",
+          "borderRadius": 75
+        },
+        {
+          "id": "pn6_rev_2_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 329.6,
+            "y": 1492.1
+          },
+          "size": {
+            "width": 440,
+            "height": 66
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "content": "Dan, Austin",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_2_star_0",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 327.7,
+            "y": 1555.2
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_2_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 383.6,
+            "y": 1557.1
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_2_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 439.6,
+            "y": 1559.1
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_2_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 495.6,
+            "y": 1561
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_2_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 551.5,
+            "y": 1563
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_2_chip",
+          "type": "shape",
+          "name": "Earned chip",
+          "position": {
+            "x": 812.9,
+            "y": 1511.7
+          },
+          "size": {
+            "width": 252,
+            "height": 84
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#E7F8EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "pn6_rev_2_earned",
+          "type": "text",
+          "name": "Earned (sample)",
+          "position": {
+            "x": 812.8,
+            "y": 1526.7
+          },
+          "size": {
+            "width": 252,
+            "height": 59
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "content": "+$96",
+          "fontSize": 13.2,
+          "color": "#14B866",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_2_quote",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 140.5,
+            "y": 1665.9
+          },
+          "size": {
+            "width": 918,
+            "height": 131
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "pn6_rev_2",
+          "groupName": "Review",
+          "content": "Cashed out to my wallet in\nfive minutes. Legit.",
+          "fontSize": 14.4,
+          "color": "#2A3366",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "pn6_rev_3_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 100,
+            "y": 1860
+          },
+          "size": {
+            "width": 1006,
+            "height": 380
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 60,
+            "color": "rgba(16,26,110,0.32)"
+          },
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "pn6_rev_3_disc",
+          "type": "shape",
+          "name": "Photo backdrop",
+          "position": {
+            "x": 142.3,
+            "y": 1914.1
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "circle",
+          "fillColor": "#FFD3C2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "pn6_rev_3_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 142.3,
+            "y": 1914.1
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "imageSrc": "/elements/images/portraits/portrait-as555020605.png",
+          "objectFit": "cover",
+          "borderRadius": 75
+        },
+        {
+          "id": "pn6_rev_3_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 323.3,
+            "y": 1915.5
+          },
+          "size": {
+            "width": 440,
+            "height": 66
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "content": "Priya, Toronto",
+          "fontSize": 15,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_3_star_0",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 325,
+            "y": 1990.7
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_3_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 380.9,
+            "y": 1989.2
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_3_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 436.9,
+            "y": 1987.7
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_3_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 492.9,
+            "y": 1986.3
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_3_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 548.9,
+            "y": 1984.8
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFC21A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "pn6_rev_3_chip",
+          "type": "shape",
+          "name": "Earned chip",
+          "position": {
+            "x": 807.6,
+            "y": 1911.3
+          },
+          "size": {
+            "width": 252,
+            "height": 84
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "shapeType": "rectangle",
+          "fillColor": "#E7F8EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "pn6_rev_3_earned",
+          "type": "text",
+          "name": "Earned (sample)",
+          "position": {
+            "x": 807.6,
+            "y": 1926.3
+          },
+          "size": {
+            "width": 252,
+            "height": 59
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "content": "+$148",
+          "fontSize": 13.2,
+          "color": "#14B866",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_rev_3_quote",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 146.7,
+            "y": 2086
+          },
+          "size": {
+            "width": 918,
+            "height": 131
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "pn6_rev_3",
+          "groupName": "Review",
+          "content": "I answer a poll on my bus\nride home. Easy money.",
+          "fontSize": 14.4,
+          "color": "#2A3366",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "pn6_cta_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 223,
+            "y": 2340
+          },
+          "size": {
+            "width": 760,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 44,
+            "color": "rgba(16,26,110,0.35)"
+          },
+          "groupId": "pn6_cta",
+          "groupName": "Button",
+          "shapeType": "rectangle",
+          "fillColor": "#FFD93B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 75
+        },
+        {
+          "id": "pn6_cta_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 223,
+            "y": 2379
+          },
+          "size": {
+            "width": 760,
+            "height": 77
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "pn6_cta",
+          "groupName": "Button",
+          "content": "Start earning today",
+          "fontSize": 17.4,
+          "color": "#0D1440",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "pn6_coin_1",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 1020,
+            "y": 2230
+          },
+          "size": {
+            "width": 150,
+            "height": 153.5
+          },
+          "rotation": 14,
+          "scale": 1,
+          "groupId": "pn6_bg",
+          "groupName": "Background",
+          "imageSrc": "/elements/images/objects/object-coin-dollar.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "pn6_coin_2",
+          "type": "image",
+          "name": "Coin",
+          "position": {
+            "x": 40,
+            "y": 2290
+          },
+          "size": {
+            "width": 120,
+            "height": 139
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "pn6_bg",
+          "groupName": "Background",
+          "imageSrc": "/elements/images/objects/object-coin-spin-2.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#3D66FF",
+        "color2": "#1631D9",
+        "angle": 180
+      }
+    }
+  ]
+}

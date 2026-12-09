@@ -91,8 +91,7 @@ export function CollabDialog({
         {!inviteUrl ? (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              This puts a copy of the project in your cloud, then hands out a link that opens it
-              live. People you send it to sign in with Google or GitHub, and edit alongside you.
+              Creating the link saves a cloud copy of this project. People you invite need to sign in to join
             </p>
             <Button className="w-full" onClick={onCreate} disabled={isWorking}>
               {isWorking ? (

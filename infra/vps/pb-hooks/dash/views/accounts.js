@@ -107,7 +107,7 @@ const PROJECT_JOIN_CAP = 500;
 
 /** Exactly the columns this table draws. Never `*` on an auth collection. */
 const LIST_FIELDS =
-  'id,name,display_name,handle,email,avatar,banned,verified_badge,followers,post_count,google_sub,github_id,created';
+  'id,name,display_name,handle,email,avatar,banned,verified_badge,followers,post_count,google_sub,github_id,email_login,created';
 
 /** How many columns the table has, for the `colspan` on every full width cell. */
 const COLUMNS = 10;
@@ -164,7 +164,7 @@ const FILTERS = [
     test: () => true,
     empty: {
       title: 'No accounts yet',
-      note: 'An account appears here the first time somebody signs in with Google or GitHub in the app',
+      note: 'Accounts appear here after someone signs in with Google, GitHub or an email code',
     },
   },
   {
@@ -174,17 +174,17 @@ const FILTERS = [
     test: (row) => !!row.banned,
     empty: {
       title: 'Nobody is banned',
-      note: 'Ticking rows here and pressing Ban puts them in this list, and a ban can be lifted again from the same place',
+      note: 'Select an account to ban it or lift its ban',
     },
   },
   {
     value: 'badge',
-    label: 'Badge',
+    label: 'Has badge',
     filter: 'verified_badge = true',
     test: (row) => !!row.verified_badge,
     empty: {
-      title: 'Nobody carries the badge',
-      note: 'The badge is the mark the app draws beside a name, and it is given from this page or from the account drawer',
+      title: 'No accounts with a badge',
+      note: 'Select an account and choose Give badge to show a verified badge next to its name',
     },
   },
   {
@@ -194,7 +194,7 @@ const FILTERS = [
     test: (row) => Number(row.post_count || 0) > 0,
     empty: {
       title: 'Nobody has posted',
-      note: 'This reads the stored post count on the account, which the Integrity page checks against the posts themselves',
+      note: 'Data checks compares the post totals shown here with the posts on each account',
     },
   },
   {
@@ -204,17 +204,16 @@ const FILTERS = [
     test: (row, known, ctx) => (ctx.failed ? true : (ctx.projects.get(row.id) || 0) > 0),
     empty: {
       title: 'Nobody has saved a cloud project',
-      note: 'A project lands here when somebody turns on cloud saving in the app and their editor uploads a document',
+      note: 'Accounts appear here after they save a project to the cloud',
     },
   },
   {
     value: 'unlinked',
-    label: 'No provider',
-    filter: 'google_sub = "" && github_id = ""',
-    test: (row, known) => (known ? !row.google_sub && !row.github_id : true),
+    label: 'No sign-in method',
+    filter: 'google_sub = "" && github_id = "" && email_login = false',
+    test: (row, known) => (known ? !row.google_sub && !row.github_id && !row.email_login : true),
     empty: {
-      title: 'Every account has a provider linked',
-      note: 'An account with neither Google nor GitHub is usually one made by hand in the PocketBase admin, which is worth knowing rather than worth fixing',
+      title: 'Every account has a sign-in method',
     },
   },
 ];
@@ -268,39 +267,35 @@ const BULK = {
     running: 'Banning',
     title: (count) => `Ban ${count} account${count === 1 ? '' : 's'}?`,
     body:
-      '<p>A ban is reversible and it is not a delete. Every token these accounts hold stops working ' +
-      'on their next request, so they are signed out of the app straight away.</p>' +
-      '<p>Their posts, comments, likes, follows and cloud projects all stay exactly where they are. ' +
-      'Nothing is removed from the feed by this</p>',
+      '<p>These accounts will lose access the next time they use the app online. Their posts, comments, likes, follows and cloud projects stay in place. You can lift the ban later.</p>',
   },
   unban: {
-    label: 'Unban',
-    confirmLabel: 'Unban',
+    label: 'Lift ban',
+    confirmLabel: 'Lift ban',
     danger: false,
     past: 'unbanned',
-    running: 'Unbanning',
-    title: (count) => `Unban ${count} account${count === 1 ? '' : 's'}?`,
-    body: '<p>Their tokens start working again on the next request and they can sign back in</p>',
+    running: 'Lifting ban for',
+    title: (count) => `Lift the ban for ${count} account${count === 1 ? '' : 's'}?`,
+    body: '<p>These accounts can sign in again.</p>',
   },
   verify: {
-    label: 'Verify badge',
-    confirmLabel: 'Give the badge',
+    label: 'Give badge',
+    confirmLabel: 'Give badge',
     danger: false,
     past: 'given the badge',
     running: 'Giving the badge to',
-    title: (count) => `Give the badge to ${count} account${count === 1 ? '' : 's'}?`,
+    title: (count) => `Give a badge to ${count} account${count === 1 ? '' : 's'}?`,
     body:
-      '<p>This is the badge the app draws beside a name in the feed. It is not the email verified ' +
-      'column, which nothing on this box reads</p>',
+      '<p>The app will show a verified badge next to these names in the feed.</p>',
   },
   unverify: {
     label: 'Remove badge',
-    confirmLabel: 'Remove the badge',
+    confirmLabel: 'Remove badge',
     danger: true,
     past: 'had the badge removed',
     running: 'Removing the badge from',
     title: (count) => `Remove the badge from ${count} account${count === 1 ? '' : 's'}?`,
-    body: '<p>The mark beside their name in the feed goes. Nothing else about the account changes</p>',
+    body: '<p>The app will remove the verified badge next to these names in the feed.</p>',
   },
 };
 
@@ -362,13 +357,13 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Accounts</h2>
-        <div class="sub">Who has signed up, what they have made, and which of them are banned or carry the badge</div>
+        <div class="sub">See how people sign in, what they post and what they save to the cloud</div>
       </div>
       <div class="page-tools"><span class="muted tiny" id="accounts-total" role="status"></span></div>
     </div>
 
     <div class="filter-row">
-      <input id="accounts-q" type="search" placeholder="Name, handle or email" spellcheck="false"
+      <input id="accounts-q" type="search" placeholder="Name, username or email" spellcheck="false"
         autocapitalize="off" autocorrect="off" aria-label="Search accounts" />
       <div class="segmented" data-filter="only" role="group" aria-label="Filter accounts">
         ${FILTERS.map(
@@ -380,12 +375,12 @@ export async function render(root) {
 
     <div class="bulk-bar" id="accounts-bulk" hidden role="group" aria-label="Actions on the selected accounts">
       <span><strong id="accounts-bulk-count">0</strong> selected</span>
-      <span class="muted tiny">Deleting an account is in the drawer, not here</span>
+      <span class="muted tiny">Open an account to delete it</span>
       <span class="tiny" id="accounts-bulk-progress" hidden></span>
       <span class="spacer"></span>
-      <button class="btn btn-sm" data-bulk="clear" type="button">Clear</button>
-      <button class="btn btn-sm" data-bulk="unban" type="button">Unban</button>
-      <button class="btn btn-sm" data-bulk="verify" type="button">Verify badge</button>
+      <button class="btn btn-sm" data-bulk="clear" type="button">Clear selection</button>
+      <button class="btn btn-sm" data-bulk="unban" type="button">Lift ban</button>
+      <button class="btn btn-sm" data-bulk="verify" type="button">Give badge</button>
       <button class="btn btn-sm" data-bulk="unverify" type="button">Remove badge</button>
       <button class="btn btn-sm btn-danger" data-bulk="ban" type="button">Ban</button>
     </div>
@@ -393,16 +388,16 @@ export async function render(root) {
     <div class="card">
       <div class="table-wrap"><table class="data">
         <thead><tr>
-          <th class="check"><input type="checkbox" data-pick-page aria-label="Select the accounts on this page" /></th>
+          <th class="check"><input type="checkbox" data-pick-page aria-label="Select all accounts on this page" /></th>
           <th>Account</th>
-          <th>Handle</th>
+          <th>Username</th>
           <th>Email</th>
-          <th>Provider</th>
+          <th>Sign-in method</th>
           <th class="num sortable" data-sort="post_count" tabindex="0" role="columnheader" aria-sort="none"
-            title="The post count stored on the account row">Posts<span class="arrow" aria-hidden="true"></span></th>
+            title="Post count shown on the profile">Posts<span class="arrow" aria-hidden="true"></span></th>
           <th class="num sortable" data-sort="followers" tabindex="0" role="columnheader" aria-sort="none"
-            title="The follower count stored on the account row">Followers<span class="arrow" aria-hidden="true"></span></th>
-          <th class="num" title="Cloud projects owned, counted for the accounts on this page only">Projects</th>
+            title="Follower count shown on the profile">Followers<span class="arrow" aria-hidden="true"></span></th>
+          <th class="num" title="Projects saved in the cloud">Projects</th>
           <th class="sortable" data-sort="created" tabindex="0" role="columnheader" aria-sort="none">Joined<span class="arrow" aria-hidden="true"></span></th>
           <th>Status</th>
         </tr></thead>
@@ -640,7 +635,7 @@ export async function render(root) {
 
     if (!rows.length) {
       const copy = searching
-        ? { title: 'Nothing matched', note: 'Search looks at the name, the handle and the email address, and it wants at least two characters' }
+        ? { title: 'No matching accounts', note: 'Enter at least two characters of a name, username or email address' }
         : chosen.empty;
       body.innerHTML = `<tr><td colspan="${COLUMNS}">${emptyState(copy.title, copy.note)}</td></tr>`;
     } else {
@@ -656,7 +651,7 @@ export async function render(root) {
     note.hidden = !projectsPartial;
     if (projectsPartial) {
       note.textContent =
-        'These accounts own more cloud projects than one page can count, so the Projects column is a floor. Storage has the real totals';
+        'Some project counts on this page may be incomplete. See Storage for totals';
     }
   }
 
@@ -670,22 +665,17 @@ export async function render(root) {
     const providers = [];
     if (row.google_sub) providers.push(chip('Google'));
     if (row.github_id) providers.push(chip('GitHub'));
+    if (row.email_login) providers.push(chip('Email code'));
 
-    /*
-     * Three states in this cell, and the third is the one worth getting right.
-     * A hydrated row with neither key really has no provider, which is a legacy
-     * row or one made in the admin. A row we could not hydrate simply was not
-     * asked, and saying "no provider" for it would be a claim this page cannot
-     * back up.
-     */
+    // Search results omit sign-in methods until the full account loads.
     const providerCell = providers.length
       ? `<span class="chip-row">${providers.join('')}</span>`
       : known
-        ? `<span title="Neither a Google nor a GitHub key is stored on this row, which usually means it was made by hand in the PocketBase admin">${chip(
-            'no provider',
+        ? `<span title="This account may have been created directly in PocketBase">${chip(
+            'No sign-in method',
             'warn'
           )}</span>`
-        : '<span class="muted tiny" title="This row came from the search route, which does not return the provider keys">unknown</span>';
+        : '<span class="muted tiny" title="The sign-in method could not be loaded">unknown</span>';
 
     const status = [
       row.banned ? chip('banned', 'bad') : '',
@@ -713,7 +703,7 @@ export async function render(root) {
      * words of fifty labels and needs those words to be the name.
      */
     const marks = [row.banned ? 'banned' : '', row.verified_badge ? 'badge' : ''].filter(Boolean).join(', ');
-    const rowLabel = `${name}${handle ? `, ${handle}` : ''}${marks ? `, ${marks}` : ''}. Opens the account drawer`;
+    const rowLabel = `${name}${handle ? `, ${handle}` : ''}${marks ? `, ${marks}` : ''}. Open account details`;
 
     return `<tr class="clickable" data-account="${esc(row.id)}" tabindex="0" role="link"
       aria-label="${esc(rowLabel)}">
@@ -727,7 +717,7 @@ export async function render(root) {
           <span class="truncate" style="--truncate-cap:190px">${esc(name)}</span>
         </div>
       </td>
-      <td class="tiny">${handle ? `<span class="code-tag">${esc(handle)}</span>` : '<span class="muted">no handle</span>'}</td>
+      <td class="tiny">${handle ? `<span class="code-tag">${esc(handle)}</span>` : '<span class="muted">no username</span>'}</td>
       <td class="tiny truncate" style="--truncate-cap:210px" title="${esc(row.email || '')}">${esc(row.email || '')}</td>
       <td>${providerCell}</td>
       <td class="num">${n(row.post_count || 0)}</td>
@@ -751,7 +741,7 @@ export async function render(root) {
    */
   function paintTotal(searching, shown) {
     const label = searching
-      ? `${n(shown)} of at most 20 matches`
+      ? `${n(shown)} shown, up to 20 matches`
       : `${n(total)} account${total === 1 ? '' : 's'}`;
     /*
      * `#accounts-total` carries `role="status"`, which makes it a polite live
@@ -770,7 +760,7 @@ export async function render(root) {
       // No pager, and a sentence saying why rather than an empty strip that
       // looks like the end of the list.
       pagerHost.innerHTML =
-        '<span class="muted">Search shows the closest 20 accounts. Clear the box to page through all of them</span>';
+        '<span class="muted">Search shows up to 20 accounts. Clear the search to browse all accounts</span>';
       return;
     }
     const pages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -778,7 +768,7 @@ export async function render(root) {
       <button class="btn btn-sm" data-page="prev" type="button" ${page <= 1 ? 'disabled' : ''}>Previous</button>
       <span>Page ${n(page)} of ${n(pages)}</span>
       <button class="btn btn-sm" data-page="next" type="button" ${page >= pages ? 'disabled' : ''}>Next</button>
-      <span class="spacer"></span><span>${n(total)} rows</span>`;
+      <span class="spacer"></span><span>${n(total)} accounts</span>`;
   }
 
   /**
@@ -1089,8 +1079,8 @@ export async function render(root) {
       const first = failures[0];
       bulkProgress.hidden = false;
       bulkProgress.textContent =
-        `${n(failures.length)} failed and stayed selected. First: ${first.row.name}: ${first.message}`;
-      toast(`${n(done)} of ${n(rows.length)} accounts ${plan.past}, ${n(failures.length)} failed`, 'bad');
+        `${n(failures.length)} still selected for retry. ${first.row.name} could not be updated. ${first.message}`;
+      toast(`${n(done)} of ${n(rows.length)} accounts ${plan.past}. ${n(failures.length)} could not be updated`, 'bad');
     }
 
     paintBulk();

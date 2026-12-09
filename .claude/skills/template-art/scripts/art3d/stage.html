@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+// Renders one scene from scenes.js, named in the query string: ?scene=<name>&size=<px>&<param>=<value>...
+import { render } from './scenes.js';
+const q = new URLSearchParams(location.search);
+const params = Object.fromEntries(q.entries());
+try {
+  await render(params.scene, Number(params.size || 1600), params);
+  window.__done = 'ok';
+} catch (e) {
+  window.__done = 'error: ' + (e && e.stack || e);
+}
+</script>
+</body>
+</html>

@@ -77,6 +77,8 @@ whole design, so it is worth being explicit about what it rules out:
 | The PocketBase superuser email **and** password | `/opt/openscreengen/.pb-superuser` on the box, chmod 600. Both halves: the address is what the password guards, and the dashboard URL is in this file. `.pb-superuser` is gitignored as a backstop |
 | The SSH key for the VPS | Outside this repo entirely. See [Deploying](#deploying) |
 | Google / GitHub OAuth client **secrets** | Not needed at all — see [Sign-in](#sign-in) |
+| The mail account's SMTP username and password, for the email door | PocketBase's own mail settings, typed into the admin on the box and kept in `pb-data`. Encrypted there once `PB_ENCRYPTION_KEY` is set. See [Sign-in by email code](#sign-in-by-email-code) |
+| `PB_ENCRYPTION_KEY` | `/opt/openscreengen/.env` on the box, and your password manager. Lose it after settings were encrypted and PocketBase will not start |
 | A Caddy `basic_auth` bcrypt hash | On the box, in the Caddyfile there |
 | `pb-data/` | The box. It is gitignored, and it is the one thing here that cannot be recreated |
 | The update server's admin token | `UPDATES_ADMIN_TOKEN` in `/opt/openscreengen/.env` on the box, and the GitHub secret of the same name that the publishing CI jobs read |
@@ -161,7 +163,9 @@ Two exceptions, both deliberate:
 
 ### Sign-in
 
-Two doors, and **neither needs a secret on this box**:
+Two token doors, which **need no secret on this box**, and a third that mails a
+code ([below](#sign-in-by-email-code)), which needs mail settings and stays shut
+without them:
 
 ```
 POST /api/openscreengen/auth/google   { accessToken }   ->  { token, record }
@@ -193,6 +197,144 @@ Both allowlists start empty and an empty one answers **503**, not "allow
 everything": a box that has not been told which app it belongs to must not mint
 accounts for whoever asks first.
 
+### Sign-in by email code
+
+For somebody with no Google or GitHub account, or who would rather not connect
+one. The editor shows it under the two buttons once `/auth/methods` says
+`email: true`.
+
+```
+POST /api/openscreengen/auth/email/code   { email }         ->  { ok, resendAfter, expiresIn, digits }
+POST /api/openscreengen/auth/email        { email, code }   ->  { token, record, isNew?, needsName }
+POST /api/openscreengen/auth/refresh      (bearer)          ->  { token, record }
+```
+
+The routes are [`pb-hooks/045_email_auth.pb.js`](pb-hooks/045_email_auth.pb.js),
+the mail is [`pb-hooks/lib/signinMail.js`](pb-hooks/lib/signinMail.js), and the
+table is `email_codes` from `1786500000_openscreengen_email_codes.js`.
+PocketBase's built-in OTP routes stay shut with every other built-in auth route.
+
+**What it promises:**
+
+- **It never says whether an address has an account.** The first route answers
+  the same for every address it accepts, a banned one included. That one is
+  sent nothing, and nothing else gives it away: its code counts against the
+  limits and takes guesses like any other, and the answer takes about as long
+  as a real send (the box keeps the last 20 send times in memory). Only the
+  person holding the code learns anything.
+- **It keeps no codes and no list of addresses.** A code is stored as an HMAC
+  keyed from the users collection's token secret, an older code stops working
+  once a newer one has been mailed (so a resend that fails leaves the last code
+  working), and a cron deletes every `email_codes` row a day after it was
+  written. Logs carry no address: SMTP refusals quote the
+  recipient, so the route scrubs them first.
+- **It cannot be used to fill an inbox.** One address gets at most one code
+  every `email_code_resend_seconds` (30), `email_codes_per_address_hour` (5) an
+  hour and `email_codes_per_address_day` (10) a day. The whole box sends at most
+  `email_codes_per_hour` (300) an hour.
+- **It is not guessable.** A code gets `email_code_attempts` (5) tries, counted
+  by an UPDATE that simultaneous tries cannot slip past, and only one request
+  can spend it. That is at most fifty guesses a day per address, out of a
+  million codes.
+- **The public profile says nothing about the address.** A new account gets a
+  handle like `maker4821` and no name, and the editor asks for a name straight
+  away. The part of an address before the @ is often a real name or a work alias,
+  and handles and names are public in Discover.
+
+**How it meets the other two doors.** An address is matched only where both
+sides proved it. Google proves an address only where Google hosts it: a Gmail
+address, or a Workspace one (Google sends `hd`). That is Google's own rule; on
+any other address `email_verified` can date from when the Google account was
+made, by somebody who no longer has the mailbox. So a code for a hosted address
+on a Google account signs in to that account, and a Google sign-in for a hosted
+address on an account made by code joins it. A code for any other address on a
+Google account is refused with "Continue with Google", and an account that only
+ever used GitHub is never opened by a code either: GitHub does not tell this box
+whether a public address was verified, so the editor asks the person to continue
+with GitHub. Where an address is already taken by an account it cannot join, a
+Google sign-in makes its own account under `google-<sub>@users.invalid` and a
+GitHub one under its noreply address, instead of failing on the unique address
+as it used to. The proof is kept as the address itself (`users.proven_email`,
+from `1786700000_openscreengen_proven_email.js`), so when Google moves an
+account to an address it does not host, a code sent to the new address is
+refused. That migration marks the accounts made before it where the address is
+known to be proven: ones made by code that never used Google, and Google
+accounts on Gmail. A Workspace account is marked at its next Google sign-in.
+
+**When mail cannot go out.** A send that fails because the mail server could
+not be used at all (unreachable, timed out, TLS or SMTP sign-in failed) shuts the
+code door for five minutes: `/auth/methods` says `email: false` and the editor
+shows Google and GitHub instead of a form that fails. A refusal of one address
+does not shut it. The door state is kept in memory, so restarting the box opens
+it again. A code already sent keeps working while the door is shut.
+
+**Sessions.** A token lasts the users collection's duration (five days). The
+editor trades a code session in at `/auth/refresh` once it is a day old, so
+somebody who comes back within five days stays signed in.
+
+**Per-IP limit.** `email_codes_per_ip_hour` (20) counts only when the box knows
+real client IPs: *Settings > Application > User IP proxy headers* set to
+`X-Forwarded-For` (Caddy sets it). Without it every request looks like it
+comes from Caddy, so the limit is skipped rather than turned into a second
+box-wide one. IPs are stored as an HMAC, never as addresses.
+
+### Bot protection on the code door
+
+When sign-in tries pile up, the code door asks for a small proof of work before
+it looks at a try. The editor solves it on the device and sends the same try
+again with the answer, on the email step and on the code step. Nothing comes
+from another company: Turnstile, hCaptcha and reCAPTCHA each need a script from
+their own servers, which the desktop app's `tauri://` page cannot load, and
+every sign-in would then pass through them.
+
+The check is [`pb-hooks/lib/humanCheck.js`](pb-hooks/lib/humanCheck.js), the
+editor's solver is `src/lib/discover/humanCheck.ts`, and the table is
+`signin_tries` from `1786800000_openscreengen_human_check.js`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `captcha_enabled` | true | Off, no try is ever asked for a check |
+| `captcha_after_tries` | 5 | Tries one address or one IP makes in the window before its next try gets the check. 0 asks on every try |
+| `captcha_window_minutes` | 60 | How far back tries are counted, at most 1440 |
+| `captcha_box_tries_per_hour` | 500 | Tries the whole box takes in an hour before every try gets the check. 0 turns this trigger off |
+| `captcha_work` | 1000000 | How many numbers the first check can make a device try |
+| `captcha_max_work` | 16000000 | The ceiling. Each try past the limit doubles the work, up to this |
+| `captcha_checkbox` | false | An "I'm a person" box that people tick before the puzzle starts. Only the exact word `true` turns it on |
+
+**How long a person waits.** The editor's solver tries about 2.8 million
+numbers a second in Chrome's engine and 1.5 million in Safari's, measured on an
+M1 Pro. On average a check takes half its work, so the default first check
+takes a third of a second or less, and the 16 million ceiling at most about 11
+seconds in Safari's engine. An old phone can take several times as long. The
+Settings page works out these times beside the two work rows.
+
+**The exchange.** A try that needs a check is answered 428 with
+`reason: 'captcha'` and a `challenge`: `{ algorithm, challenge, salt, maxNumber,
+signature, checkbox }`. The editor finds the number with
+`sha256(salt + number) == challenge` and sends the same body again with
+`captcha: { algorithm, challenge, salt, signature, number }`. A proof that is
+turned down comes back as a new 428 with `check` saying why: `invalid`,
+`expired` (a challenge lasts ten minutes), `weak` (the work needed grew since
+it was issued) or `spent`.
+
+**What it promises:**
+
+- **Nothing is stored when a challenge goes out.** The salt names the door, a
+  keyed tag of the address, the expiry and the work, and the signature is an
+  HMAC only this box can make. So a challenge cannot move to another address or
+  door, be made easier, or outlive its ten minutes.
+- **A proof works once.** The unique index on `signin_tries.proof` spends it,
+  so two requests carrying one proof cannot both get in.
+- **It keeps no addresses or IPs.** Each try is a row of keyed hashes, the
+  clean-up cron in `045_email_auth.pb.js` deletes rows a day old, and deleting
+  an account deletes its rows.
+- **It is not the limit.** Proof of work makes a burst of tries cost the
+  sender, and does not stop one that will pay. The mail and guess limits above
+  stay the hard ceiling behind it. A 428 is not counted as a try, and a banned
+  address meets the check like any other.
+- **A database that will not take the write does not lock people out.** The
+  try goes on and the limits behind it still hold.
+
 ### Cloud projects
 
 Eleven routes in [`pb-hooks/060_projects.pb.js`](pb-hooks/060_projects.pb.js).
@@ -200,7 +342,7 @@ Eight need a bearer token and then check the row's `owner` against it; three tak
 a share slug and no token.
 
 ```
-GET    /api/openscreengen/projects                        auth    the account's projects
+GET    /api/openscreengen/projects                        auth    the account's projects, 200 a page
 POST   /api/openscreengen/projects                        auth    save (multipart)
 GET    /api/openscreengen/projects/:id                    auth    one, with its asset index
 DELETE /api/openscreengen/projects/:id                    auth    delete it and its blobs
@@ -237,19 +379,102 @@ All settings rows, all changeable without a deploy: `max_posts_per_day` (10),
 client cannot stream PocketBase's 32MB default at it before the per-file checks
 run.
 
-Cloud projects have their own four, because what they bound is disk rather than
-noise: `max_cloud_projects` (30 per account), `max_cloud_doc_bytes` (12MB per
-document, and the editor gzips it first), `max_cloud_asset_bytes` (96MB per
-recording), `max_cloud_project_bytes` (256MB per project) and
-`max_cloud_user_bytes` (1GB per account). The two byte totals are summed from the
-asset rows on every upload rather than kept as a column, so a delete that half
-failed cannot leave somebody permanently over their limit — and unlike the
-anti-flood counters, a failed sum **refuses** the upload rather than allowing it.
+Sign-in by email code has its own, listed under
+[Sign-in by email code](#sign-in-by-email-code).
+
+Cloud projects have their own, because what they bound is disk rather than
+noise. Two settings rows hold for everybody: `max_cloud_doc_bytes` (12MB per
+document, and the editor gzips it first) and `max_cloud_asset_bytes` (96MB per
+recording). The other three come from the account's plan, described under
+[Plans](#plans): how many projects, how much storage in total, and how big one
+project may be. The two byte totals count the project documents, their blobs
+and the room a save set aside for files still on their way (see
+[Plans](#plans)), and they are summed in SQL on every save and every upload rather
+than kept as a column, so a delete that half failed cannot leave somebody
+permanently over their limit. Unlike the anti-flood counters, a failed sum
+**refuses** any save or upload that would add bytes, rather than allowing it.
 
 There is deliberately **no** rate limit on re-saving. A save replaces rather than
 creates, so the ceilings above bound what a busy account can occupy but not how
 often it rewrites it. If that ever matters, `cloud_projects_enabled` is the
 switch, and the per-account byte cap is the thing to lower first.
+
+### Plans
+
+Each account is on a plan, and the plan holds three limits: how many cloud
+projects the account keeps (`projects`), how much storage they use in total
+(`storage_bytes`) and how big one project may be (`project_bytes`). 0 is no
+limit. [`060_projects.pb.js`](pb-hooks/060_projects.pb.js) reads the plan on
+every save and upload, so a change counts from the next one. The project list
+answers with the account's `limit`, which the editor shows as a count. It comes
+200 projects a page, last saved first: `?page=2` asks for the next 200, and `more`
+says whether there is another page. The editor reads every page, up to 50 of
+them (10,000 projects), so on a plan with no limit the projects past the first
+200 still show. A box from before paging sends no `more`, and the editor reads
+its one page as the whole list.
+
+The table is `plans` from `1786900000_openscreengen_plans.js`, and `users.plan`
+points at an account's plan. An account whose `plan` is empty, or names a plan
+that is gone, is on the default plan. The migration seeds three into an empty
+table:
+
+| Plan | Key | Projects | Storage | Size per project |
+| --- | --- | --- | --- | --- |
+| Free, the default | `free` | 5 | 1GB | 256MB |
+| Premium | `premium` | 15 | 1GB | 256MB |
+| One-time purchase | `one-time` | no limit | 1GB | 256MB |
+
+Storage and size per project come from the `max_cloud_user_bytes` and
+`max_cloud_project_bytes` rows, and Free's project count from
+`max_cloud_projects`, when they hold a number above 0, so a box that changed
+them keeps its numbers. Those three rows now apply only when no plan can be
+read at all, and there 0 is no limit too. Before plans, a 0 in
+`max_cloud_projects` refused every save.
+
+Nothing charges anybody yet: a plan is set by hand in the control dashboard. The
+**Plans** page adds, edits and deletes plans and picks the default, and the
+account drawer in **Accounts** shows the account's use against its plan with a
+picker to move it. Both go through [`105_plans.pb.js`](pb-hooks/105_plans.pb.js),
+which keeps exactly one default, whole-number limits and unique keys, and moves
+the accounts of a deleted plan to the default. Every change lands in `mod_log`.
+
+**Lowering a limit frees nothing.** An account over it keeps everything and
+cannot add more until it is back under: a new project is refused with a 409
+that names the limit, and a save or upload that would grow a byte total past its
+limit with a 413. A save that leaves a project no bigger always goes through, so
+an account over a limit can still edit its projects and make them smaller.
+
+**A save sets aside room for the files that follow it.** The editor saves a
+project in two steps: the document, with a manifest that lists every file and
+its `size`, then one upload for each file the box does not hold yet. The save
+checks the project as it will be once every listed file is in, against both
+limits, before it removes any file the manifest dropped, and keeps that total on
+the project as `allowed_bytes` (from `1787000000_openscreengen_project_room.js`).
+Both totals count a project as the larger of what it stores and its
+`allowed_bytes`, so an upload that stays inside the room its save set aside
+always goes in, even when the account is at a limit. Before this, a save could
+swap a big file for a smaller one, remove the big one, and then refuse the
+smaller one for lack of the space the big one had used. For the same reason a
+save that still has to send a file bigger than `max_cloud_asset_bytes` is
+refused with a 413 before anything changes, since that upload would be refused
+after the old file had gone. An editor from before sizes sends none, its files
+count as 0 at save time, and each of its uploads is checked on its own as it
+always was. When an upload is refused all the same, the editor's save message
+says the project is saved without that file and why, and auto save stops with
+the same reason.
+
+**The space a save adds lapses.** A save holds its room for 30 minutes
+(`room_until`, and `CLOUD_ROOM_MS` in `lib/openscreengen.js`), each file that
+arrives holds it for another 30, and the last file ends it. A save whose files
+stop coming, because the app closed or the connection dropped, gives back the
+space it added when its room lapses, and a file that turns up later and makes
+the project bigger is checked like any other upload. The space the project
+already had before that save does not lapse (`kept_bytes`): the save deleted
+the files it replaced, so their space stays held for the new ones, and a new
+file that keeps the project within it always goes in, however late. Both
+fields come from `1787100000_openscreengen_project_room_lapse.js`. The account
+drawer in the dashboard shows the space held this way beside the storage the
+account uses, as bytes held for files not uploaded yet.
 
 ---
 
@@ -382,7 +607,47 @@ Run from a machine with this repo checked out — it uploads the bundled templat
 previews. See [`seed/seed-showcase.mjs`](seed/seed-showcase.mjs) for what it
 posts and, more importantly, what it deliberately does not.
 
-**10. Point the editor at it.** In `.env.local`, then rebuild:
+**10. Mail, for sign-in by email code** (optional; without it the email door
+stays shut and the editor hides it).
+
+You need an SMTP account at a sending service (Resend, Postmark, Amazon SES,
+Brevo and Mailgun all offer one) and a sender address on a domain you control.
+At `https://pb.openscrgen.app/_/`, *Settings > Mail settings*:
+
+| Field | Set it to |
+| --- | --- |
+| Sender name | `Open Screenshot Generator` |
+| Sender address | the address codes come from, for example `signin@openscrgen.app` |
+| Use SMTP mail server | on, with the host, port, username and password from the service |
+
+**The username and password go into that form and nowhere else.** Not this
+repo, not a settings row, not a deploy script. PocketBase keeps them in
+`pb-data`, and to keep them encrypted there:
+
+```bash
+cd /opt/openscreengen
+echo "PB_ENCRYPTION_KEY=$(openssl rand -hex 16)" >> .env     # exactly 32 characters
+chmod 600 .env
+docker compose -f docker-compose.yml -f docker-compose.shared-caddy.yml up -d --build openscreengen-pocketbase
+```
+
+then save the mail settings once more in the admin, which writes them encrypted.
+Put the key in your password manager as well. **Once settings are encrypted,
+PocketBase will not start without the key** ("invalid settings db data or
+missing encryption key"), and a copy of `pb-data` restored from a backup needs
+the same key to start.
+The `pocketbase` commands in this file then need `--encryptionEnv=PB_ENCRYPTION_KEY`
+added, as `serve` has in the Dockerfile. With the variable empty the flag does
+nothing, which is how the box runs until you set it.
+
+Then, for mail that arrives rather than lands in spam, add the SPF and DKIM
+records the sending service gives you to the `openscrgen.app` zone, and a DMARC
+record if there is none. Send yourself a code from the editor to check.
+
+Optional: *Settings > Application > User IP proxy headers* = `X-Forwarded-For`,
+so the per-IP limit counts people instead of Caddy.
+
+**11. Point the editor at it.** In `.env.local`, then rebuild:
 
 ```
 NEXT_PUBLIC_DISCOVER_URL=https://pb.openscrgen.app
@@ -401,6 +666,8 @@ The whole stack, on your own machine, with no VPS and no TLS:
 cd infra/vps
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 docker compose exec -T openscreengen-pocketbase /pb/pocketbase superuser upsert admin@openscreengen.local 'LocalDevOnly12345'
+# To try the email door locally, point Settings > Mail settings at a local mail
+# catcher such as Mailpit (SMTP on 127.0.0.1:1025, no TLS, no login).
 OPENSCREENGEN_PB_EMAIL=admin@openscreengen.local OPENSCREENGEN_PB_PASSWORD=LocalDevOnly12345 \
   node seed/seed-showcase.mjs --url http://127.0.0.1:8090 --per-surface 6
 ```
@@ -523,7 +790,7 @@ it actually is, the accounts behind it, the projects sitting on the disk, and a
 short list of buttons that change any of that. PocketBase serves it itself, on
 the same hostname as the API, out of `pb-hooks/dash/`.
 
-Eleven pages, each answering one question:
+Twelve pages, each answering one question:
 
 | Page | What it answers |
 | --- | --- |
@@ -536,6 +803,7 @@ Eleven pages, each answering one question:
 | Tags and surfaces | what people are making: tags, surfaces, app names, template reuse |
 | Storage | is the disk filling, and where |
 | Integrity | drift, orphans, bursts and over-quota rows, with the repair beside each |
+| Plans | how much each account may keep in the cloud, and how many accounts are on each plan |
 | Settings | every `settings` row, grouped, with the description it was seeded with |
 | Tables | the raw collection browser, so nothing in the database is unreachable |
 
@@ -600,8 +868,9 @@ asks before it does it. That is the complete list of writes:
 | --- | --- |
 | Feed, and the post drawer | hide, unhide, feature, unfeature, delete a post |
 | Comments, and the post drawer | hide, unhide, delete a comment |
-| Accounts, and the account drawer | ban, unban, give or take the verified badge, delete an account |
+| Accounts, and the account drawer | ban, unban, give or take the verified badge, delete an account, move it to another plan |
 | Cloud projects | revoke the share link, hide, unhide, delete a project |
+| Plans | add, edit or delete a plan, make one the default |
 | Settings | change one setting value, with the old one shown beside the new |
 | Integrity | Recount, which rebuilds the denormalized counters |
 
@@ -773,8 +1042,13 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<translate host>/health
 # the feed answers a signed-out reader
 curl -s 'https://pb.openscrgen.app/api/openscreengen/discover/feed?limit=1'
 
-# which doors are open ("cloudProjects" says whether projects can be saved here)
+# which doors are open ("cloudProjects" says whether projects can be saved here,
+# "email" whether the mail settings let the email door open)
 curl -s https://pb.openscrgen.app/api/openscreengen/auth/methods
+
+# the email door registered: a made-up code for a made-up address is 400, not 404
+curl -s -X POST https://pb.openscrgen.app/api/openscreengen/auth/email \
+  -H 'Content-Type: application/json' -d '{"email":"nobody@example.com","code":"000000"}'   # {"reason":"expired",...}
 
 # every write is refused without a token
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://pb.openscrgen.app/api/openscreengen/discover/posts   # 401
@@ -1036,6 +1310,8 @@ Every one of these is a settings row, so none needs a deploy or an app release:
 | stop cloud projects only | `cloud_projects_enabled` = `false` — the feed is untouched, the editor hides Save to cloud, and every saved project stays on the disk waiting |
 | go read only | `writes_enabled` = `false` — the feed and every saved project stay fully readable, every write answers 503 |
 | close the doors without signing anybody out | `signin_enabled` = `false` |
+| close the email door only | `email_signin_enabled` = `false` (or switch SMTP off in the mail settings) |
+| slow down sign-in codes | `email_codes_per_hour`, `email_codes_per_address_hour`, `email_codes_per_address_day` |
 | close one door | blank `google_client_ids` or `github_client_ids` |
 | accept pasted GitHub tokens | `github_allow_pat` = `true` |
 | slow down a flood | `max_posts_per_day`, `max_comments_per_hour` |
@@ -1103,12 +1379,19 @@ tar czf /root/osg-updates-$(date +%F).tgz -C /opt/openscreengen updates-data
 | `updates-data/` | the published releases, the channel pointers and their history. On the box, never in this repo |
 | `pb-hooks/lib/openscreengen.js` | everything shared. **Not** `*.pb.js`, deliberately |
 | `pb-hooks/lib/dash.js` | the control dashboard's share of that, kept separate so it cannot inherit the feed's parsing rules. **Not** `*.pb.js` either |
-| `pb-hooks/040_auth.pb.js` | the two sign-in doors, the profile, account deletion |
+| `pb-hooks/040_auth.pb.js` | the two token sign-in doors, refreshing a session, the profile, account deletion |
+| `pb-hooks/045_email_auth.pb.js` | sign-in by email code: sending a code, trading it for a session, the clean-up cron |
+| `pb-hooks/lib/signinMail.js` | the email that carries a code. **Not** `*.pb.js` |
+| `pb-hooks/lib/humanCheck.js` | the check in front of the code door: when it is asked for, the challenge, judging a proof. **Not** `*.pb.js` |
 | `pb-hooks/050_discover.pb.js` | the feed, posts, comments and the buttons |
 | `pb-hooks/060_projects.pb.js` | cloud projects: save, open, delete, share by link |
 | `pb-hooks/100_dash.pb.js` | the control dashboard's routes: aggregates, moderation, recount. Superuser only, every one |
+| `pb-hooks/105_plans.pb.js` | the dashboard's plan routes: list, add, edit, default, delete, move an account. Superuser only |
 | `pb-hooks/dash/` | the dashboard page itself. Plain ES modules, no build step, and never globbed as a hook |
 | `pb-migrations/*.js` | the schema. Applied in filename order, idempotent |
 | `pb-migrations/1786400000_openscreengen_mod_log.js` | the one the dashboard needs: it creates `mod_log`. Sync `pb-migrations` with `pb-hooks`, always |
+| `pb-migrations/1786800000_openscreengen_human_check.js` | `signin_tries` and the seven `captcha_*` rows. `045_email_auth.pb.js` needs it |
+| `pb-migrations/1786900000_openscreengen_plans.js` | `plans`, `users.plan` and the three seeded plans. `060_projects.pb.js` falls back to the settings rows without it |
+| `pb-migrations/1787000000_openscreengen_project_room.js` and `1787100000_openscreengen_project_room_lapse.js` | `cloud_projects.allowed_bytes`, `room_until` and `kept_bytes`. `060_projects.pb.js` needs all three: without them the storage total cannot be read, and every save or upload that adds bytes is refused. Taking `1787100000` back removes only `kept_bytes`, so the hooks from before it keep working, and `room_until` goes when `1787000000` is taken back |
 | `seed/seed-showcase.mjs` | the official showcase posts |
 | `pb-data/types.d.ts` | PocketBase's generated types, written at boot. Gitignored with the rest of `pb-data`, so the `<reference>` at the top of every hook dangles until a first local run |

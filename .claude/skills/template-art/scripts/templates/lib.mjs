@@ -140,6 +140,18 @@ export const board = (o) => {
 
 export const group = (id, name) => ({ id, name });
 
+// Turn built layers as one piece: each layer's centre turns about (cx, cy) by deg (clockwise)
+// and its own rotation grows by deg, so a tilted card keeps its words, icons and buttons in place.
+export const spin = (els, cx, cy, deg) => {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  for (const e of els.flat().filter(Boolean)) {
+    const dx = e.position.x + e.size.width / 2 - cx, dy = e.position.y + e.size.height / 2 - cy;
+    e.position = { x: r1(cx + dx * c - dy * s - e.size.width / 2), y: r1(cy + dx * s + dy * c - e.size.height / 2) };
+    e.rotation = r1((e.rotation || 0) + deg);
+  }
+  return els;
+};
+
 // Precise dimensions of a PNG under public/ (for images keeping their aspect).
 export const pngSize = (rel) => {
   const b = fs.readFileSync(path.join(ROOT, 'public', rel));

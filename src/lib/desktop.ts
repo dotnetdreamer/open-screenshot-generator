@@ -10,16 +10,19 @@
 // The Tauri plugins are loaded with dynamic import() so the web bundle never
 // pulls them in at module-evaluation time and SSR/static export stays clean.
 
+import { dialogFileName, sanitizeFileName } from './fileNames';
+
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 // Windows-reserved characters make the native save dialog reject the default
 // name (browsers sanitize download names themselves, native dialogs do not).
-// Strip them everywhere so web and desktop exports name files identically.
-export function sanitizeFileName(fileName: string): string {
-  return fileName.replace(/[\\/:*?"<>|]/g, '_');
-}
+// Every save spells the name the way a browser download keeps it, so web and
+// desktop exports name files identically (see fileNames.ts). The one
+// difference: the Save dialog keeps a dot at the start of a name, because a
+// desktop app can save a dotfile and a browser can't (dialogFileName).
+export { sanitizeFileName };
 
 function splitName(fileName: string): { stem: string; ext: string } {
   const dot = fileName.lastIndexOf('.');
@@ -48,12 +51,11 @@ export async function saveBlobToDisk(
   blob: Blob | (() => Promise<Blob>),
   fileName: string
 ): Promise<string | null | undefined> {
-  fileName = sanitizeFileName(fileName);
   const made = () => (typeof blob === 'function' ? blob() : Promise.resolve(blob));
   if (!isTauri()) {
     const url = URL.createObjectURL(await made());
     try {
-      anchorDownload(url, fileName);
+      anchorDownload(url, sanitizeFileName(fileName));
     } finally {
       // Delay revoke so the download has started before the URL disappears.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -66,6 +68,7 @@ export async function saveBlobToDisk(
     import('@tauri-apps/plugin-fs'),
   ]);
 
+  fileName = dialogFileName(fileName);
   const { stem, ext } = splitName(fileName);
   const path = await save({
     defaultPath: fileName,

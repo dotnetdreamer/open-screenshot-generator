@@ -24,11 +24,14 @@ const REPO = path.resolve(__dirname, '../../../..');
 const PROJ = path.join(REPO, 'public/data/projects');
 const PREVIEWS = path.join(PROJ, 'previews');
 const SRC = path.resolve(process.env.TEMP || require('os').tmpdir(), 'artboard-previews-src');
-const MAX_SCREENS = 6;
+// Every board, up to 8 (the most any template has): the strip makes the cards
+// smaller to fit. The 7 and 8 board templates that shipped before this showed 6,
+// and their previews stay as they are (AGENTS.md rule 89).
+const MAX_SCREENS = 8;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
-  'strutly-steps', 'voxlark-voices', 'mellowtape-music',
+  'orlume-portraits', 'larderbee-pantry', 'textferry-sms', 'jetpeek-flights', 'tickrow-tasks', 'stepjam-clubs', 'medlark-study', 'popsleeve-covers', 'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
   'clacksum-calculator', 'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
   'repwell-fitness', 'peakready-training', 'dingly-reminders',
   'ringnote-calls', 'plumfolio-invest', 'echoline-recorder', 'lulu-wingwoman', 'hushwave-sleep', 'loopmate-gigs',
@@ -161,10 +164,13 @@ async function openTemplate(page, cardTitle, tab) {
   let done = 0;
   for (const slug of list) {
     const dir = path.join(SRC, slug);
-    if (!fs.existsSync(dir) || !fs.readdirSync(dir).some((f) => /\.png$/i.test(f))) {
-      console.log(`B SKIP ${slug} (no exported screens)`); continue;
+    const { bg, ratio, boards } = meta(slug);
+    // A part export would make a preview with boards missing: keep the old preview instead.
+    const have = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.png$/i.test(f)).length : 0;
+    const want = Math.min(boards, MAX_SCREENS);
+    if (have < want) {
+      console.log(`B SKIP ${slug} (${have} of ${want} screens exported)`); continue;
     }
-    const { bg, ratio } = meta(slug);
     const out = path.join(PREVIEWS, `${slug}.jpg`);
     const n = await renderOnPage(page, dir, bg, out, MAX_SCREENS, ratio);
     // rewrite previewImage (handles placehold.co and empty "")

@@ -203,6 +203,676 @@ test('the headline gets a longer line on a wider screen, and the type grows with
   assert.ok(title.size.width > 1046 * ft);
 });
 
+/**
+ * The DOM measure's `word-break: break-word`: a word longer than its line is
+ * cut over as many lines as it needs, where fakeMeasure keeps it whole.
+ */
+const breakingMeasure: TextMeasure = (el) => {
+  const px = el.fontSize / 0.3;
+  const perLine = Math.max(1, Math.floor((el.size.width * (el.scale || 1) - 4) / (px * 0.5)));
+  let lines = 0;
+  for (const paragraph of el.content.split('\n')) {
+    let used = 0;
+    lines += 1;
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      if (word.length > perLine) {
+        // A new line for the word unless the line is empty, then its pieces.
+        if (used > 0) lines += 1;
+        lines += Math.ceil(word.length / perLine) - 1;
+        used = word.length % perLine || perLine;
+        continue;
+      }
+      const length = word.length + (used ? 1 : 0);
+      if (used + length > perLine && used > 0) {
+        lines += 1;
+        used = word.length;
+      } else used += length;
+    }
+  }
+  return (lines * px * (el.lineHeight || 1.2) + 4) / (el.scale || 1);
+};
+
+test('a word the design keeps whole stays whole on a Mac, the type coming down until it fits', () => {
+  // Medlark's "Flashcards" fitted its line on the phone. Beside the MacBook
+  // the column is narrower than the type grows, and the word came out as
+  // "Flashca" over "rds".
+  const source = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Flashcards', 80, 150, 1046, 280, 56),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+  ]);
+  const wordFits = (el: TextElementProps) => 10 * (el.fontSize / 0.3) * 0.5 <= el.size.width * (el.scale || 1) - 4;
+  assert.ok(wordFits(source.elements[1] as TextElementProps), 'the word fits its line on the phone');
+
+  const plan = planFor(source, 'mac', { layout: 'beside', measure: breakingMeasure });
+  assert.ok(plan, 'no plan');
+  assert.equal(plan.layout, 'beside');
+  const mac = boardOnDevice(source, plan, source, 'mac', null, breakingMeasure);
+  const title = placed(mac, 'title') as TextElementProps;
+  const ft = Math.sqrt((2560 / 1206) * (1600 / 2622));
+  assert.ok(wordFits(title), `"Flashcards" at ${title.fontSize.toFixed(1)} runs past a ${title.size.width.toFixed(0)} px line`);
+  assert.ok(title.fontSize < 56 * ft, 'the type came down from the scale the area gives it');
+  assert.ok(title.fontSize >= 56 * ft * 0.5, 'by half at the most');
+  // One line, and the box is as tall as that line needs.
+  assert.ok(breakingMeasure(title) <= title.size.height + 1);
+});
+
+test('a word the design itself cuts over two lines keeps the type at its scale', () => {
+  // The guard is for words the design kept whole: a text that breaks a word
+  // on the phone already is laid out as before.
+  const source = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Flashcards', 380, 150, 446, 560, 56),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+  ]);
+  const plan = planFor(source, 'mac', { layout: 'beside', measure: breakingMeasure });
+  assert.ok(plan, 'no plan');
+  const mac = boardOnDevice(source, plan, source, 'mac', null, breakingMeasure);
+  const title = placed(mac, 'title') as TextElementProps;
+  const ft = Math.sqrt((2560 / 1206) * (1600 / 2622));
+  assert.ok(Math.abs(title.fontSize - 56 * ft) < 0.01, `font ${title.fontSize}`);
+});
+
+/** A bundled template's artboard, by its number in the template. */
+async function bundledBoard(slug: string, n: number): Promise<ArtboardState> {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const json = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'data', 'projects', `${slug}.json`), 'utf8'));
+  return json.projectData[n - 1];
+}
+
+/** The board with a screenshot of the device's own shape in every frame. */
+function withOwnShots(source: ArtboardState, format: DeviceFormat, size: { width: number; height: number }): ArtboardState {
+  let sources = [source];
+  for (const el of source.elements) {
+    if (el.type !== 'device') continue;
+    sources = withBoardSet(sources, source.id, format, (set) =>
+      withScreen(set, el.id, null, { screenshotSrc: 'asset:own', naturalScreenshotWidth: size.width, naturalScreenshotHeight: size.height })
+    );
+  }
+  return sources[0];
+}
+
+/** Text of the rows printed further over a text of the hero (a chip's word, a card's label) than in the design. */
+function overHeroText(source: ArtboardState, out: ArtboardState): string[] {
+  const reading = readBoard(source);
+  const share = (a: Bounds, b: Bounds) => overlaps(a, b) / Math.max(1, a.width * a.height);
+  const found: string[] = [];
+  for (const text of reading.rows.flatMap((row) => row.texts)) {
+    for (const other of reading.hero.filter((item) => item.el.type === 'text')) {
+      const was = share(boxOf(text.el), boxOf(other.el));
+      const now = share(boxOf(placed(out, text.el.id)), boxOf(placed(out, other.el.id)));
+      if (now > was + 0.15) found.push(`${text.el.id} over ${other.el.id} (${Math.round(now * 100)}%)`);
+    }
+  }
+  return found;
+}
+
+const IPAD_SHOT = { width: 2064, height: 2752 };
+const MAC_SHOT = { width: 2560, height: 1600 };
+
+test("text set again is not printed over the hero's own words", async () => {
+  // A layout counted only text of the rows as text. CVCraft's "with" and
+  // "Letter" landed on its "Cover" and "Ready-" tags, Kassa's headline on its
+  // line of praise and Storybuzz's chips on its headline, on an iPad and on
+  // a Mac.
+  const cases: Array<[string, number, DeviceFormat, { width: number; height: number } | null]> = [
+    ['cvcraft-resume', 5, 'ipad-pro-13', null],
+    ['cvcraft-resume', 6, 'ipad-pro-13', null],
+    ['cvcraft-resume', 4, 'ipad-pro-13', IPAD_SHOT],
+    ['kassa-money', 5, 'ipad-pro-13', null],
+    ['sproutly-parenting', 3, 'ipad-pro-13', null],
+    ['storybuzz-kids', 1, 'ipad-pro-13', IPAD_SHOT],
+    ['storybuzz-kids', 3, 'ipad-pro-13', IPAD_SHOT],
+    ['storybuzz-kids', 1, 'mac', MAC_SHOT],
+    ['storybuzz-kids', 4, 'mac', MAC_SHOT],
+  ];
+  const wrong: string[] = [];
+  for (const [slug, n, format, shot] of cases) {
+    const design = await bundledBoard(slug, n);
+    const source = shot ? withOwnShots(design, format, shot) : design;
+    const out = onDevice(source, format);
+    for (const found of overHeroText(source, out)) wrong.push(`${slug} b${n} ${format}${shot ? ' with its own screenshot' : ''}: ${found}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a text whose box the design ran past the edge runs no further off the artboard', async () => {
+  // Storybuzz's headline is two texts in boxes wider than their words, past
+  // both edges. The check that keeps text on the artboard passed over a box
+  // that started off it, and once its chips could no longer cover the
+  // headline, a layout that cut it to "Learn w" was taken.
+  const share = (a: Bounds, w: number, h: number) =>
+    overlaps(a, { x: -2, y: -2, width: w + 4, height: h + 4 }) / Math.max(1, a.width * a.height);
+  for (const [format, shot] of [['ipad-pro-13', IPAD_SHOT], ['mac', MAC_SHOT]] as const) {
+    const design = await bundledBoard('storybuzz-kids', 1);
+    const source = withOwnShots(design, format, shot);
+    const out = onDevice(source, format);
+    for (const id of ['tpl_sbz_ab1_headline_a', 'tpl_sbz_ab1_headline_b']) {
+      const was = share(boxOf(placed(design, id)), design.size.width, design.size.height);
+      const now = share(boxOf(placed(out, id)), out.size.width, out.size.height);
+      assert.ok(now >= was - 0.05, `${format}: ${id} is ${Math.round(now * 100)}% on the artboard, ${Math.round(was * 100)}% in the design`);
+    }
+  }
+});
+
+/** True when two boxes share at least half the shorter one's height. */
+const onOneLine = (a: Bounds, b: Bounds) =>
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) >= Math.min(a.height, b.height) * 0.5;
+
+/** True when `below` starts on the line right under `above`, in the same column. */
+const onTheNextLine = (above: Bounds, below: Bounds) => {
+  const gap = below.y - (above.y + above.height);
+  const across = Math.min(above.x + above.width, below.x + below.width) - Math.max(above.x, below.x);
+  return gap >= -below.height * 0.3 && gap <= below.height * 0.6 && across > 0;
+};
+
+test("a headline's words on pills stay in its lines", async () => {
+  // CVCraft sets one or two words of each headline on purple pills on the
+  // white card its phone sits on. Taken for the phone's badges, they stayed
+  // with the phone while the rest of the headline went to the text column:
+  // "Cover Letters" sat over the phone, apart from "Create with Ease".
+  const cases: Array<[number, DeviceFormat, { width: number; height: number } | null, 'same line' | 'next line', string, string]> = [
+    [5, 'ipad-pro-13', null, 'same line', 'cv-h5-create-44', 'cv-pillword-cover-46'],
+    [5, 'ipad-pro-13', null, 'same line', 'cv-pillword-letters-48', 'cv-h5-with-49'],
+    [6, 'ipad-pro-13', null, 'same line', 'cv-h6-use-a-53', 'cv-pillword-ready-55'],
+    [6, 'ipad-pro-13', null, 'same line', 'cv-pillword-made-57', 'cv-h6-letter-58'],
+    [1, 'mac', null, 'same line', 'cv-h1-perfect-6', 'cv-pillword-cv-8'],
+    [3, 'mac', null, 'next line', 'cv-h3-resume-32', 'cv-pillword-topdf-34'],
+    [4, 'mac', null, 'next line', 'cv-h4-make-37', 'cv-pillword-professional-39'],
+    [4, 'mac', null, 'next line', 'cv-pillword-professional-39', 'cv-pillword-cv-41'],
+    [5, 'mac', MAC_SHOT, 'same line', 'cv-h5-create-44', 'cv-pillword-cover-46'],
+  ];
+  const wrong: string[] = [];
+  for (const [n, format, shot, where, first, second] of cases) {
+    const design = await bundledBoard('cvcraft-resume', n);
+    const source = shot ? withOwnShots(design, format, shot) : design;
+    const out = onDevice(source, format);
+    const a = boxOf(placed(out, first));
+    const b = boxOf(placed(out, second));
+    const right = where === 'same line' ? onOneLine(a, b) && b.x >= a.x : onTheNextLine(a, b);
+    if (!right) wrong.push(`b${n} ${format}${shot ? ' with its own screenshot' : ''}: ${second} is not on the ${where} of ${first}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('text the design set on a card stays on it', async () => {
+  // CVCraft's white card holds every word and the phone, short of the size
+  // that makes it the background. Scaled with the phone, it came out
+  // narrower than the headline set again over it, and on an iPad the first
+  // letters of "Export", "Make" and "Ease" sat on the dark background.
+  const wrong: string[] = [];
+  for (const [format, shot] of [['ipad-pro-13', null], ['android', null], ['mac', MAC_SHOT], ['ipad-pro-13', IPAD_SHOT]] as const) {
+    for (const n of [1, 3, 4, 5, 6]) {
+      const design = await bundledBoard('cvcraft-resume', n);
+      const source = shot ? withOwnShots(design, format, shot) : design;
+      const out = onDevice(source, format);
+      const card = boxOf(out.elements.find((el) => el.id.startsWith('cv-white-card'))!);
+      for (const el of out.elements.filter((el) => el.type === 'text')) {
+        const box = boxOf(el);
+        const share = overlaps(box, card) / Math.max(1, box.width * box.height);
+        if (share < 0.98) wrong.push(`b${n} ${format}${shot ? ' with its own screenshot' : ''}: ${el.id} is ${Math.round(share * 100)}% on the card`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** How far a box runs past the edges of a w by h artboard, after a 2 px allowance. */
+const runsOff = (b: Bounds, w: number, h: number) => Math.max(0, -b.x - 2, -b.y - 2, b.x + b.width - w - 2, bottomOf(b) - h - 2);
+/** The share of `a` that lies on `b`. */
+const shareOn = (a: Bounds, b: Bounds) => overlaps(a, b) / Math.max(1, a.width * a.height);
+
+/** The design's `words` that the layout `out` runs into each other further than the design did. */
+function runTogether(out: ArtboardState, words: ArtboardElement[]): string[] {
+  const found: string[] = [];
+  for (const word of words) {
+    for (const other of words) {
+      if (other === word) continue;
+      const apart = shareOn(boxOf(word), boxOf(other));
+      const together = shareOn(boxOf(placed(out, word.id)), boxOf(placed(out, other.id)));
+      if (together > apart + 0.15) found.push(`${word.id} is ${Math.round(together * 100)}% over ${other.id}`);
+    }
+  }
+  return found;
+}
+
+test('the card a phone stands on stays on the artboard when the phone becomes a MacBook', async () => {
+  // CVCraft's phone stands on a white card that also holds the headline.
+  // Taken for something riding on the phone, the card moved with the MacBook
+  // and hung 51 to 81 px off the bottom of the artboard.
+  const wrong: string[] = [];
+  for (const n of [1, 3, 4, 5, 6]) {
+    const design = await bundledBoard('cvcraft-resume', n);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    const card = out.elements.find((el) => el.id.startsWith('cv-white-card'))!;
+    const off = runsOff(boxOf(card), out.size.width, out.size.height);
+    if (off > 0) wrong.push(`b${n}: ${card.id} runs ${Math.round(off)} px off the artboard`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a background under the phone is not taken for a card the phone stands on', async () => {
+  // Somnia's sky, Scrappi's paper, Traceberry's rays and Clacksum's grid hold
+  // the phone and the headline the way CVCraft's card does, but they cover
+  // the artboard. Left behind like the card, no layout fitted any more and the
+  // artboard was only shrunk.
+  const cases: Array<[string, number, DeviceFormat, { width: number; height: number }]> = [
+    ['somnia-sleep', 4, 'mac', MAC_SHOT],
+    ['scrappi-journal', 1, 'mac', MAC_SHOT],
+    ['traceberry-drawing', 4, 'ipad-pro-13', IPAD_SHOT],
+    ['clacksum-calculator', 5, 'ipad-pro-13', IPAD_SHOT],
+  ];
+  const wrong: string[] = [];
+  for (const [slug, n, format, shot] of cases) {
+    const design = await bundledBoard(slug, n);
+    const plan = planFor(withOwnShots(design, format, shot), format, { measure: fakeMeasure });
+    if (!plan || plan.fellBack) wrong.push(`${slug} b${n} ${format}: shrunk to fit, not laid out again`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('cards on a phone that becomes a MacBook wider than the artboard stay on it, each in one piece', async () => {
+  // A MacBook in the phone's place is wider than the artboard. Each layer on
+  // the phone kept its own share of the frame, so Calora's calorie card and
+  // macro chips and Kinloom's event cards ran off the artboard and were then
+  // read as parked there. A card's words moved apart too: "562" fell onto
+  // "kcal left".
+  const cases: Array<[string, number, string[]]> = [
+    ['calora-macros', 1, ['cm_rect_10', 'cm_rect_14', 'cm_rect_19', 'cm_rect_24', 'cm_rect_29']],
+    ['kinloom-family', 2, ['kl-b2-tidy-body', 'kl-b2-game-body']],
+  ];
+  const wrong: string[] = [];
+  for (const [slug, n, cards] of cases) {
+    const design = await bundledBoard(slug, n);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    for (const id of cards) {
+      const was = boxOf(placed(design, id));
+      const now = boxOf(placed(out, id));
+      const off = runsOff(now, out.size.width, out.size.height);
+      if (off > 0) wrong.push(`${slug} b${n}: ${id} runs ${Math.round(off)} px off the artboard`);
+      const words = design.elements.filter((el) => el.type === 'text' && shareOn(boxOf(el), was) >= 0.9);
+      assert.ok(words.length > 0, `${slug} b${n}: no text on ${id}`);
+      for (const word of words) {
+        const on = shareOn(boxOf(placed(out, word.id)), now);
+        if (on < 0.9) wrong.push(`${slug} b${n}: ${word.id} is ${Math.round(on * 100)}% on ${id}`);
+      }
+      for (const found of runTogether(out, words)) wrong.push(`${slug} b${n}: ${found}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a grouped card on a phone stays together when the phone becomes an iPad or a MacBook', async () => {
+  // Strutly's leaderboard row and Voxlark's voice card are groups over the
+  // phone. Each layer moved by its own share of the frame, so on a Mac
+  // "18,204" lay over "steps" and "Mara" over its "Female" tag, and on an iPad
+  // the row's rank, picture and step count drifted apart.
+  const cases: Array<[string, number, DeviceFormat, { width: number; height: number }, string]> = [
+    ['strutly-steps', 3, 'mac', MAC_SHOT, 'st3_row'],
+    ['strutly-steps', 3, 'ipad-pro-13', IPAD_SHOT, 'st3_row'],
+    ['voxlark-voices', 2, 'mac', MAC_SHOT, 'vx2_card'],
+    ['voxlark-voices', 2, 'ipad-pro-13', IPAD_SHOT, 'vx2_card'],
+  ];
+  const wrong: string[] = [];
+  for (const [slug, n, format, shot, group] of cases) {
+    const design = await bundledBoard(slug, n);
+    const out = onDevice(withOwnShots(design, format, shot), format);
+    const members = design.elements.filter((el) => el.groupId === group);
+    const words = members.filter((el) => el.type === 'text');
+    assert.ok(words.length > 1, `${slug} b${n}: no words in ${group}`);
+    for (const found of runTogether(out, words)) wrong.push(`${slug} b${n} ${format}: ${found}`);
+    // Each member where the first one puts it, at the card's new scale.
+    const [first, ...rest] = members;
+    const k = boxOf(placed(out, first.id)).width / boxOf(first).width;
+    for (const el of rest) {
+      const dx = boxOf(placed(out, el.id)).x - boxOf(placed(out, first.id)).x - (boxOf(el).x - boxOf(first).x) * k;
+      const dy = boxOf(placed(out, el.id)).y - boxOf(placed(out, first.id)).y - (boxOf(el).y - boxOf(first).y) * k;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) wrong.push(`${slug} b${n} ${format}: ${el.id} is ${Math.round(dx)} px across and ${Math.round(dy)} px down from its place on the card`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('cards stacked on a phone keep their words apart on a MacBook half its height', async () => {
+  // A MacBook in a phone's place is about half the phone's height, and what
+  // rides on the frame keeps its size, so cards stacked on the phone come
+  // closer together than they are tall. Snugmallow's streak card came down
+  // over the words of its mood card, Tanzy's reminder over the app's name, and
+  // Repwell's workout card over the weight card under it.
+  const wrong: string[] = [];
+  for (const [slug, n] of [['snugmallow-meditation', 5], ['tanzy-tan', 6], ['repwell-fitness', 1]] as const) {
+    const design = await bundledBoard(slug, n);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    const words = design.elements.filter((el) => el.type === 'text' && !el.hidden);
+    for (const found of runTogether(out, words)) wrong.push(`${slug} b${n}: ${found}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("a badge on a card's edge stays on that edge when the phone becomes an iPad or a MacBook", async () => {
+  // Lavish's "Recognized" pill lies across the top edge of the wish card
+  // under the phone, under half of it on the card. Moved apart from the card,
+  // it came down over the card's words.
+  const wrong: string[] = [];
+  for (const [format, shot] of [['mac', MAC_SHOT], ['ipad-pro-13', IPAD_SHOT]] as const) {
+    const design = await bundledBoard('lavish-creator-wishlist', 3);
+    const out = onDevice(withOwnShots(design, format, shot), format);
+    const [pillWas, cardWas] = ['lv-b3-recognized', 'lv-b3-card'].map((id) => boxOf(placed(design, id)));
+    const [pill, card] = ['lv-b3-recognized', 'lv-b3-card'].map((id) => boxOf(placed(out, id)));
+    const k = card.width / cardWas.width;
+    const dx = pill.x - card.x - (pillWas.x - cardWas.x) * k;
+    const dy = pill.y - card.y - (pillWas.y - cardWas.y) * k;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) wrong.push(`${format}: the pill is ${Math.round(dx)} px across and ${Math.round(dy)} px down from its place on the card`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('stickers scattered round a phone stay on the artboard when it becomes an iPad or a MacBook', async () => {
+  // Repwell's flying food is one group spread round the phone, not a card:
+  // moved as one piece by its middle, the tomato at its far left ran off the
+  // artboard. Roamo's flags are grouped with the flight path drawn through
+  // them, whose box covers them all; taken for a card, the UK flag ran off a
+  // Mac's artboard.
+  const cases: Array<[string, number, string, DeviceFormat, { width: number; height: number }]> = [
+    ['repwell-fitness', 3, 'rw-b3-tomato', 'mac', MAC_SHOT],
+    ['repwell-fitness', 3, 'rw-b3-tomato', 'ipad-pro-13', IPAD_SHOT],
+    ['roamo-esim', 2, 'rm-b2-flag-uk', 'mac', MAC_SHOT],
+  ];
+  const wrong: string[] = [];
+  for (const [slug, n, id, format, shot] of cases) {
+    const design = await bundledBoard(slug, n);
+    const out = onDevice(withOwnShots(design, format, shot), format);
+    const off = runsOff(boxOf(placed(out, id)), out.size.width, out.size.height);
+    if (off > 0) wrong.push(`${slug} b${n} ${format}: ${id} runs ${Math.round(off)} px off the artboard`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('clouds scattered round a phone leave the MacBook its size', async () => {
+  // Strutly's two clouds are one group, one on each side of the phone. The
+  // swap carried the one on the phone along with it, the rest of the group
+  // followed it into the devices' picture, and that picture was as tall as
+  // the sky: the MacBook came out half the size.
+  const design = await bundledBoard('strutly-steps', 2);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  const width = boxOf(placed(out, 'st2_phone')).width;
+  assert.ok(width >= out.size.width * 0.4, `the MacBook is ${Math.round(width)} px wide on a ${out.size.width} px artboard`);
+});
+
+test('a sparkle grouped with the mascot on a phone stays with it on the MacBook', async () => {
+  // Tanzy's sparkles are grouped with the mascot that sits on the phone. The
+  // far one lies inside the box the phone's picture already spans, so it
+  // costs that picture nothing. Left out of it like Strutly's far cloud, it
+  // floated off alone at more than twice its size.
+  const design = await bundledBoard('tanzy-tan', 5);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  const [mascotWas, sparkWas] = ['tz5_mascot', 'tz5_spark_1'].map((id) => boxOf(placed(design, id)));
+  const [mascot, spark] = ['tz5_mascot', 'tz5_spark_1'].map((id) => boxOf(placed(out, id)));
+  const k = mascot.width / mascotWas.width;
+  const size = spark.width / (sparkWas.width * k);
+  assert.ok(size > 0.8 && size < 1.25, `the sparkle is ${size.toFixed(2)} of its size beside the mascot`);
+  const dx = spark.x - mascot.x - (sparkWas.x - mascotWas.x) * k;
+  const dy = spark.y - mascot.y - (sparkWas.y - mascotWas.y) * k;
+  assert.ok(Math.hypot(dx, dy) < 300, `the sparkle is ${Math.round(dx)} px across and ${Math.round(dy)} px down from its place by the mascot`);
+});
+
+test('a note drawn with its burst and its arrow into the phone stays one callout on the MacBook', async () => {
+  // Pollnest's "from $0.50 each!" is one group with the burst beside it and
+  // the arrow from it into the phone, all drawn touching. The swap carried
+  // the arrow off with the frame. Taken for a group scattered round the phone
+  // like Strutly's clouds, the rest stayed out of the devices' picture: the
+  // note went beside the headline and the burst landed in it.
+  const design = await bundledBoard('pollnest-surveys', 3);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  const [title, note, burst] = ['pn3_title', 'pn3_note', 'pn3_burst'].map((id) => boxOf(placed(out, id)));
+  assert.equal(overlaps(burst, title), 0, 'the burst lies on the headline');
+  assert.equal(overlaps(note, title), 0, 'the note lies on the headline');
+  assert.ok(overlaps(burst, note) > 0, 'the burst is apart from the note it was drawn against');
+});
+
+test('a caption on a full-width picture behind the phone stays on it on the MacBook', async () => {
+  // Snugmallow's mascot peeks up from the bottom edge behind the phone, as
+  // wide as the artboard, with its caption on it. That wide it reads as a
+  // band, and the band went with the devices without its caption, which was
+  // set as a row of its own under the MacBook. The mascot came off the
+  // bottom edge and its flat foot showed.
+  const design = await bundledBoard('snugmallow-meditation', 3);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  const peek = boxOf(placed(out, 'sn-b3-peek'));
+  const caption = boxOf(placed(out, 'sn-b3-caption'));
+  assert.ok(shareOn(caption, peek) > 0.95, `the caption is ${Math.round(shareOn(caption, peek) * 100)}% on the mascot`);
+  assert.ok(bottomOf(peek) >= out.size.height - 2, `the mascot stops ${Math.round(out.size.height - bottomOf(peek))} px above the bottom edge`);
+});
+
+test("the words on a panel drawn over the phone's foot stay on it on every device", async () => {
+  // Tanzy's label and title sit on the cream panel that hides the phone's
+  // foot. Read as on the phone, the label was carried with the frame onto the
+  // MacBook's base and the iPad's screen. Read as rows, on a Mac both went to
+  // the text column, off the panel.
+  const design = await bundledBoard('tanzy-tan', 4);
+  const wrong: string[] = [];
+  const formats = [
+    ['mac', MAC_SHOT],
+    ['ipad-pro-13', IPAD_SHOT],
+    ['ipad-11', { width: 1668, height: 2420 }],
+    ['tablet-7', { width: 800, height: 1280 }],
+    ['tablet-10', { width: 1600, height: 2560 }],
+  ] as const;
+  for (const [format, shot] of formats) {
+    const out = onDevice(withOwnShots(design, format, shot), format);
+    const [panel, label, title] = ['tz4_panel', 'tz4_label', 'tz4_title'].map((id) => boxOf(placed(out, id)));
+    for (const [name, box] of [['label', label], ['title', title]] as const) {
+      const on = shareOn(box, panel);
+      if (on < 0.95) wrong.push(`${format}: the ${name} is ${Math.round(on * 100)}% on the panel`);
+    }
+    if (bottomOf(label) > title.y) wrong.push(`${format}: the label is not above the title`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** A phone whose foot a panel hides, a label and a title on the panel (Tanzy's fourth artboard). */
+function footBoard(options: { behind?: boolean; otherGroup?: boolean; short?: boolean } = {}): ArtboardState {
+  const device = phone('phone', 303, 400, 600, 1500);
+  const panel = rect('panel', -40, options.short ? 1950 : 1750, 1286, 900, { fillColor: '#fff3e0', groupId: 'foot' });
+  const group = options.otherGroup ? 'words' : 'foot';
+  return board([
+    text('head', 'Plan your day in the sun', 80, 120, 1046, 200, 30),
+    ...(options.behind ? [panel, device] : [device, panel]),
+    { ...text('label', 'Built for sunny days', 60, 2050, 1086, 80, 14), groupId: group },
+    { ...text('title', 'Burn-free days', 40, 2160, 1126, 300, 40), groupId: group },
+  ]);
+}
+
+test("only the words on a strip of their own group drawn over the phone go with it", () => {
+  // The rule that keeps Tanzy's label and title on their panel. Words on a
+  // strip behind the phone, on a strip of another group, or on one that stops
+  // above the phone stay the design's rows.
+  const heroWords = (design: ArtboardState) =>
+    readBoard(design)
+      .hero.filter((item) => item.el.type === 'text')
+      .map((item) => item.el.id)
+      .sort();
+  assert.deepEqual(heroWords(footBoard()), ['label', 'title']);
+  assert.deepEqual(heroWords(footBoard({ behind: true })), [], 'a strip behind the phone');
+  assert.deepEqual(heroWords(footBoard({ otherGroup: true })), [], "a strip of another group");
+  assert.deepEqual(heroWords(footBoard({ short: true })), [], 'a strip clear of the phone');
+});
+
+test("a wave behind the phone takes the words on it into the devices' picture", () => {
+  // A strip that cannot stretch goes with the devices it lies behind, and so
+  // do the words of its own group on it. Snugmallow's caption on the mascot
+  // peeking up in front of the phone is now kept by the strip rule above, so
+  // this wave is drawn behind the phone, where only this rule keeps it.
+  const design = board([
+    text('head', 'Calm in five minutes a day', 80, 120, 1046, 300, 30),
+    rect('wave', -40, 1700, 1286, 922, { shapeType: 'circle', fillColor: '#c7d2fe', groupId: 'wave' }),
+    phone('phone', 303, 400, 600, 1600),
+    { ...text('caption', 'Daily calm that fits you', 103, 2200, 1000, 200, 30), groupId: 'wave' },
+  ]);
+  const hero = readBoard(design).hero.map((item) => item.el.id);
+  assert.ok(hero.includes('wave'), 'the wave is not with the phone');
+  assert.ok(hero.includes('caption'), 'the caption is not with its wave');
+});
+
+test('a glow on a wide ring behind the phone still rides with it onto the MacBook', () => {
+  // Only a strip drawn over the frame keeps what is on it from riding with the
+  // frame. Loopmate's blue glow lies on the widest of its rings, both drawn
+  // behind the phone. Read off the frame before the swap, which the swapped
+  // layers no longer hold, every strip counted as drawn over it, and the glow
+  // stayed behind when the phone became an iPad or a MacBook.
+  const device = phone('phone', 403, 500, 400, 1300);
+  const design = board([
+    rect('ring', -377, -75, 1960, 1960, { fillColor: '#dbeafe', groupId: 'bg' }),
+    rect('glow', 500, 300, 600, 600, { fillColor: '#93c5fd', groupId: 'bg' }),
+    device,
+    text('head', 'Find help when it suits you', 80, 2000, 1046, 300, 30),
+  ]);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  const share = (box: Bounds, frame: Bounds) => ({
+    x: (box.x + box.width / 2 - frame.x) / frame.width,
+    y: (box.y + box.height / 2 - frame.y) / frame.height,
+  });
+  const was = share(boxOf(placed(design, 'glow')), boxOf(device));
+  const now = share(boxOf(placed(out, 'glow')), boxOf(placed(out, 'phone')));
+  assert.ok(
+    Math.abs(now.x - was.x) < 0.1 && Math.abs(now.y - was.y) < 0.1,
+    `the glow's middle is ${now.x.toFixed(2)}, ${now.y.toFixed(2)} of the MacBook, was ${was.x.toFixed(2)}, ${was.y.toFixed(2)} of the phone`
+  );
+});
+
+test("the buttons on a phone's sides do not stay beside the MacBook it becomes", async () => {
+  // Drawn just outside the rim, they were left at the phone's sides as loose slivers.
+  const wrong: string[] = [];
+  for (const [slug, n] of [['postie-cards', 4], ['lavish-creator-wishlist', 1], ['paylark-benefits', 1]] as const) {
+    const design = await bundledBoard(slug, n);
+    assert.ok(design.elements.some((el) => el.name === 'Side button'), `${slug} b${n} has side buttons`);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    for (const el of out.elements) if (el.name === 'Side button') wrong.push(`${slug} b${n}: ${el.id}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** The share of box `a` inside the turned rectangle `el` is drawn in, sampled on a grid. */
+function shareUnder(a: Bounds, el: ArtboardElement): number {
+  const s = el.scale || 1;
+  const w = el.size.width * s;
+  const h = el.size.height * s;
+  const cx = el.position.x + w / 2;
+  const cy = el.position.y + h / 2;
+  const r = ((el.rotation || 0) * Math.PI) / 180;
+  let hit = 0;
+  for (let i = 0; i < 12; i += 1) {
+    for (let j = 0; j < 12; j += 1) {
+      const px = a.x + ((i + 0.5) / 12) * a.width - cx;
+      const py = a.y + ((j + 0.5) / 12) * a.height - cy;
+      const u = px * Math.cos(r) + py * Math.sin(r);
+      const v = -px * Math.sin(r) + py * Math.cos(r);
+      if (Math.abs(u) <= w / 2 && Math.abs(v) <= h / 2) hit += 1;
+    }
+  }
+  return hit / 144;
+}
+
+test('press logos beside a tilted phone stay on the artboard and clear of the iPad it becomes', async () => {
+  // Breathora lists press names under its headline, beside a phone turned 10
+  // degrees whose box reaches over them. Carried with the phone, they ran 63
+  // px off the left edge of an iPad. Left where they were, the iPad grew over
+  // them. The last one, "healthbeat", is partly under the phone in the design
+  // itself.
+  const design = await bundledBoard('breathora-breathing', 1);
+  const out = onDevice(withOwnShots(design, 'ipad-pro-13', IPAD_SHOT), 'ipad-pro-13');
+  const device = placed(out, 'breathora-b1-phone-11');
+  const wrong: string[] = [];
+  for (const id of ['breathora-b1-press-daily-7', 'breathora-b1-press-verve-8', 'breathora-b1-press-fortena-9']) {
+    const box = boxOf(placed(out, id));
+    const under = shareUnder(box, device);
+    const off = runsOff(box, out.size.width, out.size.height);
+    if (under > 0.1) wrong.push(`${id} is ${Math.round(under * 100)}% under the iPad`);
+    if (off > 0) wrong.push(`${id} runs ${Math.round(off)} px off the artboard`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('the last press name beside a tilted phone stays in the column with the others', async () => {
+  // "healthbeat" lies a third inside the phone's own box read unturned, but
+  // under a third on the phone as drawn. Taken for a label on the phone, it
+  // went with the phone and left the column, partly under the frame.
+  const ids = ['daily-7', 'verve-8', 'fortena-9', 'healthbeat-10'].map((name) => `breathora-b1-press-${name}`);
+  const wrong: string[] = [];
+  for (const [format, shot] of [['mac', MAC_SHOT], ['ipad-pro-13', IPAD_SHOT], ['tablet-7', { width: 800, height: 1280 }]] as const) {
+    const design = await bundledBoard('breathora-breathing', 1);
+    const out = onDevice(withOwnShots(design, format, shot), format);
+    const [first, , fortena, last] = ids.map((id) => boxOf(placed(out, id)));
+    if (Math.abs(last.x - first.x) > out.size.width * 0.01) wrong.push(`${format}: healthbeat starts ${Math.round(last.x - first.x)} px from the column`);
+    if (last.y < fortena.y + fortena.height) wrong.push(`${format}: healthbeat is not under Fortena`);
+    const under = shareUnder(last, placed(out, 'breathora-b1-phone-11'));
+    if (under > 0.1) wrong.push(`${format}: healthbeat is ${Math.round(under * 100)}% under the frame`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('text beside a turned phone stays clear of the MacBook turned the same way', async () => {
+  // Swapped in, a MacBook turned like the phone lies across the text beside
+  // it, until the layout moves them apart. Measured against that MacBook as
+  // turned, the text read as a label on it: Streamio's "Your personal movie
+  // library" was printed over the MacBook's corner.
+  const wrong: string[] = [];
+  for (const [slug, n, id, device] of [
+    ['streamio-movies', 1, 'tpl_st_ab1_subhead', 'tpl_st_ab1_device'],
+    ['blogio-articles', 1, 'bg_b1_s', 'el_1783885237130_leh9t'],
+    ['endless-podcasts', 1, 'tpl_ep_ab1_tagline', 'tpl_ep_ab1_device'],
+  ] as const) {
+    const design = await bundledBoard(slug, n);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    const under = shareUnder(boxOf(placed(out, id)), placed(out, device));
+    if (under > 0.1) wrong.push(`${slug} b${n}: ${id} is ${Math.round(under * 100)}% under the MacBook`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a word on a pill keeps the pill to its size, and its side of the headline in a column', async () => {
+  // Beside the phone on a Mac, "to PDF" and "CV" were given a longer line
+  // like any text, so their pills grew half again as wide, and centred by
+  // the word's own alignment, "CV" sat in the middle of the text column
+  // under a headline that keeps left.
+  const wrong: string[] = [];
+  for (const [n, word, pill, lineStart] of [
+    [3, 'cv-pillword-topdf-34', 'cv-pill-topdf-33', 'cv-h3-export-your-31'],
+    [4, 'cv-pillword-cv-41', 'cv-pill-cv-40', 'cv-h4-make-37'],
+    [4, 'cv-pillword-professional-39', 'cv-pill-professional-38', 'cv-h4-make-37'],
+  ] as const) {
+    const design = await bundledBoard('cvcraft-resume', n);
+    const out = onDevice(design, 'mac');
+    // As wide as the word's type grew, no wider.
+    const k = (placed(out, word) as TextElementProps).fontSize / (placed(design, word) as TextElementProps).fontSize;
+    const wider = boxOf(placed(out, pill)).width / (boxOf(placed(design, pill)).width * k);
+    if (Math.abs(wider - 1) > 0.05) wrong.push(`b${n}: ${pill} is ${Math.round(wider * 100)}% as wide as its word's type makes it`);
+    const left = boxOf(placed(out, lineStart)).x;
+    if (Math.abs(boxOf(placed(out, word)).x - left) > out.size.width * 0.01) wrong.push(`b${n}: ${word} starts ${Math.round(boxOf(placed(out, word)).x - left)} px from the headline's left edge`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a row of chips beside a tilted phone stays one row', async () => {
+  // Plannio's "31", "17" and a tick sit in a row under its headline, beside
+  // a phone turned 19 degrees. The phone's own box, upright, takes in the
+  // last two, so they went with the phone and "31" stayed under the headline.
+  const wrong: string[] = [];
+  for (const format of ['ipad-pro-13', 'android', 'mac'] as const) {
+    const design = await bundledBoard('plannio-student', 1);
+    const out = onDevice(design, format);
+    const chips = ['ps_rect_2', 'ps_rect_4', 'ps_rect_6'].map((id) => boxOf(placed(out, id)));
+    for (let i = 1; i < chips.length; i += 1) {
+      const gap = chips[i].x - (chips[i - 1].x + chips[i - 1].width);
+      if (!onOneLine(chips[i - 1], chips[i]) || gap < 0 || gap > chips[i].width) {
+        wrong.push(`${format}: chip ${i + 1} is ${Math.round(gap)} px across and ${Math.round(chips[i].y - chips[i - 1].y)} px down from chip ${i}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('without a measure, text keeps its line breaks and is only scaled', () => {
   const source = headlineAndPhone();
   const ipad = onDevice(source, 'ipad-pro-13', null);
@@ -590,6 +1260,22 @@ test('a MacBook wider than the artboard is not pinned to one side when it is mad
   assert.ok(bottomOf(laptop) <= 1601, `the MacBook ends at ${Math.round(bottomOf(laptop))}`);
 });
 
+test('a phone that runs in from the artboard before keeps to that edge as a MacBook', async () => {
+  // Tickrow's and Kinloom's second artboards show a phone that runs in from
+  // the first one. The MacBook in its place is wider than the artboard and
+  // crosses both edges, and the edge was read off that: it was moved to the
+  // right edge, away from the part shown on the first artboard.
+  const wrong: string[] = [];
+  for (const [slug, id] of [['tickrow-tasks', 'tr2_phone'], ['kinloom-family', 'kl-b2-phone-device']] as const) {
+    const design = await bundledBoard(slug, 2);
+    assert.ok(boxOf(placed(design, id)).x < 0, `${slug}: the design's phone does not cross the left edge`);
+    const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+    const laptop = boxOf(placed(out, id));
+    if (laptop.x > out.size.width * 0.01) wrong.push(`${slug}: the MacBook starts ${Math.round(laptop.x)} px in from the left edge`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('the Mac puts the text beside an iPhone screenshot, inside the artboard', () => {
   const source = headlineAndPhone();
   assert.deepEqual(layoutsFor(source, { width: 2560, height: 1600 }), ['beside', 'stacked', 'beside-flipped', 'scaled']);
@@ -888,16 +1574,48 @@ test("an iPad in a phone's place stays where the phone was across the artboard",
     const size = deviceSetTarget(format)!.preset.artboard;
     const shown = onDevice(withOwnShot(design, format, width, height), format);
     const frame = boxOf(placed(shown, 'phone'));
+    const rim = boxOf(placed(shown, 'rim'));
     const middle = frame.x + frame.width / 2;
     const wanted = size.width / 2 + off * (size.width / IPHONE.width);
-    assert.ok(Math.abs(middle - wanted) < 2, `${format}: the frame's middle is at ${middle}, the phone's was at ${wanted}`);
+    // Where the phone was, or just far enough in to keep the rim whole where
+    // the rim fits on the artboard (on a 10 inch tablet it would cross the
+    // left edge by 12 px).
+    const reach = [frame.x - rim.x, rim.x + rim.width - (frame.x + frame.width)];
+    let expected = wanted;
+    if (rim.width <= size.width) {
+      expected += Math.max(0, reach[0] + frame.width / 2 - wanted);
+      expected -= Math.max(0, wanted + frame.width / 2 + reach[1] - size.width);
+      assert.ok(rim.x > -0.5 && rim.x + rim.width < size.width + 0.5, `${format}: the rim runs from ${rim.x} to ${rim.x + rim.width}`);
+    }
+    assert.ok(Math.abs(middle - expected) < 2, `${format}: the frame's middle is at ${middle}, wanted at ${expected} (the phone's was at ${wanted})`);
     assert.ok(frame.x + frame.width < size.width + 1, `${format}: the frame is not past the right edge`);
     // The rim round a frame this wide is wider than the design's artboard,
     // which is how a full width band looks. It is still the frame's rim.
-    const rim = boxOf(placed(shown, 'rim'));
     const bands = [frame.x - rim.x, frame.y - rim.y, rim.x + rim.width - (frame.x + frame.width), bottomOf(rim) - bottomOf(frame)];
     assert.ok(Math.max(...bands) - Math.min(...bands) < 0.5 && bands[0] > 0, `${format}: the rim reaches ${JSON.stringify(bands)} past the frame`);
   }
+});
+
+test('a tilted phone the design runs off both sides keeps running off them as an iPad', async () => {
+  // Stockio's phone runs off the left, the top and the right. Brought onto
+  // the artboard, the iPad lay over the headline and the layout fell back to
+  // one with the iPad half the size.
+  const design = await bundledBoard('stockio-invest', 2);
+  const out = onDevice(withOwnShots(design, 'ipad-pro-13', IPAD_SHOT), 'ipad-pro-13');
+  const ipad = boxOf(placed(out, 'tpl_sk_ab2_dev'));
+  assert.ok(ipad.x < 0, `the iPad starts at ${Math.round(ipad.x)}`);
+  assert.ok(ipad.width >= out.size.width * 0.8, `the iPad is ${Math.round(ipad.width)} px wide on a ${out.size.width} px artboard`);
+});
+
+test('a blob the design hangs off the edge keeps hanging off it as an iPad', async () => {
+  // Snugmallow's corner blob hangs off the top right corner and goes with the
+  // phone's picture, the moon on it. Kept on the artboard with the iPad, it
+  // pushed the iPad off the middle and the moon into the headline.
+  const design = await bundledBoard('snugmallow-meditation', 4);
+  const out = onDevice(withOwnShots(design, 'ipad-pro-13', IPAD_SHOT), 'ipad-pro-13');
+  const blob = boxOf(placed(out, 'sn-b4-corner-blob'));
+  const past = blob.x + blob.width - out.size.width;
+  assert.ok(past > 100, `the blob ends ${Math.round(past)} px past the right edge`);
 });
 
 test('a background that covers the artboard covers the new one too', () => {
@@ -1048,6 +1766,47 @@ test('every bundled template lays out on every device without text leaving the a
   assert.ok(boardsSeen > 300, `only ${boardsSeen} boards`);
   // How often each layout was used, for the record when this test is run alone.
   if (process.env.DEVICE_SET_REPORT) console.log(Object.fromEntries([...layouts].sort()));
+});
+
+test('with its own screenshot in every frame, every bundled template keeps its text on the artboard', async () => {
+  // A phone that became an iPad or a MacBook carried off the headline beside
+  // it (Stockio's "Invest") and the words of the cards on it (Calora's "562"),
+  // each layer by its own share of the frame.
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const dir = path.join(process.cwd(), 'public', 'data', 'projects');
+  const shots: Array<[DeviceFormat, { width: number; height: number }]> = [
+    ['ipad-pro-13', IPAD_SHOT],
+    ['ipad-11', { width: 1668, height: 2420 }],
+    ['tablet-7', { width: 800, height: 1280 }],
+    ['tablet-10', { width: 1600, height: 2560 }],
+    ['mac', MAC_SHOT],
+  ];
+  const inside = (b: Bounds, w: number, h: number) => runsOff(b, w, h) === 0;
+  const wrong: string[] = [];
+  let boardsSeen = 0;
+  for (const name of fs.readdirSync(dir).filter((file) => file.endsWith('.json'))) {
+    const json = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+    const boards: ArtboardState[] = Array.isArray(json) ? json : json.projectData ?? [];
+    for (const design of boards) {
+      if (!takesPart(design) || !design.elements.some((el) => el.type === 'device')) continue;
+      boardsSeen += 1;
+      for (const [format, shot] of shots) {
+        const source = withOwnShots(design, format, shot);
+        const plan = planFor(source, format, { measure: fakeMeasure });
+        if (!plan || plan.layout === 'scaled') continue;
+        const out = boardOnDevice(source, plan, source, format, null, fakeMeasure);
+        for (const el of out.elements) {
+          if (el.type !== 'text' || el.hidden) continue;
+          if (!inside(boxOf(placed(design, el.id)), design.size.width, design.size.height)) continue;
+          const off = runsOff(boxOf(el), out.size.width, out.size.height);
+          if (off > 0) wrong.push(`${name} ${design.id} ${format}: ${el.id} runs ${Math.round(off)} px off`);
+        }
+      }
+    }
+  }
+  assert.ok(boardsSeen > 300, `only ${boardsSeen} boards`);
+  assert.deepEqual(wrong, []);
 });
 
 test('a duplicated or moved artboard keeps its device screenshots on its frames', async () => {
@@ -1257,5 +2016,76 @@ test('a layer hidden in the Layers panel shapes nothing in a device layout', () 
     }
     // The hidden layer is still in the project, still hidden.
     assert.equal(placed(b, 'sheet').hidden, true);
+  }
+});
+
+/** A picture that continues onto the next artboard, as Orlume's camera does. */
+function runningPicture(id: string, x: number, y: number, width: number, height: number): ArtboardElement {
+  return {
+    id,
+    type: 'image',
+    imageSrc: '/elements/images/objects/object-vintage-camera.png',
+    objectFit: 'contain',
+    position: { x, y },
+    size: { width, height },
+    rotation: 0,
+    scale: 1,
+    spanArtboards: true,
+  } as ArtboardElement;
+}
+
+/**
+ * Orlume's second artboard, simplified: a camera comes in across the left edge
+ * just above a headline in two rows set from the bottom, the first kept left.
+ */
+function cameraOverHeadline(camera: ArtboardElement | null, title: Partial<TextElementProps> = {}): ArtboardState {
+  return board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#1c1a18' }),
+    phone('phone', 303, 120, 600, 1200),
+    ...(camera ? [camera] : []),
+    { ...text('title', 'Snow at noon,', 120, 1980, 900, 150, 34), textAlign: 'left', lineHeight: 1, ...title },
+    { ...text('big', 'then dunes by six', 120, 2140, 1000, 420, 60), lineHeight: 1 },
+  ]);
+}
+
+/** Where the middle of a text's first line is: the lines are centred down the box. */
+function firstLineMiddle(el: TextElementProps): number {
+  const box = boxOf(el);
+  return box.y + Math.max(0, (box.height - fakeMeasure(el)) / 2) + ((el.fontSize / 0.3) * (el.lineHeight || 1.2)) / 2;
+}
+
+test('a headline under a picture that runs onto the next artboard gets smaller type instead of running under it', () => {
+  // Text set up from the bottom grows with its type, and the camera keeps its
+  // height down the artboard, so on an iPad and on Android the camera came
+  // down over "Snow at noon,".
+  const design = cameraOverHeadline(runningPicture('camera', -450, 1300, 900, 700));
+  assert.deepEqual(readBoard(design).crossing.map((item) => item.el.id), ['camera']);
+  // How far the camera's bottom is from the middle of the first line, in the line's type size.
+  const reach = (out: ArtboardState) => {
+    const title = placed(out, 'title') as TextElementProps;
+    return (bottomOf(boxOf(placed(out, 'camera'))) - firstLineMiddle(title)) / (title.fontSize / 0.3);
+  };
+  const was = reach(design);
+  assert.ok(was < -0.4, 'the design keeps the camera above the capitals');
+  for (const format of ['ipad-pro-13', 'ipad-11', 'android', 'tablet-10'] as DeviceFormat[]) {
+    const out = onDevice(design, format);
+    // Above the capitals' top, 0.4 em over the line's middle.
+    assert.ok(reach(out) <= -0.4 + 0.02, `${format}: the camera reaches ${reach(out).toFixed(2)} em from the line's middle, ${was.toFixed(2)} in the design`);
+    assert.ok(bottomOf(boxOf(placed(out, 'big'))) <= out.size.height + 1, `${format}: the headline runs off the bottom`);
+  }
+});
+
+test('a shape that runs onto the next artboard, or a picture beside the words, leaves the type alone', () => {
+  // A ribbon's box is far larger than what it draws, and a picture beside a
+  // centred headline is over none of its letters, though it is inside its box.
+  // Echoline's ribbon and Hoppi's dumbbell made the type smaller for nothing.
+  const typeOf = (design: ArtboardState, format: DeviceFormat) => (placed(onDevice(design, format), 'title') as TextElementProps).fontSize;
+  const centred: Partial<TextElementProps> = { position: { x: 420, y: 1980 }, size: { width: 760, height: 150 }, textAlign: 'center' };
+  for (const format of ['ipad-pro-13', 'android', 'tablet-10'] as DeviceFormat[]) {
+    const ribbon = cameraOverHeadline(rect('ribbon', -450, 1300, 900, 700, { spanArtboards: true }));
+    assert.equal(typeOf(ribbon, format), typeOf(cameraOverHeadline(null), format), `${format}: a shape made the type smaller`);
+    // Over the left of the headline's box, which starts at 420, and short of its middle at 800.
+    const beside = cameraOverHeadline(runningPicture('camera', -450, 1300, 1100, 700), centred);
+    assert.equal(typeOf(beside, format), typeOf(cameraOverHeadline(null, centred), format), `${format}: a picture beside the words made the type smaller`);
   }
 });

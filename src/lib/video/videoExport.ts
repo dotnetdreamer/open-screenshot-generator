@@ -34,7 +34,7 @@ import { drawGesture, gesturePhaseAt, gestureEndTime } from './gestures';
 import { audioClipRange } from './audio';
 import { decodeRecordingAudio, loadRecordingBlob } from './recordingAudio';
 import { normalizeAacDescription } from './mp4Audio';
-import { NO_SPILL, paintLayers, paintOverspill, type BoardSpill } from '@/lib/spanArtboards';
+import { computeSpill, NO_SPILL, paintLayers, paintOverspill, spillFor, type BoardSpill } from '@/lib/spanArtboards';
 
 export interface VideoExportSettings {
   fps: number; // 30 or 60
@@ -143,21 +143,21 @@ export async function analyzeArtboardForVideo(
 }
 
 /**
- * True when the project is an App Preview video project: it carries a
- * recording mockup, a raw recording, a gesture hint, an animation or a sound
- * layer. Drives which export dialog the toolbar opens.
+ * analyzeArtboardForVideo for each artboard, with what its neighbours continue
+ * onto it, keyed by id. An artboard that can't be read is left out, so an
+ * export passes over it.
  */
-export function projectHasVideoContent(artboards: ArtboardState[]): boolean {
-  return artboards.some((ab) =>
-    ab.elements.some(
-      (el) =>
-        el.type === 'video-device' ||
-        (el.type === 'video' && (el.mediaId || el.videoSrc)) ||
-        el.type === 'gesture' ||
-        el.type === 'audio' ||
-        !!el.animation
-    )
-  );
+export async function analyzeArtboardsForVideo(boards: ArtboardState[]): Promise<Record<string, ArtboardVideoInfo>> {
+  const infos: Record<string, ArtboardVideoInfo> = {};
+  const spill = computeSpill(boards);
+  for (const ab of boards) {
+    try {
+      infos[ab.id] = await analyzeArtboardForVideo(ab, spillFor(spill, ab.id));
+    } catch (error) {
+      console.warn('Video analysis failed for artboard', ab.name, error);
+    }
+  }
+  return infos;
 }
 
 // ---------------------------------------------------------------------------

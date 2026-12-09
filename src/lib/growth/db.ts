@@ -158,15 +158,19 @@ export async function writeKeywordDays(rows: KeywordDay[]): Promise<void> {
 /**
  * Change rows in one transaction: each is read again inside it, so a check
  * that wrote a row meanwhile is never undone by a change worked out before.
- * `change` answers the new row, or null to leave the row as it is.
+ * `change` answers the new row, or null to leave the row as it is. A Stop
+ * (`signal`) during the transaction ends it with nothing written: the check
+ * for it came before the transaction, and a Stop while a row was read still
+ * saved a rank (the eleventh audit).
  */
-export async function updateKeywordDays(keys: string[], change: (row: KeywordDay) => KeywordDay | null): Promise<number> {
+export async function updateKeywordDays(keys: string[], change: (row: KeywordDay) => KeywordDay | null, signal?: AbortSignal): Promise<number> {
   if (keys.length === 0) return 0;
   const database = db();
   let written = 0;
   await database.transaction('rw', database.keywordDays, async () => {
     for (const key of keys) {
       const row = await database.keywordDays.get(key);
+      if (signal?.aborted) throw new DOMException('The keyword check was stopped', 'AbortError');
       const next = row ? change(row) : null;
       if (!next) continue;
       await database.keywordDays.put(next);
@@ -285,10 +289,13 @@ export async function clearApp(appId: string): Promise<void> {
     // choice, and what those apps showed before cannot be fetched again.
     // Keywords (`keywords:` keys, and the keywordDays table) stay for the same
     // reasons: the words are the user's, and no store keeps past ranks.
+    // Charts (`charts:` keys) stay too: no store keeps past chart places.
     const own = new RegExp(`:${appId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(:|$)`);
     const keys = (await database.meta.toCollection().primaryKeys())
       .map(String)
-      .filter((key) => !key.startsWith('rivals:') && !key.startsWith('keywords:') && (own.test(key) || key.startsWith('sales:days:')));
+      .filter(
+        (key) => !key.startsWith('rivals:') && !key.startsWith('keywords:') && !key.startsWith('charts:') && (own.test(key) || key.startsWith('sales:days:'))
+      );
     await database.meta.bulkDelete(keys);
   });
   announceGrowthChange(appId);

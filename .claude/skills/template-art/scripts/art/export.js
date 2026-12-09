@@ -11,6 +11,8 @@ const { POSES, CAST } = require('./walker-specs');
 const { STICKERS, renderLayers } = require('./stickers');
 const { FLAT } = require('./flat');
 const { COVERS } = require('./covers');
+const { REEF } = require('./reef');
+const { STUDENT } = require('./student');
 
 const KINDS = {
   walkers: {
@@ -41,12 +43,22 @@ const KINDS = {
     group: 'covers',
     items: () => Object.entries(COVERS).map(([id, fn]) => ({ file: id, body: fn(), viewBox: '0 0 600 600', keepViewBox: true, width: 800, trim: false, palette: false })),
   },
+  // Tickrow's student, a bust in two moods. The glove alone is a sticker.
+  student: {
+    group: 'cartoon',
+    items: () => Object.entries(STUDENT).map(([id, it]) => ({ file: id, body: it.build(), height: it.height, maxSide: it.maxSide, margin: 8 })),
+  },
+  // Pawdive's cat diver and the sea life, corals and props around it.
+  reef: {
+    group: 'reef',
+    items: () => Object.entries(REEF).map(([id, it]) => ({ file: id, body: it.build(), height: it.height, maxSide: it.maxSide, margin: 8 })),
+  },
 };
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf('--out');
 const outDir = outAt >= 0 ? path.resolve(args[outAt + 1]) : null;
-const rest = args.filter((a, i) => i !== outAt && i !== outAt + 1);
+const rest = outAt >= 0 ? args.filter((a, i) => i !== outAt && i !== outAt + 1) : args;
 const [kind, ...only] = rest;
 if (!kind || (kind !== 'all' && !KINDS[kind])) {
   console.error('usage: node export.js <' + Object.keys(KINDS).join('|') + '|all> [file ...] [--out <dir>]');

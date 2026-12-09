@@ -1,0 +1,4204 @@
+{
+  "id": "template_orlume_portraits",
+  "name": "Orlume AI Portraits",
+  "description": "App Store & Play Store screenshots for an AI photo, AI headshot, AI portrait, AI selfie styles, avatar or photo to video app. Near-black boards with heavy Inter Tight headlines, each with one big cream word, and a 3D silver vintage camera that runs from board 1 onto board 2. Six boards: a tilted phone reading a glowing selfie, a wall of portrait style cards with the camera over its corner, a clip card with a play button, counts and 3D hearts floating up its edge over a row of four more clips, a style picker with its mood chips and a picked card popping out, a finished shoot with three badges for where the photos go, and a fan of styled portraits with a star rating and a button. The style cards, profile pictures and the clip are photos: library portraits set in scenes drawn in code. The labels, counts, chips, badges, the rating and the button are shapes and text, so their colours and words change in the editor. The camera and the hearts are 3D pictures in the Images palette (3D objects), and the screens in the phones are pictures: swap them for your own. The style names, the clip counts, handle, caption and times, and the rating with its count are samples, marked in the layer names, and so are the names and numbers on the screens.",
+  "previewImage": "/data/projects/previews/orlume-portraits.jpg",
+  "timestamp": "2026-12-08T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "orlume_1",
+      "name": "Strike your pose",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or1_app_mark",
+          "type": "shape",
+          "name": "Logo mark",
+          "position": {
+            "x": 453.1,
+            "y": 119.3
+          },
+          "size": {
+            "width": 104,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_app",
+          "groupName": "App name",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M9.5 56A35.5 35.5 0 1 0 80.5 56A35.5 35.5 0 1 0 9.5 56ZM20.5 56A24.5 24.5 0 1 0 69.5 56A24.5 24.5 0 1 0 20.5 56ZM76 6C77.6 17 81 20.4 92 22C81 23.6 77.6 27 76 38C74.4 27 71 23.6 60 22C71 20.4 74.4 17 76 6Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          },
+          "fillGradient": {
+            "color1": "#FFF1D2",
+            "color2": "#C99D5E",
+            "angle": 135
+          }
+        },
+        {
+          "id": "or1_app_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 557.6,
+            "y": 135.7
+          },
+          "size": {
+            "width": 215,
+            "height": 75
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_app",
+          "groupName": "App name",
+          "content": "orlume",
+          "fontSize": 16.9,
+          "color": "#F1DDB8",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "or1_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 182.5,
+            "y": 273.4
+          },
+          "size": {
+            "width": 439,
+            "height": 193
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_head",
+          "groupName": "Headline",
+          "content": "Strike",
+          "fontSize": 43.8,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.8
+        },
+        {
+          "id": "or1_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 628.9,
+            "y": 329.7
+          },
+          "size": {
+            "width": 411,
+            "height": 121
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_head",
+          "groupName": "Headline",
+          "content": "your pose",
+          "fontSize": 27.3,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.2
+        },
+        {
+          "id": "or1_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 460.3,
+            "y": 397.8
+          },
+          "size": {
+            "width": 295,
+            "height": 119
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_head",
+          "groupName": "Headline",
+          "content": "in bold",
+          "fontSize": 27,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or1_title_4",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 192.1,
+            "y": 404.6
+          },
+          "size": {
+            "width": 852,
+            "height": 391
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or1_head",
+          "groupName": "Headline",
+          "content": "lights",
+          "fontSize": 88.8,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 2.1
+        },
+        {
+          "id": "or1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 43.8,
+            "y": 845.9
+          },
+          "size": {
+            "width": 1006,
+            "height": 2113
+          },
+          "rotation": 5.6,
+          "scale": 1,
+          "groupId": "or1_phone",
+          "groupName": "Phone and light",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/orlume-portraits-screen-add.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#C3BFB8",
+          "frameStyle": "outline",
+          "notchColor": "transparent"
+        },
+        {
+          "id": "or1_light_glow",
+          "type": "shape",
+          "name": "Light glow",
+          "position": {
+            "x": -10,
+            "y": 1979.5
+          },
+          "size": {
+            "width": 1120,
+            "height": 50
+          },
+          "rotation": 6.07,
+          "scale": 1,
+          "opacity": 0.4,
+          "blur": 18,
+          "groupId": "or1_phone",
+          "groupName": "Phone and light",
+          "shapeType": "circle",
+          "fillColor": "#F3D9B0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or1_light_hot",
+          "type": "shape",
+          "name": "Light glow",
+          "position": {
+            "x": 329.7,
+            "y": 2002.8
+          },
+          "size": {
+            "width": 560,
+            "height": 16
+          },
+          "rotation": 6.07,
+          "scale": 1,
+          "opacity": 0.75,
+          "blur": 5,
+          "groupId": "or1_phone",
+          "groupName": "Phone and light",
+          "shapeType": "circle",
+          "fillColor": "#FFF6E6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or1_light",
+          "type": "shape",
+          "name": "Line of light",
+          "position": {
+            "x": -5,
+            "y": 2000.5
+          },
+          "size": {
+            "width": 1110,
+            "height": 8
+          },
+          "rotation": 6.07,
+          "scale": 1,
+          "opacity": 0.95,
+          "blur": 1.5,
+          "groupId": "or1_phone",
+          "groupName": "Phone and light",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      }
+    },
+    {
+      "id": "orlume_2",
+      "name": "Snow at noon, dunes by six",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or2_card_1_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": -164,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-sunset.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_1_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": -164,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_2_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 198,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-snow.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_2_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 198,
+            "y": 308.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_2_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 212.7,
+            "y": 423.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "First Snow",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_2_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 198,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_3_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 559,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-noir.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_3_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 559,
+            "y": 308.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_3_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 573.7,
+            "y": 423.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Silver Film",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_3_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 559,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_4_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 921,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-bloom.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_4_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 921,
+            "y": 308.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_4_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 935.7,
+            "y": 423.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Garden Bloom",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_4_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 921,
+            "y": -100
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_5_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 15,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-autumn.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_5_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 15,
+            "y": 930.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_5_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 29.7,
+            "y": 1045.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Copper Leaves",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_5_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 15,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_6_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 378,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-sea.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_6_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 378,
+            "y": 930.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_6_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 392.7,
+            "y": 1045.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Sea Breeze",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_6_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 378,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_7_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 739,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-dunes.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_7_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 739,
+            "y": 930.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_7_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 753.7,
+            "y": 1045.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Desert Dusk",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_7_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 739,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_8_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 1100,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-lights.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_8_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 1100,
+            "y": 522
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_9_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": -164,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-neon.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_9_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": -164,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_10_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 198,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-rooftop.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_10_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 198,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_11_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 559,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-velvet.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_11_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 559,
+            "y": 1552.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_11_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 573.7,
+            "y": 1667.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Velvet Room",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_11_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 559,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_12_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 921,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "imageSrc": "/data/projects/orlume-portraits-style-linen.jpg",
+          "objectFit": "cover",
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_card_12_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 921,
+            "y": 1552.8
+          },
+          "size": {
+            "width": 326,
+            "height": 175.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 36,
+          "borderRadiusBottomLeft": 36
+        },
+        {
+          "id": "or2_card_12_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 935.7,
+            "y": 1667.2
+          },
+          "size": {
+            "width": 299.9,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_names",
+          "groupName": "Style names",
+          "content": "Linen Studio",
+          "fontSize": 9.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or2_card_12_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 921,
+            "y": 1144
+          },
+          "size": {
+            "width": 326,
+            "height": 584
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_wall",
+          "groupName": "Style wall",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 36
+        },
+        {
+          "id": "or2_camera",
+          "type": "image",
+          "name": "Vintage camera (3D picture), runs onto board 1",
+          "position": {
+            "x": -326.7,
+            "y": 1244.7
+          },
+          "size": {
+            "width": 873,
+            "height": 715.3
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 36,
+            "blur": 72,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-vintage-camera.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or2_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 228.9,
+            "y": 1962.2
+          },
+          "size": {
+            "width": 777,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_head",
+          "groupName": "Headline",
+          "content": "Snow at noon,",
+          "fontSize": 33.9,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.2
+        },
+        {
+          "id": "or2_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 168.9,
+            "y": 2055.2
+          },
+          "size": {
+            "width": 900,
+            "height": 412
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_head",
+          "groupName": "Headline",
+          "content": "dunes",
+          "fontSize": 93.6,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -4.5
+        },
+        {
+          "id": "or2_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 510,
+            "y": 2056.5
+          },
+          "size": {
+            "width": 228,
+            "height": 131
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_head",
+          "groupName": "Headline",
+          "content": "then",
+          "fontSize": 29.7,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.3
+        },
+        {
+          "id": "or2_title_4",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 475.9,
+            "y": 2372.4
+          },
+          "size": {
+            "width": 279,
+            "height": 136
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or2_head",
+          "groupName": "Headline",
+          "content": "by six",
+          "fontSize": 30.9,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      },
+      "deviceSets": {
+        "mac": {
+          "layout": "beside-flipped"
+        }
+      }
+    },
+    {
+      "id": "orlume_3",
+      "name": "Press play, it moves",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or3_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 289.4,
+            "y": 91
+          },
+          "size": {
+            "width": 632,
+            "height": 158
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_head",
+          "groupName": "Headline",
+          "content": "Press play,",
+          "fontSize": 35.7,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.4
+        },
+        {
+          "id": "or3_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 110,
+            "y": 199.6
+          },
+          "size": {
+            "width": 171,
+            "height": 288
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_head",
+          "groupName": "Headline",
+          "content": "it",
+          "fontSize": 65.4,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.8
+        },
+        {
+          "id": "or3_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 307.5,
+            "y": 199.6
+          },
+          "size": {
+            "width": 804,
+            "height": 288
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_head",
+          "groupName": "Headline",
+          "content": "moves.",
+          "fontSize": 65.4,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 2.1
+        },
+        {
+          "id": "or3_clip_photo",
+          "type": "image",
+          "name": "Clip photo (picture)",
+          "position": {
+            "x": 107,
+            "y": 560
+          },
+          "size": {
+            "width": 997,
+            "height": 1506
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/data/projects/orlume-portraits-clip.jpg",
+          "objectFit": "cover",
+          "borderRadius": 50
+        },
+        {
+          "id": "or3_clip_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 107,
+            "y": 1546
+          },
+          "size": {
+            "width": 997,
+            "height": 520
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.66)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 50,
+          "borderRadiusBottomLeft": 50
+        },
+        {
+          "id": "or3_play_bg",
+          "type": "shape",
+          "name": "Play button",
+          "position": {
+            "x": 508,
+            "y": 1221
+          },
+          "size": {
+            "width": 184,
+            "height": 184
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.94,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(0,0,0,0.3)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or3_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 574,
+            "y": 1281
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "custom-svg",
+          "fillColor": "#8A3A2A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2 1.5v17l15-8.5z",
+          "specialProps": {
+            "viewBox": "0 0 20 20"
+          }
+        },
+        {
+          "id": "or3_likes",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 959,
+            "y": 1350.1
+          },
+          "size": {
+            "width": 120,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "content": "24.1K",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_comment_icon",
+          "type": "shape",
+          "name": "Comments",
+          "position": {
+            "x": 958.5,
+            "y": 1426.9
+          },
+          "size": {
+            "width": 123,
+            "height": 123
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 4.5c4.6 0 8 3 8 6.8s-3.4 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.6C4.8 14.7 4 13.1 4 11.3 4 7.5 7.4 4.5 12 4.5z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "or3_comments",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 959,
+            "y": 1538.1
+          },
+          "size": {
+            "width": 120,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "content": "860",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_share_icon",
+          "type": "shape",
+          "name": "Share",
+          "position": {
+            "x": 963,
+            "y": 1614.2
+          },
+          "size": {
+            "width": 116.4,
+            "height": 116.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M20 4.5L3.5 11l6.2 2.3L12 19.5l8-15z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "or3_shares",
+          "type": "text",
+          "name": "Count (sample)",
+          "position": {
+            "x": 959,
+            "y": 1726.1
+          },
+          "size": {
+            "width": 120,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "content": "3.2K",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_me_ring",
+          "type": "shape",
+          "name": "Picture ring",
+          "position": {
+            "x": 166,
+            "y": 1862
+          },
+          "size": {
+            "width": 129,
+            "height": 129
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or3_me",
+          "type": "image",
+          "name": "Profile picture (picture)",
+          "position": {
+            "x": 172,
+            "y": 1868
+          },
+          "size": {
+            "width": 117,
+            "height": 117
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/data/projects/orlume-portraits-avatar-linen.jpg",
+          "objectFit": "cover",
+          "borderRadius": 58.5
+        },
+        {
+          "id": "or3_handle",
+          "type": "text",
+          "name": "Handle (sample)",
+          "position": {
+            "x": 320,
+            "y": 1855.7
+          },
+          "size": {
+            "width": 220,
+            "height": 69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "content": "@you",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_caption",
+          "type": "text",
+          "name": "Caption (sample)",
+          "position": {
+            "x": 320,
+            "y": 1933
+          },
+          "size": {
+            "width": 740,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "content": "Sunday in the park, now moving",
+          "fontSize": 12.6,
+          "color": "rgba(255,255,255,0.86)",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_bar",
+          "type": "shape",
+          "name": "Progress bar",
+          "position": {
+            "x": 121,
+            "y": 2049
+          },
+          "size": {
+            "width": 968,
+            "height": 16
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.3)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "or3_bar_done",
+          "type": "shape",
+          "name": "Progress",
+          "position": {
+            "x": 121,
+            "y": 2049
+          },
+          "size": {
+            "width": 562,
+            "height": 16
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "or3_clip_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 107,
+            "y": 560
+          },
+          "size": {
+            "width": 997,
+            "height": 1506
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 50
+        },
+        {
+          "id": "or3_heart_1",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 1074,
+            "y": 507.5
+          },
+          "size": {
+            "width": 40,
+            "height": 38.9
+          },
+          "rotation": 10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_heart_2",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 1000,
+            "y": 714.7
+          },
+          "size": {
+            "width": 52,
+            "height": 50.6
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_heart_3",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 1076,
+            "y": 883.8
+          },
+          "size": {
+            "width": 58,
+            "height": 56.5
+          },
+          "rotation": 12,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_heart_4",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 960,
+            "y": 1014
+          },
+          "size": {
+            "width": 78,
+            "height": 75.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_heart_5",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 1019,
+            "y": 1191.4
+          },
+          "size": {
+            "width": 106,
+            "height": 103.2
+          },
+          "rotation": 12,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_heart_6",
+          "type": "image",
+          "name": "Heart (3D picture)",
+          "position": {
+            "x": 976,
+            "y": 1255.1
+          },
+          "size": {
+            "width": 82,
+            "height": 79.8
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 20,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "or3_clip",
+          "groupName": "Clip card",
+          "imageSrc": "/elements/images/objects/object-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "or3_clip_1_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 82,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "imageSrc": "/data/projects/orlume-portraits-style-linen.jpg",
+          "objectFit": "cover",
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_1_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 82,
+            "y": 2418
+          },
+          "size": {
+            "width": 244,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.6)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 34,
+          "borderRadiusBottomLeft": 34
+        },
+        {
+          "id": "or3_clip_1_time_bg",
+          "type": "shape",
+          "name": "Time chip",
+          "position": {
+            "x": 244,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(15,13,12,0.55)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15
+        },
+        {
+          "id": "or3_clip_1_time",
+          "type": "text",
+          "name": "Clip length (sample)",
+          "position": {
+            "x": 244,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "0:05",
+          "fontSize": 6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_1_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 100,
+            "y": 2498
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2 1.5v17l15-8.5z",
+          "specialProps": {
+            "viewBox": "0 0 20 20"
+          }
+        },
+        {
+          "id": "or3_clip_1_name",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 126,
+            "y": 2494.5
+          },
+          "size": {
+            "width": 192,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "Linen Studio",
+          "fontSize": 6.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_1_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 82,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 3,
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_2_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 347,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "imageSrc": "/data/projects/orlume-portraits-style-snow.jpg",
+          "objectFit": "cover",
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_2_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 347,
+            "y": 2418
+          },
+          "size": {
+            "width": 244,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.6)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 34,
+          "borderRadiusBottomLeft": 34
+        },
+        {
+          "id": "or3_clip_2_time_bg",
+          "type": "shape",
+          "name": "Time chip",
+          "position": {
+            "x": 509,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(15,13,12,0.55)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15
+        },
+        {
+          "id": "or3_clip_2_time",
+          "type": "text",
+          "name": "Clip length (sample)",
+          "position": {
+            "x": 509,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "0:08",
+          "fontSize": 6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_2_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 365,
+            "y": 2498
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2 1.5v17l15-8.5z",
+          "specialProps": {
+            "viewBox": "0 0 20 20"
+          }
+        },
+        {
+          "id": "or3_clip_2_name",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 391,
+            "y": 2494.5
+          },
+          "size": {
+            "width": 192,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "First Snow",
+          "fontSize": 6.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_2_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 347,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 3,
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_3_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 616,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "imageSrc": "/data/projects/orlume-portraits-style-bloom.jpg",
+          "objectFit": "cover",
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_3_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 616,
+            "y": 2418
+          },
+          "size": {
+            "width": 244,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.6)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 34,
+          "borderRadiusBottomLeft": 34
+        },
+        {
+          "id": "or3_clip_3_time_bg",
+          "type": "shape",
+          "name": "Time chip",
+          "position": {
+            "x": 778,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(15,13,12,0.55)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15
+        },
+        {
+          "id": "or3_clip_3_time",
+          "type": "text",
+          "name": "Clip length (sample)",
+          "position": {
+            "x": 778,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "0:06",
+          "fontSize": 6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_3_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 634,
+            "y": 2498
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2 1.5v17l15-8.5z",
+          "specialProps": {
+            "viewBox": "0 0 20 20"
+          }
+        },
+        {
+          "id": "or3_clip_3_name",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 660,
+            "y": 2494.5
+          },
+          "size": {
+            "width": 192,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "Garden Bloom",
+          "fontSize": 6.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_3_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 616,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 3,
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_4_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 881,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "imageSrc": "/data/projects/orlume-portraits-style-autumn.jpg",
+          "objectFit": "cover",
+          "borderRadius": 34
+        },
+        {
+          "id": "or3_clip_4_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 881,
+            "y": 2418
+          },
+          "size": {
+            "width": 244,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.6)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 34,
+          "borderRadiusBottomLeft": 34
+        },
+        {
+          "id": "or3_clip_4_time_bg",
+          "type": "shape",
+          "name": "Time chip",
+          "position": {
+            "x": 1043,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(15,13,12,0.55)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15
+        },
+        {
+          "id": "or3_clip_4_time",
+          "type": "text",
+          "name": "Clip length (sample)",
+          "position": {
+            "x": 1043,
+            "y": 2184
+          },
+          "size": {
+            "width": 68,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "0:04",
+          "fontSize": 6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_4_play",
+          "type": "shape",
+          "name": "Play",
+          "position": {
+            "x": 899,
+            "y": 2498
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2 1.5v17l15-8.5z",
+          "specialProps": {
+            "viewBox": "0 0 20 20"
+          }
+        },
+        {
+          "id": "or3_clip_4_name",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 925,
+            "y": 2494.5
+          },
+          "size": {
+            "width": 192,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "content": "Copper Leaves",
+          "fontSize": 6.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or3_clip_4_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 881,
+            "y": 2162
+          },
+          "size": {
+            "width": 244,
+            "height": 376
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or3_row",
+          "groupName": "More clips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 3,
+          "borderRadius": 34
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      }
+    },
+    {
+      "id": "orlume_4",
+      "name": "Pick a mood",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or4_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 129
+          },
+          "size": {
+            "width": 1100,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or4_head",
+          "groupName": "Headline",
+          "content": "Pick a mood",
+          "fontSize": 35.4,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.4
+        },
+        {
+          "id": "or4_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 255
+          },
+          "size": {
+            "width": 1100,
+            "height": 208
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or4_head",
+          "groupName": "Headline",
+          "content": "skip the trip",
+          "fontSize": 47.1,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.9
+        },
+        {
+          "id": "or4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 163,
+            "y": 600
+          },
+          "size": {
+            "width": 880,
+            "height": 1848
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/orlume-portraits-screen-styles.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#C3BFB8",
+          "frameStyle": "outline"
+        },
+        {
+          "id": "or4_chips_bg",
+          "type": "shape",
+          "name": "Chip bar",
+          "position": {
+            "x": 82.3,
+            "y": 922.7
+          },
+          "size": {
+            "width": 1029.9,
+            "height": 114.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#120F0D",
+          "strokeColor": "rgba(241,221,184,0.22)",
+          "strokeWidth": 2,
+          "borderRadius": 57.11612631578947
+        },
+        {
+          "id": "or4_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 92.5,
+            "y": 944.2
+          },
+          "size": {
+            "width": 130.3,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.11612631578947
+        },
+        {
+          "id": "or4_chip_1_text",
+          "type": "text",
+          "name": "Mood",
+          "position": {
+            "x": 92.5,
+            "y": 944.2
+          },
+          "size": {
+            "width": 130.3,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "All",
+          "fontSize": 11.6,
+          "color": "#1A1411",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 244.9,
+            "y": 939.2
+          },
+          "size": {
+            "width": 205.4,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#26211D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.11612631578947
+        },
+        {
+          "id": "or4_chip_2_text",
+          "type": "text",
+          "name": "Mood",
+          "position": {
+            "x": 244.9,
+            "y": 939.2
+          },
+          "size": {
+            "width": 205.4,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "Studio",
+          "fontSize": 11.6,
+          "color": "#F7F3EC",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 472.3,
+            "y": 932.9
+          },
+          "size": {
+            "width": 237.5,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#26211D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.11612631578947
+        },
+        {
+          "id": "or4_chip_3_text",
+          "type": "text",
+          "name": "Mood",
+          "position": {
+            "x": 472.3,
+            "y": 932.9
+          },
+          "size": {
+            "width": 237.5,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "Outdoor",
+          "fontSize": 11.6,
+          "color": "#F7F3EC",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_chip_4_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 731.9,
+            "y": 926.8
+          },
+          "size": {
+            "width": 185.1,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#26211D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.11612631578947
+        },
+        {
+          "id": "or4_chip_4_text",
+          "type": "text",
+          "name": "Mood",
+          "position": {
+            "x": 731.9,
+            "y": 926.8
+          },
+          "size": {
+            "width": 185.1,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "Night",
+          "fontSize": 11.6,
+          "color": "#F7F3EC",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_chip_5_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 939.5,
+            "y": 921.6
+          },
+          "size": {
+            "width": 162.7,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "#26211D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.11612631578947
+        },
+        {
+          "id": "or4_chip_5_text",
+          "type": "text",
+          "name": "Mood",
+          "position": {
+            "x": 939.5,
+            "y": 921.6
+          },
+          "size": {
+            "width": 162.7,
+            "height": 94.2
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "Film",
+          "fontSize": 11.6,
+          "color": "#F7F3EC",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_card_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 151.3,
+            "y": 1511.6
+          },
+          "size": {
+            "width": 474.2,
+            "height": 710
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "imageSrc": "/data/projects/orlume-portraits-style-sunset.jpg",
+          "objectFit": "cover",
+          "borderRadius": 47.68673684210526
+        },
+        {
+          "id": "or4_card_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 137.2,
+            "y": 2051.6
+          },
+          "size": {
+            "width": 474.2,
+            "height": 169.6
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 47.68673684210526,
+          "borderRadiusBottomLeft": 47.68673684210526
+        },
+        {
+          "id": "or4_card_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 167.2,
+            "y": 2145.9
+          },
+          "size": {
+            "width": 421.2,
+            "height": 49
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "content": "Sunset Glow",
+          "fontSize": 11.1,
+          "color": "#FFFFFF",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or4_card_rim",
+          "type": "shape",
+          "name": "Picked rim",
+          "position": {
+            "x": 151.3,
+            "y": 1511.6
+          },
+          "size": {
+            "width": 474.2,
+            "height": 710
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#F1DDB8",
+          "strokeWidth": 7.94778947368421,
+          "borderRadius": 47.68673684210526
+        },
+        {
+          "id": "or4_card_check",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 545.3,
+            "y": 1547.6
+          },
+          "size": {
+            "width": 68.9,
+            "height": 68.9
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "circle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or4_card_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 561.2,
+            "y": 1563.5
+          },
+          "size": {
+            "width": 37.1,
+            "height": 37.1
+          },
+          "rotation": 3,
+          "scale": 1,
+          "groupId": "or4_phone",
+          "groupName": "Phone, mood chips and style card",
+          "shapeType": "custom-svg",
+          "fillColor": "#1A1411",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.636210526315789,
+          "customPath": "M5 12.5l4.5 4.5L19 7.5",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      }
+    },
+    {
+      "id": "orlume_5",
+      "name": "One shoot, every profile",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or5_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 129
+          },
+          "size": {
+            "width": 1100,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_head",
+          "groupName": "Headline",
+          "content": "One shoot,",
+          "fontSize": 35.4,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.4
+        },
+        {
+          "id": "or5_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 264
+          },
+          "size": {
+            "width": 1100,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_head",
+          "groupName": "Headline",
+          "content": "every profile",
+          "fontSize": 44.4,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.8
+        },
+        {
+          "id": "or5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 163,
+            "y": 590
+          },
+          "size": {
+            "width": 880,
+            "height": 1848
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/orlume-portraits-screen-shoot.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#C3BFB8",
+          "frameStyle": "outline"
+        },
+        {
+          "id": "or5_work_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 36,
+            "y": 980
+          },
+          "size": {
+            "width": 381,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.55)"
+          },
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "rectangle",
+          "fillColor": "#1B1714",
+          "strokeColor": "rgba(214,210,204,0.45)",
+          "strokeWidth": 2,
+          "borderRadius": 58
+        },
+        {
+          "id": "or5_work_ring",
+          "type": "shape",
+          "name": "Picture ring",
+          "position": {
+            "x": 45,
+            "y": 989
+          },
+          "size": {
+            "width": 98,
+            "height": 98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "circle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or5_work_photo",
+          "type": "image",
+          "name": "Profile picture (picture)",
+          "position": {
+            "x": 48,
+            "y": 992
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "imageSrc": "/data/projects/orlume-portraits-avatar-linen.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "or5_work_text",
+          "type": "text",
+          "name": "Where it goes",
+          "position": {
+            "x": 160,
+            "y": 980
+          },
+          "size": {
+            "width": 241,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "content": "Work profile",
+          "fontSize": 12,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or5_dating_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 811,
+            "y": 1330
+          },
+          "size": {
+            "width": 359,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.55)"
+          },
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "rectangle",
+          "fillColor": "#1B1714",
+          "strokeColor": "rgba(214,210,204,0.45)",
+          "strokeWidth": 2,
+          "borderRadius": 58
+        },
+        {
+          "id": "or5_dating_ring",
+          "type": "shape",
+          "name": "Picture ring",
+          "position": {
+            "x": 820,
+            "y": 1339
+          },
+          "size": {
+            "width": 98,
+            "height": 98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "circle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or5_dating_photo",
+          "type": "image",
+          "name": "Profile picture (picture)",
+          "position": {
+            "x": 823,
+            "y": 1342
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "imageSrc": "/data/projects/orlume-portraits-avatar-velvet.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "or5_dating_text",
+          "type": "text",
+          "name": "Where it goes",
+          "position": {
+            "x": 935,
+            "y": 1330
+          },
+          "size": {
+            "width": 219,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "content": "Dating app",
+          "fontSize": 12,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or5_feed_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 36,
+            "y": 1690
+          },
+          "size": {
+            "width": 336,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.55)"
+          },
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "rectangle",
+          "fillColor": "#1B1714",
+          "strokeColor": "rgba(214,210,204,0.45)",
+          "strokeWidth": 2,
+          "borderRadius": 58
+        },
+        {
+          "id": "or5_feed_ring",
+          "type": "shape",
+          "name": "Picture ring",
+          "position": {
+            "x": 45,
+            "y": 1699
+          },
+          "size": {
+            "width": 98,
+            "height": 98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "shapeType": "circle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or5_feed_photo",
+          "type": "image",
+          "name": "Profile picture (picture)",
+          "position": {
+            "x": 48,
+            "y": 1702
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "imageSrc": "/data/projects/orlume-portraits-avatar-sea.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "or5_feed_text",
+          "type": "text",
+          "name": "Where it goes",
+          "position": {
+            "x": 160,
+            "y": 1690
+          },
+          "size": {
+            "width": 196,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or5_phone",
+          "groupName": "Phone and badges",
+          "content": "Your feed",
+          "fontSize": 12,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      }
+    },
+    {
+      "id": "orlume_6",
+      "name": "Ready for your close-up",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#15120F",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "or6_app_tile",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 406.3,
+            "y": 190
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 50,
+            "color": "rgba(241,221,184,0.22)"
+          },
+          "groupId": "or6_app",
+          "groupName": "App icon and name",
+          "shapeType": "rectangle",
+          "fillColor": "#1E1915",
+          "strokeColor": "rgba(241,221,184,0.3)",
+          "strokeWidth": 2,
+          "borderRadius": 31.68,
+          "fillGradient": {
+            "color1": "#30281F",
+            "color2": "#0E0B09",
+            "angle": 160
+          }
+        },
+        {
+          "id": "or6_app_mark",
+          "type": "shape",
+          "name": "Logo mark",
+          "position": {
+            "x": 426.1,
+            "y": 209.8
+          },
+          "size": {
+            "width": 92.4,
+            "height": 92.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_app",
+          "groupName": "App icon and name",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M9.5 56A35.5 35.5 0 1 0 80.5 56A35.5 35.5 0 1 0 9.5 56ZM20.5 56A24.5 24.5 0 1 0 69.5 56A24.5 24.5 0 1 0 20.5 56ZM76 6C77.6 17 81 20.4 92 22C81 23.6 77.6 27 76 38C74.4 27 71 23.6 60 22C71 20.4 74.4 17 76 6Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          },
+          "fillGradient": {
+            "color1": "#FFF1D2",
+            "color2": "#C99D5E",
+            "angle": 135
+          }
+        },
+        {
+          "id": "or6_app_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 560.1,
+            "y": 202.7
+          },
+          "size": {
+            "width": 266,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_app",
+          "groupName": "App icon and name",
+          "content": "orlume",
+          "fontSize": 21.6,
+          "color": "#F1DDB8",
+          "fontFamily": "Bricolage Grotesque",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.6
+        },
+        {
+          "id": "or6_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 426
+          },
+          "size": {
+            "width": 1100,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_head",
+          "groupName": "Headline",
+          "content": "Ready for",
+          "fontSize": 30,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.2
+        },
+        {
+          "id": "or6_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 53,
+            "y": 532
+          },
+          "size": {
+            "width": 1100,
+            "height": 173
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_head",
+          "groupName": "Headline",
+          "content": "your close-up",
+          "fontSize": 39.3,
+          "color": "#F1DDB8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.6
+        },
+        {
+          "id": "or6_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 153,
+            "y": 1020
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.14,
+          "blur": 140,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "circle",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "or6_card_1_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 83,
+            "y": 1035
+          },
+          "size": {
+            "width": 580,
+            "height": 870
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "imageSrc": "/data/projects/orlume-portraits-style-linen.jpg",
+          "objectFit": "cover",
+          "borderRadius": 63.8
+        },
+        {
+          "id": "or6_card_1_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 83,
+            "y": 1035
+          },
+          "size": {
+            "width": 580,
+            "height": 870
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 63.8
+        },
+        {
+          "id": "or6_card_3_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 543,
+            "y": 1035
+          },
+          "size": {
+            "width": 580,
+            "height": 870
+          },
+          "rotation": 8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "imageSrc": "/data/projects/orlume-portraits-style-sunset.jpg",
+          "objectFit": "cover",
+          "borderRadius": 63.8
+        },
+        {
+          "id": "or6_card_3_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 543,
+            "y": 1035
+          },
+          "size": {
+            "width": 580,
+            "height": 870
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 63.8
+        },
+        {
+          "id": "or6_card_2_photo",
+          "type": "image",
+          "name": "Style photo (picture)",
+          "position": {
+            "x": 263,
+            "y": 960
+          },
+          "size": {
+            "width": 680,
+            "height": 1020
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "imageSrc": "/data/projects/orlume-portraits-style-neon.jpg",
+          "objectFit": "cover",
+          "borderRadius": 74.8
+        },
+        {
+          "id": "or6_card_2_shade",
+          "type": "shape",
+          "name": "Label shade",
+          "position": {
+            "x": 263,
+            "y": 1674
+          },
+          "size": {
+            "width": 680,
+            "height": 306
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(0,0,0,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(0,0,0,0)",
+            "color2": "rgba(0,0,0,0.62)",
+            "angle": 180
+          },
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomRight": 74.8,
+          "borderRadiusBottomLeft": 74.8
+        },
+        {
+          "id": "or6_card_2_label",
+          "type": "text",
+          "name": "Style name (sample)",
+          "position": {
+            "x": 293.6,
+            "y": 1860.2
+          },
+          "size": {
+            "width": 625.6,
+            "height": 79
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "content": "Neon Night",
+          "fontSize": 18,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or6_card_2_rim",
+          "type": "shape",
+          "name": "Rim",
+          "position": {
+            "x": 263,
+            "y": 960
+          },
+          "size": {
+            "width": 680,
+            "height": 1020
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(214,210,204,0.85)",
+          "strokeWidth": 4,
+          "borderRadius": 74.8
+        },
+        {
+          "id": "or6_card_2_tag_bg",
+          "type": "shape",
+          "name": "Tag",
+          "position": {
+            "x": 295,
+            "y": 992
+          },
+          "size": {
+            "width": 134,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "shapeType": "rectangle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 33
+        },
+        {
+          "id": "or6_card_2_tag",
+          "type": "text",
+          "name": "Tag",
+          "position": {
+            "x": 295,
+            "y": 992
+          },
+          "size": {
+            "width": 134,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_cards",
+          "groupName": "Style cards",
+          "content": "New",
+          "fontSize": 10.8,
+          "color": "#1A1411",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "or6_rating_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 286,
+            "y": 2060
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "or6_rating_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 338,
+            "y": 2060
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "or6_rating_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 390,
+            "y": 2060
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "or6_rating_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 442,
+            "y": 2060
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "or6_rating_star_5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 494,
+            "y": 2060
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#E2BF84",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "or6_rating_text",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 560,
+            "y": 2055
+          },
+          "size": {
+            "width": 390,
+            "height": 53
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_rating",
+          "groupName": "Rating (sample)",
+          "content": "4.9 from 18K ratings",
+          "fontSize": 12,
+          "color": "#F7F3EC",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "or6_button_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 303,
+            "y": 2190
+          },
+          "size": {
+            "width": 600,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 60,
+            "color": "rgba(241,221,184,0.3)"
+          },
+          "groupId": "or6_button",
+          "groupName": "Button",
+          "shapeType": "rectangle",
+          "fillColor": "#F1DDB8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 75
+        },
+        {
+          "id": "or6_button_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 303,
+            "y": 2190
+          },
+          "size": {
+            "width": 600,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "or6_button",
+          "groupName": "Button",
+          "content": "Start your shoot",
+          "fontSize": 16.2,
+          "color": "#1A1411",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.5
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1E1A16",
+        "color2": "#0B0908",
+        "angle": 180
+      }
+    }
+  ]
+}

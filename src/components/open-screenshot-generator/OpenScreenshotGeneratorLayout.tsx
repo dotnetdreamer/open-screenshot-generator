@@ -3,11 +3,20 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useR
 import { captureNodeToPng } from '@/lib/exportRaster';
 import { MissingPicturesError, collectTemplatePictures, isWebPicture, pendingTemplatePictures, pictureReadyToAdd, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
+import {
+  exportNotice,
+  uploadFontWarning,
+  type ExportOutcome,
+  type MissedArtboard,
+  type SavedFile,
+} from '@/lib/exportNotice';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
 import { loadCustomFontFamilies, loadCustomFonts, useCustomFonts } from '@/services/customFonts';
 import { isTauri, sanitizeFileName, saveBlobToDisk, saveBlobToPath, saveDataUrlToDisk, saveDataUrlToPath, pickExportDirectory, openExternal, fetchWebviewCrashInfo } from '@/lib/desktop';
-import { analyzeArtboardForVideo, exportArtboardVideo, projectHasVideoContent, type ArtboardVideoInfo } from '@/lib/video/videoExport';
+import { boardFileToken } from '@/lib/fileNames';
+import { analyzeArtboardForVideo, analyzeArtboardsForVideo, exportArtboardVideo, type ArtboardVideoInfo } from '@/lib/video/videoExport';
+import { isAppPreviewBoard } from '@/lib/video/content';
 import { getPlayback, stopPlayback } from '@/lib/video/playback';
 import { AUDIO_ACCEPT, saveAudio } from '@/lib/mediaStore';
 import { soundLayerName } from '@/lib/video/audio';
@@ -263,6 +272,7 @@ import { useGrowthMonitor } from '@/lib/growth/useGrowthMonitor';
 import { storeOf } from '@/lib/growth/stores';
 import { useRivalWatch } from '@/lib/growth/useRivalWatch';
 import { useKeywordWatch } from '@/lib/growth/useKeywordWatch';
+import { useChartWatch } from '@/lib/growth/useChartWatch';
 import type { GrowthTab, GrowthTabOptions } from './growth/GrowthShared';
 import { localeForAppleLocale, localeForPlayLanguage } from '@/lib/publish/storeTargets';
 import { ProjectNameField } from './ProjectNameField';
@@ -321,6 +331,8 @@ import {
 import {
   buildShareUrl,
   clearSharedSlugFromUrl,
+  cloudApi,
+  cloudSentence,
   getCloudLink,
   loadProjectFromCloud,
   openSharedProject,
@@ -1866,6 +1878,8 @@ export function OpenScreenshotGeneratorLayout() {
   );
   // The tracked keywords' daily ranks, checked from the main window only (keywordWatch.ts).
   useKeywordWatch({ enabled: !isSecondaryWindow });
+  // The followed charts and the user's own charts, captured once a day from the main window (chartWatch.ts).
+  useChartWatch({ enabled: !isSecondaryWindow });
   const rivalWatch = useRivalWatch({
     enabled: !isSecondaryWindow,
     onFound: (news) => {
@@ -1974,8 +1988,16 @@ export function OpenScreenshotGeneratorLayout() {
   // open-state to track here.
   const [isSavingToCloud, setIsSavingToCloud] = useState(false);
   // Set when a cloud save would land on top of a copy this device did not
-  // write, which means another device saved in between.
-  const [cloudConflict, setCloudConflict] = useState<CloudProject | null>(null);
+  // write, which means another device saved in between. With it, what the
+  // question is about: the local project and the account that save was for,
+  // and what Replace goes on to do (the save that ran into the other copy, or
+  // the share link that needed that save first).
+  const [cloudConflict, setCloudConflict] = useState<{
+    remote: CloudProject;
+    projectId: string | null;
+    accountId: string | null;
+    then: 'save' | 'share';
+  } | null>(null);
   // What this device remembers about the open project's cloud copy: whether
   // there is one, and whether it has a live link. Refreshed after every save and
   // whenever the open project changes.
@@ -1985,6 +2007,17 @@ export function OpenScreenshotGeneratorLayout() {
   // settings row, so an operator can host the feed without hosting projects.
   const isCloudAvailable = HAS_DISCOVER && discoverCaps?.cloudProjects !== false;
   const isCloudSignedIn = !!discoverSession;
+  // Match the Account dialog when a connected storage profile has a different name.
+  const accountBadge = discoverSession?.provider === 'email'
+    ? {
+        name: discoverSession.needsName
+          ? discoverSession.email ?? discoverSession.viewer.name
+          : discoverSession.viewer.name,
+        avatarUrl: discoverSession.viewer.avatarUrl,
+      }
+    : accountSession
+      ? { name: accountSession.account.name, avatarUrl: accountSession.account.avatarUrl }
+      : null;
   // Desktop only: Help > About in the native menu bar opens the same dialog
   // as the sidebar's About option (settings.rs emits abs-open-about). In the
   // main window only, or every editor window would open one.
@@ -5766,7 +5799,7 @@ export function OpenScreenshotGeneratorLayout() {
     // through the dialog rather than showing a dead end.
     if (error instanceof AccountAuthError) {
       setSaveConflict(null);
-      openAccountDialog(error.message);
+      openAccountDialog(error.message, 'storage');
     } else {
       toast({
         title: "Could not save",
@@ -5835,7 +5868,7 @@ export function OpenScreenshotGeneratorLayout() {
    */
   const handleSaveToAccount = async () => {
     if (!isAccountConnected) {
-      openAccountDialog('Sign in to save this project to your own storage.');
+      openAccountDialog('Connect Google Drive or GitHub to save this project', 'storage');
       return;
     }
     if (!activeProjectId) {
@@ -5916,7 +5949,7 @@ export function OpenScreenshotGeneratorLayout() {
       } else if (error instanceof ProjectOpenElsewhereError) {
         askAboutProjectElsewhere(error);
       } else if (error instanceof AccountAuthError) {
-        openAccountDialog(error.message);
+        openAccountDialog(error.message, 'storage');
       } else {
         toast({
           title: "Could not open",
@@ -5986,8 +6019,9 @@ export function OpenScreenshotGeneratorLayout() {
 
   /**
    * Signed out, the way in is the same account dialog Discover uses, and it is
-   * now also where the cloud list lives: connecting storage there is what mints
-   * the community session the cloud routes need, so one door covers both.
+   * now also where the cloud list lives: a sign-in there (storage, or a code by
+   * email) is what mints the community session the cloud routes need, so one
+   * door covers both.
    */
   const requireCloudSignIn = (hint: string) => {
     openAccountDialog(hint, 'cloud');
@@ -5998,39 +6032,97 @@ export function OpenScreenshotGeneratorLayout() {
       requireCloudSignIn('Your session expired. Sign in again to reach your cloud projects.');
       return;
     }
+    // The box's reasons come in lower case and the editor's own end in a full
+    // stop. Either way this shows a capitalised sentence with no final period,
+    // like the account copy.
+    const reason = error instanceof Error ? cloudSentence(error.message) : '';
     toast({
       title,
-      description: error instanceof Error ? error.message : 'Something went wrong.',
+      description: reason || 'Something went wrong',
       variant: 'destructive',
     });
   };
 
+  /** A save ran into a copy it did not expect: ask about it, for that save's project and account. */
+  const askAboutCloudCopy = (error: CloudConflictError, then: 'save' | 'share') =>
+    setCloudConflict({ remote: error.remote, projectId: error.projectId, accountId: error.accountId, then });
+
   /**
-   * The upload. `force` is only ever true on the second attempt, after the
-   * conflict dialog has been answered.
+   * The question the conflict dialog is asking, while an answer still counts:
+   * the same project open, in the same account, as the save that asked. The
+   * account can change while the dialog is open (from another tab), and
+   * Replace would then write over or share a copy nobody was asked about. So
+   * the dialog closes with nothing done, and says so under `title`.
    */
-  const runCloudSave = async (force = false): Promise<boolean> => {
+  const stillAsked = (title: string) => {
+    const ask = cloudConflict;
+    if (!ask) return null;
+    if (ask.projectId === activeProjectIdRef.current && ask.accountId === cloudApi.accountId()) return ask;
+    setCloudConflict(null);
+    toast({
+      title,
+      description: 'The account or the open project changed after this was asked. Save again to check the cloud copy',
+    });
+    return null;
+  };
+
+  /**
+   * The upload. `replace` is only ever given on the second attempt, after the
+   * conflict dialog has been answered: the copy it showed, and only that copy.
+   */
+  const runCloudSave = async (replace?: CloudProject): Promise<boolean> => {
     if (!activeProjectId) return false;
     setIsSavingToCloud(true);
     try {
       // saveProjectToCloud reads the stored row; commit pending edits first.
+      const startedAt = Date.now();
       flushProjectSave();
-      const { project, failedAssets } = await saveProjectToCloud(activeProjectId, { force });
+      const saved = await saveProjectToCloud(activeProjectId, { replace });
+      const { project, failedAssets, refusedAssets, refusedReason } = saved;
       setCloudConflict(null);
       // This push covers everything the automatic one was waiting to send, and
-      // an overwrite here is also the answer to whatever it was paused on.
-      cloudAutoSave.noteSaved();
+      // an overwrite here is also the answer to whatever it was paused on. The
+      // chip then shows what this save left: files still to send, or a file
+      // that did not fit.
+      cloudAutoSave.noteSaved(saved, startedAt);
       await refreshCloudLink();
+      // Somebody changed accounts while it ran. A save keeps the account it
+      // began with, so the project is in that one, not in the one on screen.
+      if (saved.accountId !== cloudApi.accountId()) {
+        toast({
+          title: 'Saved to the account you started with',
+          description: `"${project.name}" went to the account you were signed in to when the save started`,
+        });
+        return true;
+      }
+      // Files the cloud turned down for size come first: saving again sends
+      // them to the same limit, so the toast says what is in the way instead.
+      if (refusedAssets.length) {
+        const others = failedAssets.length - refusedAssets.length;
+        toast({
+          title: `Saved, but ${refusedAssets.length === 1 ? 'a file' : `${refusedAssets.length} files`} did not fit`,
+          description: [
+            `"${project.name}" is saved without ${refusedAssets.length === 1 ? 'that file' : 'those files'}`,
+            refusedReason,
+            others ? `${others === 1 ? 'One other file' : `${others} other files`} did not upload` : '',
+            others ? 'Save again to send the rest' : '',
+          ]
+            .filter(Boolean)
+            .join('. '),
+          variant: 'destructive',
+        });
+        return true;
+      }
       toast({
         title: failedAssets.length ? 'Saved, with files still to upload' : 'Saved to the cloud',
         description: failedAssets.length
-          ? `"${project.name}" is saved, but ${failedAssets.length} file${failedAssets.length === 1 ? '' : 's'} did not upload. Save again to finish.`
-          : `"${project.name}" is in your cloud. Open it from any device you sign in on.`,
+          ? `"${project.name}" is saved, but ${failedAssets.length} file${failedAssets.length === 1 ? '' : 's'} did not upload. Save again to finish`
+          : `"${project.name}" is in your cloud. Open it from any device you sign in on`,
       });
       return true;
     } catch (error) {
       if (error instanceof CloudConflictError) {
-        setCloudConflict(error.remote);
+        askAboutCloudCopy(error, 'save');
         return false;
       }
       handleCloudError(error, 'Could not save to the cloud');
@@ -6063,8 +6155,15 @@ export function OpenScreenshotGeneratorLayout() {
    * One action rather than three, because "share this project with somebody" is
    * one intention. An unsaved project is saved first: a link to nothing would be
    * the most confusing possible outcome of clicking this.
+   *
+   * That save asks before it writes over a newer copy, like any other. `replace`
+   * is given only when Replace in the conflict dialog brings it back here.
+   *
+   * The save and the share go to the account signed in when this began, and the
+   * link is copied only while that account is still the one on screen. After a
+   * change of account it would open the other account's copy.
    */
-  const handleCopyProjectLink = async () => {
+  const handleCopyProjectLink = async (replace?: CloudProject) => {
     if (!isCloudSignedIn) {
       requireCloudSignIn('Sign in to get a shareable link for this project.');
       return;
@@ -6078,26 +6177,61 @@ export function OpenScreenshotGeneratorLayout() {
       return;
     }
 
+    const session = cloudApi.session();
+    const accountId = session?.viewer?.id ?? null;
+    const linkNotCopied = () =>
+      toast({
+        title: 'Link not copied',
+        description: 'The link is for the account you were signed in to when you asked. Switch back to that account to copy it',
+        variant: 'destructive',
+      });
+
     // Already shared: copy what exists rather than minting a new slug, which
-    // would break a link somebody has already been sent.
-    const existing = await getCloudLink(activeProjectId, discoverSession?.viewer?.id ?? null);
+    // would break a link somebody has already been sent. Files the last save
+    // left behind are still missing from what the link opens, so this copy
+    // says so as the first one did.
+    const existing = await getCloudLink(activeProjectId, accountId);
     if (existing?.visibility === 'link' && existing.shareSlug) {
-      await copyShareUrl(buildShareUrl(existing.shareSlug));
+      if (cloudApi.accountId() !== accountId) {
+        linkNotCopied();
+        return;
+      }
+      await copyShareUrl(buildShareUrl(existing.shareSlug), existing.pendingAssets?.length ?? 0);
       return;
     }
 
     setIsSavingToCloud(true);
     try {
       // saveProjectToCloud reads the stored row; commit pending edits first.
+      const startedAt = Date.now();
       flushProjectSave();
-      const saved = await saveProjectToCloud(activeProjectId, { force: !!existing });
-      cloudAutoSave.noteSaved();
-      const result = await setCloudProjectShared(saved.project.id, activeProjectId, true);
+      const saved = await saveProjectToCloud(activeProjectId, { replace, session });
+      setCloudConflict(null);
+      cloudAutoSave.noteSaved(saved, startedAt);
+      // Changed accounts while it saved: the project went to the account the
+      // save began with. A link to that copy is not what the account on screen
+      // asked for, so none is made.
+      if (saved.accountId !== cloudApi.accountId()) {
+        await refreshCloudLink();
+        toast({
+          title: 'No link made',
+          description: `"${saved.project.name}" went to the account you were signed in to when the save started`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      // As the same account as the save, so the link is for that copy. If the
+      // account changed while it ran, that link is the other account's.
+      const result = await setCloudProjectShared(saved.project.id, activeProjectId, true, session);
       await refreshCloudLink();
-      await copyShareUrl(result.url);
+      if (saved.accountId !== cloudApi.accountId()) {
+        linkNotCopied();
+        return;
+      }
+      await copyShareUrl(result.url, saved.failedAssets.length);
     } catch (error) {
       if (error instanceof CloudConflictError) {
-        setCloudConflict(error.remote);
+        askAboutCloudCopy(error, 'share');
       } else {
         handleCloudError(error, 'Could not create a link');
       }
@@ -6147,6 +6281,10 @@ export function OpenScreenshotGeneratorLayout() {
    *
    * `rotate` is the reset: a new slug AND a new key, which is what makes every
    * link handed out so far open nothing at all.
+   *
+   * The save and the share go to the account signed in when this began. After
+   * a change of account the invite would open the other account's copy, so the
+   * room is not started, or is left again, and nothing is copied.
    */
   const startCollabSession = async (options: { rotate?: boolean } = {}) => {
     if (!isCloudAvailable) return;
@@ -6166,21 +6304,35 @@ export function OpenScreenshotGeneratorLayout() {
     setIsCollabWorking(true);
     try {
       // The push reads the stored row, exactly as every other cloud path does.
+      const startedAt = Date.now();
       flushProjectSave();
-      const accountId = discoverSession?.viewer?.id ?? null;
+      const session = cloudApi.session();
+      const accountId = session?.viewer?.id ?? null;
+      const accountChanged = () => {
+        if (cloudApi.accountId() === accountId) return false;
+        toast({
+          title: 'Session not started',
+          description: 'You changed accounts while the session was starting. Start it again from this account',
+          variant: 'destructive',
+        });
+        return true;
+      };
       let link = await getCloudLink(activeProjectId, accountId);
       if (!link) {
-        await saveProjectToCloud(activeProjectId);
-        cloudAutoSave.noteSaved();
+        cloudAutoSave.noteSaved(await saveProjectToCloud(activeProjectId, { session }), startedAt);
         link = await getCloudLink(activeProjectId, accountId);
       }
+      // Changed accounts while it saved: the copy is the other account's, and
+      // turning its link on would share it without anyone there asking.
+      if (accountChanged()) return;
       if (!link) throw new Error('This project could not be saved to the cloud.');
 
       let slug = link.shareSlug;
       if (options.rotate || link.visibility !== 'link' || !slug) {
-        const shared = await setCloudProjectShared(link.recordId, activeProjectId, true);
+        const shared = await setCloudProjectShared(link.recordId, activeProjectId, true, session);
         slug = shared.shareSlug;
       }
+      if (accountChanged()) return;
       let key = options.rotate ? '' : link.collabKey ?? '';
       if (!key) {
         key = newRoomKey();
@@ -6190,12 +6342,16 @@ export function OpenScreenshotGeneratorLayout() {
       collabProjectRef.current = activeProjectId;
       if (options.rotate) collab.stop();
       await collab.start(slug, key);
+      if (accountChanged()) {
+        collab.stop();
+        return;
+      }
       setCollabInvite({ slug, key });
       await refreshCloudLink();
       setIsCollabOpen(true);
       await copyCollabUrl(buildInviteUrl(slug, key));
     } catch (error) {
-      if (error instanceof CloudConflictError) setCloudConflict(error.remote);
+      if (error instanceof CloudConflictError) askAboutCloudCopy(error, 'save');
       else handleCloudError(error, 'Could not start the session');
     } finally {
       setIsCollabWorking(false);
@@ -6346,7 +6502,7 @@ export function OpenScreenshotGeneratorLayout() {
    * WebViews have refused it before. The toast shows the URL either way, so the
    * link is always selectable even when the write failed.
    */
-  const copyShareUrl = async (url: string) => {
+  const copyShareUrl = async (url: string, missing = 0) => {
     if (!url) return;
     let copied = false;
     try {
@@ -6355,11 +6511,21 @@ export function OpenScreenshotGeneratorLayout() {
     } catch {
       copied = false;
     }
+    // The link opens what reached the cloud, so files the last save left
+    // behind (`missing`) are named here too: the one toast on screen is this one.
+    const gap = missing
+      ? `${missing === 1 ? 'One file' : `${missing} files`} did not reach the cloud, so the copy opens without ${missing === 1 ? 'it' : 'them'}`
+      : '';
     toast({
-      title: copied ? 'Link copied' : 'Your share link',
+      title: `${copied ? 'Link copied' : 'Your share link'}${
+        missing ? `, with ${missing === 1 ? 'a file' : `${missing} files`} missing` : ''
+      }`,
       description: copied
-        ? 'Anyone with this link can open a copy of this project. Turn it off from Your cloud projects.'
-        : url,
+        ? ['Anyone with this link can open a copy of this project', 'Turn it off from Your cloud projects', gap]
+            .filter(Boolean)
+            .join('. ')
+        : [url, gap].filter(Boolean).join(' '),
+      variant: missing ? 'destructive' : undefined,
     });
   };
 
@@ -6476,40 +6642,24 @@ export function OpenScreenshotGeneratorLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /**
-   * Which fonts the pictures just taken went without, as the title of the
-   * toast that says so, or null when every font was there. A capture waits ten
-   * seconds for a font that is not coming and is then taken in the font the
-   * canvas falls back to. It used to say nothing, and the wrong font is easy
-   * to miss in a file until it is on the store.
-   */
-  const fontsLeftOutTitle = (): string | null => {
-    const families = takeFontsLeftOut();
-    if (families.length === 0) return null;
-    return `${families.length <= 2 ? families.join(' and ') : `${families.length} fonts`} did not load`;
-  };
-
   // Capture a list of artboards to PNG downloads by grabbing each board's
   // live DOM node (matched by artboard id). The list must be what the canvas
   // is currently rendering — for generated formats, handleConfirmExport
   // swaps the converted list in first and restores afterwards.
   // Rasterize ONE artboard from the live canvas DOM. Shared by the file export
   // and the store upload so both produce identical PNGs, and so the
-  // filter/background/unscale recipe only exists once. Returns null when the
-  // board is not currently mounted (nothing off-DOM can be captured).
-  const captureArtboardDataUrl = async (artboard: ArtboardState): Promise<string | null> => {
+  // filter/background/unscale recipe only exists once. Throws when the board
+  // is not mounted (nothing off-DOM can be captured): it returned null and
+  // toasted, and the store upload went on without the board, saying nothing
+  // once the toast was gone.
+  const captureArtboardDataUrl = async (artboard: ArtboardState): Promise<string> => {
     const artboardElement = document.querySelector(
       `[data-artboard-dom-id="${artboard.id}"]`
     ) as HTMLElement | null;
 
     if (!artboardElement) {
       console.warn(`Could not find DOM element for artboard: ${artboard.name}`);
-      toast({
-        title: "Export Warning",
-        description: `Could not find artboard '${artboard.name}' to export.`,
-        variant: "destructive",
-      });
-      return null;
+      throw new Error(`"${artboard.name}" could not be rendered. Try again.`);
     }
 
     // The capture waits for the faces this artboard is set in itself, for ten
@@ -6562,7 +6712,8 @@ export function OpenScreenshotGeneratorLayout() {
     order?: { indexById: Record<string, number>; total: number; stemById?: Record<string, string> },
     // Progress plumbing. `report` is fed one update per phase change so the
     // dialog can name what it is on; `formatLabel` tags a generated App Store
-    // pass. Returns the files actually written so the caller can summarise.
+    // pass. Returns the files actually written, the artboards gone past and
+    // the files drawn without a font, so the caller can summarise.
     progress?: {
       report: (update: Omit<PngExportProgress, 'fileCount'>) => void;
       formatLabel?: string;
@@ -6584,7 +6735,15 @@ export function OpenScreenshotGeneratorLayout() {
     const orderPadWidth = Math.max(2, String(order?.total ?? list.length).length);
     // `path` is set only where the file landed somewhere nameable (Tauri); a
     // web anchor download has no path to report.
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    // What went wrong on the way, for the caller to say once the run is over
+    // (exportNotice). A toast here was replaced by the run's own summary.
+    const missed: MissedArtboard[] = [];
+    // The saved files that went without a font, and the fonts, file by file:
+    // asked for the run as a whole, one file's fallback was put on them all.
+    const fontless: string[] = [];
+    const families = new Set<string>();
+    const pass = { language: progress?.localeLabel, size: progress?.formatLabel };
 
     for (const [index, artboard] of list.entries()) {
       // Cancellation lands between files: a half-written PNG helps nobody, and
@@ -6610,12 +6769,11 @@ export function OpenScreenshotGeneratorLayout() {
         const missing = await Promise.race([waitForArtboardPictures(artboardNode), stopped]);
         waiting = false;
         if (pngExportCancelRef.current) break;
-        // Still missing after the wait: say so now. Capturing would only wait
-        // all over again, past any Cancel pressed meanwhile.
+        // Still missing after the wait: go past it now. Capturing would only
+        // wait all over again, past any Cancel pressed meanwhile.
         if (missing?.length) {
-          const error = new MissingPicturesError(missing);
-          console.error("Error exporting artboard:", artboard.name, error);
-          toast({ title: `"${artboard.name}" wasn't exported`, description: error.message, variant: "destructive" });
+          console.error("Error exporting artboard:", artboard.name, new MissingPicturesError(missing));
+          missed.push({ name: artboard.name, ...pass, pictures: true });
           continue;
         }
       }
@@ -6628,7 +6786,9 @@ export function OpenScreenshotGeneratorLayout() {
       });
       try {
         const imageDataUrl = await captureArtboardDataUrl(artboard);
-        if (!imageDataUrl) continue; // board is not mounted, already reported
+        // Asked straight after the capture, so a font this artboard went
+        // without is put on its file and no other.
+        const fontsLeftOut = takeFontsLeftOut();
         // Cancel pressed while this artboard was being captured: write nothing.
         if (pngExportCancelRef.current) break;
 
@@ -6656,9 +6816,13 @@ export function OpenScreenshotGeneratorLayout() {
         // Connect, and takes no screenshot number, so the screenshots still
         // run 01..N.
         const creativeStem = order?.stemById?.[artboard.id] ?? creativeFileStem(artboard);
-        const filename = creativeStem
-          ? `${localePrefix}${creativeStem}.png`
-          : `${localePrefix}${orderPrefix}_${artboard.name.replace(/\s+/g, '_')}${deviceSuffix}${sizeSuffix}.png`;
+        // Spelled the way the download keeps it, so the notice and the CLI
+        // name the file that is on disk (fileNames.ts).
+        const filename = sanitizeFileName(
+          creativeStem
+            ? `${localePrefix}${creativeStem}.png`
+            : `${localePrefix}${orderPrefix}_${boardFileToken(artboard.name)}${deviceSuffix}${sizeSuffix}.png`
+        );
         progress?.report({
           fileIndex: progress.startIndex + index,
           boardName: artboard.name,
@@ -6678,18 +6842,19 @@ export function OpenScreenshotGeneratorLayout() {
         // dialog now narrates it live, so the caller summarises at the end
         // instead. A lone file still gets its own toast there.
         saved.push({ filename, path: savedPath || undefined });
-
+        if (fontsLeftOut.length > 0) {
+          fontless.push(filename);
+          for (const family of fontsLeftOut) families.add(family);
+        }
       } catch (error) {
         console.error("Error exporting artboard:", artboard.name, error);
-        toast({
-          title: `"${artboard.name}" wasn't exported`,
-          description: error instanceof MissingPicturesError ? error.message : 'Try exporting it again.',
-          variant: "destructive",
-        });
+        // Whatever this capture went without belongs to no file.
+        takeFontsLeftOut();
+        missed.push({ name: artboard.name, ...pass, pictures: error instanceof MissingPicturesError });
       }
     }
 
-    return saved;
+    return { saved, missed, fontless, families };
   };
 
   // Two rAFs get past React's commit and the browser's next paint after a
@@ -6710,7 +6875,7 @@ export function OpenScreenshotGeneratorLayout() {
   const handleConfirmExport = async (
     { asIs, generateFormats, currentArtboardOnly, locales }: ExportSelection,
     { skipAppPreviewBoards = false }: { skipAppPreviewBoards?: boolean } = {}
-  ) => {
+  ): Promise<ExportOutcome> => {
     setIsExportDialogOpen(false);
     // Both exports rasterize the live canvas, so a timeline left running would
     // bake a mid-animation frame into the output.
@@ -6734,7 +6899,7 @@ export function OpenScreenshotGeneratorLayout() {
     // and search art always exports as a still, animated or not.
     const skippedIds = new Set(
       skipAppPreviewBoards
-        ? original.filter((ab) => projectHasVideoContent([ab]) && !isCreativeBoard(ab)).map((ab) => ab.id)
+        ? original.filter(isAppPreviewBoard).map((ab) => ab.id)
         : []
     );
     // The app icon is no store screenshot: it has an export of its own (the
@@ -6762,7 +6927,7 @@ export function OpenScreenshotGeneratorLayout() {
             : "Add an artboard first.",
         variant: "destructive",
       });
-      return [];
+      return { saved: [] };
     }
 
     // null means "leave the canvas on whatever language it is showing", which
@@ -6781,7 +6946,7 @@ export function OpenScreenshotGeneratorLayout() {
     const totalFiles = filesPerLocale * localesToExport.length;
     if (isTauri() && totalFiles > 1) {
       exportDir = await pickExportDirectory('Choose a folder for the exported artboards');
-      if (exportDir === null) return [];
+      if (exportDir === null) return { saved: [] };
     }
 
     // A picked folder gets a subfolder per language (the screenshots/<locale>/
@@ -6845,7 +7010,18 @@ export function OpenScreenshotGeneratorLayout() {
       }
     };
 
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    const missed: MissedArtboard[] = [];
+    const fontless: string[] = [];
+    const families = new Set<string>();
+    const keep = (pass: Awaited<ReturnType<typeof captureArtboards>>) => {
+      saved.push(...pass.saved);
+      missed.push(...pass.missed);
+      fontless.push(...pass.fontless);
+      for (const family of pass.families) families.add(family);
+    };
+    let failed = false;
+    let shortfall: string | undefined;
     // Counts files *attempted*, not saved, so a board that fails to capture
     // does not drag the "image 3 of 12" counter backwards for the rest.
     let nextFileIndex = 1;
@@ -6891,7 +7067,7 @@ export function OpenScreenshotGeneratorLayout() {
         if (asIs) {
           const startIndex = nextFileIndex;
           nextFileIndex += targets.length;
-          saved.push(...(await captureWithExportEvents(localeTargets, startIndex, order, locale)));
+          keep(await captureWithExportEvents(localeTargets, startIndex, order, locale));
         }
         for (const formatId of generateFormats) {
           if (pngExportCancelRef.current) break;
@@ -6910,18 +7086,13 @@ export function OpenScreenshotGeneratorLayout() {
           const repositioned = calculateArtboardPositions(converted);
           setExportCanvasArtboards(repositioned);
           await waitForCanvasToSettle(400);
-          saved.push(
-            ...(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset.label))
-          );
+          keep(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset.label));
         }
       }
     } catch (error) {
+      // Said by the summary below, which used to replace a toast said here.
       console.error("Error during multi-format export:", error);
-      toast({
-        title: "Export Error",
-        description: "Something went wrong during export. See console for details.",
-        variant: "destructive",
-      });
+      failed = true;
     } finally {
       // Unconditional, unlike the old `if (generateFormats.length)`: a
       // cancelled language run would otherwise leave the canvas on a language
@@ -6934,58 +7105,46 @@ export function OpenScreenshotGeneratorLayout() {
       const cancelled = pngExportCancelRef.current;
       pngExportCancelRef.current = false;
 
-      // One summary instead of a toast per file. A single-file export names
-      // where it went, which is the useful bit on desktop. Only one toast
-      // shows at a time, so a run that went without a font says that and where
-      // its files are in the same one.
-      const missingFonts = saved.length > 0 && !cancelled ? fontsLeftOutTitle() : null;
-      if (missingFonts) {
-        const where =
-          saved.length === 1
-            ? saved[0].path
-              ? `Saved to ${saved[0].path}`
-              : `"${saved[0].filename}" has been downloaded`
-            : exportDir
-              ? `${saved.length} of ${totalFiles} images saved to ${exportDir}`
-              : `${saved.length} of ${totalFiles} images downloaded`;
+      // One toast for the run, said once it is over (exportNotice): where the
+      // files went, the artboards it went past, and the files that went
+      // without a font, even when the run was stopped or failed part way.
+      // Asked again here only to clear what a pass that threw left behind.
+      takeFontsLeftOut();
+      const notice = exportNotice({
+        kind: 'image',
+        saved,
+        total: totalFiles,
+        folder: exportDir,
+        families: [...families].sort((a, b) => a.localeCompare(b)),
+        fontless,
+        missed,
+        ended: failed ? 'failed' : cancelled ? 'cancelled' : 'done',
+      });
+      shortfall = notice?.shortfall;
+      if (notice) {
         toast({
-          title: missingFonts,
-          description: `${where}, with the text in a different font. Check your connection, then export again.`,
-          variant: 'destructive',
-        });
-      } else if (saved.length === 1 && !cancelled) {
-        toast({
-          title: "Artboard Exported",
-          description: saved[0].path
-            ? `Saved to ${saved[0].path}`
-            : `"${saved[0].filename}" has been downloaded.`,
-        });
-      } else if (saved.length > 0) {
-        toast({
-          title: cancelled ? "Export Stopped" : "Export Complete",
-          description: exportDir
-            ? `${saved.length} of ${totalFiles} images saved to ${exportDir}`
-            : `${saved.length} of ${totalFiles} images downloaded`,
-          variant: cancelled ? "destructive" : "default",
+          title: notice.title,
+          description: notice.description,
+          variant: notice.destructive ? 'destructive' : 'default',
           // Finishing an export is the moment people want to show the work, so
           // the offer to post it rides on the toast that says it is done. Only
           // on a clean run: nobody wants to share a half-finished export.
-          action: cancelled ? undefined : (
+          action: notice.offerShare ? (
             <ToastAction altText="Share these to Discover" onClick={() => openDiscover('share')}>
               Share
             </ToastAction>
-          ),
+          ) : undefined,
         });
-      } else if (cancelled) {
-        toast({ title: "Export Cancelled" });
       }
     }
 
     // The filename manifest, for callers that are not a person watching a
     // toast. The headless bridge hands this to the CLI so it can wait for
     // exactly these files to land instead of counting downloads, and so
-    // `osg manifest` can name every file the run produced.
-    return saved;
+    // `osg manifest` can name every file the run produced. The shortfall is
+    // what the toast said when files are missing that nobody chose to leave
+    // out, which the bridge turns into a refusal.
+    return { saved, shortfall };
   };
 
   // --- direct-to-store upload ----------------------------------------------
@@ -7015,8 +7174,10 @@ export function OpenScreenshotGeneratorLayout() {
       const images: PublishImage[] = [];
       for (const [index, artboard] of list.entries()) {
         if (!artboardIds.includes(artboard.id)) continue;
+        // Throws for a board that is not on the canvas: the upload stops and
+        // says so, where it used to go on without the board.
         const dataUrl = await captureArtboardDataUrl(artboard);
-        if (!dataUrl) continue;
+        const fontsLeftOut = takeFontsLeftOut();
         const orderPrefix = String(index + 1).padStart(orderPadWidth, '0');
         // Stamped with what was actually painted, not with what the caller
         // asked for. Both stores show the file name and nothing else, so five
@@ -7028,6 +7189,7 @@ export function OpenScreenshotGeneratorLayout() {
           width: artboard.size.width,
           height: artboard.size.height,
           locale: stamp ?? undefined,
+          ...(fontsLeftOut.length > 0 ? { fontsLeftOut } : {}),
         });
       }
       return images;
@@ -7044,15 +7206,11 @@ export function OpenScreenshotGeneratorLayout() {
         return await buildImages(list);
       } finally {
         window.dispatchEvent(new CustomEvent('artboard:export', { detail: { phase: 'end' } }));
-        // Said before the images reach the store, where the wrong font stays.
-        const missingFonts = fontsLeftOutTitle();
-        if (missingFonts) {
-          toast({
-            title: missingFonts,
-            description: 'The text in these images is in a different font. Check your connection, then upload again.',
-            variant: 'destructive',
-          });
-        }
+        // A font a failed capture went without belongs to no image. The ones
+        // the images went without ride on them (fontsLeftOut), and the upload
+        // dialog lists them with its result: a toast here was gone, or
+        // replaced, by the time the upload finished.
+        takeFontsLeftOut();
       }
     };
 
@@ -7168,6 +7326,8 @@ export function OpenScreenshotGeneratorLayout() {
             totalFrames,
           });
 
+          // Whatever older captures went without is not this board's to report.
+          takeFontsLeftOut();
           const blob = await exportArtboardVideo(board, {
             fps,
             durationSeconds,
@@ -7199,6 +7359,11 @@ export function OpenScreenshotGeneratorLayout() {
             durationSeconds,
             locale: stamp ?? undefined,
           });
+          // The text kept over the footage is captured like a PNG's, so it can
+          // go without a font the same way. This path said nothing, and the
+          // preview went to the store in the fallback font.
+          const fontsLeftOut = takeFontsLeftOut();
+          if (fontsLeftOut.length > 0) warnings.push(uploadFontWarning(board.name, stamp, fontsLeftOut));
         } catch (error) {
           // Cancelling is the user's decision and stops everything.
           if (error instanceof DOMException && error.name === 'AbortError') throw error;
@@ -7233,22 +7398,12 @@ export function OpenScreenshotGeneratorLayout() {
   useEffect(() => {
     if (!isExportDialogOpen) return;
     let cancelled = false;
-    (async () => {
-      const infos: Record<string, ArtboardVideoInfo> = {};
-      // What each board shows of its neighbours' elements, which the styled
-      // export draws and so has to count among what moves.
-      const spill = computeSpill(viewArtboards);
-      // The language on screen: a recording can itself be localized, so which
-      // boards carry video is answered for the language being exported.
-      for (const ab of viewArtboards) {
-        try {
-          infos[ab.id] = await analyzeArtboardForVideo(ab, spillFor(spill, ab.id));
-        } catch (error) {
-          console.warn('Video analysis failed for artboard', ab.name, error);
-        }
-      }
+    // The language on screen: a recording can itself be localized, so which
+    // boards carry video is answered for the language being exported. What a
+    // board shows of its neighbours counts too, since the styled export draws it.
+    void analyzeArtboardsForVideo(viewArtboards).then((infos) => {
       if (!cancelled) setVideoInfos(infos);
-    })();
+    });
     return () => {
       cancelled = true;
     };
@@ -7260,7 +7415,7 @@ export function OpenScreenshotGeneratorLayout() {
   // What the store upload dialog may send to screenshot and preview slots.
   const publishArtboards = useMemo(() => screenshotBoards(artboards), [artboards]);
   const appPreviewBoardCount = useMemo(
-    () => artboards.filter((ab) => projectHasVideoContent([ab]) && !isCreativeBoard(ab)).length,
+    () => artboards.filter(isAppPreviewBoard).length,
     [artboards]
   );
   const isAppPreviewProject = appPreviewBoardCount > 0;
@@ -7283,11 +7438,15 @@ export function OpenScreenshotGeneratorLayout() {
   // fully linear in frames (duration x fps, each frame re-seeking every source),
   // shares nothing between languages, and Apple caps previews per language
   // anyway. Switch language and run it again to get the next one.
-  const handleExportVideo = async (request: VideoExportRequest) => {
+  const handleExportVideo = async (request: VideoExportRequest): Promise<ExportOutcome> => {
     stopPlayback(); // see handleConfirmExport
+    // Read again here rather than taken from the dialog: the dialog reads the
+    // boards only while it is open, and `osg video` (the headless bridge)
+    // never opens it, so it found no board to render and saved nothing.
+    const infos = await analyzeArtboardsForVideo(viewArtboards);
     const boards = viewArtboards.filter((ab) => {
       if (request.currentArtboardOnly && ab.id !== activeArtboardId) return false;
-      const info = videoInfos[ab.id];
+      const info = infos[ab.id];
       if (!info) return false;
       // The styled cut also draws what neighbouring artboards continue onto
       // the board, so motion arriving that way is enough. Safe mode exports
@@ -7306,13 +7465,13 @@ export function OpenScreenshotGeneratorLayout() {
             : 'Add a screen recording, gesture or animation first.',
         variant: 'destructive',
       });
-      return [];
+      return { saved: [] };
     }
 
     let exportDir: string | null | undefined;
     if (isTauri() && boards.length > 1) {
       exportDir = await pickExportDirectory('Choose a folder for the exported videos');
-      if (exportDir === null) return [];
+      if (exportDir === null) return { saved: [] };
     }
 
     trackExportVideo({
@@ -7330,7 +7489,14 @@ export function OpenScreenshotGeneratorLayout() {
     const spill = computeSpill(viewArtboards);
     // Same manifest contract as handleConfirmExport: the headless bridge needs
     // the names, not a toast.
-    const saved: { filename: string; path?: string }[] = [];
+    const saved: SavedFile[] = [];
+    // The saved files that went without a font, and the fonts.
+    const fontless: string[] = [];
+    const familiesLeftOut = new Set<string>();
+    let ended: 'done' | 'cancelled' | 'failed' = 'done';
+    let failure: string | undefined;
+    // Whatever older captures went without is not this export's to report.
+    takeFontsLeftOut();
     try {
       for (const [index, board] of boards.entries()) {
         const size =
@@ -7366,36 +7532,37 @@ export function OpenScreenshotGeneratorLayout() {
               totalFrames: total,
             }),
         });
+        // The video's text is captured like a PNG's, so it can go without a
+        // font the same way. Asked file by file, so the summary can name the
+        // files that did.
+        const fontsLeftOut = takeFontsLeftOut();
         // Indexed in the same list the boards came from: board order is
         // identical in every language, so the numbering is too.
         const orderPrefix = String(viewArtboards.indexOf(board) + 1).padStart(orderPadWidth, '0');
         // Distinct suffix per mode so the three renders of one board can sit
         // in the same folder without overwriting each other.
-        const usedPoster = request.allowPosterFallback && !videoInfos[board.id]?.hasVideo;
+        const usedPoster = request.allowPosterFallback && !infos[board.id]?.hasVideo;
         const suffix = !request.rawRecordingOnly
           ? 'AppPreview'
           : `${request.keepOverlays ? 'StoreReady_Text' : 'StoreReady'}${usedPoster ? '_PosterProof' : ''}`;
-        const filename = `${orderPrefix}_${board.name.replace(/\s+/g, '_')}_${suffix}.mp4`;
+        const filename = sanitizeFileName(`${orderPrefix}_${boardFileToken(board.name)}_${suffix}.mp4`);
         const savedPath = exportDir
           ? await saveBlobToPath(blob, exportDir, filename)
           : await saveBlobToDisk(blob, filename);
         if (savedPath === null) continue; // user cancelled this file's save dialog
         saved.push(savedPath ? { filename, path: savedPath } : { filename });
-        toast({
-          title: 'Video Exported',
-          description: savedPath ? `Saved to ${savedPath}` : `"${filename}" has been downloaded.`,
-        });
+        if (fontsLeftOut.length > 0) {
+          fontless.push(filename);
+          for (const family of fontsLeftOut) familiesLeftOut.add(family);
+        }
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        toast({ title: 'Video export cancelled' });
+        ended = 'cancelled';
       } else {
         console.error('Video export failed:', error);
-        toast({
-          title: 'Video Export Failed',
-          description: error instanceof Error ? error.message : 'See console for details.',
-          variant: 'destructive',
-        });
+        ended = 'failed';
+        failure = error instanceof Error ? error.message : undefined;
       }
     } finally {
       setIsVideoExporting(false);
@@ -7403,7 +7570,28 @@ export function OpenScreenshotGeneratorLayout() {
       videoExportAbortRef.current = null;
     }
 
-    return saved;
+    // One toast for the run, said once it is over (exportNotice). A toast per
+    // file let the last file's "Video exported" replace an earlier file's
+    // warning that it went without a font.
+    const notice = exportNotice({
+      kind: 'video',
+      saved,
+      total: boards.length,
+      folder: exportDir,
+      families: [...familiesLeftOut].sort((a, b) => a.localeCompare(b)),
+      fontless,
+      ended,
+      failure,
+    });
+    if (notice) {
+      toast({
+        title: notice.title,
+        description: notice.description,
+        variant: notice.destructive ? 'destructive' : 'default',
+      });
+    }
+
+    return { saved, shortfall: notice?.shortfall };
   };
 
   const handleCancelVideoExport = () => {
@@ -9743,7 +9931,7 @@ export function OpenScreenshotGeneratorLayout() {
     // Header and search art exports as a still even when it is animated.
     () =>
       activeArtboard
-        ? projectHasVideoContent([activeArtboard]) && !isCreativeBoard(activeArtboard)
+        ? isAppPreviewBoard(activeArtboard)
         : isAppPreviewProject,
     [activeArtboard, isAppPreviewProject]
   );
@@ -13060,14 +13248,24 @@ const generateRandomProjectName = (): string => {
   // answers with a stale closure over a previous render's artboards.
   headlessHostRef.current = {
     getMcpApi: () => mcpApiRef.current,
-    exportImages: (selection) =>
-      handleConfirmExport({
+    // The CLI sees no toast. A run that went past an artboard or failed is
+    // refused in the toast's words, so `osg render` and `osg video` fail
+    // instead of listing the files that did come out as the whole set.
+    exportImages: async (selection) => {
+      const run = await handleConfirmExport({
         asIs: selection.asIs,
         generateFormats: selection.generateFormats,
         currentArtboardOnly: selection.currentArtboardOnly,
         locales: selection.locales,
-      }),
-    exportVideo: (request) => handleExportVideo(request as VideoExportRequest),
+      });
+      if (run.shortfall) throw new Error(run.shortfall);
+      return run.saved;
+    },
+    exportVideo: async (request) => {
+      const run = await handleExportVideo(request as VideoExportRequest);
+      if (run.shortfall) throw new Error(run.shortfall);
+      return run.saved;
+    },
     capture: (ids, formatId, locale) => handlePublishCapture(ids, formatId, locale),
     loadProject: (data, name, id) => loadProjectFromData(data, name, id),
     getStatus: () => {
@@ -13157,12 +13355,12 @@ const generateRandomProjectName = (): string => {
         bottomActions={[
           {
             id: 'account',
-            label: accountSession ? `Account, ${accountSession.account.name}` : 'Account',
+            label: accountBadge ? `Account, ${accountBadge.name}` : 'Account',
             name: 'Account',
-            icon: accountSession ? (
+            icon: accountBadge ? (
               <Avatar className="h-6 w-6">
-                {accountSession.account.avatarUrl && <AvatarImage src={accountSession.account.avatarUrl} alt="" />}
-                <AvatarFallback className="text-[10px]">{accountSession.account.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+                {accountBadge.avatarUrl && <AvatarImage src={accountBadge.avatarUrl} alt="" />}
+                <AvatarFallback className="text-[10px]">{accountBadge.name.slice(0, 1).toUpperCase()}</AvatarFallback>
               </Avatar>
             ) : (
               <UserIcon className="h-5 w-5" />
@@ -13233,24 +13431,24 @@ const generateRandomProjectName = (): string => {
                 <UpdateSidebarItem />
                 <SidebarMenuItem className="md:hidden">
                   <SidebarMenuButton
-                    tooltip={accountSession ? `Account, ${accountSession.account.name}` : 'Account'}
+                    tooltip={accountBadge ? `Account, ${accountBadge.name}` : 'Account'}
                     className="w-full"
                     onClick={() => openAccountDialog()}
                   >
-                    {accountSession ? (
+                    {accountBadge ? (
                       <Avatar className="h-4 w-4 shrink-0">
-                        {accountSession.account.avatarUrl && (
-                          <AvatarImage src={accountSession.account.avatarUrl} alt="" />
+                        {accountBadge.avatarUrl && (
+                          <AvatarImage src={accountBadge.avatarUrl} alt="" />
                         )}
                         <AvatarFallback className="text-[9px]">
-                          {accountSession.account.name.slice(0, 1).toUpperCase()}
+                          {accountBadge.name.slice(0, 1).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                     ) : (
                       <UserIcon />
                     )}
                     <span className="truncate group-data-[collapsible=icon]:hidden">
-                      {accountSession ? accountSession.account.name : 'Account'}
+                      {accountBadge ? accountBadge.name : 'Account'}
                     </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -13530,7 +13728,7 @@ const generateRandomProjectName = (): string => {
                             requireCloudSignIn('Sign in and this project is kept in your cloud on its own.')
                           }
                           onSaveNow={cloudAutoSave.saveNow}
-                          onResolveConflict={(remote) => setCloudConflict(remote)}
+                          onResolveConflict={(conflict) => askAboutCloudCopy(conflict, 'save')}
                         />
                         {/* The second destination. Renders nothing at all until
                             somebody turns syncing on AND has saved this project
@@ -14210,7 +14408,7 @@ const generateRandomProjectName = (): string => {
             onOpenChange={setIsTipsOpen}
             onConnectStorage={() => {
               setIsTipsOpen(false);
-              openAccountDialog('Connect Google Drive or GitHub to keep a copy of your projects.');
+              openAccountDialog('Connect Google Drive or GitHub to back up your projects', 'storage');
             }}
           />
 
@@ -14314,13 +14512,17 @@ const generateRandomProjectName = (): string => {
             onOpenChange={(open) => {
               if (!open) setCloudConflict(null);
             }}
-            remote={cloudConflict}
+            remote={cloudConflict?.remote ?? null}
             isSaving={isSavingToCloud}
-            onOverwrite={() => void runCloudSave(true)}
+            onOverwrite={() => {
+              const ask = stillAsked('Nothing replaced');
+              if (!ask) return;
+              void (ask.then === 'share' ? handleCopyProjectLink(ask.remote) : runCloudSave(ask.remote));
+            }}
             onOpenRemote={() => {
-              const remote = cloudConflict;
+              const ask = stillAsked('Nothing opened');
               setCloudConflict(null);
-              if (remote) void handleOpenCloudProject(remote, false);
+              if (ask) void handleOpenCloudProject(ask.remote, false);
             }}
           />
 

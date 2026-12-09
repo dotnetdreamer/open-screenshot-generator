@@ -828,12 +828,13 @@ export function healthFinding(store: HealthStore, versions: VersionHealth[]): He
 
 /**
  * The app's rating the day before a version's first day, and now: the
- * average of every country, from the ratings history. Null where Growth had
- * not read the ratings yet.
+ * average of every country, from the ratings history, worked out the way the
+ * Ratings screen's average card works it out (`play` for Google Play). Null
+ * where Growth had not read the ratings yet.
  */
-export function ratingAround(rows: RatingDay[], from: DayString): { before: number | null; now: number | null } {
+export function ratingAround(rows: RatingDay[], from: DayString, options: { play?: boolean } = {}): { before: number | null; now: number | null } {
   const window = { from: addDays(from, -1), to: today() };
-  const buckets = ratingBuckets(rows, { territory: 'all', granularity: 'day', window });
+  const buckets = ratingBuckets(rows, { territory: 'all', granularity: 'day', window, play: options.play });
   const before = buckets[0]?.average ?? null;
   const now = [...buckets].reverse().find((bucket) => bucket.average !== null)?.average ?? null;
   return { before, now };

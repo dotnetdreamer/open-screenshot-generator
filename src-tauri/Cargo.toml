@@ -61,7 +61,10 @@ tiny_http = "0.12"
 time = { version = "0.3", features = ["formatting"] }
 
 # Apple's subject lifting for the background remover (cutout.rs): Vision's
-# foreground instance mask, macOS 14 and later, checked at run time. The same
+# foreground instance mask, macOS 14 and later, checked at run time. Vision's
+# text recognition reads the captions on store screenshots for Growth's
+# Competitors (ocr.rs), with the box of each line (objc2-core-foundation's
+# CGRect) and its confidence (VNTypes). The same
 # 0.3 line as the objc2 crates tauri already resolves, with only the headers
 # the request needs. icon_export.rs asks Foundation (NSFileManager,
 # NSPathUtilities, NSURL) for the folder macOS keeps on a file's own drive for
@@ -77,7 +80,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGColorSpace", "CGDataProvider", "CGImage"] }
 objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSDictionary", "NSError", "NSFileHandle", "NSFileManager", "NSIndexSet", "NSPathUtilities", "NSString", "NSURL", "NSUserScriptTask"] }
-objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-graphics", "objc2-core-video", "VNGenerateForegroundInstanceMaskRequest", "VNObservation", "VNRequest", "VNRequestHandler"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "objc2-core-video", "VNGenerateForegroundInstanceMaskRequest", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes"] }
 
 # Screenshot capture of the assistant windows for the operation timeline.
 # Windows only: WebView2's CapturePreview renders even while the window is
@@ -114,6 +117,13 @@ windows = { version = "0.62", features = [
 # rejection. Cargo unions features per target, so mac/Linux release builds ship
 # without it and devtools.rs compiles the item out there.
 tauri = { version = "2.12", features = ["devtools"] }
+
+# tauri-plugin-http 2.5.9 with 2.10.0's fix for closing a response while a body
+# read waits, so Stop ends a stalled answer's connection. 2.10.0 needs Tauri
+# 2.13; remove this and vendor/tauri-plugin-http when the app moves to it (see
+# vendor/tauri-plugin-http/README.md).
+[patch.crates-io]
+tauri-plugin-http = { path = "vendor/tauri-plugin-http" }
 
 [profile.release]
 # Wry catches the Objective-C exception WebKit raises when a URL request is

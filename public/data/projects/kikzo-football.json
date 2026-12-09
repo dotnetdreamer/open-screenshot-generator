@@ -1,0 +1,3571 @@
+{
+  "id": "template_kikzo_football",
+  "name": "Kikzo Football Quiz",
+  "description": "App Store & Play Store screenshots for a football quiz, soccer trivia, sports game or fantasy league app. Slanted Anton headlines in white and lime with a hard shadow, a stadium of editable shapes (floodlights, light beams, mown stripes, the centre circle), dark game screens in green phones and glossy 3D art: a cartoon footballer in blue and his rival in red, a classic ball, a golden boot, referee cards and a whistle. Six boards: a hero with the player pointing at a quiz, a duel, an 800+ level path with a cheering player, a stats profile with a result card, a daily challenge with a streak chip and a league table. The players are in the Images palette (Mascots) and the props in 3D objects; the stadium, headlines, result card and streak chip are editable. The level count, score, opponent and streak are samples, marked in the layer names, and the screens in the phones are pictures: swap them for your own.",
+  "previewImage": "/data/projects/previews/kikzo-football.jpg",
+  "timestamp": "2026-12-04T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "kikzo_1",
+      "name": "Prove you know ball",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz1_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 300,
+            "y": 1300
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz1_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz1_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz1_head",
+          "groupName": "Headline",
+          "content": "PROVE YOU",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz1_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz1_head",
+          "groupName": "Headline",
+          "content": "KNOW BALL",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz1_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz1_head",
+          "groupName": "Headline",
+          "content": "Football trivia for real fans",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 90,
+            "y": 1100
+          },
+          "size": {
+            "width": 700,
+            "height": 1470
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz1_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-quiz.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz1_burst",
+          "type": "shape",
+          "name": "Burst",
+          "position": {
+            "x": 70,
+            "y": 760
+          },
+          "size": {
+            "width": 330,
+            "height": 330
+          },
+          "rotation": -12,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz1_phone",
+          "groupName": "Phone",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L56.38 9.7 L64.83 4.35 L68.52 13.65 L78.21 11.17 L78.85 21.15 L88.83 21.79 L86.35 31.48 L95.65 35.17 L90.3 43.62 L98 50 L90.3 56.38 L95.65 64.83 L86.35 68.52 L88.83 78.21 L78.85 78.85 L78.21 88.83 L68.52 86.35 L64.83 95.65 L56.38 90.3 L50 98 L43.62 90.3 L35.17 95.65 L31.48 86.35 L21.79 88.83 L21.15 78.85 L11.17 78.21 L13.65 68.52 L4.35 64.83 L9.7 56.38 L2 50 L9.7 43.62 L4.35 35.17 L13.65 31.48 L11.17 21.79 L21.15 21.15 L21.79 11.17 L31.48 13.65 L35.17 4.35 L43.62 9.7 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz1_burst_text",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 70,
+            "y": 872
+          },
+          "size": {
+            "width": 330,
+            "height": 111
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "kz1_phone",
+          "groupName": "Phone",
+          "content": "+20 XP",
+          "fontSize": 25.2,
+          "color": "#0B110D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kz1_ball_far",
+          "type": "image",
+          "name": "Ball",
+          "position": {
+            "x": 960,
+            "y": 790
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 20,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "blur": 3,
+          "groupId": "kz1_player",
+          "groupName": "Player and ball",
+          "imageSrc": "/elements/images/objects/object-soccer-ball.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz1_player",
+          "type": "image",
+          "name": "Player",
+          "position": {
+            "x": 456,
+            "y": 1150
+          },
+          "size": {
+            "width": 760,
+            "height": 1310.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz1_player",
+          "groupName": "Player and ball",
+          "imageSrc": "/elements/images/mascots/mascot-footballer-point.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz1_ball",
+          "type": "image",
+          "name": "Ball",
+          "position": {
+            "x": -70,
+            "y": 2250
+          },
+          "size": {
+            "width": 380,
+            "height": 380
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz1_player",
+          "groupName": "Player and ball",
+          "imageSrc": "/elements/images/objects/object-soccer-ball.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz1_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 60,
+            "y": 760
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "kz1_player",
+          "groupName": "Player and ball",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz1_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1090,
+            "y": 1240
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz1_player",
+          "groupName": "Player and ball",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kikzo_2",
+      "name": "Beat your mates",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz2_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 150,
+            "y": 1200
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz2_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz2_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz2_head",
+          "groupName": "Headline",
+          "content": "BEAT YOUR",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz2_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz2_head",
+          "groupName": "Headline",
+          "content": "MATES",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz2_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz2_head",
+          "groupName": "Headline",
+          "content": "or play solo against the clock",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 860
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz2_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-duel.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz2_cards",
+          "type": "image",
+          "name": "Referee cards",
+          "position": {
+            "x": -50,
+            "y": 760
+          },
+          "size": {
+            "width": 380,
+            "height": 372.4
+          },
+          "rotation": -16,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz2_props",
+          "groupName": "Cards, ball and whistle",
+          "imageSrc": "/elements/images/objects/object-referee-cards.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz2_ball",
+          "type": "image",
+          "name": "Ball",
+          "position": {
+            "x": 900,
+            "y": 2160
+          },
+          "size": {
+            "width": 330,
+            "height": 330
+          },
+          "rotation": 16,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz2_props",
+          "groupName": "Cards, ball and whistle",
+          "imageSrc": "/elements/images/objects/object-soccer-ball.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz2_whistle",
+          "type": "image",
+          "name": "Whistle",
+          "position": {
+            "x": -30,
+            "y": 2240
+          },
+          "size": {
+            "width": 360,
+            "height": 270.5
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz2_props",
+          "groupName": "Cards, ball and whistle",
+          "imageSrc": "/elements/images/objects/object-whistle.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz2_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1080,
+            "y": 900
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "kz2_props",
+          "groupName": "Cards, ball and whistle",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz2_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 90,
+            "y": 1400
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz2_props",
+          "groupName": "Cards, ball and whistle",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kikzo_3",
+      "name": "800+ levels",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz3_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 400,
+            "y": 1500
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz3_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz3_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz3_title",
+          "type": "text",
+          "name": "Title (sample)",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz3_head",
+          "groupName": "Headline",
+          "content": "800+",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz3_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz3_head",
+          "groupName": "Headline",
+          "content": "LEVELS",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz3_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz3_head",
+          "groupName": "Headline",
+          "content": "From easy to legend",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 130,
+            "y": 860
+          },
+          "size": {
+            "width": 740,
+            "height": 1554
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz3_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-levels.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz3_boot",
+          "type": "image",
+          "name": "Golden boot",
+          "position": {
+            "x": 30,
+            "y": 2060
+          },
+          "size": {
+            "width": 440,
+            "height": 443.3
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz3_player",
+          "groupName": "Player and boot",
+          "imageSrc": "/elements/images/objects/object-golden-boot.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz3_player",
+          "type": "image",
+          "name": "Player",
+          "position": {
+            "x": 610,
+            "y": 1440
+          },
+          "size": {
+            "width": 600,
+            "height": 1256.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz3_player",
+          "groupName": "Player and boot",
+          "imageSrc": "/elements/images/mascots/mascot-footballer-cheer.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz3_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1060,
+            "y": 1000
+          },
+          "size": {
+            "width": 90,
+            "height": 90
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "kz3_player",
+          "groupName": "Player and boot",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz3_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 990,
+            "y": 1300
+          },
+          "size": {
+            "width": 50,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz3_player",
+          "groupName": "Player and boot",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz3_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 80,
+            "y": 1900
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "kz3_player",
+          "groupName": "Player and boot",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kikzo_4",
+      "name": "Track your stats",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz4_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -100,
+            "y": 1500
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz4_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz4_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz4_head",
+          "groupName": "Headline",
+          "content": "TRACK YOUR",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz4_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz4_head",
+          "groupName": "Headline",
+          "content": "STATS",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz4_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz4_head",
+          "groupName": "Headline",
+          "content": "Every win, streak and rating",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 410,
+            "y": 860
+          },
+          "size": {
+            "width": 730,
+            "height": 1533
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-profile.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz4_player",
+          "type": "image",
+          "name": "Player",
+          "position": {
+            "x": -20,
+            "y": 1240
+          },
+          "size": {
+            "width": 470,
+            "height": 1099.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz4_player",
+          "groupName": "Player",
+          "imageSrc": "/elements/images/mascots/mascot-footballer-fist.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz4_res_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 110,
+            "y": 2240
+          },
+          "size": {
+            "width": 980,
+            "height": 230
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 60,
+            "color": "rgba(0,25,10,0.5)"
+          },
+          "groupId": "kz4_result",
+          "groupName": "Result card",
+          "shapeType": "rectangle",
+          "fillColor": "#101914",
+          "strokeColor": "#B8FF3C",
+          "strokeWidth": 5,
+          "borderRadius": 50
+        },
+        {
+          "id": "kz4_res_tag",
+          "type": "shape",
+          "name": "Result tag",
+          "position": {
+            "x": 152.4,
+            "y": 2298.2
+          },
+          "size": {
+            "width": 200,
+            "height": 70
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "kz4_result",
+          "groupName": "Result card",
+          "shapeType": "rectangle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 20
+        },
+        {
+          "id": "kz4_res_tag_text",
+          "type": "text",
+          "name": "Result",
+          "position": {
+            "x": 152.9,
+            "y": 2305.2
+          },
+          "size": {
+            "width": 200,
+            "height": 74
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "kz4_result",
+          "groupName": "Result card",
+          "content": "WIN",
+          "fontSize": 16.8,
+          "color": "#0B110D",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kz4_res_vs",
+          "type": "text",
+          "name": "Opponent (sample)",
+          "position": {
+            "x": 157.1,
+            "y": 2388.3
+          },
+          "size": {
+            "width": 420,
+            "height": 64
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "kz4_result",
+          "groupName": "Result card",
+          "content": "vs Rico_7",
+          "fontSize": 14.4,
+          "color": "#B7C4BB",
+          "fontFamily": "Oswald",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kz4_res_score",
+          "type": "text",
+          "name": "Score (sample)",
+          "position": {
+            "x": 580.7,
+            "y": 2263
+          },
+          "size": {
+            "width": 460,
+            "height": 198
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "kz4_result",
+          "groupName": "Result card",
+          "content": "3 - 1",
+          "fontSize": 45,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kz4_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 330,
+            "y": 1000
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "kz4_player",
+          "groupName": "Player",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz4_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1110,
+            "y": 1900
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz4_player",
+          "groupName": "Player",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kikzo_5",
+      "name": "Daily challenge",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz5_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 300,
+            "y": 1300
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz5_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz5_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz5_head",
+          "groupName": "Headline",
+          "content": "DAILY",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz5_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz5_head",
+          "groupName": "Headline",
+          "content": "CHALLENGE",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz5_sub",
+          "type": "text",
+          "name": "Subtitle (sample)",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz5_head",
+          "groupName": "Headline",
+          "content": "5 new questions every day",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 300,
+            "y": 860
+          },
+          "size": {
+            "width": 740,
+            "height": 1554
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-daily.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz5_whistle",
+          "type": "image",
+          "name": "Whistle",
+          "position": {
+            "x": 880,
+            "y": 740
+          },
+          "size": {
+            "width": 310,
+            "height": 232.9
+          },
+          "rotation": 14,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "imageSrc": "/elements/images/objects/object-whistle.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz5_player",
+          "type": "image",
+          "name": "Player",
+          "position": {
+            "x": -60,
+            "y": 1560
+          },
+          "size": {
+            "width": 560,
+            "height": 1004.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "imageSrc": "/elements/images/mascots/mascot-footballer-rival-wave.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz5_streak_bg",
+          "type": "shape",
+          "name": "Streak chip",
+          "position": {
+            "x": 700,
+            "y": 2380
+          },
+          "size": {
+            "width": 440,
+            "height": 120
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 40,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "shapeType": "rectangle",
+          "fillColor": "#FF8A1F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 60,
+          "fillGradient": {
+            "color1": "#FFB23C",
+            "color2": "#FF6A1A",
+            "angle": 90
+          }
+        },
+        {
+          "id": "kz5_streak_text",
+          "type": "text",
+          "name": "Streak (sample)",
+          "position": {
+            "x": 700,
+            "y": 2398
+          },
+          "size": {
+            "width": 440,
+            "height": 93
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "content": "4 DAY STREAK",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kz5_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 120,
+            "y": 1300
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz5_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1090,
+            "y": 1250
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz5_extras",
+          "groupName": "Player, whistle and streak",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kikzo_6",
+      "name": "Climb the league",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0B6A32",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kz6_light_l",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": -300,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_light_r",
+          "type": "shape",
+          "name": "Floodlight",
+          "position": {
+            "x": 746,
+            "y": -320
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "blur": 170,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_beam_l",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 120,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": -24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_beam_r",
+          "type": "shape",
+          "name": "Light beam",
+          "position": {
+            "x": 916,
+            "y": -300
+          },
+          "size": {
+            "width": 170,
+            "height": 1700
+          },
+          "rotation": 24,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 50,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_0",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1060
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_1",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1320
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_2",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1580
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_3",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 1840
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_4",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2100
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_stripe_5",
+          "type": "shape",
+          "name": "Pitch stripe",
+          "position": {
+            "x": -60,
+            "y": 2360
+          },
+          "size": {
+            "width": 1326,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.035,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 150,
+            "y": 1300
+          },
+          "size": {
+            "width": 900,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "blur": 220,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_circle",
+          "type": "shape",
+          "name": "Centre circle",
+          "position": {
+            "x": 103,
+            "y": 2260
+          },
+          "size": {
+            "width": 1000,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8
+        },
+        {
+          "id": "kz6_halfway",
+          "type": "shape",
+          "name": "Halfway line",
+          "position": {
+            "x": -40,
+            "y": 2406
+          },
+          "size": {
+            "width": 1286,
+            "height": 8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.22,
+          "groupId": "kz6_stadium",
+          "groupName": "Stadium",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kz6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 24.6,
+            "y": 110.2
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz6_head",
+          "groupName": "Headline",
+          "content": "CLIMB THE",
+          "fontSize": 69,
+          "color": "#FFFFFF",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz6_title_2",
+          "type": "text",
+          "name": "Title, second colour",
+          "position": {
+            "x": 40.6,
+            "y": 339.6
+          },
+          "size": {
+            "width": 1146,
+            "height": 304
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz6_head",
+          "groupName": "Headline",
+          "content": "LEAGUE",
+          "fontSize": 69,
+          "color": "#B8FF3C",
+          "fontFamily": "Anton",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "outlineColor": "#063A1C",
+          "outlineWidth": 3.6
+        },
+        {
+          "id": "kz6_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 80.8,
+            "y": 592.3
+          },
+          "size": {
+            "width": 1086,
+            "height": 91
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 0,
+            "color": "#04260F"
+          },
+          "groupId": "kz6_head",
+          "groupName": "Headline",
+          "content": "New tables every Monday",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Permanent Marker",
+          "fontWeight": "400",
+          "textAlign": "center",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "kz6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 96,
+            "y": 860
+          },
+          "size": {
+            "width": 720,
+            "height": 1512
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(0,25,10,0.45)"
+          },
+          "groupId": "kz6_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kikzo-screen-league.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#3FD66B"
+        },
+        {
+          "id": "kz6_player",
+          "type": "image",
+          "name": "Player",
+          "position": {
+            "x": 770,
+            "y": 1320
+          },
+          "size": {
+            "width": 450,
+            "height": 1032.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz6_props",
+          "groupName": "Player and trophies",
+          "imageSrc": "/elements/images/mascots/mascot-footballer-ready.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz6_trophy",
+          "type": "image",
+          "name": "Trophy",
+          "position": {
+            "x": 0,
+            "y": 2170
+          },
+          "size": {
+            "width": 300,
+            "height": 384.1
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz6_props",
+          "groupName": "Player and trophies",
+          "imageSrc": "/elements/images/objects/object-trophy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz6_boot",
+          "type": "image",
+          "name": "Golden boot",
+          "position": {
+            "x": 790,
+            "y": 2200
+          },
+          "size": {
+            "width": 380,
+            "height": 382.8
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 50,
+            "color": "rgba(0,25,10,0.35)"
+          },
+          "groupId": "kz6_props",
+          "groupName": "Player and trophies",
+          "imageSrc": "/elements/images/objects/object-golden-boot.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kz6_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 80,
+            "y": 1050
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "kz6_props",
+          "groupName": "Player and trophies",
+          "shapeType": "custom-svg",
+          "fillColor": "#B8FF3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kz6_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1100,
+            "y": 1000
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kz6_props",
+          "groupName": "Player and trophies",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#108C42",
+        "color2": "#04331A",
+        "angle": 180
+      }
+    }
+  ]
+}

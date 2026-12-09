@@ -133,6 +133,7 @@ const LIST_FIELDS = [
   'expand.owner.avatar',
   'expand.owner.email',
   'expand.owner.banned',
+  'expand.owner.plan',
 ].join(',');
 
 /**
@@ -155,7 +156,7 @@ const FILTERS = [
     filter: '',
     empty: [
       'No cloud projects yet',
-      'A row lands here the first time somebody signs in and saves a project to the cloud, and nothing on this box has done that yet',
+      'Projects appear here after someone saves one to the cloud',
     ],
   },
   {
@@ -164,7 +165,7 @@ const FILTERS = [
     filter: 'visibility = "link"',
     empty: [
       'Nothing is shared by link',
-      'Turning on sharing for a project in the editor mints a slug and puts the project here',
+      'Projects appear here when someone turns on link sharing in the editor',
     ],
   },
   {
@@ -173,7 +174,7 @@ const FILTERS = [
     filter: 'visibility = "private"',
     empty: [
       'Every project is shared by link',
-      'A project that has never been shared, or one whose link has been revoked, shows up here',
+      'Private projects have link sharing turned off',
     ],
   },
   {
@@ -182,7 +183,7 @@ const FILTERS = [
     filter: 'hidden = true',
     empty: [
       'Nothing is hidden',
-      'Hiding a project from its drawer stops its share link resolving and puts it here, and the owner keeps the project either way',
+      'Open a project and choose Hide project to pause its share link',
     ],
   },
 ];
@@ -215,6 +216,19 @@ const SORTS = [
  * while it is, rather than printing a share of an unknown whole.
  */
 let cachedLimits = null;
+
+/** Each plan's two disk ceilings by plan id, from the same route. Null until loaded. */
+let cachedPlanCaps = null;
+
+/**
+ * The per project ceiling for a project of this owner: their plan's, or the
+ * default plan's when they name none or the plan is gone. 0 is no ceiling.
+ */
+function projectCeiling(owner) {
+  const plan = owner && owner.plan && cachedPlanCaps ? cachedPlanCaps[owner.plan] : null;
+  if (plan) return asInt(plan.project_bytes);
+  return asInt(cachedLimits?.max_cloud_project_bytes);
+}
 
 /**
  * How the drawer asks the list to reload itself.
@@ -352,8 +366,8 @@ function sharingChips(row) {
   const slug = String(row.share_slug || '');
   const chips = [shared ? chip('shared by link', 'accent') : chip('private')];
   if (row.hidden) chips.push(chip('hidden', 'warn'));
-  if (shared && !slug) chips.push(chip('no slug', 'warn'));
-  if (!shared && slug) chips.push(chip('slug still set', 'warn'));
+  if (shared && !slug) chips.push(chip('missing share code', 'warn'));
+  if (!shared && slug) chips.push(chip('share code still saved', 'warn'));
   return `<div class="chip-row">${chips.join('')}</div>`;
 }
 
@@ -373,7 +387,7 @@ function slugLine(row) {
     '<div class="chip-row">' +
     `<code class="code-tag mono">${esc(slug)}</code>` +
     `<button class="btn btn-sm" type="button" data-slug="${esc(slug)}" ` +
-    `aria-label="Copy the share slug for ${esc(titleOf(row))}">Copy slug</button>` +
+    `aria-label="Copy the share code for ${esc(titleOf(row))}">Copy share code</button>` +
     '</div>'
   );
 }
@@ -413,7 +427,7 @@ function ownerCell(row) {
   const owner = ownerOf(row);
   if (!owner) {
     return (
-      '<span class="muted tiny">no owner row</span>' +
+      '<span class="muted tiny">Account unavailable</span>' +
       (row.owner ? `<div class="muted tiny mono truncate">${esc(row.owner)}</div>` : '')
     );
   }
@@ -454,15 +468,15 @@ function tilesHtml(projects) {
 
   return (
     tile('Projects', n(rows), `${n(p.shared)} shared by link, ${n(p.hidden)} hidden`) +
-    tile('On disk', bytes(total), `documents ${bytes(p.doc_bytes)}, assets ${bytes(p.asset_bytes)}`) +
+    tile('Saved project size', bytes(total), `${bytes(p.doc_bytes)} for project files, ${bytes(p.asset_bytes)} for attachments`) +
     tile(
-      'Assets',
+      'Attachments',
       n(p.assets),
       asInt(p.assets) ? `${bytes(asInt(p.asset_bytes_rows))} across every project` : 'nothing has been uploaded yet'
     ) +
     tile('Owners', n(owners), owners ? `${bytes(total / owners)} each on average` : 'nobody has saved one yet') +
-    tile('Boards', n(p.boards), rows ? `${(asInt(p.boards) / rows).toFixed(1)} per project on average` : 'no projects to average') +
-    tile('Saved in 7 days', n(p.d7), `${n(p.today)} of them today`)
+    tile('Artboards', n(p.boards), rows ? `${(asInt(p.boards) / rows).toFixed(1)} per project on average` : 'no projects to average') +
+    tile('Saved in the last 7 days', n(p.d7), `${n(p.today)} of them today`)
   );
 }
 
@@ -487,9 +501,9 @@ function driftNote(projects) {
   const gap = counted - stored;
   return (
     '<p class="muted tiny">' +
-    `The project rows record ${esc(bytes(stored))} of assets, the asset rows themselves add up to ${esc(bytes(counted))}, ` +
+    `The projects list ${esc(bytes(stored))} in attachments. The listed attachments add up to ${esc(bytes(counted))}, ` +
     `a difference of ${esc(bytes(Math.abs(gap)))}. ` +
-    'One of the two was not updated when an asset was added or removed, so every quota number on this page is out by that much' +
+    'The app checks storage limits using the project totals' +
     '</p>'
   );
 }
@@ -515,7 +529,7 @@ function ceilingsHtml(risk) {
   const found = heavy.length + over.length;
 
   /* The offender lists are links, because the only useful next move from
-     "this project is over the ceiling" is to open it. The route caps each list
+     "this project is at or over the limit" is to open it. The route caps each list
      at 40 rows and the count says so when it is at the cap, so nobody reads a
      full list as the whole story. */
   const overList = over.length
@@ -549,37 +563,35 @@ function ceilingsHtml(risk) {
   return (
     `<div class="finding${found ? ' is-active' : ''}">` +
     '<div class="finding-head">' +
-    '<div><h3>Against the ceilings</h3>' +
-    '<div class="sub">The two limits the save route enforces before it accepts an upload, and anybody already past them. ' +
-    'Same check the Integrity page runs, read from the same route</div></div>' +
+    '<div><h3>Cloud storage limits</h3>' +
+    '<div class="sub">The sizes shown are for the default plan. The check compares each account and project with the limits on its own plan</div></div>' +
     '<span class="spacer"></span>' +
     (found ? chip(`${found} over`, 'bad') : chip('clear', 'good')) +
     '</div>' +
     '<div class="finding-body"><div class="card-body">' +
     '<dl class="kv">' +
-    '<dt>Per project</dt><dd>' +
+    '<dt>Size per project</dt><dd>' +
     (perProject
       ? `<span class="strong">${esc(bytes(perProject))}</span> ` +
         (over.length
-          ? `<span class="dim">${esc(n(over.length))} project${over.length === 1 ? ' is' : 's are'} over it</span>${overList}`
-          : '<span class="dim">nothing is over it</span>')
-      : '<span class="muted">not set on this box, so nothing is checked against it</span>') +
+          ? `<span class="dim">${esc(n(over.length))} project${over.length === 1 ? ' is' : 's are'} over the owner's plan</span>${overList}`
+          : '<span class="dim">nothing is over its plan</span>')
+      : '<span class="muted">no limit on the default plan</span>') +
     '</dd>' +
     '<dt>Per account</dt><dd>' +
     (perAccount
       ? `<span class="strong">${esc(bytes(perAccount))}</span> ` +
         (heavy.length
-          ? `<span class="dim">${esc(n(heavy.length))} account${heavy.length === 1 ? ' is' : 's are'} over it</span>${heavyList}`
-          : '<span class="dim">nothing is over it</span>')
-      : '<span class="muted">not set on this box, so nothing is checked against it</span>') +
+          ? `<span class="dim">${esc(n(heavy.length))} account${heavy.length === 1 ? ' is' : 's are'} over their plan</span>${heavyList}`
+          : '<span class="dim">nothing is over its plan</span>')
+      : '<span class="muted">no limit on the default plan</span>') +
     '</dd>' +
     '</dl>' +
-    '<p class="muted tiny">These byte counts are the columns the save route wrote, not a measurement of the filesystem. ' +
-    'Storage has the bounded disk walk, and post images are not in either of these totals</p>' +
+    '<p class="muted tiny">These totals cover saved cloud projects. To count all uploaded files, including post images, go to Storage</p>' +
     '</div></div>' +
     (found
       ? ''
-      : '<div class="finding-clear">Both ceilings checked, nothing on this box is over either one</div>') +
+      : '<div class="finding-clear">All accounts and projects are within their storage limits</div>') +
     '</div>'
   );
 }
@@ -616,7 +628,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Cloud projects</h2>
-        <div class="sub">What every saved project costs the disk, who owns it, and which ones are open to anyone holding a link</div>
+        <div class="sub">See who owns each project, how much space it uses and who can open its share link</div>
       </div>
       <div class="page-tools"><span class="muted tiny" id="projects-total"></span></div>
     </div>
@@ -646,12 +658,12 @@ export async function render(root) {
         <thead><tr>
           <th>Project</th>
           <th>Owner</th>
-          <th class="num">Boards</th>
-          <th class="num">Document</th>
-          <th class="num">Assets</th>
+          <th class="num">Artboards</th>
+          <th class="num">Project file</th>
+          <th class="num">Attachments</th>
           <th class="num">Total</th>
           <th>Sharing</th>
-          <th>Format</th>
+          <th>File version</th>
           <th>Updated</th>
         </tr></thead>
         <tbody id="projects-body"></tbody>
@@ -694,9 +706,10 @@ export async function render(root) {
       // Cached for the drawer, which uses the per project ceiling to say what
       // share of it one project takes up. See the note on `cachedLimits`.
       cachedLimits = risk?.limits || null;
+      cachedPlanCaps = risk?.plan_caps || null;
       ceilings = ceilingsHtml(risk);
     } catch (err) {
-      ceilings = `<div class="card"><div class="card-body">${errorState('The ceiling check did not run', err)}</div></div>`;
+      ceilings = `<div class="card"><div class="card-body">${errorState('Could not check storage limits', err)}</div></div>`;
     }
 
     header.innerHTML = tiles + ceilings;
@@ -764,7 +777,7 @@ export async function render(root) {
       if (err?.name === 'AbortError' || controller.signal.aborted) return;
       total = 0;
       scanned = 0;
-      body.innerHTML = `<tr><td colspan="${COLUMNS}">${errorState('Could not load the project list', err)}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="${COLUMNS}">${errorState('Could not load cloud projects', err)}</td></tr>`;
       totalNote.textContent = '';
       scanNote.textContent = '';
       paintPager();
@@ -781,10 +794,10 @@ export async function render(root) {
       const [title, note] = only.empty;
       body.innerHTML = `<tr><td colspan="${COLUMNS}">${emptyState(title, note)}</td></tr>`;
     } else {
-      const ceiling = asInt(cachedLimits?.max_cloud_project_bytes);
       body.innerHTML = items
         .map((row) => {
           const size = sizeOf(row);
+          const ceiling = projectCeiling(ownerOf(row));
           /*
            * The quota chip on the Total column. Two thresholds rather than one,
            * because "this project is about to be refused its next upload" is a
@@ -794,8 +807,8 @@ export async function render(root) {
            * number worth printing.
            */
           let quota = '';
-          if (ceiling > 0 && size >= ceiling) quota = ` ${chip('over the ceiling', 'bad')}`;
-          else if (ceiling > 0 && size >= ceiling * 0.8) quota = ` ${chip('near the ceiling', 'warn')}`;
+          if (ceiling > 0 && size >= ceiling) quota = ` ${chip('at or over the limit', 'bad')}`;
+          else if (ceiling > 0 && size >= ceiling * 0.8) quota = ` ${chip('near the limit', 'warn')}`;
 
           const version = asInt(row.format_version);
 
@@ -837,8 +850,7 @@ export async function render(root) {
      */
     scanNote.textContent =
       order.dir && total > scanned && scanned > 0
-        ? `Ranked over the ${n(scanned)} projects with the ${order.dir < 0 ? 'most' : 'fewest'} assets, ` +
-          `of ${n(total)}. Size is not a column the server can sort on`
+        ? `Sorted ${n(scanned)} of ${n(total)} projects by size, starting with those with the ${order.dir < 0 ? 'largest' : 'smallest'} attachments`
         : '';
 
     paintPager();
@@ -862,7 +874,7 @@ export async function render(root) {
       `<span>Page ${n(page)} of ${n(pages)}</span>` +
       `<button class="btn btn-sm" data-page="next" type="button"${page >= pages ? ' disabled' : ''}>Next</button>` +
       '<span class="spacer"></span>' +
-      `<span>${n(reach)} row${reach === 1 ? '' : 's'} reachable${reach < total ? ` of ${n(total)}` : ''}</span>`;
+      `<span>${n(reach)} project${reach === 1 ? '' : 's'}${reach < total ? ` of ${n(total)}` : ''}</span>`;
   }
 
   // ------------------------------------------------------------ wiring ---
@@ -1027,7 +1039,7 @@ export async function openProject(id) {
     // working.
     if (mine !== session) return;
     const body = drawer.querySelector('.drawer-body');
-    if (body) body.innerHTML = errorState('That project did not open', err);
+    if (body) body.innerHTML = errorState('Could not open this project', err);
     return;
   }
 
@@ -1083,7 +1095,7 @@ export async function openProject(id) {
           };
           const label = button.textContent;
           button.disabled = true;
-          button.textContent = 'Packing…';
+          button.textContent = 'Preparing download…';
           try {
             const built = await buildImportableFile(data, say);
             saveJson(built.json, built.name);
@@ -1092,20 +1104,20 @@ export async function openProject(id) {
               // images is the exact failure this whole button exists to end.
               say(
                 `${built.name} saved, without ${n(built.missing)} of ${n(built.total)} files. ` +
-                  'Those blobs are not on the box, so the elements using them will be blank'
+                  'Elements that use those files will be blank when opened'
               );
-              toast(`Saved, but ${n(built.missing)} files are missing from the box`, 'bad');
+              toast(`Saved, but ${n(built.missing)} files were unavailable`, 'bad');
             } else {
               say(
                 built.total
-                  ? `${built.name} saved with all ${n(built.total)} files in it. Open a project, From a project file`
+                  ? `${built.name} saved with all ${n(built.total)} files. In the editor, choose Open a project, then From a project file`
                   : `${built.name} saved. This project references no images or fonts`
               );
               toast('Saved, ready to import', 'good');
             }
           } catch (err) {
             say('');
-            toast(err.message || 'That could not be packed', 'bad');
+            toast(err.message || 'Could not prepare the download', 'bad');
           } finally {
             if (button.isConnected) {
               button.disabled = false;
@@ -1201,33 +1213,29 @@ export async function openProject(id) {
 
     if (action === 'unshare') {
       ask = {
-        title: 'Revoke the share link?',
+        title: 'Turn off the share link?',
         body:
-          `<p>Anyone holding the link to <strong>${label}</strong> can open it right now, with no account and no other check. ` +
-          'Revoking clears the slug, and the link stops resolving the moment this saves.</p>' +
-          '<p><strong>This is final, not a pause.</strong> Turning sharing back on later mints a brand new slug, ' +
-          'so the URL that was passed around cannot start working again</p>',
-        confirmLabel: 'Revoke link',
+          `<p>The current link to <strong>${label}</strong> will stop working permanently. If the owner shares the project again, the app will create a new link.</p>`,
+        confirmLabel: 'Turn off share link',
         danger: true,
         from: 'shared by link',
-        to: 'private, slug cleared',
+        to: 'private',
       };
     } else if (action === 'hide') {
       ask = {
         title: 'Hide this project?',
         body:
-          `<p>The share link for <strong>${label}</strong> stops resolving. The owner keeps the project and every asset in it, ` +
-          'nothing is deleted, and unhiding puts it back exactly as it was</p>',
-        confirmLabel: 'Hide',
+          `<p>Hiding <strong>${label}</strong> pauses its share link if it has one. The owner can still open the project. Choose Show project to make the same link work again.</p>`,
+        confirmLabel: 'Hide project',
         from: 'visible',
         to: 'hidden',
       };
     } else if (action === 'unhide') {
       ask = {
-        title: 'Put this project back?',
+        title: 'Show this project?',
         body:
-          `<p><strong>${label}</strong> becomes visible again. If it is still shared by link, that link starts resolving again too</p>`,
-        confirmLabel: 'Unhide',
+          `<p>Showing <strong>${label}</strong> makes its share link work again if link sharing is still on.</p>`,
+        confirmLabel: 'Show project',
         from: 'hidden',
         to: 'visible',
       };
@@ -1243,16 +1251,13 @@ export async function openProject(id) {
       ask = {
         title: 'Delete this project?',
         body:
-          `<p><strong>${label}</strong> goes, and so does its project document. ` +
-          (assets
-            ? `Its ${esc(n(assets))} asset ${assets === 1 ? 'row goes' : 'rows go'} with it, ` +
-              'and so does every file they hold: every image, recording and font uploaded into this project.</p>'
-            : 'It has no assets, so the document is the whole of it.</p>') +
-          '<p>The owner has no copy of this on the server afterwards. There is no undo and no bin</p>',
+          `<p>This permanently deletes the cloud copy of <strong>${label}</strong>${
+            assets ? ` and its ${esc(n(assets))} attached ${assets === 1 ? 'file' : 'files'}` : ''
+          }. The share link will stop working.</p>`,
         confirmLabel: 'Delete project',
         danger: true,
-        from: `${bytes(sizeOf(project))} on disk`,
-        to: 'gone',
+        from: `${bytes(sizeOf(project))} in the cloud`,
+        to: 'deleted',
       };
     } else {
       return;
@@ -1270,7 +1275,7 @@ export async function openProject(id) {
       result = await pb.moderate({ target: 'project', id: project.id, action, ref: newRef() });
     } catch (err) {
       button.disabled = false;
-      toast(err.message || 'That could not be done', 'bad');
+      toast(err.message || 'Could not change this project', 'bad');
       return;
     }
 
@@ -1307,7 +1312,7 @@ export async function openProject(id) {
     } catch (err) {
       if (mine !== session) return;
       const body = drawer.querySelector('.drawer-body');
-      if (body) body.innerHTML = errorState('That worked, but the reload did not', err);
+      if (body) body.innerHTML = errorState('Project updated. Refresh to see the changes', err);
     }
   }
 }
@@ -1349,7 +1354,7 @@ function blobToBase64(blob) {
       const comma = result.indexOf(',');
       resolve(comma >= 0 ? result.slice(comma + 1) : result);
     };
-    reader.onerror = () => reject(new Error('That blob could not be read'));
+    reader.onerror = () => reject(new Error('Could not read the file'));
     reader.readAsDataURL(blob);
   });
 }
@@ -1365,7 +1370,7 @@ async function readDoc(project) {
   const blob = await pb.fileBlob('cloud_projects', project.id, project.doc);
   if (String(project.doc_encoding || '') !== 'gzip') return blob.text();
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('This document is gzipped and this browser cannot unzip it');
+    throw new Error('Could not open the compressed project file. Try another browser');
   }
   const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).text();
@@ -1384,12 +1389,12 @@ async function readDoc(project) {
  */
 async function buildImportableFile(data, onStep) {
   const project = data.project || {};
-  if (!project.doc) throw new Error('There is no document file on this row');
+  if (!project.doc) throw new Error('This project has no file to download');
 
-  onStep('Reading the document');
+  onStep('Reading the project file');
   const manifest = JSON.parse(await readDoc(project));
   if (!Array.isArray(manifest.projectData)) {
-    throw new Error('That document has no artboard data in it, so it is not a project');
+    throw new Error('This file has no artboards to open');
   }
 
   // The asset index, by the id the DOCUMENT uses. `asset_id` is the Dexie row id
@@ -1426,10 +1431,10 @@ async function buildImportableFile(data, onStep) {
     }
   };
 
-  for (const meta of mediaMetas) await pull(meta, mediaData, 'Packing media');
-  for (const meta of fontMetas) await pull(meta, fontData, 'Packing fonts');
+  for (const meta of mediaMetas) await pull(meta, mediaData, 'Adding images and recordings');
+  for (const meta of fontMetas) await pull(meta, fontData, 'Adding fonts');
 
-  onStep('Writing the file');
+  onStep('Preparing the download');
   const file = Object.assign({}, manifest);
   if (Object.keys(mediaData).length) file.mediaData = mediaData;
   if (Object.keys(fontData).length) file.fontData = fontData;
@@ -1494,7 +1499,7 @@ function drawerHtml(data) {
   const size = sizeOf(project);
   const shared = project.visibility === 'link';
   const slug = String(project.share_slug || '');
-  const ceiling = asInt(cachedLimits?.max_cloud_project_bytes);
+  const ceiling = projectCeiling(owner);
 
   /*
    * The one bar on this page. Only drawn when a ceiling is known, and clamped,
@@ -1506,11 +1511,11 @@ function drawerHtml(data) {
   const ceilingRow =
     ceiling > 0
       ? '<div class="barlist"><div class="barlist-row">' +
-        '<span class="truncate">Per project ceiling</span>' +
+        '<span class="truncate">Size limit per project</span>' +
         `<span class="barlist-track"><span class="barlist-fill" style="width:${share.toFixed(1)}%"></span></span>` +
         `<span class="barlist-val">${esc(pct(size, ceiling))} of ${esc(bytes(ceiling))}</span>` +
         '</div></div>'
-      : '<p class="muted tiny">No per project ceiling is known on this box, so there is nothing to measure this against</p>';
+      : '<p class="muted tiny">No size limit to show for this plan</p>';
 
   /*
    * The stored counter beside the counted one, for this project alone. Same
@@ -1522,9 +1527,9 @@ function drawerHtml(data) {
   const assetDrift =
     storedAssets === countedAssets
       ? ''
-      : '<p class="muted tiny">The project row records ' +
-        `${esc(bytes(storedAssets))} of assets and the asset rows add up to ${esc(bytes(countedAssets))}. ` +
-        'The ceiling is checked against the first of those</p>';
+      : '<p class="muted tiny">The project lists ' +
+        `${esc(bytes(storedAssets))} in attachments. The listed attachments add up to ${esc(bytes(countedAssets))}. ` +
+        'The app uses the project total to check the size limit</p>';
 
   const ownerBlock = owner
     ? '<div class="identity">' +
@@ -1536,8 +1541,8 @@ function drawerHtml(data) {
       '</span>' +
       '</div>'
     : emptyState(
-        'The owner account is gone',
-        'The relation cascades on delete, so a project whose owner row has vanished is one the cascade did not reach. Integrity counts these as orphans'
+        'Could not find the owner',
+        'See Data checks for projects and other items with missing links'
       );
 
   const assetRows = assets.length
@@ -1594,13 +1599,13 @@ function drawerHtml(data) {
     // string "none", and "stored none" is not English. The column is worth
     // showing because a document stored compressed and a document stored raw are
     // very different numbers in the byte column above it.
-    `<dt>Document</dt><dd>${esc(bytes(project.doc_bytes))}<span class="muted tiny"> ${
+    `<dt>Project file</dt><dd>${esc(bytes(project.doc_bytes))}<span class="muted tiny"> ${
       project.doc_encoding && project.doc_encoding !== 'none'
         ? `stored ${esc(String(project.doc_encoding))}`
         : 'stored uncompressed'
     }</span></dd>` +
-    `<dt>Assets</dt><dd>${esc(bytes(countedAssets))} across ${esc(n(totals.assets))} ${asInt(totals.assets) === 1 ? 'file' : 'files'}</dd>` +
-    `<dt>Boards</dt><dd>${esc(n(project.boards))}</dd>` +
+    `<dt>Attachments</dt><dd>${esc(bytes(countedAssets))} across ${esc(n(totals.assets))} ${asInt(totals.assets) === 1 ? 'file' : 'files'}</dd>` +
+    `<dt>Artboards</dt><dd>${esc(n(project.boards))}</dd>` +
     '</dl>' +
     ceilingRow +
     assetDrift +
@@ -1614,79 +1619,71 @@ function drawerHtml(data) {
     (slug
       ? '<div class="chip-row">' +
         `<code class="code-tag mono">${esc(slug)}</code>` +
-        `<button class="btn btn-sm" type="button" data-copy="${esc(slug)}" aria-label="Copy the share slug">Copy slug</button>` +
+        `<button class="btn btn-sm" type="button" data-copy="${esc(slug)}" aria-label="Copy the share code">Copy share code</button>` +
         '</div>' +
-        '<p class="muted tiny">This slug is the whole permission to read this project. Anyone holding it can open the project ' +
-        'without an account, and revoking is the only thing that stops them</p>' +
+        '<p class="muted tiny">When link sharing is on and the project is visible, anyone with the share link can open it</p>' +
         (shared
           ? ''
-          : '<p class="muted tiny">The project is private and the slug is still set, which the revoke path clears in the same ' +
-            'statement. Something other than this dashboard wrote this row</p>')
-      : '<p class="muted tiny">No slug is set, so there is no link to this project and nothing to revoke</p>') +
+          : '<p class="muted tiny">This project is private and still has a saved share code. Choose Turn off share link to clear it</p>')
+      : '<p class="muted tiny">This project has no share link</p>') +
     '</div></div>' +
     // ---- the row ----
-    '<div class="card"><div class="card-head"><h3>The row</h3></div>' +
+    '<div class="card"><div class="card-head"><h3>Project details</h3></div>' +
     '<div class="card-body"><dl class="kv">' +
-    `<dt>Project id</dt><dd class="mono">${esc(project.project_id || '')}</dd>` +
-    `<dt>Row id</dt><dd class="mono">${esc(project.id || '')}</dd>` +
+    `<dt>Project ID</dt><dd class="mono">${esc(project.project_id || '')}</dd>` +
+    `<dt>Database ID</dt><dd class="mono">${esc(project.id || '')}</dd>` +
     `<dt>Format version</dt><dd>${asInt(project.format_version) ? `v${n(project.format_version)}` : 'not set'}</dd>` +
-    `<dt>Document</dt><dd>${
+    `<dt>Project file</dt><dd>${
       docHref
         ? `<a href="${esc(docHref)}" class="mono" download>${esc(project.doc || '')}</a>` +
-          `<div class="muted tiny">The stored file, exactly as it was uploaded${
-            gzipped ? ', which on this row is gzipped' : ''
-          }. It is the manifest only, so it will not carry the images. Use Download for the editor below</div>`
-        : '<span class="muted">no document file on this row</span>'
+          `<div class="muted tiny">Original ${gzipped ? 'compressed ' : ''}project file. Use Download for the editor to include attachments</div>`
+        : '<span class="muted">No project file</span>'
     }</dd>` +
     `<dt>Created</dt><dd>${esc(stamp(project.created))} <span class="muted">${esc(ago(project.created))}</span></dd>` +
     `<dt>Updated</dt><dd>${esc(stamp(project.updated))} <span class="muted">${esc(ago(project.updated))}</span></dd>` +
     '</dl></div></div>' +
     // ---- assets ----
     '<div class="card">' +
-    `<div class="card-head"><h3>Assets</h3><span class="spacer"></span>${assetCap}</div>` +
+    `<div class="card-head"><h3>Attachments</h3><span class="spacer"></span>${assetCap}</div>` +
     (assetRows
       ? '<div class="table-wrap"><table class="data">' +
         '<thead><tr><th>Kind</th><th>Asset</th><th class="num">Size</th><th>Uploaded</th><th>File</th></tr></thead>' +
         `<tbody>${assetRows}</tbody></table></div>`
       : `<div class="card-body">${emptyState(
-          'No assets on this project',
-          'A project with no assets is one built entirely from templates and text, which is normal. Dropping a photo, a recording or a font into the editor puts a row here'
+          'No attachments',
+          'Uploaded images, recordings and fonts appear here'
         )}</div>`) +
     '</div>' +
     // ---- download ----
     '<div class="card">' +
     '<div class="card-head"><div><h3>Download</h3>' +
-    '<div class="sub">The stored document is the manifest on its own. This rebuilds the file the editor imports</div>' +
+    '<div class="sub">Save one file that you can open in the editor</div>' +
     '</div></div>' +
     '<div class="card-body">' +
     '<div class="btn-row">' +
     (project.doc
       ? '<button class="btn btn-sm btn-primary" type="button" data-export="bundle">Download for the editor</button>'
-      : '<button class="btn btn-sm" type="button" disabled title="There is no document file on this row">Download for the editor</button>') +
+      : '<button class="btn btn-sm" type="button" disabled title="This project has no file to download">Download for the editor</button>') +
     '</div>' +
     '<p data-export-status class="muted tiny" role="status"></p>' +
-    '<p class="muted tiny">The cloud keeps the document and the blobs apart: the document lists what it references, the ' +
-    'assets above are the bytes. Importing the raw document on its own succeeds and then silently drops every image ' +
-    'and font, because the editor skips a reference with no payload. This puts them back together into one file, ' +
-    'ungzipped, in the shape Open a project reads</p>' +
+    '<p class="muted tiny">The download combines the project file and its attachments</p>' +
     '</div></div>' +
     // ---- actions ----
     '<div class="card"><div class="card-head"><h3>Actions</h3></div>' +
     '<div class="card-body">' +
     '<div class="btn-row">' +
     (shared || slug
-      ? '<button class="btn btn-sm btn-danger" type="button" data-act="unshare">Revoke link</button>'
-      : '<button class="btn btn-sm" type="button" disabled title="There is no link to revoke">Revoke link</button>') +
+      ? '<button class="btn btn-sm btn-danger" type="button" data-act="unshare">Turn off share link</button>'
+      : '<button class="btn btn-sm" type="button" disabled title="This project has no share link">Turn off share link</button>') +
     (project.hidden
-      ? '<button class="btn btn-sm" type="button" data-act="unhide">Unhide</button>'
-      : '<button class="btn btn-sm" type="button" data-act="hide">Hide</button>') +
+      ? '<button class="btn btn-sm" type="button" data-act="unhide">Show project</button>'
+      : '<button class="btn btn-sm" type="button" data-act="hide">Hide project</button>') +
     '<button class="btn btn-sm btn-danger" type="button" data-act="delete">Delete project</button>' +
-    `<button class="btn btn-sm" type="button" data-copy="${esc(project.id || '')}">Copy row id</button>` +
+    `<button class="btn btn-sm" type="button" data-copy="${esc(project.id || '')}">Copy database ID</button>` +
     '</div>' +
-    '<p class="muted tiny">Hiding stops the share link resolving and touches nothing else. Revoking clears the slug and cannot be ' +
-    'undone: sharing again mints a new one. Deleting takes the document and every asset file with it</p>' +
+    '<p class="muted tiny">Use Hide project to pause a shared link or Turn off share link to disable it permanently</p>' +
     '</div></div>' +
-    rawJson('Project row', project) +
+    rawJson('Technical project details', project) +
     '</div>'
   );
 }

@@ -22,6 +22,14 @@
 //                 whose page has no version
 //   name, icon    a new app name or icon
 //   price         the price in that country, kept once two checks agree
+//   description   a new description: the lookup's on the App Store, the
+//                 page's on Google Play, compared with the spaces evened out
+//   short-description
+//                 a new short description, Google Play only
+//
+// The App Store's web page (appStorePage.ts, desktop app only) adds the
+// subtitle, in-app events, stories, the Editors' Choice badge and the text on
+// the screenshots: rivalPages.ts holds those parts.
 //
 // Apple's CDN keeps a lookup answer for up to a day, and two of its servers
 // can hold different copies, so a check can get an answer older than the one
@@ -34,10 +42,10 @@
 // This file holds the parts without storage. rivalWatch.ts keeps the lists,
 // the answers and the changes in the growth database, and runs the checks.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { parseStoreLink } from '@/lib/intake/appStoreLookup';
 import { throwIfAborted } from './http';
-import { lookupTurn } from './itunes';
+import { AppleAnswerUnreadable, appleRows, isAppleAppRow, lookupTurn } from './itunes';
 import { PlayPageUnreadable, canReadGooglePlay, fetchPlayStorefront } from './playPage';
 import { playAppId, type GrowthStore } from './stores';
 import { TERRITORY_CODES } from './territories';
@@ -64,6 +72,8 @@ export interface RivalStorefront {
   name: string;
   developer: string;
   genre: string;
+  /** Google Play only: the category's id, "GAME_BOARD", the same whatever language the page is in. */
+  genreId?: string;
   version: string;
   /** When the version came out, as Apple dates it (an ISO timestamp). */
   releasedAt: string | null;
@@ -80,6 +90,14 @@ export interface RivalStorefront {
   screenshots: string[];
   ipadScreenshots: string[];
   storeUrl: string | null;
+  /**
+   * The description in this country's language: the lookup's on the App
+   * Store, the page's on Google Play. Absent in answers kept before Growth
+   * read it, and when the store sent none, so no change is made up from it.
+   */
+  description?: string;
+  /** Google Play's short description, the 80 characters under the name. */
+  shortDescription?: string;
   /** When a check last found the app in this country, in ms. */
   seenAt: number;
   /** When a check last got an answer without the app in this country, so what is kept is from seenAt. */
@@ -95,7 +113,24 @@ export interface RivalSnapshot {
   checkedAt: number;
 }
 
-export type RivalChangeKind = 'screenshots' | 'ipad-screenshots' | 'version' | 'update' | 'name' | 'icon' | 'price';
+export type RivalChangeKind =
+  | 'screenshots'
+  | 'ipad-screenshots'
+  | 'version'
+  | 'update'
+  | 'name'
+  | 'icon'
+  | 'price'
+  | 'description'
+  | 'short-description'
+  // From the App Store's web page (rivalPages.ts):
+  | 'subtitle'
+  | 'event-started'
+  | 'event-ended'
+  | 'featured'
+  | 'editors-choice'
+  // From the text on the screenshots (captions.ts):
+  | 'captions';
 
 /** A change one check found, with every country that showed the same before and after. */
 export interface RivalChange {
@@ -106,10 +141,15 @@ export interface RivalChange {
   /** When the check that found it ran, in ms. */
   foundAt: number;
   territories: string[];
-  /** Screenshots and icons: addresses. Version, name, price: one value each. Update: the update days. */
+  /**
+   * Screenshots and icons: addresses. Version, name, price, subtitle and the
+   * descriptions: one value each. Update: the update days. In-app events and
+   * stories: the titles that went (before) and came (after). Editors' Choice:
+   * "true" or "false". Captions: the text of each screenshot, in order.
+   */
   before: string[];
   after: string[];
-  /** A new version's release notes, or an update's "What's new". */
+  /** A new version's release notes, an update's "What's new", or an event's or story's line under its title. */
   notes?: string;
 }
 
@@ -153,6 +193,22 @@ export interface RivalList {
    * every answer.
    */
   trouble?: Partial<Record<GrowthStore, StoreTrouble>>;
+  /**
+   * The App Store web pages the last check could not get (rivalPages.ts),
+   * until a check gets every page it asks for.
+   */
+  pageTrouble?: PageTrouble;
+}
+
+/** App Store web pages a check asked for and did not get. */
+export interface PageTrouble {
+  at: number;
+  /** Pages asked for and not got, those left unasked after Growth stopped included. */
+  failed: number;
+  /** The App Store answered 403: it refused to show its web pages to Growth. */
+  refused: boolean;
+  /** A page came back without the details where Growth reads them, which is what a change to Apple's pages looks like. */
+  unreadable: boolean;
 }
 
 /** A store that left gaps in a check. */
@@ -219,11 +275,15 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.length > 0) : [];
 }
 
-function rowsOf(body: unknown): Array<Record<string, unknown>> {
-  const results = (body as { results?: unknown })?.results;
-  return Array.isArray(results)
-    ? results.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object' && (row as { trackId?: unknown }).trackId !== undefined)
-    : [];
+/**
+ * The rows of a lookup or search answer, each with its app's id. An answer
+ * of another shape is refused (appleRows): read as no rows, it would mark
+ * every followed app as no longer sold in the country.
+ */
+function rowsOf(body: unknown, what: 'search' | 'lookup'): Array<Record<string, unknown>> {
+  const rows = appleRows(body, what);
+  if (!rows.every(isAppleAppRow)) throw new AppleAnswerUnreadable(what);
+  return rows;
 }
 
 /** One app of a lookup answer, in one country. Null for a row that is not an app. */
@@ -249,8 +309,20 @@ export function readStorefront(row: Record<string, unknown>, territory: string, 
     screenshots: strings(row.screenshotUrls),
     ipadScreenshots: strings(row.ipadScreenshotUrls),
     storeUrl: text(row.trackViewUrl) || null,
+    ...textField('description', row.description),
     seenAt,
   };
+}
+
+/** A text field kept only when the store sent some: an empty one is a part missing from the answer, not a description taken away. */
+export function textField<K extends 'description' | 'shortDescription'>(key: K, value: unknown): Partial<Record<K, string>> {
+  const clean = typeof value === 'string' ? value.trim() : '';
+  return clean ? ({ [key]: clean } as Partial<Record<K, string>>) : {};
+}
+
+/** Two texts the same once their spaces and line breaks are evened out. */
+export function sameText(a: string, b: string): boolean {
+  return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
 }
 
 function candidateOf(storefront: RivalStorefront, id: string): RivalCandidate {
@@ -273,9 +345,12 @@ async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const doFetch = await bridgeFetch();
   // no-store: the browser would otherwise keep each answer for the day
   // Apple's Cache-Control allows, and a check would read its own last copy.
-  const response = await doFetch(url, { method: 'GET', cache: 'no-store' });
+  const response = await doFetch(url, { method: 'GET', cache: 'no-store', signal });
   throwIfAborted(signal);
-  if (!response.ok) throw new Error(`The App Store lookup answered HTTP ${response.status}`);
+  if (!response.ok) {
+    dropBody(response);
+    throw new Error(`The App Store lookup answered HTTP ${response.status}`);
+  }
   // Apple sends the JSON as text/javascript, so it is read as text.
   return JSON.parse(await response.text());
 }
@@ -296,9 +371,13 @@ export async function lookupStorefronts(
     const chunk = ids.slice(start, start + IDS_PER_LOOKUP);
     await lookupTurn(options.signal);
     const params = new URLSearchParams({ id: chunk.join(','), country: territory.toLowerCase(), entity: 'software' });
-    for (const row of rowsOf(await getJson(`${LOOKUP_URL}?${params.toString()}`, options.signal))) {
+    for (const row of rowsOf(await getJson(`${LOOKUP_URL}?${params.toString()}`, options.signal), 'lookup')) {
       const storefront = readStorefront(row, territory, seenAt);
-      if (storefront) found.set(String(row.trackId), storefront);
+      // Every row is an app Apple sells there, so one Growth can't read (no
+      // name, or not an app) is never left out as an app not sold (the eighth
+      // audit's review).
+      if (!storefront) throw new AppleAnswerUnreadable('lookup');
+      found.set(String(row.trackId), storefront);
     }
   }
   return found;
@@ -357,12 +436,12 @@ export async function findRivals(
   const params = new URLSearchParams({ term: parsed.term, entity: 'software', country: options.territory.toLowerCase(), limit: '10' });
   const body = await getJson(`${SEARCH_URL}?${params.toString()}`, options.signal);
   const now = Date.now();
-  const candidates = rowsOf(body)
-    .map((row) => {
-      const storefront = readStorefront(row, options.territory, now);
-      return storefront ? candidateOf(storefront, String(row.trackId)) : null;
-    })
-    .filter((candidate): candidate is RivalCandidate => !!candidate);
+  const candidates = rowsOf(body, 'search').map((row) => {
+    const storefront = readStorefront(row, options.territory, now);
+    // A row left out would make "No App Store app matched that name" untrue.
+    if (!storefront) throw new AppleAnswerUnreadable('search');
+    return candidateOf(storefront, String(row.trackId));
+  });
   return { candidates, notice: candidates.length === 0 ? 'No App Store app matched that name' : null };
 }
 
@@ -486,6 +565,18 @@ export function diffStorefront(previous: RivalStorefront | null | undefined, nex
     changes.push({ territory, kind: 'update', before: [previous.releasedAt ?? ''], after: [next.releasedAt ?? ''], notes: next.releaseNotes || undefined });
   }
   if (previous.name !== next.name) changes.push({ territory, kind: 'name', before: [previous.name], after: [next.name] });
+  // Only between two answers that both carried the text: an answer kept from
+  // before Growth read it, or one without it, says nothing about a change.
+  for (const [kind, field] of [
+    ['description', 'description'],
+    ['short-description', 'shortDescription'],
+  ] as const) {
+    const was = previous[field];
+    const now = next[field];
+    if (was !== undefined && now !== undefined && !sameText(was, now)) changes.push({ territory, kind, before: [was], after: [now] });
+    // An answer without the text keeps the last one read, so the next answer compares with it.
+    if (now === undefined && was !== undefined) kept[field] = was;
+  }
   if (assetKey(previous.iconUrl) !== assetKey(next.iconUrl) && next.iconUrl) {
     changes.push({ territory, kind: 'icon', before: previous.iconUrl ? [previous.iconUrl] : [], after: [next.iconUrl] });
   }

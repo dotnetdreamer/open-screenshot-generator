@@ -22,6 +22,7 @@ import { isTauri } from '@/lib/desktop';
 import { freshAppleAdsSetup, isAppleAdsConnected, subscribeAppleAdsSetup, type AppleAdsError, type AppleAdsSetup } from './appleAds';
 import { deleteMeta, readMeta, readMetaWithPrefix, writeMeta } from './db';
 import { today } from './dates';
+import { lockOptions, throwIfAborted } from './http';
 import { allKeywordLists } from './keywordWatch';
 import { fetchPopularity, TERMS_PER_REQUEST, type KeywordPopularity } from './popularity';
 
@@ -169,6 +170,7 @@ export async function refreshPopularity(options: {
     announce();
     try {
       for (const country of countries) {
+        throwIfAborted(options.signal);
         if (!unchanged()) break;
         const due = options.force ? terms : popularityDue(stored, country, terms, now);
         if (due.length === 0) continue;
@@ -178,6 +180,8 @@ export async function refreshPopularity(options: {
           for (let index = 0; index < due.length; index += TERMS_PER_REQUEST) {
             const chunk = due.slice(index, index + TERMS_PER_REQUEST);
             const found = await fetchPopularity(setup.key, setup.account, country, chunk, { day: today(), signal: options.signal });
+            // Scores that land after a Stop are not kept.
+            throwIfAborted(options.signal);
             if (!unchanged()) break;
             await Promise.all(Array.from(found.values()).map((record) => writeMeta(popularityKey(country, record.term), record)));
             asked += 1;
@@ -206,7 +210,7 @@ export async function refreshPopularity(options: {
 
   const locks = webLocks();
   if (!locks) return run();
-  return locks.request('osg-growth-popularity', { ifAvailable: !options.wait }, (lock) => (lock ? run() : Promise.resolve<PopularityRefreshResult>({ asked: 0, failed: 0, skipped: 'busy' })));
+  return locks.request('osg-growth-popularity', lockOptions(options.wait, options.signal), (lock) => (lock ? run() : Promise.resolve<PopularityRefreshResult>({ asked: 0, failed: 0, skipped: 'busy' })));
 }
 
 /** Forget what the last refreshes said went wrong in every country, after the key changed, so the new key is tried at once. */

@@ -104,7 +104,13 @@ export interface HeadlessAgentResult {
  */
 export interface HeadlessHost {
   getMcpApi: () => McpDesignApi | null;
+  /**
+   * The files the run wrote. Rejects, in the words of the editor's toast, when
+   * the run failed or went past an artboard, which the CLI reports as a
+   * failed export.
+   */
   exportImages: (selection: HeadlessExportSelection) => Promise<HeadlessSaved[]>;
+  /** As exportImages, for the MP4 run. */
   exportVideo: (request: unknown) => Promise<HeadlessSaved[]>;
   capture: (
     artboardIds: string[],

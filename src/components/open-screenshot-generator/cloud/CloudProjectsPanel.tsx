@@ -11,7 +11,7 @@
 // editor come in as props: saving what is currently open, and opening one of
 // these into the canvas.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   CheckIcon,
   CloudUploadIcon,
@@ -40,11 +40,13 @@ import { useToast } from '@/hooks/use-toast';
 import { formatBytes } from '@/lib/account/projectBundle';
 import {
   buildShareUrl,
+  cloudApi,
   deleteCloudProject,
   listCloudProjects,
   setCloudProjectShared,
   type CloudProject,
 } from '@/lib/cloud';
+import { subscribeDiscoverSession } from '@/lib/discover/session';
 
 export interface CloudProjectsPanelProps {
   /** Re-list whenever this flips true, so opening the dialog refreshes. */
@@ -62,6 +64,8 @@ export interface CloudProjectsPanelProps {
   localProjectIds: Set<string>;
   /** Called after a project is opened, so the host can close itself. */
   onOpened?: () => void;
+  /** What to say while signed out, when the host knows more than this panel. */
+  signedOutText?: string;
 }
 
 /**
@@ -80,6 +84,16 @@ function whenLabel(value: string): string {
   });
 }
 
+/** The account whose projects the box would list, or null when signed out. */
+function signedInAccount(): string | null {
+  return cloudApi.accountId();
+}
+
+/** Signed out, on the server and during hydration. */
+function noAccount(): string | null {
+  return null;
+}
+
 export function CloudProjectsPanel({
   isVisible,
   isSignedIn,
@@ -90,6 +104,7 @@ export function CloudProjectsPanel({
   onOpenProject,
   localProjectIds,
   onOpened,
+  signedOutText,
 }: CloudProjectsPanelProps) {
   const { toast } = useToast();
   const [projects, setProjects] = useState<CloudProject[] | null>(null);
@@ -100,28 +115,48 @@ export function CloudProjectsPanel({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<CloudProject | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  /*
+   * Whose projects these are. Another account can sign in with this panel open,
+   * when the storage account behind the session changes. That lists again, and
+   * a list still on its way for the account before is dropped rather than
+   * shown under the new one.
+   */
+  const accountId = useSyncExternalStore(subscribeDiscoverSession, signedInAccount, noAccount);
+  /** Bumped by every refresh, so only the newest one writes to the list. */
+  const listCall = useRef(0);
 
   const refresh = useCallback(async () => {
+    const call = ++listCall.current;
     if (!isSignedIn) {
       setProjects(null);
+      setIsListing(false);
       return;
     }
     setIsListing(true);
     setError(null);
     try {
       const page = await listCloudProjects();
+      if (call !== listCall.current || page.accountId !== cloudApi.accountId()) return;
       setProjects(page.projects);
       setLimit(page.limit);
     } catch (err) {
+      if (call !== listCall.current) return;
       setError(err instanceof Error ? err.message : 'Those could not be listed.');
     } finally {
-      setIsListing(false);
+      if (call === listCall.current) setIsListing(false);
     }
   }, [isSignedIn]);
 
+  // Before the refresh below, so a new account never sees the last one's list.
+  useEffect(() => {
+    setProjects(null);
+    setLimit(0);
+    setError(null);
+  }, [accountId]);
+
   useEffect(() => {
     if (isVisible) void refresh();
-  }, [isVisible, refresh]);
+  }, [isVisible, refresh, accountId]);
 
   const handleOpen = async (project: CloudProject, asCopy: boolean) => {
     setBusyId(project.id);
@@ -236,7 +271,7 @@ export function CloudProjectsPanel({
   if (!isSignedIn) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        Connecting an account above is what gives you somewhere to save.
+        {signedOutText ?? 'Connecting an account above is what gives you somewhere to save.'}
       </p>
     );
   }

@@ -256,8 +256,8 @@ migrate(
       ],
       [
         'max_cloud_projects',
-        '30',
-        'How many projects one account may keep here. A save that would create the thirty-first is refused with a message naming the number; overwriting one of the thirty always works, so nobody is locked out of the project they are in.',
+        '5',
+        'Maximum cloud projects per account. People can still update projects they already saved',
       ],
       [
         'max_cloud_doc_bytes',

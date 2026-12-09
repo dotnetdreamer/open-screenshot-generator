@@ -1,0 +1,4752 @@
+{
+  "id": "template_stepjam_clubs",
+  "name": "Stepjam Step Clubs",
+  "description": "App Store & Play Store screenshots for a step counter, walking challenge, step club, pedometer or fitness game app. Heavy Outfit headlines in dark olive on lime, each with one word in a dark label that leans. Six boards: friends on a walking route with name tags and pointers above gold, silver and bronze result cards, a You vs Leo duel card popping out of a dark leaderboard, club cards with member photos and join buttons, a hand holding a streak calendar beside a 3D flame, a weekly stats card with chat bubbles and a handwritten checklist, and a tilted phone with a glowing night walk map. The route, cards, chips, labels, bars, bubbles and the checklist are shapes and text, so their colours and words change in the editor. The medals, trophy, bolt, flame and sneaker are 3D pictures and the fire, party popper and bullseye are emoji pictures in the Images palette, the faces are Portraits library photos, the hand is a library photo, and the screens in the phones are pictures: swap them for your own. Names, step counts, points, club details and messages are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/stepjam-clubs.jpg",
+  "timestamp": "2026-12-06T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "sj_b1",
+      "name": "Every step earns you points",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 356
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_head",
+          "groupName": "Headline",
+          "content": "Every step\nearns you",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj1_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 466
+          },
+          "size": {
+            "width": 595,
+            "height": 171
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj1_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj1_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 459.1
+          },
+          "size": {
+            "width": 595,
+            "height": 185
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj1_head",
+          "groupName": "Headline",
+          "content": "POINTS",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj1_trophy",
+          "type": "image",
+          "name": "Trophy (3D picture)",
+          "position": {
+            "x": 905,
+            "y": 760
+          },
+          "size": {
+            "width": 234.3,
+            "height": 300
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "imageSrc": "/elements/images/objects/object-trophy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj1_road",
+          "type": "shape",
+          "name": "Route",
+          "position": {
+            "x": 20,
+            "y": 1010
+          },
+          "size": {
+            "width": 1040,
+            "height": 640
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 44,
+          "customPath": "M 40 550 C 190 575 195 320 380 280 C 590 240 610 450 810 400 C 980 355 955 120 1010 40",
+          "specialProps": {
+            "viewBox": "0 0 1040 640",
+            "strokeOnly": true,
+            "baseStrokeWidth": 44
+          }
+        },
+        {
+          "id": "sj1_road_line",
+          "type": "shape",
+          "name": "Route centre line",
+          "position": {
+            "x": 20,
+            "y": 1010
+          },
+          "size": {
+            "width": 1040,
+            "height": 640
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "custom-svg",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M 40 550 C 190 575 195 320 380 280 C 590 240 610 450 810 400 C 980 355 955 120 1010 40",
+          "specialProps": {
+            "viewBox": "0 0 1040 640",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6
+          }
+        },
+        {
+          "id": "sj1_start",
+          "type": "shape",
+          "name": "Start",
+          "position": {
+            "x": 26,
+            "y": 1526
+          },
+          "size": {
+            "width": 68,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#14200A",
+          "strokeWidth": 12
+        },
+        {
+          "id": "sj1_leo_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 200.6,
+            "y": 1242.3
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_leo_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 212.6,
+            "y": 1254.3
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_leo_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 212.6,
+            "y": 1254.3
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "imageSrc": "/elements/images/portraits/portrait-as488338515.png",
+          "objectFit": "cover",
+          "borderRadius": 88
+        },
+        {
+          "id": "sj1_leo_cursor",
+          "type": "shape",
+          "name": "Cursor",
+          "position": {
+            "x": 350.6,
+            "y": 1392.3
+          },
+          "size": {
+            "width": 64,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "custom-svg",
+          "fillColor": "#6EC1FF",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5,
+          "customPath": "M6 4 L6 80 L26 62 L40 94 L56 87 L42 56 L70 55 Z",
+          "specialProps": {
+            "viewBox": "0 0 76 100"
+          }
+        },
+        {
+          "id": "sj1_leo_tag_bg",
+          "type": "shape",
+          "name": "Name tag",
+          "position": {
+            "x": 400.6,
+            "y": 1456.3
+          },
+          "size": {
+            "width": 150,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "rectangle",
+          "fillColor": "#6EC1FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 43
+        },
+        {
+          "id": "sj1_leo_tag_text",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 400.6,
+            "y": 1470.3
+          },
+          "size": {
+            "width": 150,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "content": "Leo",
+          "fontSize": 13.2,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj1_you_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 518.8,
+            "y": 1253.8
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_you_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 530.8,
+            "y": 1265.8
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_you_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 530.8,
+            "y": 1265.8
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "imageSrc": "/elements/images/portraits/portrait-as479584352.png",
+          "objectFit": "cover",
+          "borderRadius": 88
+        },
+        {
+          "id": "sj1_you_cursor",
+          "type": "shape",
+          "name": "Cursor",
+          "position": {
+            "x": 668.8,
+            "y": 1403.8
+          },
+          "size": {
+            "width": 64,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "custom-svg",
+          "fillColor": "#14200A",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5,
+          "customPath": "M6 4 L6 80 L26 62 L40 94 L56 87 L42 56 L70 55 Z",
+          "specialProps": {
+            "viewBox": "0 0 76 100"
+          }
+        },
+        {
+          "id": "sj1_you_tag_bg",
+          "type": "shape",
+          "name": "Name tag",
+          "position": {
+            "x": 718.8,
+            "y": 1467.8
+          },
+          "size": {
+            "width": 150,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 43
+        },
+        {
+          "id": "sj1_you_tag_text",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 718.8,
+            "y": 1481.7
+          },
+          "size": {
+            "width": 150,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "content": "You",
+          "fontSize": 13.2,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj1_mia_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 884.8,
+            "y": 1098.3
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_mia_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 896.8,
+            "y": 1110.3
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj1_mia_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 896.8,
+            "y": 1110.3
+          },
+          "size": {
+            "width": 176,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "imageSrc": "/elements/images/portraits/portrait-as133944415.png",
+          "objectFit": "cover",
+          "borderRadius": 88
+        },
+        {
+          "id": "sj1_mia_cursor",
+          "type": "shape",
+          "name": "Cursor",
+          "position": {
+            "x": 870.8,
+            "y": 1248.3
+          },
+          "size": {
+            "width": 64,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF5C8A",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5,
+          "customPath": "M70 4 L70 80 L50 62 L36 94 L20 87 L34 56 L6 55 Z",
+          "specialProps": {
+            "viewBox": "0 0 76 100"
+          }
+        },
+        {
+          "id": "sj1_mia_tag_bg",
+          "type": "shape",
+          "name": "Name tag",
+          "position": {
+            "x": 734.8,
+            "y": 1312.3
+          },
+          "size": {
+            "width": 150,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "shapeType": "rectangle",
+          "fillColor": "#FF5C8A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 43
+        },
+        {
+          "id": "sj1_mia_tag_text",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 734.8,
+            "y": 1326.3
+          },
+          "size": {
+            "width": 150,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj1_route",
+          "groupName": "Route and players",
+          "content": "Mia",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj1_gold_bg",
+          "type": "shape",
+          "name": "Result card",
+          "position": {
+            "x": 120,
+            "y": 1690
+          },
+          "size": {
+            "width": 900,
+            "height": 216
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.16)"
+          },
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "sj1_gold_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 156.2,
+            "y": 1729.8
+          },
+          "size": {
+            "width": 149.7,
+            "height": 160
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "imageSrc": "/elements/images/objects/object-medal-gold.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj1_gold_title",
+          "type": "text",
+          "name": "Result (sample)",
+          "position": {
+            "x": 340.9,
+            "y": 1730.1
+          },
+          "size": {
+            "width": 450,
+            "height": 71
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "content": "Mia took gold",
+          "fontSize": 15,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_gold_steps",
+          "type": "text",
+          "name": "Steps (sample)",
+          "position": {
+            "x": 343,
+            "y": 1802.1
+          },
+          "size": {
+            "width": 450,
+            "height": 52
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "content": "14,208 steps",
+          "fontSize": 10.8,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_gold_pts_bg",
+          "type": "shape",
+          "name": "Points chip",
+          "position": {
+            "x": 783.8,
+            "y": 1745.1
+          },
+          "size": {
+            "width": 196,
+            "height": 84
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "sj1_gold_pts_text",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 783.8,
+            "y": 1760.7
+          },
+          "size": {
+            "width": 196,
+            "height": 53
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "sj1_gold",
+          "groupName": "Gold result card",
+          "content": "+120 pts",
+          "fontSize": 12,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj1_silver_bg",
+          "type": "shape",
+          "name": "Result card",
+          "position": {
+            "x": 190,
+            "y": 1946
+          },
+          "size": {
+            "width": 900,
+            "height": 216
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.16)"
+          },
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "sj1_silver_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 226.1,
+            "y": 1965.1
+          },
+          "size": {
+            "width": 149.7,
+            "height": 160
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "imageSrc": "/elements/images/objects/object-medal-silver.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj1_silver_title",
+          "type": "text",
+          "name": "Result (sample)",
+          "position": {
+            "x": 412.9,
+            "y": 1985.9
+          },
+          "size": {
+            "width": 450,
+            "height": 71
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "content": "You took silver",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_silver_steps",
+          "type": "text",
+          "name": "Steps (sample)",
+          "position": {
+            "x": 411.2,
+            "y": 2057.9
+          },
+          "size": {
+            "width": 450,
+            "height": 52
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "content": "13,950 steps",
+          "fontSize": 10.8,
+          "color": "#A9B693",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_silver_pts_bg",
+          "type": "shape",
+          "name": "Points chip",
+          "position": {
+            "x": 853.9,
+            "y": 2020.2
+          },
+          "size": {
+            "width": 196,
+            "height": 84
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "shapeType": "rectangle",
+          "fillColor": "#C8F03C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "sj1_silver_pts_text",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 853.9,
+            "y": 2035.8
+          },
+          "size": {
+            "width": 196,
+            "height": 53
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "sj1_silver",
+          "groupName": "Silver result card",
+          "content": "+80 pts",
+          "fontSize": 12,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj1_bronze_bg",
+          "type": "shape",
+          "name": "Result card",
+          "position": {
+            "x": 136,
+            "y": 2202
+          },
+          "size": {
+            "width": 900,
+            "height": 216
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.16)"
+          },
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "sj1_bronze_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 172.1,
+            "y": 2238.9
+          },
+          "size": {
+            "width": 149.7,
+            "height": 160
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "imageSrc": "/elements/images/objects/object-medal-bronze.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj1_bronze_title",
+          "type": "text",
+          "name": "Result (sample)",
+          "position": {
+            "x": 357.2,
+            "y": 2242.1
+          },
+          "size": {
+            "width": 450,
+            "height": 71
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "content": "Leo took bronze",
+          "fontSize": 15,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_bronze_steps",
+          "type": "text",
+          "name": "Steps (sample)",
+          "position": {
+            "x": 358.8,
+            "y": 2314.1
+          },
+          "size": {
+            "width": 450,
+            "height": 52
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "content": "12,746 steps",
+          "fontSize": 10.8,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj1_bronze_pts_bg",
+          "type": "shape",
+          "name": "Points chip",
+          "position": {
+            "x": 799.9,
+            "y": 2259.8
+          },
+          "size": {
+            "width": 196,
+            "height": 84
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "sj1_bronze_pts_text",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 799.9,
+            "y": 2275.4
+          },
+          "size": {
+            "width": 196,
+            "height": 53
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "sj1_bronze",
+          "groupName": "Bronze result card",
+          "content": "+50 pts",
+          "fontSize": 12,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    },
+    {
+      "id": "sj_b2",
+      "name": "Dare friends to a step duel",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 356
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj2_head",
+          "groupName": "Headline",
+          "content": "Dare friends\nto a",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj2_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 466
+          },
+          "size": {
+            "width": 811,
+            "height": 171
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj2_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj2_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 459.1
+          },
+          "size": {
+            "width": 811,
+            "height": 185
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj2_head",
+          "groupName": "Headline",
+          "content": "STEP DUEL",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 173,
+            "y": 704
+          },
+          "size": {
+            "width": 860,
+            "height": 1806
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(20,32,10,0.3)"
+          },
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/stepjam-screen-duel.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B2412"
+        },
+        {
+          "id": "sj2_vs_bg",
+          "type": "shape",
+          "name": "Duel card",
+          "position": {
+            "x": 192,
+            "y": 1005.1
+          },
+          "size": {
+            "width": 821.9,
+            "height": 493.2
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 70,
+            "color": "rgba(20,32,10,0.3)"
+          },
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "rectangle",
+          "fillColor": "#C8F03C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 62.20067661691543
+        },
+        {
+          "id": "sj2_vs_you_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 261.4,
+            "y": 1053.7
+          },
+          "size": {
+            "width": 173.3,
+            "height": 173.3
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj2_vs_you_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 270.3,
+            "y": 1062.6
+          },
+          "size": {
+            "width": 155.5,
+            "height": 155.5
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj2_vs_you_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 270.3,
+            "y": 1062.6
+          },
+          "size": {
+            "width": 155.5,
+            "height": 155.5
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "imageSrc": "/elements/images/portraits/portrait-as479584352.png",
+          "objectFit": "cover",
+          "borderRadius": 77.75084577114428
+        },
+        {
+          "id": "sj2_vs_leo_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 753.3,
+            "y": 1019.3
+          },
+          "size": {
+            "width": 173.3,
+            "height": 173.3
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj2_vs_leo_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 762.2,
+            "y": 1028.2
+          },
+          "size": {
+            "width": 155.5,
+            "height": 155.5
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj2_vs_leo_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 762.2,
+            "y": 1028.2
+          },
+          "size": {
+            "width": 155.5,
+            "height": 155.5
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "imageSrc": "/elements/images/portraits/portrait-as488338515.png",
+          "objectFit": "cover",
+          "borderRadius": 77.75084577114428
+        },
+        {
+          "id": "sj2_vs_you_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 222.9,
+            "y": 1235.8
+          },
+          "size": {
+            "width": 266.6,
+            "height": 44
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "You",
+          "fontSize": 10,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_vs_you_steps",
+          "type": "text",
+          "name": "Steps (sample)",
+          "position": {
+            "x": 226.8,
+            "y": 1269.3
+          },
+          "size": {
+            "width": 266.6,
+            "height": 88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "13,950",
+          "fontSize": 20,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.8
+        },
+        {
+          "id": "sj2_vs_you_unit",
+          "type": "text",
+          "name": "Unit",
+          "position": {
+            "x": 230.4,
+            "y": 1346.7
+          },
+          "size": {
+            "width": 266.6,
+            "height": 36
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "steps",
+          "fontSize": 8,
+          "color": "#55643F",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_vs_leo_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 714.9,
+            "y": 1201.4
+          },
+          "size": {
+            "width": 266.6,
+            "height": 44
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "Leo",
+          "fontSize": 10,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_vs_leo_steps",
+          "type": "text",
+          "name": "Steps (sample)",
+          "position": {
+            "x": 718.8,
+            "y": 1234.9
+          },
+          "size": {
+            "width": 266.6,
+            "height": 88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "12,746",
+          "fontSize": 20,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.8
+        },
+        {
+          "id": "sj2_vs_leo_unit",
+          "type": "text",
+          "name": "Unit",
+          "position": {
+            "x": 722.4,
+            "y": 1312.3
+          },
+          "size": {
+            "width": 266.6,
+            "height": 36
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "steps",
+          "fontSize": 8,
+          "color": "#55643F",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_vs_mid",
+          "type": "shape",
+          "name": "VS badge",
+          "position": {
+            "x": 541,
+            "y": 1103.1
+          },
+          "size": {
+            "width": 111.1,
+            "height": 111.1
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj2_vs_mid_text",
+          "type": "text",
+          "name": "VS",
+          "position": {
+            "x": 541,
+            "y": 1133.7
+          },
+          "size": {
+            "width": 111.1,
+            "height": 50
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "VS",
+          "fontSize": 11.3,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_vs_track",
+          "type": "shape",
+          "name": "Tug track",
+          "position": {
+            "x": 249.9,
+            "y": 1364.7
+          },
+          "size": {
+            "width": 724.2,
+            "height": 31.1
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(20,32,10,0.16)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15.550169154228858
+        },
+        {
+          "id": "sj2_vs_fill",
+          "type": "shape",
+          "name": "Tug fill (sample)",
+          "position": {
+            "x": 250.3,
+            "y": 1376.8
+          },
+          "size": {
+            "width": 376.5,
+            "height": 31.1
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 15.550169154228858
+        },
+        {
+          "id": "sj2_vs_knob",
+          "type": "shape",
+          "name": "Tug knob",
+          "position": {
+            "x": 599.8,
+            "y": 1352.6
+          },
+          "size": {
+            "width": 53.3,
+            "height": 53.3
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#14200A",
+          "strokeWidth": 8.885810945273633
+        },
+        {
+          "id": "sj2_vs_lead",
+          "type": "text",
+          "name": "Lead (sample)",
+          "position": {
+            "x": 254.3,
+            "y": 1421.7
+          },
+          "size": {
+            "width": 724.2,
+            "height": 42
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj2_phone",
+          "groupName": "Phone and duel card",
+          "content": "You're 1,204 steps ahead",
+          "fontSize": 9.3,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj2_bolt",
+          "type": "image",
+          "name": "Lightning bolt (3D picture)",
+          "position": {
+            "x": 930,
+            "y": 560
+          },
+          "size": {
+            "width": 259.2,
+            "height": 380
+          },
+          "rotation": 14,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-bolt.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj2_fire",
+          "type": "image",
+          "name": "Fire (emoji picture)",
+          "position": {
+            "x": 30,
+            "y": 2160
+          },
+          "size": {
+            "width": 258.4,
+            "height": 330
+          },
+          "rotation": -10,
+          "scale": 1,
+          "imageSrc": "/elements/images/emoji/emoji-fire.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    },
+    {
+      "id": "sj_b3",
+      "name": "Start your own club, or join one",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 356
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_head",
+          "groupName": "Headline",
+          "content": "Start your\nown club, or",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj3_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 466
+          },
+          "size": {
+            "width": 739,
+            "height": 171
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj3_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj3_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 459.1
+          },
+          "size": {
+            "width": 739,
+            "height": 185
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj3_head",
+          "groupName": "Headline",
+          "content": "JOIN ONE",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj3_c1_bg",
+          "type": "shape",
+          "name": "Club card",
+          "position": {
+            "x": 70,
+            "y": 740
+          },
+          "size": {
+            "width": 1066,
+            "height": 420
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.14)"
+          },
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "sj3_c1_badge",
+          "type": "shape",
+          "name": "Club badge",
+          "position": {
+            "x": 114,
+            "y": 784
+          },
+          "size": {
+            "width": 196,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFE2CC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "sj3_c1_pic",
+          "type": "image",
+          "name": "Club picture",
+          "position": {
+            "x": 137,
+            "y": 826
+          },
+          "size": {
+            "width": 183,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/objects/object-sneaker.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj3_c1_name",
+          "type": "text",
+          "name": "Club name (sample)",
+          "position": {
+            "x": 346,
+            "y": 800
+          },
+          "size": {
+            "width": 740,
+            "height": 83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "content": "Sunrise Striders",
+          "fontSize": 17.4,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "sj3_c1_sub",
+          "type": "text",
+          "name": "Club details (sample)",
+          "position": {
+            "x": 346,
+            "y": 880
+          },
+          "size": {
+            "width": 740,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "content": "Public, 1.2 km away",
+          "fontSize": 11.4,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj3_c1_m1_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 113,
+            "y": 1021
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m1_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 120,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m1_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 120,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as572592392.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c1_m2_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 191,
+            "y": 1021
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m2_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 198,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m2_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 198,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as303512281.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c1_m3_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 269,
+            "y": 1021
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m3_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 276,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m3_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 276,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as163642346.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c1_m4_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 347,
+            "y": 1021
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m4_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 354,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c1_m4_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 354,
+            "y": 1028
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as342057151.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c1_more_bg",
+          "type": "shape",
+          "name": "Member count",
+          "position": {
+            "x": 448,
+            "y": 1034
+          },
+          "size": {
+            "width": 132,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF3E2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "sj3_c1_more_text",
+          "type": "text",
+          "name": "Member count (sample)",
+          "position": {
+            "x": 448,
+            "y": 1051.6
+          },
+          "size": {
+            "width": 132,
+            "height": 45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "content": "+38",
+          "fontSize": 10.2,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_c1_btn_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 872,
+            "y": 1022
+          },
+          "size": {
+            "width": 220,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "sj3_c1_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 872,
+            "y": 1046.3
+          },
+          "size": {
+            "width": 220,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c1",
+          "groupName": "Club card",
+          "content": "Join",
+          "fontSize": 12.6,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_c2_bg",
+          "type": "shape",
+          "name": "Club card",
+          "position": {
+            "x": 70,
+            "y": 1196
+          },
+          "size": {
+            "width": 1066,
+            "height": 420
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.14)"
+          },
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "sj3_c2_badge",
+          "type": "shape",
+          "name": "Club badge",
+          "position": {
+            "x": 114,
+            "y": 1240
+          },
+          "size": {
+            "width": 196,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#DDEFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "sj3_c2_pic",
+          "type": "image",
+          "name": "Club picture",
+          "position": {
+            "x": 137,
+            "y": 1263
+          },
+          "size": {
+            "width": 146.9,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/emoji/emoji-party.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj3_c2_name",
+          "type": "text",
+          "name": "Club name (sample)",
+          "position": {
+            "x": 346,
+            "y": 1256
+          },
+          "size": {
+            "width": 740,
+            "height": 83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "content": "Lunch Loop Crew",
+          "fontSize": 17.4,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "sj3_c2_sub",
+          "type": "text",
+          "name": "Club details (sample)",
+          "position": {
+            "x": 346,
+            "y": 1336
+          },
+          "size": {
+            "width": 740,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "content": "Invite only, 12 members",
+          "fontSize": 11.4,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj3_c2_m1_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 113,
+            "y": 1477
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m1_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 120,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m1_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 120,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as133944415.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c2_m2_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 191,
+            "y": 1477
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m2_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 198,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m2_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 198,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as488338515.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c2_m3_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 269,
+            "y": 1477
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m3_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 276,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c2_m3_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 276,
+            "y": 1484
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as203786863.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c2_more_bg",
+          "type": "shape",
+          "name": "Member count",
+          "position": {
+            "x": 370,
+            "y": 1490
+          },
+          "size": {
+            "width": 132,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF3E2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "sj3_c2_more_text",
+          "type": "text",
+          "name": "Member count (sample)",
+          "position": {
+            "x": 370,
+            "y": 1507.6
+          },
+          "size": {
+            "width": 132,
+            "height": 45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "content": "+9",
+          "fontSize": 10.2,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_c2_btn_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 842,
+            "y": 1478
+          },
+          "size": {
+            "width": 250,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "sj3_c2_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 842,
+            "y": 1502.3
+          },
+          "size": {
+            "width": 250,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c2",
+          "groupName": "Club card",
+          "content": "Joined",
+          "fontSize": 12.6,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_c3_bg",
+          "type": "shape",
+          "name": "Club card",
+          "position": {
+            "x": 70,
+            "y": 1652
+          },
+          "size": {
+            "width": 1066,
+            "height": 420
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(20,32,10,0.14)"
+          },
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "sj3_c3_badge",
+          "type": "shape",
+          "name": "Club badge",
+          "position": {
+            "x": 114,
+            "y": 1696
+          },
+          "size": {
+            "width": 196,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFE1EA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "sj3_c3_pic",
+          "type": "image",
+          "name": "Club picture",
+          "position": {
+            "x": 137,
+            "y": 1719
+          },
+          "size": {
+            "width": 160.7,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/emoji/emoji-target.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj3_c3_name",
+          "type": "text",
+          "name": "Club name (sample)",
+          "position": {
+            "x": 346,
+            "y": 1712
+          },
+          "size": {
+            "width": 740,
+            "height": 83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "content": "10K a Day Club",
+          "fontSize": 17.4,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "sj3_c3_sub",
+          "type": "text",
+          "name": "Club details (sample)",
+          "position": {
+            "x": 346,
+            "y": 1792
+          },
+          "size": {
+            "width": 740,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "content": "Public, 86 members",
+          "fontSize": 11.4,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj3_c3_m1_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 113,
+            "y": 1933
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m1_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 120,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m1_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 120,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as168466766.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c3_m2_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 191,
+            "y": 1933
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m2_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 198,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m2_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 198,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as187373690.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c3_m3_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 269,
+            "y": 1933
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m3_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 276,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m3_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 276,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as171305309.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c3_m4_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 347,
+            "y": 1933
+          },
+          "size": {
+            "width": 106,
+            "height": 106
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m4_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 354,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_c3_m4_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 354,
+            "y": 1940
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "imageSrc": "/elements/images/portraits/portrait-as244803340.png",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "sj3_c3_more_bg",
+          "type": "shape",
+          "name": "Member count",
+          "position": {
+            "x": 448,
+            "y": 1946
+          },
+          "size": {
+            "width": 132,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF3E2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "sj3_c3_more_text",
+          "type": "text",
+          "name": "Member count (sample)",
+          "position": {
+            "x": 448,
+            "y": 1963.6
+          },
+          "size": {
+            "width": 132,
+            "height": 45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "content": "+82",
+          "fontSize": 10.2,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_c3_btn_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 872,
+            "y": 1934
+          },
+          "size": {
+            "width": 220,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "sj3_c3_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 872,
+            "y": 1958.3
+          },
+          "size": {
+            "width": 220,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_c3",
+          "groupName": "Club card",
+          "content": "Join",
+          "fontSize": 12.6,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj3_create_bg",
+          "type": "shape",
+          "name": "Create card",
+          "position": {
+            "x": 70,
+            "y": 2180
+          },
+          "size": {
+            "width": 1066,
+            "height": 230
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_create",
+          "groupName": "Create a club",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#14200A",
+          "strokeWidth": 6,
+          "borderRadius": 56
+        },
+        {
+          "id": "sj3_create_plus_bg",
+          "type": "shape",
+          "name": "Plus button",
+          "position": {
+            "x": 120,
+            "y": 2230
+          },
+          "size": {
+            "width": 130,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_create",
+          "groupName": "Create a club",
+          "shapeType": "circle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj3_create_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 145,
+            "y": 2255
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_create",
+          "groupName": "Create a club",
+          "shapeType": "custom-svg",
+          "fillColor": "#C8F03C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M50 18 V82 M18 50 H82",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 12
+          }
+        },
+        {
+          "id": "sj3_create_title",
+          "type": "text",
+          "name": "Create title",
+          "position": {
+            "x": 290,
+            "y": 2224
+          },
+          "size": {
+            "width": 800,
+            "height": 83
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_create",
+          "groupName": "Create a club",
+          "content": "Create a club",
+          "fontSize": 17.4,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "sj3_create_sub",
+          "type": "text",
+          "name": "Create details",
+          "position": {
+            "x": 290,
+            "y": 2302
+          },
+          "size": {
+            "width": 800,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj3_create",
+          "groupName": "Create a club",
+          "content": "Pick a name, then invite your people",
+          "fontSize": 11.4,
+          "color": "#3E4C2B",
+          "fontFamily": "Outfit",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    },
+    {
+      "id": "sj_b4",
+      "name": "Never break the streak",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 356
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj4_head",
+          "groupName": "Headline",
+          "content": "Never break\nthe",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj4_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 466
+          },
+          "size": {
+            "width": 630,
+            "height": 171
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj4_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj4_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 459.1
+          },
+          "size": {
+            "width": 630,
+            "height": 185
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj4_head",
+          "groupName": "Headline",
+          "content": "STREAK",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj4_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 118,
+            "y": 710.5
+          },
+          "size": {
+            "width": 1832.4,
+            "height": 2499.9
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj4_phone",
+          "groupName": "Hand and phone",
+          "imageSrc": "/elements/images/touch/touch-as522881486.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 193,
+            "y": 720
+          },
+          "size": {
+            "width": 820,
+            "height": 1722
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj4_phone",
+          "groupName": "Hand and phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/stepjam-screen-streak.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B2412"
+        },
+        {
+          "id": "sj4_flame",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 880,
+            "y": 560
+          },
+          "size": {
+            "width": 275,
+            "height": 440
+          },
+          "rotation": 10,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    },
+    {
+      "id": "sj_b5",
+      "name": "Stats worth showing off",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 204
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_head",
+          "groupName": "Headline",
+          "content": "Stats worth",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj5_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 314
+          },
+          "size": {
+            "width": 1068,
+            "height": 171
+          },
+          "rotation": -2.5,
+          "scale": 1,
+          "groupId": "sj5_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj5_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 307.1
+          },
+          "size": {
+            "width": 1068,
+            "height": 185
+          },
+          "rotation": -2.5,
+          "scale": 1,
+          "groupId": "sj5_head",
+          "groupName": "Headline",
+          "content": "SHOWING OFF",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj5_card_bg",
+          "type": "shape",
+          "name": "Stats card",
+          "position": {
+            "x": 70,
+            "y": 590
+          },
+          "size": {
+            "width": 1066,
+            "height": 970
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 70,
+            "color": "rgba(20,32,10,0.16)"
+          },
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "sj5_card_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 130,
+            "y": 656
+          },
+          "size": {
+            "width": 420,
+            "height": 77
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "This week",
+          "fontSize": 16.2,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1.1,
+          "letterSpacing": -0.5
+        },
+        {
+          "id": "sj5_toggle_bg",
+          "type": "shape",
+          "name": "Toggle",
+          "position": {
+            "x": 636,
+            "y": 640
+          },
+          "size": {
+            "width": 440,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#F0F4E6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "sj5_toggle_on_bg",
+          "type": "shape",
+          "name": "Toggle on",
+          "position": {
+            "x": 646,
+            "y": 650
+          },
+          "size": {
+            "width": 206,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "sj5_toggle_on_text",
+          "type": "text",
+          "name": "Toggle label",
+          "position": {
+            "x": 646,
+            "y": 666.9
+          },
+          "size": {
+            "width": 206,
+            "height": 51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "Steps",
+          "fontSize": 11.4,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_toggle_off",
+          "type": "text",
+          "name": "Toggle label",
+          "position": {
+            "x": 852,
+            "y": 666.9
+          },
+          "size": {
+            "width": 214,
+            "height": 51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "Distance",
+          "fontSize": 11.4,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_total",
+          "type": "text",
+          "name": "Total steps (sample)",
+          "position": {
+            "x": 122,
+            "y": 766
+          },
+          "size": {
+            "width": 800,
+            "height": 278
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "68,412",
+          "fontSize": 63,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -2
+        },
+        {
+          "id": "sj5_total_unit",
+          "type": "text",
+          "name": "Unit",
+          "position": {
+            "x": 132,
+            "y": 1022
+          },
+          "size": {
+            "width": 600,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "steps this week",
+          "fontSize": 13.2,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.1
+        },
+        {
+          "id": "sj5_up_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 712,
+            "y": 1010
+          },
+          "size": {
+            "width": 364,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#C8F03C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 42
+        },
+        {
+          "id": "sj5_up_text",
+          "type": "text",
+          "name": "Weekly change (sample)",
+          "position": {
+            "x": 712,
+            "y": 1028.2
+          },
+          "size": {
+            "width": 364,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "+18% on last week",
+          "fontSize": 10.8,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_1",
+          "type": "shape",
+          "name": "Bar M (sample)",
+          "position": {
+            "x": 130,
+            "y": 1298
+          },
+          "size": {
+            "width": 100,
+            "height": 162
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_1",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 130,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "M",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_2",
+          "type": "shape",
+          "name": "Bar T (sample)",
+          "position": {
+            "x": 271,
+            "y": 1266.3
+          },
+          "size": {
+            "width": 100,
+            "height": 193.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_2",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 271,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "T",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_3",
+          "type": "shape",
+          "name": "Bar W (sample)",
+          "position": {
+            "x": 412,
+            "y": 1329.7
+          },
+          "size": {
+            "width": 100,
+            "height": 130.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_3",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 412,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "W",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_4",
+          "type": "shape",
+          "name": "Bar T (sample)",
+          "position": {
+            "x": 553,
+            "y": 1273.4
+          },
+          "size": {
+            "width": 100,
+            "height": 186.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_4",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 553,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "T",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_5",
+          "type": "shape",
+          "name": "Bar F (sample)",
+          "position": {
+            "x": 694,
+            "y": 1303.3
+          },
+          "size": {
+            "width": 100,
+            "height": 156.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_5",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 694,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "F",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_6",
+          "type": "shape",
+          "name": "Bar S (sample)",
+          "position": {
+            "x": 835,
+            "y": 1210
+          },
+          "size": {
+            "width": 100,
+            "height": 250
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_6",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 835,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "S",
+          "fontSize": 9.6,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_bar_7",
+          "type": "shape",
+          "name": "Bar S (sample)",
+          "position": {
+            "x": 976,
+            "y": 1338.5
+          },
+          "size": {
+            "width": 100,
+            "height": 121.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F7B4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "sj5_day_7",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 976,
+            "y": 1477.9
+          },
+          "size": {
+            "width": 100,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "S",
+          "fontSize": 9.6,
+          "color": "#6B7A57",
+          "fontFamily": "Outfit",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_best_bg",
+          "type": "shape",
+          "name": "Best day tag",
+          "position": {
+            "x": 780,
+            "y": 1114
+          },
+          "size": {
+            "width": 210,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 38
+        },
+        {
+          "id": "sj5_best_text",
+          "type": "text",
+          "name": "Best day (sample)",
+          "position": {
+            "x": 780,
+            "y": 1128.2
+          },
+          "size": {
+            "width": 210,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_stats",
+          "groupName": "Stats card",
+          "content": "14,208",
+          "fontSize": 10.8,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_mia_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 84,
+            "y": 1624
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj5_mia_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 92,
+            "y": 1632
+          },
+          "size": {
+            "width": 116,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj5_mia_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 92,
+            "y": 1632
+          },
+          "size": {
+            "width": 116,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "imageSrc": "/elements/images/portraits/portrait-as133944415.png",
+          "objectFit": "cover",
+          "borderRadius": 58
+        },
+        {
+          "id": "sj5_b1_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 232,
+            "y": 1631
+          },
+          "size": {
+            "width": 600,
+            "height": 118
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(20,32,10,0.12)"
+          },
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 59
+        },
+        {
+          "id": "sj5_b1_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 232,
+            "y": 1662.3
+          },
+          "size": {
+            "width": 600,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "content": "68k? Teach me your ways",
+          "fontSize": 12.6,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_leo_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 84,
+            "y": 1780
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj5_leo_fill",
+          "type": "shape",
+          "name": "Avatar fill",
+          "position": {
+            "x": 92,
+            "y": 1788
+          },
+          "size": {
+            "width": 116,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "circle",
+          "fillColor": "#E3EBCF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj5_leo_photo",
+          "type": "image",
+          "name": "Photo (library)",
+          "position": {
+            "x": 92,
+            "y": 1788
+          },
+          "size": {
+            "width": 116,
+            "height": 116
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "imageSrc": "/elements/images/portraits/portrait-as488338515.png",
+          "objectFit": "cover",
+          "borderRadius": 58
+        },
+        {
+          "id": "sj5_b2_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 232,
+            "y": 1787
+          },
+          "size": {
+            "width": 470,
+            "height": 118
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(20,32,10,0.12)"
+          },
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 59
+        },
+        {
+          "id": "sj5_b2_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 232,
+            "y": 1818.3
+          },
+          "size": {
+            "width": 470,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "content": "Rematch next week",
+          "fontSize": 12.6,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_b3_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 640,
+            "y": 1943
+          },
+          "size": {
+            "width": 496,
+            "height": 118
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 36,
+            "color": "rgba(20,32,10,0.12)"
+          },
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 59
+        },
+        {
+          "id": "sj5_b3_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 640,
+            "y": 1974.3
+          },
+          "size": {
+            "width": 496,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj5_chat",
+          "groupName": "Chat",
+          "content": "Bring comfy shoes",
+          "fontSize": 12.6,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_list_bg",
+          "type": "shape",
+          "name": "Note card",
+          "position": {
+            "x": 76,
+            "y": 2120
+          },
+          "size": {
+            "width": 600,
+            "height": 420
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 44,
+            "color": "rgba(20,32,10,0.16)"
+          },
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 36
+        },
+        {
+          "id": "sj5_list_title",
+          "type": "text",
+          "name": "Note title",
+          "position": {
+            "x": 111,
+            "y": 2154
+          },
+          "size": {
+            "width": 520,
+            "height": 93
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "content": "Today's wins",
+          "fontSize": 21,
+          "color": "#14200A",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_t1_box",
+          "type": "shape",
+          "name": "Checkbox",
+          "position": {
+            "x": 117.6,
+            "y": 2276
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#14200A",
+          "strokeWidth": 5,
+          "borderRadius": 14
+        },
+        {
+          "id": "sj5_t1_tick",
+          "type": "shape",
+          "name": "Tick",
+          "position": {
+            "x": 123.1,
+            "y": 2267.6
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "custom-svg",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M14 52 L40 76 L88 18",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "sj5_t1_text",
+          "type": "text",
+          "name": "Checklist item (sample)",
+          "position": {
+            "x": 197,
+            "y": 2244.7
+          },
+          "size": {
+            "width": 460,
+            "height": 80
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "content": "10k before lunch",
+          "fontSize": 18,
+          "color": "#14200A",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_t2_box",
+          "type": "shape",
+          "name": "Checkbox",
+          "position": {
+            "x": 123.8,
+            "y": 2363.8
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#14200A",
+          "strokeWidth": 5,
+          "borderRadius": 14
+        },
+        {
+          "id": "sj5_t2_tick",
+          "type": "shape",
+          "name": "Tick",
+          "position": {
+            "x": 129.2,
+            "y": 2355.4
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "custom-svg",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M14 52 L40 76 L88 18",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "sj5_t2_text",
+          "type": "text",
+          "name": "Checklist item (sample)",
+          "position": {
+            "x": 203.1,
+            "y": 2332.5
+          },
+          "size": {
+            "width": 460,
+            "height": 80
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "content": "Beat Leo",
+          "fontSize": 18,
+          "color": "#14200A",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_t3_box",
+          "type": "shape",
+          "name": "Checkbox",
+          "position": {
+            "x": 129.9,
+            "y": 2451.6
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#14200A",
+          "strokeWidth": 5,
+          "borderRadius": 14
+        },
+        {
+          "id": "sj5_t3_tick",
+          "type": "shape",
+          "name": "Tick",
+          "position": {
+            "x": 135.3,
+            "y": 2443.2
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "shapeType": "custom-svg",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M14 52 L40 76 L88 18",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "sj5_t3_text",
+          "type": "text",
+          "name": "Checklist item (sample)",
+          "position": {
+            "x": 209.2,
+            "y": 2420.3
+          },
+          "size": {
+            "width": 460,
+            "height": 80
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "sj5_list",
+          "groupName": "Checklist",
+          "content": "Walk the dog twice",
+          "fontSize": 18,
+          "color": "#14200A",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "sj5_sneaker",
+          "type": "image",
+          "name": "Sneaker (3D picture)",
+          "position": {
+            "x": 626,
+            "y": 2150
+          },
+          "size": {
+            "width": 560,
+            "height": 342.8
+          },
+          "rotation": -12,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-sneaker.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    },
+    {
+      "id": "sj_b6",
+      "name": "Watch every route light up",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#C8F03C",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "sj6_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 153,
+            "y": 1000
+          },
+          "size": {
+            "width": 900,
+            "height": 1100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 140,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "sj6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 66,
+            "y": 104
+          },
+          "size": {
+            "width": 1080,
+            "height": 356
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "sj6_head",
+          "groupName": "Headline",
+          "content": "Watch every\nroute",
+          "fontSize": 48,
+          "color": "#14200A",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 0.95,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj6_label_bg",
+          "type": "shape",
+          "name": "Label",
+          "position": {
+            "x": 52,
+            "y": 466
+          },
+          "size": {
+            "width": 707,
+            "height": 171
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj6_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#14200A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "sj6_label",
+          "type": "text",
+          "name": "Label text",
+          "position": {
+            "x": 52,
+            "y": 459.1
+          },
+          "size": {
+            "width": 707,
+            "height": 185
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "sj6_head",
+          "groupName": "Headline",
+          "content": "LIGHT UP",
+          "fontSize": 42,
+          "color": "#C8F03C",
+          "fontFamily": "Outfit",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1
+        },
+        {
+          "id": "sj6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 183,
+            "y": 730
+          },
+          "size": {
+            "width": 840,
+            "height": 1764
+          },
+          "rotation": 5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(20,32,10,0.32)"
+          },
+          "groupId": "sj6_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/stepjam-screen-map.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B2412"
+        },
+        {
+          "id": "sj6_party",
+          "type": "image",
+          "name": "Party popper (emoji picture)",
+          "position": {
+            "x": 860,
+            "y": 330
+          },
+          "size": {
+            "width": 293.8,
+            "height": 300
+          },
+          "rotation": 8,
+          "scale": 1,
+          "imageSrc": "/elements/images/emoji/emoji-party.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "sj6_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 40,
+            "y": 2080
+          },
+          "size": {
+            "width": 318.2,
+            "height": 340
+          },
+          "rotation": -12,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-medal-gold.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D3F55A",
+        "color2": "#BDE62C",
+        "angle": 180
+      }
+    }
+  ]
+}

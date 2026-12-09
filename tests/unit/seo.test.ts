@@ -39,8 +39,10 @@ import { memoryKnowledgeStore } from '@/lib/seo/store';
 import { readPlan, googleDigest, runDigest } from '@/lib/seo/ai';
 import {
   GoogleApiOffError,
+  PageSpeedBusyError,
   analyticsReport,
   closeToPageOne,
+  cruxHistory,
   inspectUrl,
   listAnalyticsProperties,
   listSearchConsoleSites,
@@ -48,6 +50,7 @@ import {
   rate,
   readPageSpeed,
   reportWindow,
+  runPageSpeed,
   searchConsoleReport,
   type PageSpeedResult,
 } from '@/lib/seo/google';
@@ -275,6 +278,219 @@ test('fetch: redirects are followed one hop at a time, and a hop to a private ad
   const sneaky = await fetchUrl('https://a.example/sneaky', { transport });
   assert.equal(sneaky.problem, 'private');
   assert.ok(!transport.asked.some((url) => url.includes('127.0.0.1')));
+});
+
+test("fetch: a redirect's own page is let go, not left open (the eighth audit's unread answers)", async () => {
+  // In the desktop app an unread page stays open on the HTTP plugin's side until the app quits.
+  const cancelled: string[] = [];
+  const transport: Transport = {
+    manualRedirects: true,
+    send: async (url) => {
+      if (url !== 'https://a.example/old') return new Response('<p>here</p>', { status: 200, headers: { 'content-type': 'text/html' } });
+      const body = new ReadableStream({ pull() {}, cancel() { cancelled.push(url); } });
+      return new Response(body, { status: 301, headers: { location: '/new' } });
+    },
+  };
+  const followed = await fetchUrl('https://a.example/old', { transport });
+  assert.equal(followed.text, '<p>here</p>');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(cancelled, ['https://a.example/old']);
+});
+
+test('fetch in the desktop app: a Stop between the headers reaching the app and reaching the page ends the read and closes the body (ninth audit)', async () => {
+  // The HTTP plugin's Rust side, as desktopFetch.ts asks it: the request is
+  // id 1 and its answer's body id 2. The answer's headers come back only when
+  // `answer` is called, and the site sends the page 50 ms after the first read
+  // of it unless the body is closed first. With the plugin's own fetch, the
+  // page got the answer after Stop, read the page and called it checked.
+  const run = async (stopWhile: 'headers' | 'body') => {
+    const commands: string[] = [];
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let closed = false;
+    let closeRead = () => {};
+    const readClosed = new Promise<void>((resolve) => (closeRead = resolve));
+    let reads = 0;
+    let config: Record<string, unknown> | undefined;
+    const page = Array.from(new TextEncoder().encode('<p>checked</p>'));
+    const invoke = async (cmd: string, args: { rid?: number; clientConfig?: Record<string, unknown> } = {}) => {
+      commands.push(`${cmd.replace('plugin:http|', '')}${args.rid === undefined ? '' : ` ${args.rid}`}`);
+      if (cmd === 'plugin:http|fetch') {
+        config = args.clientConfig;
+        return 1;
+      }
+      if (cmd === 'plugin:http|fetch_send') {
+        if (stopWhile === 'headers') await answered;
+        return { status: 200, statusText: 'OK', url: 'https://a.example/slow', headers: [['content-type', 'text/html']], rid: 2 };
+      }
+      if (cmd === 'plugin:http|fetch_read_body') {
+        if (closed) throw 'The resource id 2 is invalid.';
+        reads += 1;
+        if (reads > 1) return [1];
+        await Promise.race([new Promise((resolve) => setTimeout(resolve, 50)), readClosed]);
+        if (closed) throw 'The resource id 2 is invalid.';
+        return [...page, 0];
+      }
+      if (cmd === 'plugin:http|fetch_cancel_body') {
+        closed = true;
+        closeRead();
+      }
+      return null;
+    };
+    const win = (globalThis as unknown as { window: Record<string, unknown> }).window;
+    win.__TAURI_INTERNALS__ = { invoke };
+    try {
+      const stop = new AbortController();
+      const asked = fetchUrl('https://a.example/slow', { signal: stop.signal });
+      const sent = stopWhile === 'headers' ? 'fetch_send 1' : 'fetch_read_body 2';
+      for (let tries = 0; tries < 200 && !commands.includes(sent); tries++) await new Promise((resolve) => setTimeout(resolve, 1));
+      assert.ok(commands.includes(sent), `${stopWhile}: ${commands.join(', ')}`);
+      stop.abort();
+      answer();
+      const fetched = await asked;
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return { fetched, commands, config };
+    } finally {
+      delete win.__TAURI_INTERNALS__;
+    }
+  };
+
+  const headers = await run('headers');
+  // The crawler still sees a redirect itself and gives up on a slow connection, as it did through the plugin's own fetch.
+  assert.equal(headers.config?.maxRedirections, 0);
+  assert.equal(headers.config?.connectTimeout, 10_000);
+  assert.equal(headers.fetched.problem, 'stopped');
+  assert.equal(headers.fetched.status, null);
+  assert.equal(headers.fetched.text, null);
+  assert.ok(headers.commands.includes('fetch_cancel_body 2'), headers.commands.join(', '));
+  assert.ok(!headers.commands.includes('fetch_read_body 2'), headers.commands.join(', '));
+
+  const body = await run('body');
+  assert.equal(body.fetched.problem, 'stopped');
+  assert.equal(body.fetched.text, null);
+  assert.ok(body.commands.includes('fetch_cancel_body 2'), body.commands.join(', '));
+});
+
+test('fetch: after a Stop nothing is asked, not even the next hop of a redirect (tenth audit)', async () => {
+  // An abort listener hears only a Stop still to come, so a read begun after
+  // Stop went out anyway, with a fresh 20 seconds to wait.
+  const transport = fakeTransport({ 'https://a.example/': { status: 200, body: '<p>hi</p>' } });
+  const gone = new AbortController();
+  gone.abort();
+  const fetched = await fetchUrl('https://a.example/', { signal: gone.signal, transport });
+  assert.equal(fetched.problem, 'stopped');
+  assert.deepEqual(transport.asked, []);
+
+  // Stop while the first hop is out: its redirect still comes back, and the
+  // address it names is never asked.
+  const stop = new AbortController();
+  const asked: string[] = [];
+  const hops: Transport = {
+    manualRedirects: true,
+    async send(url) {
+      asked.push(url);
+      if (url === 'https://a.example/old') {
+        stop.abort();
+        return new Response('', { status: 301, headers: { location: '/new' } });
+      }
+      return new Response('<p>moved</p>', { status: 200, headers: { 'content-type': 'text/html' } });
+    },
+  };
+  const moved = await fetchUrl('https://a.example/old', { signal: stop.signal, transport: hops });
+  assert.equal(moved.problem, 'stopped');
+  assert.deepEqual(asked, ['https://a.example/old']);
+});
+
+/** Settles to the error's name, "done", or "still waiting" after `ms`. */
+function settledWithin(work: Promise<unknown>, ms: number): Promise<string> {
+  return Promise.race([
+    work.then(
+      () => 'done',
+      (error: Error) => error?.name ?? String(error)
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve('still waiting'), ms)),
+  ]);
+}
+
+test('a live check stopped while robots.txt is read asks for nothing more and ends at once (tenth audit)', async () => {
+  // Every address but the home page answers in 300 ms, or fails at once when
+  // its request is cancelled, as fetch does. Before, the check went on to the
+  // sitemap after Stop, and in the app each of those reads had 20 seconds.
+  const site = { id: 'url:stop', url: 'https://pebble.example/', name: 'Pebble', source: 'address' as const, addedAt: 0 };
+  const asked: string[] = [];
+  const transport: Transport = {
+    manualRedirects: true,
+    send: (url, _accept, signal) => {
+      asked.push(url);
+      if (url === site.url) return Promise.resolve(new Response(HOME.replace(/\/pebble\//g, '/'), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+      return new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response('not found', { status: 404, headers: { 'content-type': 'text/html' } })), 300);
+        signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }, { once: true });
+      });
+    },
+  };
+  const stop = new AbortController();
+  const run = checkLiveSite(site, { signal: stop.signal, transport, pauseMs: 0 });
+  for (let tries = 0; tries < 200 && !asked.includes('https://pebble.example/robots.txt'); tries++) await new Promise((resolve) => setTimeout(resolve, 1));
+  assert.deepEqual(asked, ['https://pebble.example/', 'https://pebble.example/robots.txt']);
+  const stoppedAt = Date.now();
+  stop.abort();
+  assert.equal(await settledWithin(run, 2_000), 'AbortError');
+  assert.ok(Date.now() - stoppedAt < 150, `the check ended ${Date.now() - stoppedAt} ms after Stop`);
+  assert.deepEqual(asked, ['https://pebble.example/', 'https://pebble.example/robots.txt'], 'asked for after Stop');
+});
+
+test("a live check stopped while the browser tries the other form of the address ends as stopped, not as a site it can't read", async () => {
+  // In a browser, www.pebble.example can't be read here, so the check tries
+  // pebble.example, and Stop comes during that read. It ended with "This
+  // browser can't read other sites", the first read's problem.
+  const asked: string[] = [];
+  const stop = new AbortController();
+  const transport: Transport = {
+    manualRedirects: false,
+    send: (url, _accept, signal) => {
+      asked.push(url);
+      if (url === 'https://www.pebble.example/') return Promise.reject(new TypeError('Failed to fetch'));
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      });
+    },
+  };
+  const run = checkLiveSite({ id: 'url:www', url: 'https://www.pebble.example/', name: 'Pebble', source: 'address', addedAt: 0 }, { signal: stop.signal, transport, pauseMs: 0 });
+  for (let tries = 0; tries < 200 && asked.length < 2; tries++) await new Promise((resolve) => setTimeout(resolve, 1));
+  assert.deepEqual(asked, ['https://www.pebble.example/', 'https://pebble.example/']);
+  stop.abort();
+  assert.equal(await settledWithin(run, 1_000), 'AbortError');
+});
+
+test('a live check stopped while a page is read ends without its pause between pages (tenth audit)', async () => {
+  // The pause after each page heard only a Stop still to come, so a Stop
+  // during a page's read waited out the whole pause first.
+  const site = { id: 'url:pause', url: 'https://pebble.example/', name: 'Pebble', source: 'address' as const, addedAt: 0 };
+  const stop = new AbortController();
+  const asked: string[] = [];
+  const transport: Transport = {
+    manualRedirects: true,
+    send: (url, _accept, signal) => {
+      asked.push(url);
+      if (url === site.url) return Promise.resolve(new Response(HOME.replace(/\/pebble\//g, '/'), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+      if (url !== 'https://pebble.example/support/') return Promise.resolve(new Response('not found', { status: 404, headers: { 'content-type': 'text/html' } }));
+      // The page waits until Stop, and its read is cancelled.
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      });
+    },
+  };
+  const run = checkLiveSite(site, { signal: stop.signal, transport, pauseMs: 5_000 });
+  for (let tries = 0; tries < 200 && !asked.includes('https://pebble.example/support/'); tries++) await new Promise((resolve) => setTimeout(resolve, 1));
+  assert.ok(asked.includes('https://pebble.example/support/'), asked.join(', '));
+  const stoppedAt = Date.now();
+  stop.abort();
+  assert.equal(await settledWithin(run, 1_000), 'AbortError');
+  assert.ok(Date.now() - stoppedAt < 150, `the check ended ${Date.now() - stoppedAt} ms after Stop`);
 });
 
 // --- a whole check -----------------------------------------------------------------------
@@ -965,6 +1181,39 @@ test("Google's real answers when an API is off: each call says which one to turn
     win.fetch = realFetch;
   }
   assert.ok(asked.some((url) => url.startsWith('https://www.googleapis.com/webmasters/v3/')) && asked.some((url) => url.includes('analyticsdata')), 'every API was asked');
+});
+
+test("an answer asked again, or one that only says \"busy\" or \"too few visitors\", is let go unread (the eighth audit)", async () => {
+  // In the desktop app an answer nobody reads stays open on the HTTP plugin's side until the app quits.
+  const email = 'seo-let-go@pebble-project.iam.gserviceaccount.com';
+  const privateKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  const key = { json: JSON.stringify({ type: 'service_account', client_email: email, private_key: privateKey, token_uri: 'https://oauth2.googleapis.com/token' }), email, projectId: 'pebble-project', from: 'seo' as const };
+  const win = (globalThis as unknown as { window: { fetch: unknown } }).window;
+  const realFetch = win.fetch;
+  const cancelled: string[] = [];
+  // A page that never ends unless it is let go: reading it would hang the test.
+  const page = (url: string, status: number) => new Response(new ReadableStream({ pull() {}, cancel() { cancelled.push(`${status} ${url.split('?')[0]}`); } }), { status });
+  let sites = 0;
+  win.fetch = async (url: string) => {
+    if (url === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'token-let-go', expires_in: 3600 }), { status: 200 });
+    if (url === 'https://www.googleapis.com/webmasters/v3/sites') {
+      sites += 1;
+      return sites === 1 ? page(url, 401) : new Response(JSON.stringify({ siteEntry: [] }), { status: 200 });
+    }
+    if (url.startsWith('https://www.googleapis.com/pagespeedonline/')) return page(url, 429);
+    if (url.startsWith('https://chromeuxreport.googleapis.com/')) return page(url, 404);
+    throw new Error(`Not asked for: ${url}`);
+  };
+  try {
+    assert.deepEqual(await listSearchConsoleSites(key), []);
+    assert.equal(sites, 2, 'asked again after the 401');
+    await assert.rejects(runPageSpeed('https://pebble.example/', 'mobile', null), PageSpeedBusyError);
+    assert.equal(await cruxHistory('https://pebble.example', `AIza${'s'.repeat(35)}`), null);
+  } finally {
+    win.fetch = realFetch;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(cancelled, ['401 https://www.googleapis.com/webmasters/v3/sites', '429 https://www.googleapis.com/pagespeedonline/v5/runPagespeed', '404 https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord']);
 });
 
 test('Search Console: searches on the edge of page one, and the report window', () => {

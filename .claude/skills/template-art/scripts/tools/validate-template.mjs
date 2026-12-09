@@ -1,15 +1,29 @@
 // Checks a template before it ships:
 //   ids are unique, every picture it points at exists, no layer lies wholly off its board,
 //   fonts are ones the editor knows, copy has no en or em dashes, every layer has a name,
-//   the preview is the slug's own JPEG, and no <slug>-* picture in public/data/projects
-//   goes unused. Text with digits that is not marked "(sample)" is listed for a second look.
+//   the preview is the slug's own JPEG, no <slug>-* picture in public/data/projects goes
+//   unused, and the template adds no PNG there. Text with digits that is not marked
+//   "(sample)" is listed for a second look.
 //   node validate-template.mjs <slug> [slug ...]
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
 const { ROOT } = createRequire(import.meta.url)('../paths.js');
 const projects = path.join(ROOT, 'public', 'data', 'projects');
 const fonts = fs.readFileSync(path.join(ROOT, 'src', 'services', 'fontService.ts'), 'utf8');
+
+// A template's own pictures (screens, photos) are JPEG. PNG is only for see-through
+// cut-outs, and those go in the Images library (/elements/images/). The PNGs older
+// templates shipped stay: desktop apps and published CLIs still fetch them by name
+// (AGENTS.md rule 89). Shipped means on origin/main, the branch the website deploys.
+let shipped = null;
+try {
+  const files = execFileSync('git', ['ls-tree', '-r', '--name-only', 'origin/main', '--', 'public/data/projects'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] });
+  shipped = new Set(files.split('\n').filter(Boolean).map((f) => f.replace(/^public/, '')));
+} catch {
+  // no git or no origin/main: every PNG counts as new
+}
 
 let failed = false;
 for (const slug of process.argv.slice(2)) {
@@ -46,6 +60,11 @@ for (const slug of process.argv.slice(2)) {
   for (const f of fs.readdirSync(projects)) {
     if (f.startsWith(slug + '-') && /\.(png|jpe?g|webp)$/i.test(f) && !used.has('/data/projects/' + f)) problems.push(`unused picture ${f}`);
   }
+  for (const src of used) {
+    if (!src.startsWith('/data/projects/') || !/\.png$/i.test(src) || shipped?.has(src)) continue;
+    problems.push(`${src} is a new PNG: save a template's own pictures as JPEG (quality 85, progressive) and see-through cut-outs in the Images library`);
+  }
+  if (!shipped) notes.push('could not read origin/main, so every PNG counted as new');
   const count = t.projectData.reduce((a, b) => a + b.elements.length, 0);
   console.log(`${slug}: ${t.projectData.length} boards, ${count} layers, ${problems.length ? problems.length + ' problem(s)' : 'OK'}`);
   for (const p of problems) console.log('  problem: ' + p);

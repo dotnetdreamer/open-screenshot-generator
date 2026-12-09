@@ -3,7 +3,7 @@ import { test, expect, type Page } from '../fixtures/test';
 import type { TauriHttpRule } from '../fixtures/tauri-runtime';
 import type { TauriHarness } from '../fixtures/tauri';
 import { FakeAppStore, playListing, playShot, type PlayListing } from '../helpers/appStore';
-import { TEST_ACCOUNT_RULES, TEST_APP, TEST_KEY, backToEditor, openGrowth, openGrowthSection, putGrowthRows, section } from '../helpers/growth';
+import { TEST_ACCOUNT_RULES, TEST_APP, TEST_KEY, backToEditor, growthMetaKeys, openGrowth, openGrowthSection, putGrowthRows, section } from '../helpers/growth';
 
 // Growth for a Google Play app on the desktop build, against answers shaped
 // like Google's: a service account token, the store page read through an
@@ -32,6 +32,7 @@ function utcDay(offset: number): string {
 /** The day the report files have reached: Google posts each day about a week late. */
 const DAY = utcDay(-8);
 const MONTH = DAY.slice(0, 7).replace('-', '');
+const NEXT_MONTH = new Date(Date.UTC(Number(DAY.slice(0, 4)), Number(DAY.slice(5, 7)), 1)).toISOString().slice(0, 7).replace('-', '');
 
 /** A 1x1 PNG, standing in for the images Play Console hands out. */
 const PIXEL_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -72,7 +73,9 @@ const FILES: Record<string, string> = {
   [`stats/store_performance/store_performance_${PACKAGE}_${MONTH}_traffic_source.csv`]: reportFile([
     ['Date', 'Package name', 'Traffic source', 'Search term', 'UTM source', 'UTM campaign', 'Store listing acquisitions', 'Store listing visitors', 'Store listing conversion rate'],
     [DAY, PACKAGE, 'Google Play search', 'notes', 'No UTM source specified', 'No UTM campaign specified', '25', '250', '0.1'],
-    [DAY, PACKAGE, 'Google Play explore', 'No search terms specified', 'No UTM source specified', 'No UTM campaign specified', '15', '150', '0.1'],
+    // Google files every search but one for the app's own name under Explore.
+    [DAY, PACKAGE, 'Google Play explore', 'note taking', 'No UTM source specified', 'No UTM campaign specified', '6', '60', '0.1'],
+    [DAY, PACKAGE, 'Google Play explore', 'No search terms specified', 'No UTM source specified', 'No UTM campaign specified', '9', '90', '0.1'],
   ]),
   [`stats/ratings/ratings_${PACKAGE}_${MONTH}_overview.csv`]: reportFile([
     ['Date', 'Package Name', 'Daily Average Rating', 'Total Average Rating'],
@@ -92,6 +95,35 @@ const FILES: Record<string, string> = {
 
 const json = (value: unknown) => JSON.stringify(value);
 const now = Math.floor(Date.now() / 1000);
+
+/**
+ * The report bucket holding `files`: one listing per folder, then each file's
+ * download. `updated` gives a file a later change time, and a file named in
+ * `failing` answers 500, as Cloud Storage sometimes does.
+ */
+function storageRules(files: Record<string, string>, updated: Record<string, string> = {}, failing: string[] = []): TauriHttpRule[] {
+  return [
+    ...['stats/installs/', 'stats/store_performance/', 'stats/ratings/', 'reviews/'].map((folder) => ({
+      match: `^GET ${STORAGE}/o\\?prefix=${escape(encodeURIComponent(folder))}`,
+      body: json({
+        kind: 'storage#objects',
+        items: [
+          ...Object.keys(files)
+            .filter((name) => name.startsWith(folder))
+            .map((name) => ({ name, updated: updated[name] ?? `${DAY}T23:00:00Z`, size: '4096' })),
+          // A breakdown Growth does not read.
+          ...(folder === 'stats/installs/' ? [{ name: `stats/installs/installs_${PACKAGE}_${MONTH}_device.csv`, updated: `${DAY}T23:00:00Z`, size: '100' }] : []),
+        ],
+      }),
+    })),
+    ...Object.entries(files).map(([name, bodyBase64]): TauriHttpRule => {
+      const match = `^GET ${STORAGE}/o/${escape(encodeURIComponent(name))}\\?alt=media$`;
+      return failing.includes(name)
+        ? { match, status: 500, body: json({ error: { code: 500, message: 'Backend Error' } }) }
+        : { match, headers: { 'content-type': 'text/csv; charset=utf-16le' }, bodyBase64 };
+    }),
+  ];
+}
 
 const RULES: TauriHttpRule[] = [
   { match: '^POST https://oauth2\\.googleapis\\.com/token$', body: json({ access_token: 'ya29.test-token', expires_in: 3600, token_type: 'Bearer' }) },
@@ -137,22 +169,7 @@ const RULES: TauriHttpRule[] = [
     body: json({ result: { replyText: 'Sorry about that. Version 3.1 fixes the sync.', lastEdited: { seconds: String(now) } } }),
   },
   // The monthly report files: one listing per folder, then each file.
-  ...['stats/installs/', 'stats/store_performance/', 'stats/ratings/', 'reviews/'].map((folder) => ({
-    match: `^GET ${STORAGE}/o\\?prefix=${escape(encodeURIComponent(folder))}`,
-    body: json({
-      kind: 'storage#objects',
-      items: [
-        ...Object.keys(FILES).filter((name) => name.startsWith(folder)).map((name) => ({ name, updated: `${DAY}T23:00:00Z`, size: '4096' })),
-        // A breakdown Growth does not read.
-        ...(folder === 'stats/installs/' ? [{ name: `stats/installs/installs_${PACKAGE}_${MONTH}_device.csv`, updated: `${DAY}T23:00:00Z`, size: '100' }] : []),
-      ],
-    }),
-  })),
-  ...Object.entries(FILES).map(([name, bodyBase64]) => ({
-    match: `^GET ${STORAGE}/o/${escape(encodeURIComponent(name))}\\?alt=media$`,
-    headers: { 'content-type': 'text/csv; charset=utf-16le' },
-    bodyBase64,
-  })),
+  ...storageRules(FILES),
 ];
 
 test.use({ tauriConfig: { http: RULES } });
@@ -176,6 +193,35 @@ interface Request {
 
 function requests(page: Page): Promise<Request[]> {
   return page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpRequests: Request[] } }).__E2E_TAURI__.httpRequests);
+}
+
+/** The harness's answers from now on: `rules` in place of the ones it has. */
+async function useRules(page: Page, rules: TauriHttpRule[]): Promise<void> {
+  await page.evaluate((next) => {
+    (window as unknown as { __E2E_TAURI__: { config: { http: unknown[] } } }).__E2E_TAURI__.config.http = next;
+  }, rules);
+}
+
+/** The answers, with the report file `name`'s download held until releaseHeld(). */
+function holdingFile(name: string): TauriHttpRule[] {
+  const others = RULES.filter((rule) => !rule.match.startsWith(`^GET ${STORAGE}`));
+  const file = escape(encodeURIComponent(name));
+  return [...others, ...storageRules(FILES).map((rule) => (rule.match.includes(file) ? { ...rule, hold: true } : rule))];
+}
+
+function heldCount(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpHeld: unknown[] } }).__E2E_TAURI__.httpHeld.length);
+}
+
+/** Answers held go on held no more, for the next refresh. */
+async function releaseHeld(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const rule of (window as unknown as { __E2E_TAURI__: { config: { http: Array<{ hold?: boolean }> } } }).__E2E_TAURI__.config.http) rule.hold = false;
+  });
+}
+
+async function downloads(page: Page, name: string): Promise<number> {
+  return (await requests(page)).filter((request) => request.url.includes(encodeURIComponent(name)) && request.url.endsWith('?alt=media')).length;
 }
 
 /**
@@ -336,6 +382,72 @@ test.describe('growth on Google Play', () => {
     expect(await tauri.unhandled()).toEqual([]);
   });
 
+  test('Keywords lists the searches the report files name, the Explore ones with the Google Play search ones', async ({ app, page }) => {
+    await connect(page);
+    await putGrowthRows(page, { meta: [{ key: `keywords:list:${APP_ID}`, value: { owner: APP_ID, keywords: [{ term: 'pebble', addedAt: 1 }], countries: ['US'] } }] });
+    await app.goto();
+    await app.dismissStartDialog();
+    const view = await syncOnce(page);
+
+    await section(view, 'Keywords').click();
+    const ideas = view.getByTestId('growth-keyword-ideas');
+    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Searches that found you', exact: true }).click();
+    await expect(ideas.locator('[data-idea]')).toHaveCount(2);
+    await expect(ideas.locator('[data-idea="notes"]')).toContainText('25 installs from 250 visitors in the last 3 months');
+    await expect(ideas.locator('[data-idea="note taking"]')).toContainText('6 installs from 60 visitors in the last 3 months');
+  });
+
+  test('a refresh that fails partway keeps the searches of the files it read before the failure', async ({ app, page }) => {
+    await connect(page);
+    await putGrowthRows(page, { meta: [{ key: `keywords:list:${APP_ID}`, value: { owner: APP_ID, keywords: [{ term: 'pebble', addedAt: 1 }], countries: ['US'] } }] });
+    await app.goto();
+    await app.dismissStartDialog();
+    const view = await syncOnce(page);
+
+    // Google rewrites the month's traffic file with one more search in it, and
+    // lists next month's first file, whose download fails. The month's numbers
+    // are read and marked read before that download, so the next refresh skips
+    // the traffic file.
+    const traffic = `stats/store_performance/store_performance_${PACKAGE}_${MONTH}_traffic_source.csv`;
+    const next = `stats/installs/installs_${PACKAGE}_${NEXT_MONTH}_country.csv`;
+    const files = {
+      ...FILES,
+      [traffic]: reportFile([
+        ['Date', 'Package name', 'Traffic source', 'Search term', 'UTM source', 'UTM campaign', 'Store listing acquisitions', 'Store listing visitors', 'Store listing conversion rate'],
+        [DAY, PACKAGE, 'Google Play search', 'notes', 'No UTM source specified', 'No UTM campaign specified', '25', '250', '0.1'],
+        [DAY, PACKAGE, 'Google Play explore', 'note taking', 'No UTM source specified', 'No UTM campaign specified', '6', '60', '0.1'],
+        [DAY, PACKAGE, 'Google Play explore', 'note app', 'No UTM source specified', 'No UTM campaign specified', '4', '40', '0.1'],
+      ]),
+      [next]: reportFile([
+        ['Date', 'Package name', 'Country', 'Daily Device Installs', 'Daily Device Uninstalls', 'Daily Device Upgrades', 'Total User Installs', 'Daily User Installs', 'Daily User Uninstalls', 'Active Device Installs', 'Install events', 'Update events', 'Uninstall events'],
+      ]),
+    };
+    const updated = { [traffic]: `${DAY}T23:30:00Z`, [next]: `${DAY}T23:30:00Z` };
+    const others = RULES.filter((rule) => !rule.match.startsWith(`^GET ${STORAGE}`));
+    const meta = async <T,>(key: string) => (await readRow(page, 'meta', key))?.value as T | undefined;
+    const refresh = async (rules: TauriHttpRule[]) => {
+      await page.evaluate((next) => {
+        (window as unknown as { __E2E_TAURI__: { config: { http: unknown[] } } }).__E2E_TAURI__.config.http = next;
+      }, rules);
+      const before = await meta<number>(`sync:last:${APP_ID}`);
+      await view.locator('header').getByRole('button', { name: 'Refresh', exact: true }).click();
+      await expect.poll(() => meta<number>(`sync:last:${APP_ID}`), { timeout: 90_000 }).not.toBe(before);
+      await expect(view.locator('header').getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
+      return (await meta<{ analytics?: { state?: string } }>(`sync:status:${APP_ID}`))?.analytics?.state;
+    };
+
+    expect(await refresh([...others, ...storageRules(files, updated, [next])])).toBe('error');
+    // Google answers again.
+    expect(await refresh([...others, ...storageRules(files, updated)])).toBe('ok');
+    const stored = await meta<{ months: Record<string, Record<string, unknown>> }>(`play:search-terms:${APP_ID}`);
+    expect(stored?.months[MONTH]?.['note app']).toEqual({ visitors: 40, acquisitions: 4 });
+
+    await section(view, 'Keywords').click();
+    const ideas = view.getByTestId('growth-keyword-ideas');
+    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Searches that found you', exact: true }).click();
+    await expect(ideas.locator('[data-idea="note app"]')).toContainText('4 installs from 40 visitors in the last 3 months');
+  });
+
   test('a review stored before Growth kept builds gets its build from its month file, read again once, and keeps the rest', async ({ app, page }) => {
     await connect(page);
     await app.goto();
@@ -357,6 +469,176 @@ test.describe('growth on Google Play', () => {
     expect([stored?.body, stored?.appVersion, stored?.rating]).toEqual(['Stored before builds were kept.', '3.0', 4]);
     expect((await readRow(page, 'meta', `play:review-builds:${APP_ID}`))?.value).toBe(1);
     expect((await requests(page)).filter((request) => request.url.includes(encodeURIComponent(file)) && request.url.endsWith('?alt=media'))).toHaveLength(1);
+  });
+
+  test('a review file read again for its builds stays read when the refresh is stopped before the next one', async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    await app.dismissStartDialog();
+    const first = `reviews/reviews_${PACKAGE}_${MONTH}.csv`;
+    const second = `reviews/reviews_${PACKAGE}_${NEXT_MONTH}.csv`;
+    const reviewsHeader = ['Package Name', 'App Version Code', 'App Version Name', 'Reviewer Language', 'Device', 'Review Submit Date and Time', 'Review Submit Millis Since Epoch', 'Review Last Update Date and Time', 'Review Last Update Millis Since Epoch', 'Star Rating', 'Review Title', 'Review Text', 'Developer Reply Date and Time', 'Developer Reply Millis Since Epoch', 'Developer Reply Text', 'Review Link'];
+    const at = `${DAY}T11:00:00Z`;
+    const files = { ...FILES, [second]: reportFile([reviewsHeader, [PACKAGE, '31', '3.1', 'en', 'pixel8', at, String(Date.parse(at)), at, String(Date.parse(at)), '5', '', 'Quick and simple.', '', '', '', '']]) };
+    // Both month files read by a sync from before Growth kept builds, so this
+    // sync reads them once more for their builds. The second one waits.
+    await putGrowthRows(page, { meta: [{ key: `play:files:${APP_ID}`, value: { [first]: `${DAY}T23:00:00Z`, [second]: `${DAY}T23:00:00Z` } }] });
+    await app.goto();
+    await app.dismissStartDialog();
+    const others = RULES.filter((rule) => !rule.match.startsWith(`^GET ${STORAGE}`));
+    const secondFile = escape(encodeURIComponent(second));
+    const rules = storageRules(files).map((rule) => (rule.match.includes(secondFile) ? { ...rule, hold: true } : rule));
+    await page.evaluate((next) => {
+      (window as unknown as { __E2E_TAURI__: { config: { http: unknown[] } } }).__E2E_TAURI__.config.http = next;
+    }, [...others, ...rules]);
+    const downloads = async (name: string) => (await requests(page)).filter((request) => request.url.includes(encodeURIComponent(name)) && request.url.endsWith('?alt=media')).length;
+    const held = () => page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpHeld: unknown[] } }).__E2E_TAURI__.httpHeld.length);
+
+    const view = await openGrowth(page);
+    await section(view, 'Setup').click();
+    await expect.poll(held, { timeout: 90_000 }).toBe(1);
+    expect(await downloads(first)).toBe(1);
+    const header = view.locator('header');
+    await header.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 30_000 });
+    expect((await readRow(page, 'meta', `play:first-reads:${APP_ID}`))?.value).toEqual({ builds: { v: 1, files: { [first]: `${DAY}T23:00:00Z` } } });
+
+    // The next refresh reads the second file only. The eleventh audit's
+    // sweep: the pass was marked done only at its end, so after a Stop it
+    // read every file again.
+    await page.evaluate(() => {
+      for (const rule of (window as unknown as { __E2E_TAURI__: { config: { http: Array<{ hold?: boolean }> } } }).__E2E_TAURI__.config.http) rule.hold = false;
+    });
+    const before = (await readRow(page, 'meta', `play:review-builds:${APP_ID}`))?.value;
+    expect(before).toBeUndefined();
+    await header.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect.poll(async () => (await readRow(page, 'meta', `play:review-builds:${APP_ID}`))?.value, { timeout: 90_000 }).toBe(1);
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
+    expect(await downloads(first), 'the file read before the Stop was read again').toBe(1);
+    expect(await downloads(second)).toBe(2);
+    expect((await readRow(page, 'meta', `play:first-reads:${APP_ID}`))?.value).toEqual({});
+    expect((await readRow(page, 'reviews', 'gp:old-1'))?.appBuild).toBe('30');
+  });
+
+  // --- the twelfth audit ------------------------------------------------------------
+
+  test('a refresh stopped on the second file of the newest ratings does not download the first one again', async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    await app.dismissStartDialog();
+    const country = `stats/ratings/ratings_${PACKAGE}_${MONTH}_country.csv`;
+    const overview = `stats/ratings/ratings_${PACKAGE}_${MONTH}_overview.csv`;
+    await useRules(page, holdingFile(overview));
+    const view = await openGrowth(page);
+    await section(view, 'Setup').click();
+    await expect.poll(() => heldCount(page), { timeout: 90_000 }).toBe(1);
+    // The country file is read first, and the overview waits.
+    expect(await downloads(page, country)).toBe(1);
+    const header = view.locator('header');
+    await header.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 30_000 });
+
+    await releaseHeld(page);
+    await header.getByRole('button', { name: 'Refresh', exact: true }).click();
+    // The average is the overview's, and the countries are the country file's.
+    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
+    // The twelfth audit: the newest ratings are written once all their files
+    // are read, and the next refresh downloaded every one of them again.
+    expect(await downloads(page, country), 'the file read before the Stop was downloaded again').toBe(1);
+    expect(await downloads(page, overview)).toBe(2);
+    expect(await growthMetaKeys(page, `growth:part:${APP_ID}:`)).toEqual([]);
+  });
+
+  test('a ratings file read before a Stop is not downloaded again when a newer month comes out before the next refresh', async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    await app.dismissStartDialog();
+    const ratings = (month: string, kind: 'overview' | 'country') => `stats/ratings/ratings_${PACKAGE}_${month}_${kind}.csv`;
+    const same = (month: string) => ({
+      [ratings(month, 'overview')]: FILES[ratings(MONTH, 'overview')],
+      [ratings(month, 'country')]: FILES[ratings(MONTH, 'country')],
+    });
+    const PREVIOUS = new Date(Date.UTC(Number(DAY.slice(0, 4)), Number(DAY.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7).replace('-', '');
+    const others = RULES.filter((rule) => !rule.match.startsWith(`^GET ${STORAGE}`));
+    // The newest two months are this one and the one before. Its country file
+    // is read first, and its overview waits.
+    const twoMonths = { ...FILES, ...same(PREVIOUS) };
+    const held = escape(encodeURIComponent(ratings(PREVIOUS, 'overview')));
+    await useRules(page, [...others, ...storageRules(twoMonths).map((rule) => (rule.match.includes(held) ? { ...rule, hold: true } : rule))]);
+    const view = await openGrowth(page);
+    await section(view, 'Setup').click();
+    await expect.poll(() => heldCount(page), { timeout: 90_000 }).toBe(1);
+    expect(await downloads(page, ratings(PREVIOUS, 'country'))).toBe(1);
+    const header = view.locator('header');
+    await header.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 30_000 });
+
+    // Google posts the next month before the next refresh, so the month
+    // before drops out of the newest two and only goes into the history.
+    await useRules(page, [...others, ...storageRules({ ...twoMonths, ...same(NEXT_MONTH) })]);
+    await header.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
+    // The thirteenth audit: its days went into the history when it was read,
+    // and the history downloaded it again.
+    expect(await downloads(page, ratings(PREVIOUS, 'country')), 'the file read before the Stop was downloaded again').toBe(1);
+    expect(await downloads(page, ratings(PREVIOUS, 'overview'))).toBe(2);
+    expect(await downloads(page, ratings(NEXT_MONTH, 'country'))).toBe(1);
+    expect(await growthMetaKeys(page, `growth:part:${APP_ID}:`)).toEqual([]);
+  });
+
+  test('a refresh stopped on the second file of a month of page visits does not download the first one again', async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    await app.dismissStartDialog();
+    const byCountry = `stats/store_performance/store_performance_${PACKAGE}_${MONTH}_country.csv`;
+    const bySource = `stats/store_performance/store_performance_${PACKAGE}_${MONTH}_traffic_source.csv`;
+    await useRules(page, holdingFile(bySource));
+    const view = await openGrowth(page);
+    await section(view, 'Setup').click();
+    await expect.poll(() => heldCount(page), { timeout: 90_000 }).toBe(1);
+    expect(await downloads(page, byCountry)).toBe(1);
+    const header = view.locator('header');
+    await header.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 30_000 });
+
+    await releaseHeld(page);
+    await header.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
+    expect(await downloads(page, byCountry), 'the file read before the Stop was downloaded again').toBe(1);
+    expect(await downloads(page, bySource)).toBe(2);
+    expect(await growthMetaKeys(page, `growth:part:${APP_ID}:`)).toEqual([]);
+    // Both files went into the month: the visits by country, and the searches by source.
+    expect((await readRow(page, 'meta', `play:files:${APP_ID}`))?.value).toEqual(expect.objectContaining({ [byCountry]: `${DAY}T23:00:00Z`, [bySource]: `${DAY}T23:00:00Z` }));
+  });
+
+  test('a refresh stopped on the second page of reviews keeps the first page', async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    await app.dismissStartDialog();
+    const comment = (text: string, stars: number, ago: number) => [{ userComment: { text, starRating: stars, lastModified: { seconds: String(now - ago) }, reviewerLanguage: 'en_GB', appVersionName: '3.0' } }];
+    const firstPage: TauriHttpRule = {
+      match: `^GET ${API}/reviews\\?`,
+      body: json({ reviews: [{ reviewId: 'gp:new-1', authorName: 'Kai', comments: comment('Lost my notes\tThe sync deleted a week of notes.', 1, 3600) }], tokenPagination: { nextPageToken: 'two' } }),
+    };
+    const secondPage: TauriHttpRule = {
+      match: `^GET ${API}/reviews\\?.*token=two`,
+      hold: true,
+      body: json({ reviews: [{ reviewId: 'gp:new-2', authorName: 'Ada', comments: comment('Older\tFrom the second page.', 4, 7200) }], tokenPagination: {} }),
+    };
+    await useRules(page, [secondPage, firstPage, ...RULES]);
+    const view = await openGrowth(page);
+    await section(view, 'Setup').click();
+    await expect.poll(() => heldCount(page), { timeout: 90_000 }).toBe(1);
+    const header = view.locator('header');
+    await header.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 30_000 });
+    // The twelfth audit: the reviews were stored once every page was read, so
+    // a Stop on the second page lost the first.
+    expect((await readRow(page, 'reviews', 'gp:new-1'))?.title).toBe('Lost my notes');
+    expect(await readRow(page, 'reviews', 'gp:new-2')).toBeUndefined();
   });
 
   test('a reply goes to Google Play within its 350 characters, and a reply cannot be deleted there', async ({ app, page }) => {
@@ -620,6 +902,130 @@ test.describe('a Google Play upload from the editor', () => {
 });
 
 test.describe('growth on Google Play, next to competitors', () => {
+  test("on Google Play every country's page gives the whole app's count, so it counts once and the goal counts no five-star ratings", async ({ app, page }) => {
+    const store = new FakeAppStore(page, true, RULES);
+    await connect(page);
+    await app.goto();
+    await store.install();
+    // As Google Play's pages do: the same whole-app count in each country,
+    // with that country's own average and mix of stars.
+    const pebble = (rating: number, stars: [number, number, number, number, number]) =>
+      playListing({ packageName: PACKAGE, name: 'Pebble Notes', rating, ratingCount: 100, stars, screenshots: [playShot('pebble-1')] });
+    await store.showOnPlay('US', [pebble(4.0, [5, 5, 10, 30, 50])]);
+    await store.showOnPlay('DE', [pebble(3.5, [20, 10, 10, 20, 40])]);
+    await app.dismissStartDialog();
+
+    const view = await syncOnce(page);
+    await section(view, 'Ratings').click();
+    const ratings = view.getByTestId('growth-ratings');
+    // 100 ratings, not 200 from two pages.
+    await expect(ratings.getByText('100 ratings in every country')).toBeVisible();
+    // One page's mix, the United States' (the busiest country, read first), as shares only.
+    await expect(ratings.getByText('Ratings by stars in United States')).toBeVisible();
+    await expect(ratings.getByRole('list', { name: 'Ratings by stars' }).getByRole('listitem').first()).toHaveText(/^5 stars\s*50%$/);
+    // A country has its average and no count of its own.
+    await expect(view.getByTestId('growth-ratings-countries').getByRole('columnheader', { name: 'Ratings', exact: true })).toHaveCount(0);
+
+    const card = view.getByTestId('growth-ratings-goal');
+    await expect(card.getByTestId('growth-ratings-goal-play')).toContainText("Google Play doesn't say how many ratings make up the average it shows");
+    await expect(card.getByTestId('growth-ratings-goal-result')).toHaveCount(0);
+    await expect(card.getByLabel('Show this average')).toHaveCount(0);
+  });
+
+  test("Stop while the app's own Google Play pages are read keeps the countries read before it", async ({ app, page }) => {
+    const store = new FakeAppStore(page, true, RULES);
+    await connect(page);
+    await app.goto();
+    await store.install();
+    const pebble = (rating: number) => playListing({ packageName: PACKAGE, name: 'Pebble Notes', rating, ratingCount: 100, stars: [5, 5, 10, 30, 50], screenshots: [playShot('pebble-1')] });
+    await store.showOnPlay('US', [pebble(4.0)]);
+    await store.showOnPlay('DE', [pebble(3.5)]);
+    // The United States' page answers, Germany's waits.
+    await store.holdPlayPages(['DE']);
+    await app.dismissStartDialog();
+    const view = await openGrowth(page);
+    await expect.poll(async () => (await store.playRequests()).map((url) => url.searchParams.get('gl')), { timeout: 90_000 }).toEqual(['US', 'DE']);
+    const header = view.locator('header');
+    const stop = header.getByRole('button', { name: 'Stop', exact: true });
+    await stop.click();
+    await expect(stop).toHaveCount(0, { timeout: 30_000 });
+    // The tenth audit's sweep: the countries read waited in memory for the
+    // last one, so a Stop lost all of them.
+    const today = await readRow(page, 'ratingDays', `${APP_ID}|${utcDay(0)}`);
+    const territories = (today?.territories ?? {}) as Record<string, { average: number }>;
+    expect(territories.US?.average).toBe(4.0);
+    expect(territories.DE).toBeUndefined();
+    // Stop sticks. A stopped sync was forgotten as an automatic attempt, and
+    // the view started the app again within two seconds, Google Play's pages too.
+    await page.waitForTimeout(4_000);
+    await expect(stop).toHaveCount(0);
+    expect((await store.playRequests()).map((url) => url.searchParams.get('gl'))).toEqual(['US', 'DE']);
+    await store.releaseLookups();
+  });
+
+  test("two countries' pages a little apart count no new ratings, whichever was read last, and a country's stars are shares", async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    // India's and Japan's pages 144 apart and unchanged for three days, the
+    // page read last changing from day to day: what the audit replayed.
+    const base = Date.now();
+    const india = { average: 3.96, count: 10_345_400, stars: [1_800_000, 400_000, 700_000, 1_500_000, 5_900_000] };
+    const japan = { average: 3.75, count: 10_345_256, stars: [2_300_000, 500_000, 500_000, 900_000, 6_000_000] };
+    await putGrowthRows(page, {
+      ratingDays: [-3, -2, -1].map((offset, index) => {
+        const read = base + offset * 86_400_000;
+        return {
+          key: `${APP_ID}|${utcDay(offset)}`,
+          appId: APP_ID,
+          date: utcDay(offset),
+          territories: { IN: { ...india, at: read + (index === 1 ? 2 : 1) }, JP: { ...japan, at: read + (index === 1 ? 1 : 2) } },
+        };
+      }),
+      // Synced a moment ago, so opening Growth reads what is stored.
+      meta: [{ key: `sync:last:${APP_ID}`, value: Date.now() }],
+    });
+    await app.dismissStartDialog();
+    const view = await openGrowth(page);
+    await section(view, 'Ratings').click();
+    const ratings = view.getByTestId('growth-ratings');
+    await expect(ratings.getByText('10,345,400 ratings in every country')).toBeVisible();
+    await expect(ratings.getByTestId('growth-ratings-new')).toHaveText('0');
+    // The bars' numbers are a country's mix, not counts: the tooltip gives shares, as the stars panel does.
+    const indiaRow = view.getByTestId('growth-ratings-countries').locator('tbody tr').filter({ hasText: 'India' });
+    await expect(indiaRow.locator('span[title]').first()).toHaveAttribute('title', '5 stars: 57%, 4 stars: 15%, 3 stars: 7%, 2 stars: 4%, 1 star: 17%');
+  });
+
+  test("a rise counted on one country's page is not counted again when another country's page catches up", async ({ app, page }) => {
+    await connect(page);
+    await app.goto();
+    // The fourth audit's replay: India's page read on the first two days,
+    // Japan's on the last two. India rose by 144, Japan caught up a day later.
+    const base = Date.now();
+    const india = (count: number) => ({ average: 3.96, count });
+    const japan = (count: number) => ({ average: 3.75, count });
+    const read = (offset: number) => base + offset * 86_400_000;
+    const days: Array<[number, Record<string, { average: number; count: number }>]> = [
+      [-3, { IN: india(10_345_178) }],
+      [-2, { IN: india(10_345_322), JP: japan(10_345_178) }],
+      [-1, { JP: japan(10_345_322) }],
+    ];
+    await putGrowthRows(page, {
+      ratingDays: days.map(([offset, pages]) => ({
+        key: `${APP_ID}|${utcDay(offset)}`,
+        appId: APP_ID,
+        date: utcDay(offset),
+        territories: Object.fromEntries(Object.entries(pages).map(([code, point], index) => [code, { ...point, at: read(offset) + index }])),
+      })),
+      meta: [{ key: `sync:last:${APP_ID}`, value: Date.now() }],
+    });
+    await app.dismissStartDialog();
+    const view = await openGrowth(page);
+    await section(view, 'Ratings').click();
+    const ratings = view.getByTestId('growth-ratings');
+    await expect(ratings.getByText('10,345,322 ratings in every country')).toBeVisible();
+    await expect(ratings.getByTestId('growth-ratings-new')).toHaveText('144');
+  });
+
   test('Competitors reads the app\'s own Google Play page with the apps it follows, in each country', async ({ app, page }) => {
     // Google Play pages come from FakeAppStore, before this file's rules for the API and the reports.
     const store = new FakeAppStore(page, true, RULES);

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '../fixtures/test';
 import type { TauriHarness } from '../fixtures/tauri';
 import { FakeAppStore, shotUrl, storeRow, type StoreRow } from '../helpers/appStore';
-import { TEST_KEY, openGrowth, openGrowthSection, putGrowthRows, section } from '../helpers/growth';
+import { TEST_KEY, holdLockRequest, letLockGo, lockAsked, openGrowth, openGrowthSection, putGrowthRows, section, stopInAnotherWindow } from '../helpers/growth';
 
 // Growth's Keywords: where the user's App Store app shows up when people search
 // the App Store, read from Apple's public search, which needs no key, so the
@@ -216,6 +216,28 @@ test.describe('growth keywords', () => {
     await screen.getByRole('tab', { name: 'United States', exact: true }).click();
     await expect(idea).toContainText('Not found');
     expect((await keywordSearches(store)).map((url) => url.searchParams.get('country'))).toEqual(['us', 'pk']);
+  });
+
+  test('a Stop pressed in another window while Keywords asked to start its check holds that check, with nothing searched (twelfth audit)', async ({ app, page, isDesktop }) => {
+    const store = new FakeAppStore(page, isDesktop);
+    await store.install();
+    await store.searchLists('us', 'ludo', [king(), you()]);
+    // "ludo" tracked and never checked, so showing Keywords checks it.
+    await putGrowthRows(page, { meta: [UNOWNED_RIVALS, { key: 'keywords:list:', value: { owner: '', keywords: [{ term: 'ludo', addedAt: 1, source: 'typed' }], countries: ['US'] } }] });
+    // The screen's request to start the check waits, as one does that came
+    // just before the user pressed Stop in another window.
+    await holdLockRequest(page, 'osg-growth-keyword-check');
+    await app.startBlankProject();
+    const view = await openGrowth(page);
+    await section(view, 'Keywords').click();
+    await expect.poll(() => lockAsked(page), { timeout: 30_000 }).toBe(true);
+    await stopInAnotherWindow(page, 'keywords', '');
+    await letLockGo(page);
+    // Apple's searches are spaced 3 seconds apart, so this waits longer.
+    await page.waitForTimeout(4_000);
+    // The twelfth audit: the screen looked for a Stop before it asked to
+    // start only, and the check searched once it could.
+    expect(await keywordSearches(store), 'the check searched after the Stop').toHaveLength(0);
   });
 
   test('the rank chart draws a found check between two misses as a dot, and says a day before a follow was not checked', async ({ app, page }) => {
@@ -442,6 +464,12 @@ test.describe('growth keywords', () => {
       expect(ranks.popularitySource).toMatch(/Apple Ads/);
       expect(online.countries.US.popularity).toEqual({ score: 46, tier: 3, week: '2026-11-08', change: { since: '2026-10-11', by: 6 } });
       expect(offline.countries.US.popularity).toEqual({ score: null, asked: '2026-11-15' });
+      // The scores beside them: Apple Ads' score where it lists the keyword, and what each score means.
+      expect(ranks.scoresSource).toMatch(/Growth's estimate/);
+      expect(online.countries.US.scores).toMatchObject({ popularity: { value: 46, source: 'apple-ads' }, kind: 'generic' });
+      // No search of "offline" is stored and Apple Ads lists none: nothing to go on yet.
+      expect(offline.countries.US.scores.popularity).toBeNull();
+      expect(ranks.visibility.US).toMatchObject({ value: expect.any(Number) });
 
       const one = JSON.parse((await mcpCall(tauri, 'list_store_keywords', { keyword: 'Offline', country: 'United States' }, true)).text);
       expect(one.keywords).toHaveLength(1);
@@ -454,7 +482,15 @@ test.describe('growth keywords', () => {
       expect(overview.keywords.tracked).toBe(2);
       expect(overview.keywords.countries[0]).toMatchObject({ code: 'US', found: 1, notFound: 1, best: [{ keyword: 'ludo online', rank: 2 }] });
 
+      // Competitors and charts, read from what Growth stored: nothing followed yet.
+      const competitors = JSON.parse((await mcpCall(tauri, 'list_store_competitors', {}, true)).text);
+      expect(competitors).toMatchObject({ app: { id: String(YOUR_ID) }, followed: 0 });
+      const charts = JSON.parse((await mcpCall(tauri, 'list_store_charts', {}, true)).text);
+      expect(charts).toMatchObject({ app: { id: String(YOUR_ID) }, followedCharts: [] });
+      expect(charts.textSource).toContain('written by other apps\' developers');
+
       // The numbers include sales, and keyword ranks are refused alongside them.
+      expect((await mcpCall(tauri, 'list_store_competitors', {}, false)).isError).toBe(true);
       const refused = await mcpCall(tauri, 'list_store_keywords', {}, false);
       expect(refused.isError).toBe(true);
       expect(refused.text).toContain("shared only with the app's own Claude Code and Codex agents");

@@ -10,6 +10,8 @@ mod icon_export;
 mod mcp_server;
 mod migrate;
 mod oauth;
+mod ocr;
+mod store_page;
 mod outside;
 mod panels;
 mod settings;
@@ -151,6 +153,9 @@ pub fn run() {
             device_capture::abs_capture_devices,
             cutout::abs_cutout_vision_available,
             cutout::abs_cutout_vision,
+            ocr::abs_ocr_available,
+            ocr::abs_ocr_text,
+            store_page::abs_app_store_page,
             device_capture::abs_capture_start_device,
             device_capture::abs_capture_create_simulator,
             device_capture::abs_capture_apps,

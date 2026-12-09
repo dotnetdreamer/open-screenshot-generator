@@ -223,6 +223,48 @@ export async function putGrowthRows(page: Page, rows: GrowthRows): Promise<void>
   }, rows);
 }
 
+/**
+ * The page's next request for the Web Lock `name` waits until letLockGo(), as
+ * a window's request does that came just before the user pressed Stop in
+ * another window. lockAsked() turns true once it waits.
+ */
+export async function holdLockRequest(page: Page, name: string): Promise<void> {
+  await page.evaluate((name) => {
+    const locks = navigator.locks as unknown as { request: (...args: unknown[]) => Promise<unknown> };
+    const request = locks.request.bind(navigator.locks);
+    const w = window as unknown as { __lockAsked?: boolean; __letLockGo?: () => void };
+    w.__lockAsked = false;
+    locks.request = (...args: unknown[]) => {
+      if (args[0] !== name || w.__lockAsked) return request(...args);
+      w.__lockAsked = true;
+      return new Promise((resolve, reject) => (w.__letLockGo = () => void request(...args).then(resolve, reject)));
+    };
+  }, name);
+}
+
+export function lockAsked(page: Page): Promise<boolean> {
+  return page.evaluate(() => !!(window as unknown as { __lockAsked?: boolean }).__lockAsked);
+}
+
+export async function letLockGo(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { __letLockGo: () => void }).__letLockGo());
+}
+
+/** A Stop the user pressed in another window, stored as that window stores it (userStops.ts), at the page's time. */
+export async function stopInAnotherWindow(page: Page, run: 'rivals' | 'keywords' | 'discovery' | 'sync', owner: string): Promise<void> {
+  await page.evaluate(async (key) => {
+    const open = indexedDB.open('OpenScreenshotGeneratorGrowth');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({ key, value: Date.now() });
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  }, `growth:stopped:${run}:${owner}`);
+}
+
 /** One meta row of the growth database, or undefined. */
 export async function growthMeta<T>(page: Page, key: string): Promise<T | undefined> {
   return page.evaluate(async (key) => {

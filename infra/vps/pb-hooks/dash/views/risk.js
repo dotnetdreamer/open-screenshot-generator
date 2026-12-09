@@ -119,47 +119,54 @@ const RECOUNT_LIMIT = 500;
  */
 const POSTURE = {
   enabled: {
+    label: 'Discover',
     fallback: 'true',
     loud: 'off',
-    on: 'Every community route is answering and the editor shows Discover',
-    off: 'Every community route answers 503 and the editor hides Discover. Designing and exporting are unaffected, nothing about them touches this box',
+    on: 'People can open Discover',
+    off: 'Discover is hidden in the editor',
   },
   writes_enabled: {
+    label: 'Posting and saving',
     fallback: 'true',
     loud: 'off',
-    on: 'Posting, commenting, liking, saving and following are all being accepted',
-    off: 'The feed is fully readable and every write is refused with 503. This is the switch to reach for while moderating, rather than the master one',
+    on: 'People can post, comment, follow, like and save when those features are on',
+    off: 'People can read Discover while posting, commenting, liking, following and cloud saves are paused',
   },
   signin_enabled: {
+    label: 'Account sign-in',
     fallback: 'true',
     loud: 'off',
-    on: 'Both token exchange routes are open, so new sessions can be minted',
-    off: 'No new session can be minted. Tokens already issued keep working until they expire, so this closes the door without signing anybody out',
+    on: 'People can use the sign-in methods that are turned on',
+    off: 'New sign-ins are paused. People already signed in keep access until their session expires',
   },
   cloud_projects_enabled: {
+    label: 'Cloud projects',
     fallback: 'true',
     loud: 'off',
-    on: 'Projects can be saved to this box, which is the half of the feature that fills the disk',
-    off: 'Every projects route answers 503 and the editor hides the option. Saves already on the box are untouched',
+    on: 'People can save projects to the cloud',
+    off: 'Cloud projects are unavailable in the editor. Saved projects stay in the cloud',
   },
   github_allow_pat: {
+    label: 'Sign in with a GitHub access token',
     fallback: 'false',
     strict: true,
     loud: 'on',
-    on: 'A pasted GitHub personal access token is accepted, which proves only that somebody holds a GitHub token and not that they got it from this app',
-    off: 'Only a token from a listed OAuth app is accepted, which is the state to be in unless the editor sign in Worker is unconfigured',
+    on: 'People can sign in by pasting a GitHub access token',
+    off: 'GitHub sign-in requires an approved app',
   },
   avatar_fetch_enabled: {
+    label: 'Profile pictures from Google and GitHub',
     fallback: 'true',
     loud: null,
-    on: 'Provider pictures are copied into this box at sign in, so the feed never asks Google or GitHub for one and never shows them who is reading it',
-    off: 'Accounts show the initials chip instead, which is what everybody without a picture already gets',
+    on: 'The app can copy profile pictures from Google or GitHub at sign-in',
+    off: 'The app skips copying Google and GitHub profile pictures',
   },
   moderation_note: {
+    label: 'Message for an empty feed',
     fallback: '',
     text: true,
-    on: 'This text is shown under an empty feed',
-    off: 'No note is shown under an empty feed. The word unset is what hides the line, because the settings row cannot be saved blank',
+    on: 'This message appears when the feed is empty',
+    off: 'The empty feed shows no message',
   },
 };
 
@@ -207,7 +214,7 @@ function readPosture(row) {
       effective,
       word: 'stored',
       kind: '',
-      note: 'This page carries no note for this key, so it is shown exactly as the settings table holds it',
+      note: 'See Settings for more about this value',
     };
   }
 
@@ -254,6 +261,15 @@ function readPosture(row) {
  * which makes the unsafe path the one you have to type on purpose.
  */
 const raw = (html) => ({ html });
+
+const ITEM_NAMES = {
+  post_likes: 'Post likes',
+  post_saves: 'Saved posts',
+  comment_likes: 'Comment likes',
+  follows: 'Follows',
+  comments: 'Comments',
+  assets: 'Project attachments',
+};
 
 /**
  * A table. Heads are strings, or `{ label, num: true }` for a numeric column so
@@ -339,7 +355,7 @@ function clip(text, max = 140) {
  */
 const capNote = (rows) =>
   rows.length >= LIST_CAP
-    ? `The scan lists at most ${n(LIST_CAP)} rows per check, so this is a floor rather than a total`
+    ? `Showing the first ${n(LIST_CAP)} results. There may be more`
     : '';
 
 // ------------------------------------------------------------- findings ---
@@ -362,67 +378,61 @@ const FINDINGS = [
   {
     id: 'post_like_drift',
     key: 'post_like_drift',
-    title: 'Like counts that disagree with the likes table',
+    title: 'Like counts on posts',
     level: 'warning',
     scope: 'post_likes',
-    column: 'posts.likes',
-    source: 'the post_likes table',
     lead: (rows) =>
-      `${plural(rows.length, 'post shows', 'posts show')} a like count the rows behind it do not support`,
-    clear: 'Every post like count matches the rows in post_likes',
+      `${plural(rows.length, 'post has', 'posts have')} an incorrect like count`,
+    clear: 'Like counts match the likes on each post',
     means:
-      'posts.likes is a cache of post_likes, and these rows have fallen out of step, almost always because an account was deleted and its likes went with it',
-    notMeans:
-      'Nobody faked a like. The join rows are the truth and the cached number is stale, so the feed is over counting rather than the like being invented',
+      'Deleting an account removes its likes. The totals on posts can fall out of date',
+    nextStep:
+      'Use Fix counts to update the numbers shown on posts',
     body: (rows) =>
       table(
-        ['Post', { label: 'Shows', num: true }, { label: 'Rows', num: true }, { label: 'Gap', num: true }],
+        ['Post', { label: 'Shown', num: true }, { label: 'Actual', num: true }, { label: 'Difference', num: true }],
         rows.map((row) => [postCell(row), n(row.stored), n(row.actual), signed(row.stored - row.actual)])
       ),
   },
   {
     id: 'post_comment_drift',
     key: 'post_comment_drift',
-    title: 'Comment counts that disagree with the comments table',
+    title: 'Comment counts on posts',
     level: 'warning',
     scope: 'post_comments',
-    column: 'posts.comments',
-    source: 'the comments table',
     lead: (rows) =>
-      `${plural(rows.length, 'post shows', 'posts show')} a comment count the comments on it do not support`,
+      `${plural(rows.length, 'post has', 'posts have')} an incorrect comment count`,
     clear: 'Every post comment count matches the comments on it',
     means:
-      'posts.comments is bumped when a comment is written and decremented when one is deleted, and a cascade delete moves the comment rows without touching it',
-    notMeans:
-      'No comment is missing from the post. Open one and the list is complete, only the number printed over it is wrong',
+      'Deleting an account removes its comments. The totals on posts can fall out of date',
+    nextStep:
+      'Use Fix counts to update the numbers shown on posts',
     body: (rows) =>
       table(
-        ['Post', { label: 'Shows', num: true }, { label: 'Rows', num: true }, { label: 'Gap', num: true }],
+        ['Post', { label: 'Shown', num: true }, { label: 'Actual', num: true }, { label: 'Difference', num: true }],
         rows.map((row) => [postCell(row), n(row.stored), n(row.actual), signed(row.stored - row.actual)])
       ),
   },
   {
     id: 'comment_like_drift',
     key: 'comment_like_drift',
-    title: 'Comment like counts that disagree with the comment likes table',
+    title: 'Like counts on comments',
     level: 'warning',
     scope: 'comment_likes',
-    column: 'comments.likes',
-    source: 'the comment_likes table',
     lead: (rows) =>
-      `${plural(rows.length, 'comment shows', 'comments show')} a like count the rows behind it do not support`,
-    clear: 'Every comment like count matches the rows in comment_likes',
+      `${plural(rows.length, 'comment has', 'comments have')} an incorrect like count`,
+    clear: 'Like counts match the likes on each comment',
     means:
-      'The same cache as the two above, one level down. A deleted account takes its comment likes with it and leaves the number on the comment where it was',
-    notMeans:
-      'Not a moderation problem, and visible to almost nobody. It is the smallest of the five and the cheapest one to leave until later',
+      'Deleting an account removes its likes. The totals on comments can fall out of date',
+    nextStep:
+      'Use Fix counts to update the numbers shown on comments',
     body: (rows) =>
       table(
         [
           'Comment',
-          { label: 'Shows', num: true },
-          { label: 'Rows', num: true },
-          { label: 'Gap', num: true },
+          { label: 'Shown', num: true },
+          { label: 'Actual', num: true },
+          { label: 'Difference', num: true },
         ],
         rows.map((row) => [
           clip(row.body) || 'Empty comment',
@@ -435,25 +445,23 @@ const FINDINGS = [
   {
     id: 'author_count_drift',
     key: 'author_count_drift',
-    title: 'Accounts whose post count disagrees with their posts',
+    title: 'Post counts on profiles',
     level: 'warning',
     scope: 'post_count',
-    column: 'users.post_count',
-    source: 'the posts table',
     lead: (rows) =>
-      `${plural(rows.length, 'account carries', 'accounts carry')} a post count their posts do not support`,
+      `${plural(rows.length, 'profile shows', 'profiles show')} an incorrect post count`,
     clear: 'Every account post count matches the posts they have written',
     means:
-      'users.post_count is what a profile prints without reading the posts table, and it is maintained by the share and delete routes rather than by the database',
-    notMeans:
-      'Not evidence the account did anything. A post removed by hand in the PocketBase admin decrements nothing, and that is the usual cause',
+      'If a post is removed directly from the database, the profile total can fall out of date',
+    nextStep:
+      'Use Fix counts to update the numbers shown on profiles',
     body: (rows) =>
       table(
         [
           'Account',
-          { label: 'Carries', num: true },
-          { label: 'Posts', num: true },
-          { label: 'Gap', num: true },
+          { label: 'Shown', num: true },
+          { label: 'Actual', num: true },
+          { label: 'Difference', num: true },
         ],
         rows.map((row) => [personCell(row), n(row.stored), n(row.actual), signed(row.stored - row.actual)])
       ),
@@ -461,25 +469,23 @@ const FINDINGS = [
   {
     id: 'follower_drift',
     key: 'follower_drift',
-    title: 'Accounts whose follower count disagrees with the follows table',
+    title: 'Follower counts on profiles',
     level: 'warning',
     scope: 'followers',
-    column: 'users.followers',
-    source: 'the follows table',
     lead: (rows) =>
-      `${plural(rows.length, 'account carries', 'accounts carry')} a follower count the follows table does not support`,
-    clear: 'Every follower count matches the rows in follows',
+      `${plural(rows.length, 'profile shows', 'profiles show')} an incorrect follower count`,
+    clear: 'Follower counts match the followers of each account',
     means:
-      'users.followers is a cache of the follows table, and deleting an account removes every follow it made without touching the counts those follows were propping up',
-    notMeans:
-      'Not somebody buying followers. A stored number far above the rows is what a deleted account leaves behind, and a number below them is a follow written straight into the admin',
+      'Deleting an account removes its follows. The totals on profiles can fall out of date',
+    nextStep:
+      'Use Fix counts to update the numbers shown on profiles',
     body: (rows) =>
       table(
         [
           'Account',
-          { label: 'Carries', num: true },
-          { label: 'Follows', num: true },
-          { label: 'Gap', num: true },
+          { label: 'Shown', num: true },
+          { label: 'Actual', num: true },
+          { label: 'Difference', num: true },
         ],
         rows.map((row) => [personCell(row), n(row.stored), n(row.actual), signed(row.stored - row.actual)])
       ),
@@ -489,60 +495,60 @@ const FINDINGS = [
     key: 'self_follows',
     title: 'Accounts following themselves',
     level: 'warning',
-    lead: (rows) => `${plural(rows.length, 'account follows', 'accounts follow')} their own posts`,
+    lead: (rows) => `${plural(rows.length, 'account follows itself', 'accounts follow themselves')}`,
     clear: 'Nobody is following themselves',
     means:
-      'The follow route refuses this, so a row here was written by hand in the admin or that refusal has a hole in it, and either way it lifts the account own follower count by one',
-    notMeans:
-      'Not a farming signal. One row is nearly always a test somebody left behind, and Fix does not clear it: recount rebuilds the count from the rows, and this row is one of them',
+      'Following your own account is blocked in the app. Each self-follow adds one to the follower count',
+    nextStep:
+      'Removing a self-follow requires a database fix',
     body: (rows) => table(['Account'], rows.map((row) => [personCell(row)])),
   },
   {
     id: 'duplicate_handles',
     key: 'duplicate_handles',
-    title: 'Handles claimed by more than one account',
+    title: 'Duplicate usernames',
     level: 'critical',
-    lead: (rows) => `${plural(rows.length, 'handle is', 'handles are')} held by more than one account`,
-    clear: 'Every claimed handle belongs to exactly one account',
+    lead: (rows) => `${plural(rows.length, 'username is', 'usernames are')} held by more than one account`,
+    clear: 'Each username belongs to one account',
     means:
-      'idx_users_handle is a partial unique index over every non empty handle, so two rows sharing one means the index is missing or was rebuilt without its WHERE clause',
-    notMeans:
-      'Not two people picking the same name, the box refuses that at write time. Accounts with no handle at all are excluded here because they are allowed to collide',
+      'The app expects each username to belong to one account',
+    nextStep:
+      'Ask someone with database access to check why these usernames are shared',
     body: (rows) =>
       table(
-        ['Handle', { label: 'Accounts', num: true }],
+        ['Username', { label: 'Accounts', num: true }],
         rows.map((row) => [raw(`<span class="mono">@${esc(row.handle)}</span>`), n(row.n)])
       ),
   },
   {
     id: 'slug_collisions',
     key: 'slug_collisions',
-    title: 'Share links pointing at more than one project',
+    title: 'Share codes used by multiple projects',
     level: 'critical',
     lead: (rows) =>
-      `${plural(rows.length, 'share link resolves', 'share links resolve')} to more than one project`,
-    clear: 'Every share link resolves to exactly one project',
+      `${plural(rows.length, 'share code belongs', 'share codes belong')} to more than one project`,
+    clear: 'Each share code belongs to one project',
     means:
-      'A share slug is the entire credential on a link, so two projects answering one slug means whoever holds that link can reach work that is not theirs',
-    notMeans:
-      'Not somebody guessing a slug. It is 22 random characters, and a collision here is an index that stopped being unique rather than an attack',
+      'Each project should have its own share code. A duplicate can send someone to the wrong project',
+    nextStep:
+      'Ask someone with database access to check the duplicate codes',
     body: (rows) =>
       table(
-        ['Share slug', { label: 'Projects', num: true }],
+        ['Share code', { label: 'Projects', num: true }],
         rows.map((row) => [raw(`<span class="mono">${esc(row.slug)}</span>`), n(row.n)])
       ),
   },
   {
     id: 'empty_posts',
     key: 'empty_posts',
-    title: 'Posts with no screens on them',
+    title: 'Posts without images',
     level: 'warning',
-    lead: (rows) => `${plural(rows.length, 'post has', 'posts have')} nothing to show`,
-    clear: 'Every post has at least one screen on it',
+    lead: (rows) => `${plural(rows.length, 'post has', 'posts have')} no images listed`,
+    clear: 'Every post has an image listed',
     means:
-      'The share route refuses a post with no images, so these are uploads whose second half failed, or records whose files left the disk without the row going with them',
-    notMeans:
-      'Not hidden and not deleted. These are live in the feed right now, rendering as an empty card, which is the symptom nobody can otherwise explain',
+      'Publishing a post requires an image. An upload or a later edit may have gone wrong',
+    nextStep:
+      'Open a post to review it',
     body: (rows) =>
       table(
         ['Post', 'Author', 'Published'],
@@ -555,7 +561,7 @@ const FINDINGS = [
   },
   {
     id: 'orphans',
-    title: 'Rows pointing at something that is gone',
+    title: 'Missing accounts, posts or projects',
     level: 'critical',
     /*
      * Not an array on the wire: six named counts. Its own reader, and its own
@@ -572,22 +578,22 @@ const FINDINGS = [
     },
     lead: (rows) => {
       const broken = rows.filter((row) => row.n > 0);
-      return `${plural(broken.length, 'table holds', 'tables hold')} rows whose parent record no longer exists`;
+      return `${plural(broken.length, 'type of item points', 'types of items point')} to missing accounts, posts or projects`;
     },
-    clear: 'Every join row still has both of its parents',
+    clear: 'All checked items link to existing accounts, posts or projects',
     means:
-      'Every relation in the migrations cascades, so all six of these are meant to be zero. A number means a cascade did not fire, and an orphaned asset row is a file on the disk that nothing will ever delete',
-    notMeans:
-      'Not drift, and Fix does not touch it. A counter is cosmetic and rebuildable, a row with no parent is a repair somebody has to make by hand once they know why it happened',
+      'Deleting an account, post or project usually removes related items. This check lists any that were left behind',
+    nextStep:
+      'Ask someone with database access to review the leftover items',
     body: (rows) =>
       table(
-        ['Table', { label: 'Orphaned rows', num: true }, 'State'],
+        ['Item type', { label: 'Missing links', num: true }, 'Status'],
         rows.map((row) => [
-          raw(`<span class="mono">${esc(row.k)}</span>`),
+          ITEM_NAMES[row.k] || row.k,
           n(row.n),
           raw(
             row.n > 0
-              ? '<span class="chip chip-bad">a cascade did not fire</span>'
+              ? '<span class="chip chip-bad">needs review</span>'
               : '<span class="chip chip-good">clear</span>'
           ),
         ])
@@ -601,16 +607,16 @@ const FINDINGS = [
     lead: (rows, data) =>
       `${plural(rows.length, 'account is', 'accounts are')} above the ${n(
         limitOf(data, 'max_posts_per_day')
-      )} posts a day this box allows`,
+      )} posts allowed in 24 hours`,
     clear: (data) =>
       `Nobody has published more than ${n(limitOf(data, 'max_posts_per_day'))} posts in the last 24 hours`,
     means:
-      'max_posts_per_day is the real bound on flooding the feed, and an account above its own limit means the limit was raised since, or the count that enforces it did not see these rows',
-    notMeans:
-      'Not a flood on its own. A launch day, a template set posted one screen at a time, and the official account seeding the showcase all look exactly like this',
+      'This uses the current posting limit. The limit may have changed since the posts were published',
+    nextStep:
+      'Open an account to see what they posted',
     body: (rows) =>
       table(
-        ['Account', { label: 'Posts in 24h', num: true }],
+        ['Account', { label: 'Posts in 24 hours', num: true }],
         rows.map((row) => [personCell(row), n(row.n)])
       ),
   },
@@ -622,16 +628,16 @@ const FINDINGS = [
     lead: (rows, data) =>
       `${plural(rows.length, 'account is', 'accounts are')} above the ${n(
         limitOf(data, 'max_comments_per_hour')
-      )} comments an hour this box allows`,
+      )} comments allowed in an hour`,
     clear: (data) =>
       `Nobody has written more than ${n(limitOf(data, 'max_comments_per_hour'))} comments in the last hour`,
     means:
-      'The hourly twin of the check above, and the one that catches a script rather than a person, because a person types more slowly than a limit set for a whole afternoon',
-    notMeans:
-      'Not spam on its own. Somebody answering every comment on their own launch post reads exactly the same way to this query',
+      'This uses the current commenting limit. A busy conversation can lead to many comments in an hour',
+    nextStep:
+      'Open an account to review the comments',
     body: (rows) =>
       table(
-        ['Account', { label: 'Comments in 1h', num: true }],
+        ['Account', { label: 'Comments in one hour', num: true }],
         rows.map((row) => [personCell(row), n(row.n)])
       ),
   },
@@ -640,54 +646,49 @@ const FINDINGS = [
     key: 'heavy_owners',
     title: 'Accounts over the cloud storage limit',
     level: 'warning',
-    lead: (rows, data) =>
-      `${plural(rows.length, 'account holds', 'accounts hold')} more than the ${bytes(
-        limitOf(data, 'max_cloud_user_bytes')
-      )} one account is allowed`,
-    clear: (data) =>
-      `No account is over the ${bytes(limitOf(data, 'max_cloud_user_bytes'))} cloud storage limit`,
+    lead: (rows) =>
+      `${plural(rows.length, 'account holds', 'accounts hold')} more cloud storage than its plan allows`,
+    clear: () => 'No account holds more cloud storage than its plan allows',
     means:
-      'max_cloud_user_bytes is checked before every asset upload, so an account above it grew past the line before the line moved, or its project byte columns are stale',
-    notMeans:
-      'Not abuse. A designer with thirty real projects full of screenshots is the feature working as intended, and this row is a capacity question rather than a moderation one',
+      'The app checks the plan limit when someone uploads a file. An account can go over if its limit falls',
+    nextStep:
+      'Open an account to see its plan and projects',
     body: (rows) =>
       table(
-        ['Account', { label: 'Held', num: true }, { label: 'Projects', num: true }],
-        rows.map((row) => [personCell(row), bytes(row.bytes), n(row.projects)])
+        ['Account', { label: 'Space used', num: true }, { label: 'Plan allows', num: true }, { label: 'Projects', num: true }],
+        rows.map((row) => [personCell(row), bytes(row.bytes), bytes(row.cap), n(row.projects)])
       ),
   },
   {
     id: 'over_quota_projects',
     key: 'over_quota_projects',
-    title: 'Projects over the per project limit',
+    title: 'Projects over their size limit',
     level: 'warning',
-    lead: (rows, data) =>
-      `${plural(rows.length, 'project is', 'projects are')} bigger than the ${bytes(
-        limitOf(data, 'max_cloud_project_bytes')
-      )} one project is allowed`,
-    clear: (data) => `No project is over the ${bytes(limitOf(data, 'max_cloud_project_bytes'))} limit`,
+    lead: (rows) =>
+      `${plural(rows.length, 'project is', 'projects are')} bigger than the plan allows`,
+    clear: () => "No project is bigger than its owner's plan allows",
     means:
-      'One project document plus its assets, against the cap the save route enforces. A project above it stopped being saveable at some point, so its owner is seeing failures',
-    notMeans:
-      'Not a project to delete. It is the one to open first if the disk is filling, and the asset list in its drawer says which files are actually the large ones',
+      "This compares the project file and its attachments with the owner's plan limit. A project over the limit may fail to save",
+    nextStep:
+      'Open a project to see which attachments take up the most space',
     body: (rows) =>
       table(
-        ['Project', 'Owner', { label: 'Size', num: true }],
-        rows.map((row) => [projectCell(row), row.owner_name || 'Someone', bytes(row.bytes)])
+        ['Project', 'Owner', { label: 'Size', num: true }, { label: 'Plan allows', num: true }],
+        rows.map((row) => [projectCell(row), row.owner_name || 'Someone', bytes(row.bytes), bytes(row.cap)])
       ),
   },
   {
     id: 'banned_with_content',
     key: 'banned_with_content',
-    title: 'Banned accounts whose work is still in the feed',
+    title: 'Banned accounts with posts or comments',
     level: 'warning',
     lead: (rows) =>
-      `${plural(rows.length, 'banned account still has', 'banned accounts still have')} posts or comments in the feed`,
-    clear: 'No banned account still has content in the feed',
+      `${plural(rows.length, 'banned account still has', 'banned accounts still have')} saved posts or comments`,
+    clear: 'Banned accounts have no posts or comments',
     means:
-      'Banning stops the token and nothing else, deliberately: it is reversible and it destroys nothing. So this is the list of decisions that were half made',
-    notMeans:
-      'Not a mistake. Leaving a banned account posts up is a perfectly good choice, and this card exists so that it stays a choice rather than becoming an oversight',
+      'Banning an account blocks access and keeps its posts and comments',
+    nextStep:
+      'Open an account to review its posts or comments',
     body: (rows) =>
       table(
         ['Account', { label: 'Posts', num: true }, { label: 'Comments', num: true }],
@@ -696,7 +697,7 @@ const FINDINGS = [
   },
   {
     id: 'unlinked_accounts',
-    title: 'Accounts with no provider linked',
+    title: 'Accounts with no sign-in method',
     level: 'info',
     /*
      * A plain number rather than a list, and explicitly NOT a defect. It counts
@@ -710,14 +711,12 @@ const FINDINGS = [
       return { rows: [{ n: total }], count: 0, missing: false };
     },
     lead: (rows) =>
-      `${plural(rows[0] ? rows[0].n : 0, 'account has', 'accounts have')} neither Google nor GitHub linked`,
-    clear: 'Every account has a provider linked',
-    means:
-      'Neither google_sub nor github_id is set on these rows, so they were made before the provider columns existed, or by a path that never recorded one',
-    notMeans:
-      'Not a defect and not counted as a finding. It is here for context, because an unlinked account cannot sign in again and that explains an author who went quiet',
+      `${plural(rows[0] ? rows[0].n : 0, 'account has', 'accounts have')} no sign-in method`,
+    clear: 'Every account has a sign-in method',
+    means: 'These accounts have no Google, GitHub or email code sign-in on record',
+    nextStep: '',
     body: (rows) =>
-      table([{ label: 'Accounts with no provider', num: true }], rows.map((row) => [n(row.n)])),
+      table([{ label: 'Accounts with no sign-in method', num: true }], rows.map((row) => [n(row.n)])),
   },
 ];
 
@@ -834,12 +833,12 @@ export async function render(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h2>Integrity</h2>
-        <div class="sub">What the box noticed about itself: counters that disagree with the rows behind them, and the accounts, projects and links worth a second look</div>
+        <h2>Data checks</h2>
+        <div class="sub">Check counts, sharing, posting limits and cloud storage</div>
       </div>
       <div class="page-tools">
         <span class="muted tiny" data-scanned></span>
-        <button class="btn btn-sm" data-rescan type="button">Rescan</button>
+        <button class="btn btn-sm" data-rescan type="button">Run checks again</button>
       </div>
     </div>
     <div data-content>
@@ -890,7 +889,7 @@ export async function render(root) {
       // The message, always. A scan that answered 500 because a column was
       // renamed is a five second fix for whoever is on the box, and "something
       // went wrong" is a trip to the browser console to find that out.
-      content.innerHTML = errorState('Could not run the integrity scan', err);
+      content.innerHTML = errorState('Could not run data checks', err);
       scanned.textContent = '';
       return;
     }
@@ -902,30 +901,29 @@ export async function render(root) {
   }
 
   function paint(data) {
-    scanned.textContent = `scanned ${stamp(data.now)}`;
+    scanned.textContent = `Last checked ${stamp(data.now)}`;
 
     content.innerHTML = `
       <div class="stack">
         <div class="card">
           <div class="card-body">
             <div class="stack">
-              <div><span class="chip chip-accent">read this first</span></div>
-              <div class="dim">These are leads, not verdicts. A shared handle, a burst of posts or a heavy account is a launch day as often as it is abuse, and every card below says what its finding does not mean as well as what it does. Nothing on this page acts on anybody: the only button here that writes is Fix, and all Fix does is rebuild a counter from the rows it was supposed to be counting.</div>
+              <div class="dim">Open a result to see what was checked. Fix counts updates totals for posts, likes, comments or followers.</div>
             </div>
           </div>
         </div>
         ${jsonNote(data)}
       </div>
 
-      <div class="section-title">Posture, what is switched on right now</div>
+      <div class="section-title">Settings</div>
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>The seven switches this scan reads</h3>
-            <div class="sub">Read these before the findings: a switch explains a quiet scan more often than the data does</div>
+            <h3>Current settings</h3>
+            <div class="sub">See which features are on or off</div>
           </div>
           <span class="spacer"></span>
-          <a class="btn btn-sm" href="#/settings">Open Settings</a>
+          <a class="btn btn-sm" href="#/settings">Open settings</a>
         </div>
         <div data-posture></div>
       </div>
@@ -968,8 +966,8 @@ export async function render(root) {
     return `<div class="card">
       <div class="card-body">
         <div class="stack">
-          <div><span class="chip chip-warn">a database feature is missing</span></div>
-          <div class="dim">This SQLite build does not expose the JSON functions. Every check on this page is written to work without them, so nothing below is a false clear, and any check that did need them would say could not run instead of clear. What goes quiet is the tag counting on Pulse and on Tags and surfaces, which reads the tags column with json_each.</div>
+          <div><span class="chip chip-warn">Tag totals are unavailable</span></div>
+          <div class="dim">Tag counts on the overview and tags pages need a database feature that is unavailable.</div>
         </div>
       </div>
     </div>`;
@@ -984,8 +982,8 @@ export async function render(root) {
       // keys whether or not the settings rows exist, so nothing at all means the
       // settings read itself failed on the box.
       host.innerHTML = emptyState(
-        'No posture came back',
-        'The scan answers with every switch it knows about even when the settings rows are missing, so an empty strip means the settings read failed on the box. The PocketBase log says why'
+        'Could not load settings',
+        'Run the checks again to retry'
       );
       return;
     }
@@ -1014,23 +1012,21 @@ export async function render(root) {
      * launder a broken value into a confident answer.
      */
     host.innerHTML = table(
-      ['Key', 'State', 'Stored', 'What that means right now'],
+      ['Setting', 'Status', 'Saved value', 'Effect'],
       ordered.map((row) => {
         const state = readPosture(row);
         const chipClass = state.kind ? ` chip-${state.kind}` : '';
         const stored = state.absent
-          ? '<span class="muted">no row</span>'
+          ? '<span class="muted">default</span>'
           : `<span class="mono">${esc(state.stored === '' ? 'empty' : state.stored)}</span>`;
         // Joined with a full stop rather than a space. These are two complete
         // sentences and running them together reads as one broken one, which is
         // exactly how it looked on screen the first time.
         const fallback = state.absent
-          ? `. No settings row for this key, so the hook default is in force and the box acts on ${
-              state.effective === '' ? 'an empty value' : state.effective
-            }`
+          ? `. Using the default${state.effective ? ` value (${state.effective})` : ''}`
           : '';
         return [
-          raw(`<span class="mono">${esc(state.key)}</span>`),
+          raw(`<span title="${esc(state.key)}">${esc(POSTURE[state.key]?.label || state.key)}</span>`),
           raw(
             `<span class="chip${chipClass}">${esc(state.word)}</span>${
               state.absent ? ' <span class="chip">not set</span>' : ''
@@ -1053,8 +1049,8 @@ export async function render(root) {
     const anyPresent = FINDINGS.some((spec) => !collect(spec, data).missing);
     if (!anyPresent) {
       host.innerHTML = emptyState(
-        'No checks came back',
-        'The scan answers one array per check and none of them arrived. That is what an older build of the dash hook looks like, and restarting PocketBase after a deploy is what usually puts them back'
+        'No check results',
+        'Run the checks again. If results are still missing, ask whoever manages the server to check it'
       );
       return;
     }
@@ -1077,9 +1073,9 @@ export async function render(root) {
   function buildCard(spec, data) {
     const found = collect(spec, data);
     const blocked = found.missing
-      ? 'This check did not come back from the box. Each query in the scan is wrapped on its own, so an absent one failed there and the reason is in the PocketBase log'
+      ? 'Run the checks again to retry'
       : spec.needsJson && data.json_ok === false
-        ? 'This check needs the SQLite JSON functions and this build does not expose them, so it has no answer either way'
+        ? 'This check needs a database feature that is unavailable'
         : '';
 
     const active = !blocked && found.count > 0;
@@ -1104,7 +1100,7 @@ export async function render(root) {
     }
 
     const clearLine = typeof spec.clear === 'function' ? spec.clear(data) : spec.clear;
-    const lead = blocked ? 'The scan could not answer this one' : shown ? spec.lead(found.rows, data) : clearLine;
+    const lead = blocked ? 'Could not run this check' : shown ? spec.lead(found.rows, data) : clearLine;
 
     const pass = passes.get(spec.id) || null;
     // Open when there is something to read: rows, a reason it could not run, or
@@ -1123,7 +1119,7 @@ export async function render(root) {
         ${
           spec.scope && shown
             ? `<button class="btn btn-sm" data-fix type="button">${
-                pass && pass.remaining > 0 ? 'Run another pass' : 'Fix'
+                pass && pass.remaining > 0 ? 'Fix more counts' : 'Fix counts'
               }</button>`
             : ''
         }
@@ -1141,8 +1137,8 @@ export async function render(root) {
           <div class="stack">
             ${pass ? passLine(pass) : ''}
             ${blocked ? `<div class="tiny"><span class="chip chip-warn">could not run</span> ${esc(blocked)}</div>` : ''}
-            <div class="tiny muted"><span class="strong dim">What it means:</span> ${esc(spec.means)}</div>
-            <div class="tiny muted"><span class="strong dim">What it does not mean:</span> ${esc(spec.notMeans)}</div>
+            <div class="tiny muted">${esc(spec.means)}.</div>
+            ${spec.nextStep ? `<div class="tiny muted">${esc(spec.nextStep)}.</div>` : ''}
             ${shown ? spec.body(found.rows, data) : ''}
             ${rowsNote ? `<div class="tiny muted">${esc(rowsNote)}</div>` : ''}
           </div>
@@ -1170,15 +1166,9 @@ export async function render(root) {
   /** What the last Fix press did, in the words the operator needs next. */
   function passLine(pass) {
     if (pass.remaining > 0) {
-      return `<div class="tiny"><span class="chip chip-warn">another pass needed</span> Rebuilt ${esc(
-        n(pass.fixed)
-      )} of them, and ${esc(n(pass.remaining))} rows still disagree. One press rewrites at most ${esc(
-        n(RECOUNT_LIMIT)
-      )} rows, which is what keeps the write lock short enough that nobody reading the feed notices</div>`;
+      return `<div class="tiny">Fixed ${esc(n(pass.fixed))} counts. Choose Fix more counts to update the remaining ${esc(n(pass.remaining))}</div>`;
     }
-    return `<div class="tiny"><span class="chip chip-good">rebuilt</span> Rebuilt ${esc(
-      n(pass.fixed)
-    )} counters, and nothing in this check is drifting now</div>`;
+    return `<div class="tiny">All counts in this check are up to date</div>`;
   }
 
   /**
@@ -1221,17 +1211,10 @@ export async function render(root) {
      * says what will be done to it.
      */
     const ok = await confirmAction({
-      title: one ? 'Rebuild this counter?' : 'Rebuild these counters?',
+      title: one ? 'Fix this count?' : 'Fix these counts?',
       body:
-        `<p>This rewrites <strong>${esc(spec.column)}</strong> from ${esc(spec.source)}, for up to ${esc(
-          n(RECOUNT_LIMIT)
-        )} rows that disagree with it.</p>` +
-        '<ul>' +
-        `<li>${esc(known)} ${one ? 'row disagrees' : 'rows disagree'} right now</li>` +
-        '<li>Rows that already agree are not written, so nothing correct is restamped and the feed order does not move</li>' +
-        '<li>No post, comment, account or project is created, hidden or deleted</li>' +
-        '</ul>',
-      confirmLabel: 'Rebuild counters',
+        `<p>${esc(known)} ${one ? 'count needs' : 'counts need'} fixing. This updates up to ${n(RECOUNT_LIMIT)} incorrect counts each time.</p>`,
+      confirmLabel: 'Fix counts',
     });
     if (!ok || !isLive()) return;
 
@@ -1245,7 +1228,7 @@ export async function render(root) {
       if (!isLive()) return;
       card.classList.remove('is-stale');
       button.disabled = false;
-      toast(err.message || 'The rebuild did not run', 'bad');
+      toast(err.message || 'Could not fix counts', 'bad');
       return;
     }
 
@@ -1256,8 +1239,8 @@ export async function render(root) {
     passes.set(spec.id, { fixed, remaining });
     toast(
       remaining > 0
-        ? `Rebuilt ${n(fixed)} counters, ${n(remaining)} rows still drift`
-        : `Rebuilt ${n(fixed)} counters, nothing is drifting now`,
+        ? `Fixed ${n(fixed)} counts. ${n(remaining)} still need fixing`
+        : `Fixed ${n(fixed)} counts`,
       remaining > 0 ? '' : 'good'
     );
 
@@ -1271,13 +1254,13 @@ export async function render(root) {
       // The rebuild landed and only the reread failed, so this card is now
       // showing rows that have already been repaired. Say that, rather than
       // leaving it looking as though the Fix itself did not work.
-      toast('The counters were rebuilt, but the rescan did not answer. Press Rescan', 'bad');
+      toast('Counts fixed. Choose Run checks again to see the updated results', 'bad');
       return;
     }
 
     if (!isLive()) return;
     card.replaceWith(buildCard(spec, data));
-    scanned.textContent = `scanned ${stamp(data.now)}`;
+    scanned.textContent = `Last checked ${stamp(data.now)}`;
     const total = countFindings(data);
     if (window.__dash && window.__dash.setRailCount) window.__dash.setRailCount('risk', total || null);
   }

@@ -264,6 +264,12 @@ test('exported files are named for their placement, with the artboard name only 
     'AppStore_SearchResult_Winter_test_B_3840x2560'
   );
   assert.equal(creativeFileStem({ name: 'Screen 1', size: { width: 1206, height: 2622 } }), null);
+  // A browser cancels a download whose name is too long, so a long artboard
+  // name is cut to the length any artboard name gets in a file name.
+  assert.equal(
+    creativeFileStem({ creativeAsset: 'header', name: 'Winter '.repeat(50), size: { width: 3840, height: 1646 } }),
+    `AppStore_Header_${'Winter_'.repeat(17)}W_3840x1646`
+  );
 });
 
 test('two designs of one kind never share a file name, so a desktop export cannot write one over the other', () => {

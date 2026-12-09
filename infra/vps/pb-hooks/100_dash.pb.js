@@ -269,15 +269,19 @@ routerAdd('GET', '/api/openscreengen/dash/stats', (e) => {
       with_projects: scalar('SELECT COUNT(DISTINCT owner) AS n FROM cloud_projects'),
       google: scalar("SELECT COUNT(*) AS n FROM users WHERE google_sub != ''"),
       github: scalar("SELECT COUNT(*) AS n FROM users WHERE github_id != ''"),
+      // Accounts that have signed in with an emailed code (045_email_auth.pb.js).
+      email: scalar('SELECT COUNT(*) AS n FROM users WHERE email_login = TRUE'),
       /*
-       * Neither provider key set. Every account on this box is created by one of
-       * the two token exchange routes, so this should be zero: a number here is
-       * an account made by hand in the PocketBase admin, or a sign-in route that
-       * saved the row and then failed before writing the key. Worth a tile
-       * rather than a page, which is why the Integrity view carries the same
-       * number with the explanation attached.
+       * No way back in: neither provider key set and never signed in with a
+       * code. Every account on this box is created by one of the three doors, so
+       * this should be zero: a number here is an account made by hand in the
+       * PocketBase admin, or a sign-in route that saved the row and then failed
+       * before writing the key. Worth a tile rather than a page, which is why the
+       * Integrity view carries the same number with the explanation attached.
        */
-      unlinked: scalar("SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = ''"),
+      unlinked: scalar(
+        "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = '' AND email_login = FALSE"
+      ),
       authors_7d: scalar('SELECT COUNT(DISTINCT author) AS n FROM posts WHERE created >= {:from}', {
         from: weekAgo,
       }),
@@ -769,7 +773,7 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
   // 400 rather than 404 for a malformed id: nothing was looked up, so this is a
   // bad argument. Never 403, on any path in this file: the browser client signs
   // out on 401 and 403 alike.
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This account ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -784,20 +788,24 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
             u.verified_badge AS verified_badge, u.banned AS banned,
             u.followers AS followers, u.post_count AS post_count,
             COALESCE(u.google_sub, '') AS google_sub, COALESCE(u.github_id, '') AS github_id,
-            u.created AS created, u.updated AS updated
+            u.email_login AS email_login, u.created AS created, u.updated AS updated
        FROM users u WHERE u.id = {:id}`,
     { id: id },
     {
       id: '', email: '', name: '', display_name: '', handle: '', bio: '', avatar: '',
       verified_badge: false, banned: false, followers: 0, post_count: 0,
-      google_sub: '', github_id: '', created: '', updated: '',
+      google_sub: '', github_id: '', email_login: false, created: '', updated: '',
     }
   );
   // 404 rather than 400: the id was well formed and there is simply nobody
   // there, which is what a pasted link to a deleted account looks like. The
   // record routes on this box answer the same way and the client shows the
   // message rather than signing out.
-  if (!account.length) return e.json(404, { error: 'no such account' });
+  if (!account.length) return e.json(404, { error: 'Account not found' });
+  // The plan this account names, empty for the default. Its own query, so a box
+  // without plans loses only this field and keeps the drawer.
+  const named = rows("SELECT COALESCE(plan, '') AS plan FROM users WHERE id = {:id}", { id: id }, { plan: '' });
+  account[0].plan = named.length ? named[0].plan : '';
 
   const postsActual = of('SELECT COUNT(*) AS n FROM posts WHERE author = {:id}');
   const followersActual = of('SELECT COUNT(*) AS n FROM follows WHERE author = {:id}');
@@ -850,6 +858,9 @@ routerAdd('GET', '/api/openscreengen/dash/account', (e) => {
       project_bytes: of(
         'SELECT COALESCE(SUM(doc_bytes + asset_bytes), 0) AS n FROM cloud_projects WHERE owner = {:id}'
       ),
+      // Room saves are holding for files not uploaded yet. The save and upload
+      // routes count it against the plan's storage along with the above.
+      held_bytes: require(`${__hooks}/lib/openscreengen.js`).cloudRoomForUser($app, id),
       assets: of('SELECT COUNT(*) AS n FROM cloud_project_assets WHERE owner = {:id}'),
       // Received, off the post counters. These are the cached numbers rather
       // than the join tables on purpose: they are what the feed shows this
@@ -933,7 +944,7 @@ routerAdd('GET', '/api/openscreengen/dash/post', (e) => {
   }
 
   const id = String(query.id || '').trim();
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This post ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -956,7 +967,7 @@ routerAdd('GET', '/api/openscreengen/dash/post', (e) => {
       views: 0, remixes: 0, hidden: false, featured: false,
     }
   );
-  if (!found.length) return e.json(404, { error: 'no such post' });
+  if (!found.length) return e.json(404, { error: 'Post not found' });
   const post = found[0];
 
   /*
@@ -1088,7 +1099,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
   }
 
   const id = String(query.id || '').trim();
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'This project ID is invalid' });
 
   const scalar = (sql, params, fallback) => dash.scalar($app, sql, params, fallback);
   const rows = (sql, params, model) => dash.rows($app, sql, params, model);
@@ -1107,7 +1118,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
       visibility: '', share_slug: '', hidden: false,
     }
   );
-  if (!found.length) return e.json(404, { error: 'no such project' });
+  if (!found.length) return e.json(404, { error: 'Project not found' });
   const project = found[0];
 
   const owner = rows(
@@ -1118,6 +1129,12 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
     { owner: project.owner },
     { id: '', email: '', name: '', display_name: '', handle: '', avatar: '', banned: false, created: '' }
   );
+  // The owner's plan, for the per project ceiling. Its own query, so a box
+  // without plans loses only this field and keeps the owner.
+  if (owner.length) {
+    const plan = rows("SELECT COALESCE(plan, '') AS plan FROM users WHERE id = {:owner}", { owner: project.owner }, { plan: '' });
+    owner[0].plan = plan.length ? plan[0].plan : '';
+  }
 
   const assets = rows(
     `SELECT id, asset_id, COALESCE(kind, '') AS kind, size,
@@ -1197,6 +1214,7 @@ routerAdd('GET', '/api/openscreengen/dash/project', (e) => {
  */
 routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
   const dash = require(`${__hooks}/lib/dash.js`);
+  const openscreengen = require(`${__hooks}/lib/openscreengen.js`);
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const now = Date.now();
@@ -1217,8 +1235,24 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
    */
   const maxPostsPerDay = dash.num($app, 'max_posts_per_day', 10);
   const maxCommentsPerHour = dash.num($app, 'max_comments_per_hour', 30);
-  const maxUserBytes = dash.num($app, 'max_cloud_user_bytes', 1073741824);
-  const maxProjectBytes = dash.num($app, 'max_cloud_project_bytes', 268435456);
+
+  /*
+   * The disk ceilings belong to plans (lib/openscreengen.js planFor): each
+   * account is judged by its own plan, and one that names none, or names a plan
+   * that is gone, by the default. 0 is no limit. `limits` below echoes the
+   * default plan's, and `plan_caps` every plan's, for the pages that print them.
+   */
+  const fallbackPlan = openscreengen.planFor($app, null, null);
+  const maxUserBytes = fallbackPlan.storageBytes;
+  const maxProjectBytes = fallbackPlan.projectBytes;
+  const planCaps = {};
+  for (const plan of openscreengen.plans($app)) {
+    planCaps[plan.id] = { storage_bytes: plan.storageBytes, project_bytes: plan.projectBytes, name: plan.name };
+  }
+  const hasPlans = Object.keys(planCaps).length > 0;
+  const userCap = hasPlans ? 'COALESCE(pl.storage_bytes, {:cap})' : '{:cap}';
+  const projectCap = hasPlans ? 'COALESCE(pl.project_bytes, {:cap})' : '{:cap}';
+  const planJoin = hasPlans ? 'LEFT JOIN plans pl ON pl.id = u.plan' : '';
 
   const dayAgo = dash.pbDate(now - 86400000);
   const hourAgo = dash.pbDate(now - 3600000);
@@ -1417,30 +1451,31 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
     ),
 
     /*
-     * Disk, per account and per project. `max_cloud_user_bytes` is the real
-     * limit on this box and it is checked before each asset upload, so an
-     * account over it is one that grew past the line before the line moved, or
-     * one whose project rows are stale. Both are answered by looking, not by
-     * assuming.
+     * Disk, per account and per project, against the account's plan. The plan's
+     * ceilings are checked before each asset upload, so an account over one
+     * grew past the line before the line moved (or before it changed plans), or
+     * its project rows are stale. Both are answered by looking, not by
+     * assuming. `cap` is the ceiling each row was judged by.
      */
     heavy_owners: rows(
       `SELECT p.owner AS u, ${NAME} AS name, COALESCE(u.handle, '') AS handle,
-              COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) AS bytes, COUNT(*) AS projects
-         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner
+              COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) AS bytes, COUNT(*) AS projects,
+              MAX(${userCap}) AS cap
+         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner ${planJoin}
         GROUP BY p.owner
-       HAVING COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) > {:cap}
+       HAVING cap > 0 AND COALESCE(SUM(p.doc_bytes + p.asset_bytes), 0) > cap
         ORDER BY bytes DESC LIMIT 40`,
       { cap: maxUserBytes },
-      { u: '', name: '', handle: '', bytes: 0, projects: 0 }
+      { u: '', name: '', handle: '', bytes: 0, projects: 0, cap: 0 }
     ),
     over_quota_projects: rows(
       `SELECT p.id AS id, COALESCE(p.name, '') AS name, ${NAME} AS owner_name,
-              (p.doc_bytes + p.asset_bytes) AS bytes
-         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner
-        WHERE (p.doc_bytes + p.asset_bytes) > {:cap}
+              (p.doc_bytes + p.asset_bytes) AS bytes, ${projectCap} AS cap
+         FROM cloud_projects p LEFT JOIN users u ON u.id = p.owner ${planJoin}
+        WHERE ${projectCap} > 0 AND (p.doc_bytes + p.asset_bytes) > ${projectCap}
         ORDER BY bytes DESC LIMIT 40`,
       { cap: maxProjectBytes },
-      { id: '', name: '', owner_name: '', bytes: 0 }
+      { id: '', name: '', owner_name: '', bytes: 0, cap: 0 }
     ),
 
     /*
@@ -1463,7 +1498,7 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
     ),
 
     unlinked_accounts: scalar(
-      "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = ''",
+      "SELECT COUNT(*) AS n FROM users WHERE google_sub = '' AND github_id = '' AND email_login = FALSE",
       null,
       0
     ),
@@ -1527,12 +1562,14 @@ routerAdd('GET', '/api/openscreengen/dash/risk', (e) => {
 
     // Echoed back so the page can print the threshold beside the finding. A
     // list of accounts "over the limit" with the limit missing is unreadable.
+    // The two disk ceilings are the default plan's; `plan_caps` has each plan's.
     limits: {
       max_posts_per_day: maxPostsPerDay,
       max_comments_per_hour: maxCommentsPerHour,
       max_cloud_user_bytes: maxUserBytes,
       max_cloud_project_bytes: maxProjectBytes,
     },
+    plan_caps: planCaps,
   });
 });
 
@@ -1847,7 +1884,7 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const body = openscreengen.readBody(e);
-  if (!body) return e.json(400, { error: 'unreadable body' });
+  if (!body) return e.json(400, { error: 'Could not read the request. Refresh the page and try again.' });
 
   /*
    * The allowed actions per target, as data rather than as a switch.
@@ -1874,11 +1911,11 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
   const action = String(body.action || '');
   const id = String(body.id || '');
 
-  if (!ACTIONS[target]) return e.json(400, { error: 'that is not something this can act on' });
+  if (!ACTIONS[target]) return e.json(400, { error: 'This change is unavailable here' });
   if (ACTIONS[target].indexOf(action) === -1) {
-    return e.json(400, { error: `${action || 'that'} is not an action for a ${target}` });
+    return e.json(400, { error: `This change is unavailable for this ${target}` });
   }
-  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: 'that is not a record id' });
+  if (!dash.RECORD_ID_RE.test(id)) return e.json(400, { error: `This ${target} ID is invalid` });
 
   /*
    * The idempotency ref, checked only for shape.
@@ -1891,7 +1928,7 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
    * as one afterwards instead of read as two clicks.
    */
   const ref = String(body.ref || '');
-  if (ref && !/^dash_[a-z0-9]{6,40}$/.test(ref)) return e.json(400, { error: 'bad ref' });
+  if (ref && !/^dash_[a-z0-9]{6,40}$/.test(ref)) return e.json(400, { error: 'Could not submit the change. Refresh the page and try again.' });
 
   /*
    * Whitespace collapsed, control characters out, length clamped.
@@ -1989,13 +2026,13 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
           setFlag('posts', 'hidden', action === 'hide');
           note =
             action === 'hide'
-              ? 'out of every feed, tag count and author page. The row and its images are untouched'
-              : 'back in the feed';
+              ? 'hidden from the feed, tag counts and public profiles'
+              : 'visible in the feed again';
         } else if (action === 'feature' || action === 'unfeature') {
           setFlag('posts', 'featured', action === 'feature');
           note =
             action === 'feature'
-              ? 'featured, so it carries the badge and the ranking boost'
+              ? 'featured. The post has a featured badge and can appear higher in the feed.'
               : 'no longer featured';
         } else {
           const comments = dash.scalar(
@@ -2039,8 +2076,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
 
           txApp.delete(record);
           note = author
-            ? `deleted with ${comments} comments and ${likes} likes, the author's post count went from ${before} to ${after}`
-            : `deleted with ${comments} comments and ${likes} likes, the author was already gone`;
+            ? `deleted with ${comments} comments and ${likes} likes. The author's post count went from ${before} to ${after}.`
+            : `deleted with ${comments} comments and ${likes} likes. The author's account was already gone.`;
         }
       } else if (target === 'comment') {
         label = clamp(record.getString('body'), 160);
@@ -2050,8 +2087,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
           txApp.save(record);
           note =
             action === 'hide'
-              ? 'out of the thread. Nothing was deleted and no counter moved'
-              : 'back in the thread';
+              ? 'hidden from the discussion'
+              : 'visible in the discussion again';
         } else {
           // The same story one level down: `posts.comments` is a cache of this
           // table and deleting a row here does not touch it.
@@ -2072,8 +2109,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
 
           txApp.delete(record);
           note = post
-            ? `deleted, the post comment count went from ${before} to ${after}`
-            : 'deleted, the post it was on was already gone';
+            ? `deleted. The post's comment count went from ${before} to ${after}.`
+            : 'deleted. The post was already gone.';
         }
       } else if (target === 'account') {
         label = clamp(
@@ -2092,12 +2129,12 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
            */
           note =
             action === 'ban'
-              ? 'banned, every token they hold stops working on their next request. Their posts are still in the feed'
-              : 'unbanned, their tokens work again';
+              ? 'banned. The account can no longer use features that require sign-in. Its posts stay in the feed.'
+              : 'unbanned. The account can use the app again.';
         } else if (action === 'verify' || action === 'unverify') {
           record.set('verified_badge', action === 'verify');
           txApp.save(record);
-          note = action === 'verify' ? 'verified badge on' : 'verified badge off';
+          note = action === 'verify' ? 'verified badge added' : 'verified badge removed';
         } else {
           const posts = dash.scalar(
             txApp,
@@ -2133,9 +2170,8 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
            */
           txApp.delete(record);
           note =
-            `deleted with ${posts} posts, ${comments} comments and ${projects} cloud projects, ` +
-            'plus every uploaded file. Their likes and follows went by cascade, so like and follower ' +
-            'counts on other rows may now read high. Run Recount to rebuild them';
+            `deleted with ${posts} posts, ${comments} comments, ${projects} cloud projects and all uploaded files. ` +
+            'Some like, comment and follower counts may be too high. Go to Data checks and choose Fix counts.';
         }
       } else {
         label = clamp(record.getString('name') || record.getString('project_id'), 160);
@@ -2162,13 +2198,13 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
             )
             .bind({ id: id })
             .execute();
-          note = 'link revoked. The slug is cleared, so the URL that was passed around is dead';
+          note = 'project made private. The old share link no longer works.';
         } else if (action === 'hide' || action === 'unhide') {
           setFlag('cloud_projects', 'hidden', action === 'hide');
           note =
             action === 'hide'
-              ? 'hidden, the share link stops resolving and the owner still has the project'
-              : 'visible again';
+              ? 'project hidden. The owner keeps access, and the share link stops working.'
+              : 'project visible again. Its share link works again if link sharing is on.';
         } else {
           const assets = dash.scalar(
             txApp,
@@ -2177,16 +2213,16 @@ routerAdd('POST', '/api/openscreengen/dash/moderate', (e) => {
             0
           );
           txApp.delete(record);
-          note = `deleted with ${assets} assets and every file they held`;
+          note = `project deleted with all ${assets} uploaded files`;
         }
       }
     });
   } catch (err) {
     console.warn(`openscreengen dash: ${action} on ${target} ${id} failed —`, err);
-    failed = 'that could not be done';
+    failed = `Could not change this ${target}`;
   }
 
-  if (missing) return e.json(404, { error: `no such ${target}` });
+  if (missing) return e.json(404, { error: `This ${target} could not be found` });
   // 400 rather than 500 on purpose: the operator can retry this and the client
   // shows the message, where a 500 reads as "the box is broken" for what is
   // usually a row that changed underneath.
@@ -2286,7 +2322,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
   if (!dash.superuser(e)) return e.json(401, { error: 'superuser only' });
 
   const body = openscreengen.readBody(e);
-  if (!body) return e.json(400, { error: 'unreadable body' });
+  if (!body) return e.json(400, { error: 'Could not read the request. Refresh the page and try again.' });
 
   /*
    * The five scopes, each as the pair of statements that describes and repairs
@@ -2351,7 +2387,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
   const scope = String(body.scope || '');
   const names = scope === 'all' ? Object.keys(SCOPES) : [scope];
   for (const name of names) {
-    if (!SCOPES[name]) return e.json(400, { error: 'that is not something this can recount' });
+    if (!SCOPES[name]) return e.json(400, { error: 'These counts cannot be updated here' });
   }
 
   // Per scope, and floored at 1 so a client sending 0 does no work rather than
@@ -2395,7 +2431,7 @@ routerAdd('POST', '/api/openscreengen/dash/recount', (e) => {
     });
   } catch (err) {
     console.warn('openscreengen dash: recount failed —', err);
-    return e.json(400, { error: 'the recount could not be completed' });
+    return e.json(400, { error: 'Could not update the counts' });
   }
 
   let total = 0;

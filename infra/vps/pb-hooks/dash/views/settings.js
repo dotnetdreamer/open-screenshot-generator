@@ -82,10 +82,10 @@ import {
  * This mirrors the shape of `DEFAULTS` in `pb-hooks/lib/openscreengen.js`,
  * where the TYPE of the default is what decides how the row is parsed: a number
  * default parses the row as a number, a boolean as a boolean, a string as a
- * string with `unset` meaning empty. `github_allow_pat` is the one entry in
- * `STRICT_BOOLEANS` over there, which inverts the polarity: every other switch
- * reads anything that is not `false` as on, and that one reads only the exact
- * word `true` as on.
+ * string with `unset` meaning empty. `github_allow_pat` and `captcha_checkbox`
+ * are the entries in `STRICT_BOOLEANS` over there, which inverts the polarity:
+ * every other switch reads anything that is not `false` as on, and those two
+ * read only the exact word `true` as on.
  *
  * Yes, this is a second copy of knowledge that lives in the hook. It is a copy
  * of the SHAPE and never of the value, and the cost of it drifting is bounded
@@ -126,7 +126,72 @@ const READS = {
   max_cloud_asset_bytes: 'bytes',
   max_cloud_project_bytes: 'bytes',
   max_cloud_user_bytes: 'bytes',
+  email_signin_enabled: 'switch',
+  email_code_minutes: 'number',
+  email_code_attempts: 'number',
+  email_code_resend_seconds: 'number',
+  email_codes_per_address_hour: 'number',
+  email_codes_per_address_day: 'number',
+  email_codes_per_ip_hour: 'number',
+  email_codes_per_hour: 'number',
+  captcha_enabled: 'switch',
+  captcha_after_tries: 'number',
+  captcha_window_minutes: 'number',
+  captcha_box_tries_per_hour: 'number',
+  captcha_work: 'work',
+  captcha_max_work: 'work',
+  captcha_checkbox: 'strict-switch',
 };
+
+const SETTING_COPY = {
+  enabled: ['Discover', 'Let people open the community feed in the editor'],
+  writes_enabled: ['Posting and saving', 'Let people post, comment, like, follow and save. Turning this off pauses new activity and cloud saves'],
+  signin_enabled: ['Account sign-in', 'Let people sign in. People who are already signed in can keep using their accounts until their sign-in expires'],
+  google_client_ids: ['Google sign-in app IDs', 'List the Google app IDs allowed to sign people in, separated by commas. Enter unset to turn off Google sign-in'],
+  github_client_ids: ['GitHub sign-in app IDs', 'List the GitHub app IDs allowed to sign people in, separated by commas. Enter unset to turn off GitHub sign-in'],
+  github_allow_pat: ['Sign in with a GitHub access token', 'Let people sign in by pasting a GitHub access token. This works with any GitHub account and needs at least one GitHub sign-in app ID'],
+  avatar_fetch_enabled: ['Profile pictures from Google and GitHub', 'Copy profile pictures when people sign in so the feed can show them'],
+  feed_page_size: ['Posts per page', 'How many posts the feed loads at a time by default'],
+  feed_max_page_size: ['Most posts per page', 'The most posts the feed can load at once. Larger pages take more work to load'],
+  feed_rank_window: ['Recent posts to rank', 'How many of the newest posts to consider for For you and Trending'],
+  feed_max_following: ['Accounts shown in Following', 'How many followed accounts can appear in Following. Posts from the earliest follows drop out first'],
+  feed_fresh_boost: ['Boost for new posts', 'Move new posts higher in For you and Trending. A boost of 6 starts at about the same weight as six likes. Use 0 to turn off the boost'],
+  feed_fresh_hours: ['How fast the new-post boost fades', 'After this many hours, about a third of the original boost remains'],
+  feed_featured_boost: ['Boost for featured posts', 'Multiply the ranking score for featured posts in For you and Trending. Use 1 for the usual ranking'],
+  max_posts_per_day: ['Posts per account in 24 hours', 'The most posts an account can publish in any 24-hour period'],
+  max_comments_per_hour: ['Comments per account in an hour', 'The most comments an account can leave across Discover in any hour'],
+  max_images_per_post: ['Images per post', 'The most images a post can include, counting the cover image'],
+  max_image_bytes: ['Size per post image', 'The largest image someone can post, in bytes. A separate upload limit also applies'],
+  official_handle: ['Official account username', 'Posts from this username show the official badge'],
+  moderation_note: ['Message for an empty feed', 'People see this message in Discover when the feed is empty. Enter unset to hide it'],
+  cloud_projects_enabled: ['Cloud projects', 'Let people open and save cloud projects in the editor'],
+  max_cloud_projects: ['Projects per account', 'The most projects an account can save in the cloud. People can still update projects they already saved'],
+  max_cloud_doc_bytes: ['Project file size', 'The largest project file someone can save, in bytes. Images and recordings have their own limits'],
+  max_cloud_asset_bytes: ['Size per uploaded file', 'The largest image, recording or font someone can upload to a project, in bytes. A separate upload limit also applies'],
+  max_cloud_project_bytes: ['Size per project', 'How large one cloud project can be, including uploaded files. Enter the size in bytes'],
+  max_cloud_user_bytes: ['Total storage per account', 'The space one account can use for all of its cloud projects. Enter the size in bytes'],
+  email_signin_enabled: ['Sign in by email', 'Let people sign in with a code sent to their email address. Set up outgoing mail in PocketBase first'],
+  email_code_minutes: ['Minutes before a code expires', 'How long a person can use a sign-in code after it is sent. Use 0 for 10 minutes'],
+  email_code_attempts: ['Tries per code', 'How many guesses a person gets before they need a new code'],
+  email_code_resend_seconds: ['Seconds before sending another code', 'How long people wait before requesting another code at the same email address. Use 0 to remove the pause'],
+  email_codes_per_address_hour: ['Codes per email address in an hour', 'The most codes one email address can receive in any hour'],
+  email_codes_per_address_day: ['Codes per email address in 24 hours', 'The most codes one email address can receive in any 24-hour period'],
+  email_codes_per_ip_hour: ['Codes per IP address in an hour', 'The most codes people sharing an IP address can request in any hour. This needs User IP proxy headers in PocketBase'],
+  email_codes_per_hour: ['Total codes in an hour', 'The most sign-in codes the server can send to everyone in any hour'],
+  captcha_enabled: ['Bot protection for email sign-in', "Ask the person's device to finish a short check when sign-in attempts pile up"],
+  captcha_after_tries: ['Tries before a check', 'How many tries an email address or IP address gets before the next try needs a check. Use 0 to check every try'],
+  captcha_window_minutes: ['Minutes to count tries', 'How far back to count sign-in tries. Enter 1 to 1,440 minutes (24 hours)'],
+  captcha_box_tries_per_hour: ['Total tries before checking everyone', 'How many tries in an hour trigger the check for everyone. Use 0 to turn off this hourly check'],
+  captcha_work: ['Starting check difficulty', "How much work a person's device does for the first check. The work doubles with each try past the limit, up to the maximum below"],
+  captcha_max_work: ['Maximum check difficulty', 'The most work a device does for one check. The maximum is always at least the starting difficulty'],
+  captcha_checkbox: ["Show an 'I'm a person' checkbox", 'Ask people to check a box before their device starts the check'],
+};
+
+function settingCopy(row) {
+  return Object.prototype.hasOwnProperty.call(SETTING_COPY, row.key)
+    ? SETTING_COPY[row.key]
+    : [row.key || '', row.description || ''];
+}
 
 /**
  * The one key that wants more than a 320px input.
@@ -202,37 +267,51 @@ const isCredential = (key) => MASKED.has(key) || CREDENTIAL_RE.test(key);
  */
 const LOUD = {
   enabled:
-    'Off is silent on the way out: anybody with Discover open keeps the posts already on their screen and every tap after that fails with no explanation, and nobody is signed out or told why. Nothing is queued while it is off, so the reads and writes that happen in that window are simply lost.',
+    'Turning this off hides Discover for new visitors. People with Discover open can still see the posts already on screen. New actions fail and people need to try again when Discover is back.',
   writes_enabled:
-    'The feed keeps looking perfectly healthy while this is off, which is the point and also the cost: somebody tapping like gets a failure they cannot tell from a bug. It hides nothing that is already posted, so it is a pause on new writes and never a way to take content down.',
+    'People can still browse posts when this is off. They will see an error when they try to post, like or save to the cloud.',
   signin_enabled:
-    'This closes the door without emptying the room. Anybody already holding a token carries on posting until it expires, and a new visitor gets a sign-in that fails rather than one that is visibly closed, so expect the reports to arrive as "the app is broken".',
+    'Someone trying to sign in while this is off may see a sign-in error.',
   github_allow_pat:
-    'On, any GitHub account anywhere can open an account here, because a pasted token was never issued to this app and carries nothing tying it to it. This is the widest door on the box: turn it on while the sign-in Worker is being set up, and off again afterwards. It is also the one row where only the exact word true counts as on, so a typo leaves it shut rather than open.',
+    'Use this while setting up regular GitHub sign-in, then turn it off.',
   cloud_projects_enabled:
-    'Off mid-session means the next save fails and the work stays only in that browser, so this stops new writes and is never a backup. Nothing already on the disk is deleted or changed by turning it off, and every existing project is still there when it goes back on.',
+    'Turning this off stops the next cloud save. New changes stay on the device. Saved cloud projects are available again when you turn this back on.',
   max_posts_per_day:
-    'A rolling 24 hours, not a reset at midnight, and it applies to every account including the official one. Lowering it to stop one flooder also stops the eleventh post from everybody else that day, and they see a refusal that names the number.',
+    'The limit applies to every account, including the official one. People see the limit when they try to post again.',
   max_comments_per_hour:
-    'A rolling hour, counted per account across the whole feed rather than per post. Set it low and an ordinary back and forth between two people under one post reaches the limit in a few minutes, and the person on the wrong side of it sees a comment that will not send.',
+    'People who reach the limit need to wait before they can comment again.',
   max_image_bytes:
-    'Per screen, not per post, so a six screen share can be six times this number on the disk. Raising it here alone changes nothing: the upload still fails at the cap the collection carries on its own, and the person sharing sees a post that will not go through with nothing telling them why.',
+    'Each image counts on its own. If the upload limit is lower, that limit still applies.',
   max_cloud_user_bytes:
-    'Lowering it frees nothing. Accounts already over the new number keep everything they have and simply cannot add to it, so this bounds the disk tomorrow and not the disk today. Storage lists the owners sitting nearest this line, which is the page to read before moving it.',
+    'Use Plans to change the limits people normally get. If this setting applies and an account is over the limit, the account keeps its work and needs to make space before adding more.',
+  email_signin_enabled:
+    'Turning this off hides the email option and makes sign-in codes stop working. People who sign in only by email need to wait until you turn it back on.',
+  captcha_enabled:
+    'Turning this off makes it easier for bots to request and guess codes. The limits on email codes still apply.',
+  captcha_after_tries:
+    'People who share an IP address can reach this limit together.',
+  captcha_box_tries_per_hour:
+    'Once the limit is reached, everyone using email codes waits for the check until enough tries fall outside the last hour.',
+  captcha_work:
+    'Doubling this can double the wait for people who get the check. Older phones take longer.',
+  captcha_max_work:
+    'A high maximum can make people with older phones wait minutes after several sign-in tries.',
+  captcha_checkbox:
+    'The checkbox adds a step for everyone who gets the check. Bots can check the box too.',
   official_handle:
-    'Point this at the handle of a real person and their posts start wearing the check that says this account is the app itself. Nothing here validates that the handle exists, so a typo quietly means no account is official at all and the showcase posts lose their badge.',
+    'Check the spelling before saving. A username that does not exist leaves the feed with no official account.',
   moderation_note:
-    'Whatever is typed here is shown to every visitor who reaches an empty feed, so it is public copy and not an operator note. It is rendered as plain text with no formatting and no link, and the word unset is what hides the line rather than emptying the box.',
+    'The message is public and appears as plain text.',
   feed_featured_boost:
-    'Raise it far and the featured posts stop being a shortlist and become the feed, because this multiplies the score of a post instead of competing with it. It moves For you and Trending only, so Newest still shows the feed in the order it really arrived.',
+    'A large boost can put most featured posts at the top. Newest still sorts posts by date.',
   feed_fresh_boost:
-    'Raise it past the engagement a good post on this box actually collects and the two ranked tabs turn into a second Newest, with nothing anybody liked near the top. Six is worth about six likes, so compare it against what a real post here gets before moving it.',
+    'A large boost can push popular older posts down the feed.',
 };
 
 // -------------------------------------------------------------- grouping ---
 
 /**
- * The six groups, and the ordering trap that decides what goes in them.
+ * The eight groups, and the ordering trap that decides what goes in them.
  *
  * **A key belongs to the FIRST group whose test claims it.** That single rule is
  * what makes this list an ordering problem rather than a list of headings, and
@@ -270,39 +349,51 @@ const LOUD = {
  *   - `Feed and ranking` is `^feed_`, greedy in form but not in effect: nothing
  *     else on this box starts with `feed_`, and anything that does in future
  *     belongs here anyway.
+ *   - `Sign in by email` is `^email_` and `Bot protection` is `^captcha_`, in
+ *     the same way. No other key starts with either.
  */
 const GROUPS = [
   {
-    title: 'Master switches',
-    note: 'The two rows that decide whether this box answers the community app at all. Everything below assumes both are on',
+    title: 'Discover access',
+    note: 'Choose whether people can open Discover and take actions in it',
     match: (key) => /^(enabled|writes_enabled)$/.test(key),
   },
   {
-    title: 'Sign in',
-    note: 'Who may open an account here and what proves they are who they say. None of these is a secret: they are public OAuth client ids, and this box holds no client secret at all',
+    title: 'Account sign-in',
+    note: 'Manage sign-in and profile pictures from Google and GitHub',
     match: (key) =>
       /^(signin_enabled|google_client_ids|github_client_ids|github_allow_pat|avatar_fetch_enabled)$/.test(key),
   },
   {
-    title: 'Feed and ranking',
-    note: 'What the feed answers with and in what order. Nothing here changes a number anybody sees, only which cards come first',
+    title: 'Sign in by email',
+    note: 'Manage how often people can get a code and how long it works',
+    match: (key) => key.startsWith('email_'),
+  },
+  {
+    title: 'Bot protection',
+    note: 'Slow bots down by asking a device to finish a check before it can request or enter another code',
+    match: (key) => key.startsWith('captcha_'),
+  },
+  {
+    title: 'Feed order',
+    note: 'Choose how many posts to show and which ones appear first',
     match: (key) => key.startsWith('feed_'),
   },
   // Above `Limits and rate control` on purpose. See the long note above: that
   // group matches `^max_` and would otherwise take all five of these rows.
   {
     title: 'Cloud projects',
-    note: 'Saving a project to this box, and the four ceilings that decide how much of the disk one account can take',
+    note: 'Plans usually set the project count, total storage and size per project. These three settings apply when plans are unavailable. Use 0 for no limit',
     match: (key) => key === 'cloud_projects_enabled' || key.startsWith('max_cloud_'),
   },
   {
-    title: 'Limits and rate control',
-    note: 'What one account may do in a day, in an hour and in a single upload. Every one of these is felt by the person who hits it, as a refusal',
+    title: 'Posting limits',
+    note: 'Limit posts, comments and images',
     match: (key) => key.startsWith('max_'),
   },
   {
-    title: 'Presentation',
-    note: 'The two rows that put words in front of people rather than changing what the box does',
+    title: 'Discover badge and message',
+    note: 'Choose the official account and the message shown when the feed is empty',
     match: (key) => /^(official_handle|moderation_note)$/.test(key),
   },
 ];
@@ -318,11 +409,11 @@ const GROUPS = [
  * somebody left in the table and not a setting the box reads.
  */
 const OTHER_NOTE =
-  'Rows this dashboard has no heading for. The hooks ignore any key that is not in their own defaults, so a row here is something somebody left in the table rather than a setting the box reads';
+  'Saved entries without a matching group';
 
 const SCOPES = [
   { id: 'all', label: 'All' },
-  { id: 'loud', label: 'Loud only' },
+  { id: 'loud', label: 'Important' },
   { id: 'edited', label: 'Edited' },
 ];
 
@@ -382,31 +473,21 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h2>Settings</h2>
-        <div class="sub">What every tunable on this box is set to, what each one does, and what changes for users if you move it</div>
+        <div class="sub">Manage sign-in, Discover and cloud projects</div>
       </div>
       <div class="page-tools">
         <span class="muted tiny" data-set-count role="status"></span>
-        <button class="btn btn-sm" type="button" data-set-reload>Reload</button>
+        <button class="btn btn-sm" type="button" data-set-reload>Refresh</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-body">
         <p class="tiny dim">
-          Every hook carries its own default for every key, so a row that is deleted, blank or unreadable behaves like the
-          seeded one rather than switching a feature off. A number that will not parse falls back to that default and logs a
-          warning, and a switch reads anything that is not the exact word <span class="mono">false</span> as on.
+          Each setting explains what it does. Before you save, you can review the current and new values.
         </p>
         <p class="tiny dim">
-          That is a safety net, not a licence. It converts the loud failure into a quiet one: instead of the feed going dark,
-          this page says one thing while the box does another, and nothing reports it. So each row prints what the hooks will
-          actually make of the value it is holding, and the confirm prints it again before the write lands. A saved value is
-          picked up within about thirty seconds, because each hook caches the whole collection for that long.
-        </p>
-        <p class="tiny dim">
-          This collection records no created date, and on an older box no updated date either, so nothing here is ever sorted
-          by time. Rows are listed by key, and a row with nothing in its updated field is shown as never edited rather than as
-          a blank cell. Every save from this page is recorded in <span class="mono">mod_log</span> with the old value and the new one.
+          Changes take effect within about 30 seconds. The moderation log records the old and new values.
         </p>
       </div>
     </div>
@@ -418,8 +499,7 @@ export async function render(root) {
             `<button type="button" data-scope="${esc(scope.id)}" aria-pressed="${scope.id === state.scope}">${esc(scope.label)}</button>`
         ).join('')}
       </div>
-      <input type="search" data-set-query placeholder="Filter by key or wording" aria-label="Filter settings by key or wording" spellcheck="false" />
-      <span class="muted tiny">Sorted by key, because this collection has no date to sort by</span>
+      <input type="search" data-set-query placeholder="Search settings" aria-label="Search settings" spellcheck="false" />
     </div>
 
     <div data-set-body>${skeleton('rows', 8)}</div>`;
@@ -461,7 +541,7 @@ export async function render(root) {
       draw();
     } catch (err) {
       if (!isLive()) return;
-      body.innerHTML = errorState('Could not load the settings', err);
+      body.innerHTML = errorState('Could not load settings', err);
       countEl.textContent = '';
     } finally {
       body.classList.remove('is-stale');
@@ -476,7 +556,8 @@ export async function render(root) {
       if (state.scope === 'loud' && !LOUD[row.key]) return false;
       if (state.scope === 'edited' && !editedAt(row)) return false;
       if (!needle) return true;
-      const hay = `${row.key} ${row.description || ''} ${row.value || ''}`.toLowerCase();
+      const [name, description] = settingCopy(row);
+      const hay = `${name} ${description} ${row.key} ${row.description || ''} ${row.value || ''}`.toLowerCase();
       return hay.indexOf(needle) !== -1;
     });
   }
@@ -505,8 +586,8 @@ export async function render(root) {
     countEl.textContent = !state.rows.length
       ? ''
       : filtered
-        ? `${n(rows.length)} of ${n(state.rows.length)} keys shown`
-        : `${n(state.rows.length)} keys, ${n(loud)} of them loud`;
+        ? `${n(rows.length)} of ${n(state.rows.length)} settings shown`
+        : `${n(state.rows.length)} settings, ${n(loud)} marked important`;
 
     // The Edited segment is meaningless on a box whose collection has no
     // `updated` column: it would answer "nothing" forever and read as a bug in
@@ -517,8 +598,8 @@ export async function render(root) {
 
     if (!state.rows.length) {
       body.innerHTML = emptyState(
-        'This box has no settings rows',
-        'Every hook is running on its own built in defaults. Seeding the collection through the migration is what puts the rows here'
+        'No settings to edit',
+        'The app is using its built-in settings'
       );
       return;
     }
@@ -550,19 +631,19 @@ export async function render(root) {
   function noMatchCopy() {
     if (state.query.trim()) {
       return [
-        'No key matches that',
-        'The filter reads the key, the seeded description and the stored value. Clearing the box brings every row back',
+        'No settings match your search',
+        'Try a different search or clear the search box',
       ];
     }
     if (state.scope === 'loud') {
       return [
-        'No loud rows here',
-        'Loud rows are the ones that change what users get. Switch back to All to see the rest',
+        'No settings marked important',
+        'Select All to see every setting',
       ];
     }
     return [
-      'Nothing has been edited here',
-      'Every row still holds the value the migration seeded. Saving any row on this page puts it in this list',
+      'No edited settings',
+      'Settings appear here after you save a change',
     ];
   }
 
@@ -572,7 +653,7 @@ export async function render(root) {
         <div class="card-head">
           <div class="sub">${esc(group.note)}</div>
           <span class="spacer"></span>
-          <span class="muted tiny">${n(group.items.length)} ${group.items.length === 1 ? 'key' : 'keys'}</span>
+          <span class="muted tiny">${n(group.items.length)} ${group.items.length === 1 ? 'setting' : 'settings'}</span>
         </div>
         ${group.items.map(settingRow).join('')}
       </div>`;
@@ -595,7 +676,7 @@ export async function render(root) {
 
     const next = field.value;
     if (next === row.value) {
-      toast('Nothing changed');
+      toast('This setting already has that value');
       return;
     }
 
@@ -603,11 +684,12 @@ export async function render(root) {
     // API answer 400 means the operator is told the limit and keeps what they
     // typed, instead of getting a validation message about a column name.
     if (next.length > 2048) {
-      toast(`That is ${n(next.length)} characters and the column holds 2048`, 'bad');
+      toast(`Use 2,048 characters or fewer. You entered ${n(next.length)}`, 'bad');
       return;
     }
 
     const loud = LOUD[key];
+    const [name, description] = settingCopy(row);
     const before = interpret(key, row.value);
     const after = interpret(key, next);
 
@@ -621,17 +703,17 @@ export async function render(root) {
      * for the thing being stored.
      */
     const ok = await confirmAction({
-      title: `Change ${key}?`,
+      title: `Save changes to ${name}?`,
       danger: !!loud,
-      confirmLabel: 'Save it',
+      confirmLabel: 'Save changes',
       from: row.value || '(empty)',
       to: next || '(empty)',
       body:
         (loud ? `<p><strong>${esc(loud)}</strong></p>` : '') +
-        (row.description ? `<p class="muted">${esc(row.description)}</p>` : '') +
-        `<p class="tiny dim">Now: ${esc(before || 'no change in how this is read')}</p>` +
-        `<p class="tiny dim">After: ${esc(after || 'read as the number it says')}</p>` +
-        '<p class="tiny dim">Every hook picks this up within about thirty seconds, and the change is recorded in the moderation log</p>',
+        (description ? `<p class="muted">${esc(description)}</p>` : '') +
+        (before ? `<p class="tiny dim"><strong>Current result</strong> ${esc(before)}</p>` : '') +
+        (after ? `<p class="tiny dim"><strong>New result</strong> ${esc(after)}</p>` : '') +
+        '<p class="tiny dim">The change takes effect within about 30 seconds and appears in the moderation log.</p>',
     });
     if (!ok) return;
 
@@ -648,11 +730,11 @@ export async function render(root) {
       if (Object.prototype.hasOwnProperty.call(saved, 'updated')) row.updated = saved.updated;
 
       refreshRow(row, !editedAt(row));
-      toast(`${key} saved`, 'good');
+      toast(`${name} saved`, 'good');
       await recordEdit(key, from, row.value);
     } catch (err) {
       if (!isLive()) return;
-      toast(err.message || 'Could not save that', 'bad');
+      toast(err.message || 'Could not save the setting. Try again', 'bad');
       // Put the field back to what is actually stored. Leaving the rejected text
       // in the box next to a row that still holds the old value is how the same
       // failed edit gets retried three times.
@@ -689,7 +771,7 @@ export async function render(root) {
       });
     } catch (err) {
       console.warn('settings: the value saved but the log line did not', err);
-      toast('Saved, but this edit was not written to the moderation log', 'bad');
+      toast('Setting saved. Could not record the change in the moderation log', 'bad');
     }
   }
 
@@ -710,7 +792,7 @@ export async function render(root) {
     const size = body.querySelector(`[data-set-size="${CSS.escape(row.key)}"]`);
     if (field) field.value = row.value;
     if (note) note.textContent = rowNote(row.key, row.value);
-    if (when) when.textContent = justSaved ? 'saved a moment ago' : editedLine(row);
+    if (when) when.textContent = justSaved ? 'Saved a moment ago' : editedLine(row);
     if (size) {
       const hint = sizeHint(row.key, row.value);
       size.textContent = hint;
@@ -786,6 +868,7 @@ export async function render(root) {
 
 function settingRow(row) {
   const key = row.key || '';
+  const [name, description] = settingCopy(row);
   const loud = LOUD[key];
   const size = sizeHint(key, row.value);
 
@@ -806,13 +889,14 @@ function settingRow(row) {
 
   return `<div class="setting">
     <div>
-      <div class="setting-key">${esc(key)}${loud ? ' <span class="chip chip-warn">Loud</span>' : ''}</div>
-      ${row.description ? `<div class="setting-desc">${esc(row.description)}</div>` : ''}
+      <div>${esc(name)}${loud ? ' <span class="chip chip-warn">Important</span>' : ''}</div>
+      ${description ? `<div class="setting-desc">${esc(description)}</div>` : ''}
       ${loud ? `<div class="setting-desc"><strong>What changes for users</strong> ${esc(loud)}</div>` : ''}
+      ${name !== key ? `<div class="setting-desc mono">${esc(key)}</div>` : ''}
     </div>
     <div>
       <div class="setting-val">
-        ${valueControl(row)}
+        ${valueControl(row, name)}
         ${sizeSlot}
       </div>
       <div class="setting-desc" data-set-note="${esc(key)}">${esc(rowNote(key, row.value))}</div>
@@ -830,24 +914,24 @@ function settingRow(row) {
  * set, and does it look like the right sort of thing" without a screenshot of
  * this page becoming the leak.
  */
-function valueControl(row) {
+function valueControl(row, name) {
   const key = row.key || '';
   const value = row.value == null ? '' : String(row.value);
 
   if (isCredential(key)) {
-    return `<span class="chip">Set on the box</span>
-      <span class="muted tiny">${value ? `${n(value.length)} characters, hidden here` : 'empty'}</span>`;
+    return `<span class="chip">Private setting</span>
+      <span class="muted tiny">${value ? `${n(value.length)} characters hidden` : 'Empty'}</span>`;
   }
 
   const field = MULTILINE.has(key)
     ? `<textarea data-set-input="${esc(key)}" rows="3" spellcheck="false"
-         aria-label="Value for ${esc(key)}">${esc(value)}</textarea>`
+         aria-label="${esc(name)}">${esc(value)}</textarea>`
     : `<input type="text" class="mono" value="${esc(value)}" data-set-input="${esc(key)}"
          spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
-         aria-label="Value for ${esc(key)}" />`;
+         aria-label="${esc(name)}" />`;
 
   return `${field}
-    <button class="btn btn-sm" type="button" data-set-save="${esc(key)}" aria-label="Save ${esc(key)}">Save</button>`;
+    <button class="btn btn-sm" type="button" data-set-save="${esc(key)}" aria-label="Save ${esc(name)}">Save</button>`;
 }
 
 // -------------------------------------------------------------- helpers ---
@@ -866,29 +950,25 @@ function interpret(key, value) {
   const kind = READS[key];
   const raw = value == null ? '' : String(value).trim();
 
-  if (kind === 'strict-switch') {
-    return raw === 'true'
-      ? 'Read as on'
-      : 'Read as off, because this is the one row where only the exact word true turns it on';
+  if (kind === 'strict-switch' || kind === 'switch') {
+    const on = kind === 'strict-switch' ? raw === 'true' || raw === '1' : raw !== 'false' && raw !== '0';
+    return on ? 'On. Enter false or 0 to turn this off' : 'Off. Enter true or 1 to turn this on';
   }
-  if (kind === 'switch') {
-    return raw === 'false' || raw === '0'
-      ? 'Read as off'
-      : 'Read as on, because anything that is not the word false is on';
-  }
-  if (kind === 'number' || kind === 'bytes') {
+  if (kind === 'number' || kind === 'bytes' || kind === 'work') {
     const parsed = Number(raw);
-    if (!raw || !isFinite(parsed) || parsed < 0) {
-      return 'This will not parse as a number, so the hooks use their own built in default and log a warning. The row says one thing and the box does another';
+    if (!raw) return 'Blank values count as 0';
+    if (!isFinite(parsed) || parsed < 0) {
+      return 'The app uses the default. Enter 0 or a positive number to set your own value';
     }
-    return kind === 'bytes' ? `Read as ${bytes(parsed)}` : '';
+    if (kind === 'work') return workTime(parsed);
+    return kind === 'bytes' ? bytes(parsed) : '';
   }
   if (kind === 'text') {
     return raw === '' || raw === 'unset'
-      ? 'The word unset means empty here, so nothing is configured'
+      ? 'No value set'
       : '';
   }
-  return 'Nothing in the hooks reads this key, so whatever it says has no effect';
+  return 'This entry has no effect on the app';
 }
 
 /**
@@ -906,6 +986,28 @@ function readsAsBytes(value) {
   if (!raw) return false;
   const parsed = Number(raw);
   return isFinite(parsed) && parsed >= 0;
+}
+
+/**
+ * Hashes a second, for the time under `captcha_work` and `captcha_max_work`.
+ *
+ * The editor's own solver (src/lib/discover/humanCheck.ts) on an M1 Pro
+ * laptop: 1.5 million a second in Safari's engine and 2.8 million in Chrome's.
+ * The slower one is used. The secret number is drawn evenly from 0 to the
+ * work, so a device tries half the numbers on average and all of them at worst.
+ */
+const HASHES_PER_SECOND = 1_500_000;
+
+function workTime(work) {
+  if (!(HASHES_PER_SECOND > 0)) return '';
+  const say = (seconds) => {
+    if (seconds < 1) return 'under a second';
+    if (seconds < 90) return `${Math.round(seconds)} ${Math.round(seconds) === 1 ? 'second' : 'seconds'}`;
+    return `${Math.round(seconds / 60)} minutes`;
+  };
+  const average = say(work / 2 / HASHES_PER_SECOND);
+  const most = say(work / HASHES_PER_SECOND);
+  return `Estimated time on a recent laptop is ${average} on average and ${most} at most. Older phones can take longer`;
 }
 
 /** `1.0 GB` beside the raw byte count, because nobody reads 1073741824 at a glance. */
@@ -947,12 +1049,12 @@ function editedAt(row) {
 
 function editedLine(row) {
   const raw = editedAt(row);
-  if (!raw) return 'Not edited since this box was set up';
+  if (!raw) return 'No edits recorded';
   const when = stamp(raw);
   // `stamp` answers 'unknown' for anything it cannot parse. A date that exists
   // but will not read is still evidence the row was touched, so say that rather
   // than claiming it never was.
-  return when === 'unknown' ? 'Edited, but this box did not record when' : `Edited ${when}`;
+  return when === 'unknown' ? 'Edit date unavailable' : `Edited ${when}`;
 }
 
 /** Trim to a column width, keeping the front, which is the half that identifies it. */

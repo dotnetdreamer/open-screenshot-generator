@@ -688,3 +688,24 @@ html[data-growth-browser] [data-toast-viewport] {
     animation: none;
   }
 }
+
+/* The sign-in screen's wall of template previews (account/SignInScreen.tsx).
+   Each row holds two identical halves and slides by one half, which lands on
+   the same picture, so the loop has no seam. Every row sets its own speed in
+   --osg-drift. Still for anyone who asked the system for less motion. */
+@keyframes osg-signin-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.osg-signin-drift {
+  animation: osg-signin-drift var(--osg-drift, 90s) linear infinite;
+  will-change: transform;
+}
+.osg-signin-drift-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .osg-signin-drift {
+    animation: none;
+  }
+}

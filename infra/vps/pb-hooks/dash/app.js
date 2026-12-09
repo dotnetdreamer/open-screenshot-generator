@@ -20,12 +20,12 @@
 
 import * as pb from './pb.js';
 import * as theme from './theme.js';
-import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, errorState } from './ui.js';
+import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, errorState, postCategoryLabel } from './ui.js';
 
 // ---------- the icon set ----------
 
 /**
- * Eleven hand drawn marks on one 20x20 grid, stroked and never filled.
+ * Twelve hand drawn marks on one 20x20 grid, stroked and never filled.
  *
  * They are written out here rather than pulled from an icon package for the
  * same reason nothing else in this directory is vendored: the box may have no
@@ -39,7 +39,8 @@ import { $, esc, toast, closeDrawer, ago, nameOf, handleOf, chip, skeleton, erro
  * screenshots before it is text. Cloud projects is two stacked boards, the
  * documents themselves, while Storage is a database cylinder, the disk they
  * sit on: the two pages count the same rows from opposite ends and the icons
- * should say which end you are at. Integrity is a shield with a dot under it
+ * should say which end you are at. Plans is three stacked tiers, widest at the
+ * bottom, because a plan is a step on a ladder. Integrity is a shield with a dot under it
  * rather than a warning triangle, because the page reports leads and not
  * verdicts and a triangle is a verdict.
  */
@@ -58,6 +59,8 @@ const ICON = {
   storage:
     '<ellipse cx="10" cy="5.4" rx="6.6" ry="2.6"/><path d="M3.4 5.4v8.6c0 1.44 2.96 2.6 6.6 2.6s6.6-1.16 6.6-2.6V5.4"/><path d="M16.6 9.8c0 1.44-2.96 2.6-6.6 2.6S3.4 11.24 3.4 9.8"/>',
   risk: '<path d="M10 2.6 3.4 5.2v5c0 3.5 2.72 6.1 6.6 7 3.88-.9 6.6-3.5 6.6-7v-5z"/><path d="M10 7.4v3.2M10 13.3v.1"/>',
+  plans:
+    '<rect x="5.8" y="3" width="8.4" height="3.6" rx="1.6"/><rect x="4.2" y="8.2" width="11.6" height="3.6" rx="1.6"/><rect x="2.6" y="13.4" width="14.8" height="3.6" rx="1.6"/>',
   // Sliders and not the usual cog, for two reasons. The Settings page is 28
   // tunables and a row of sliders says that; and a cog is a circle wearing
   // rays, which at 17px is the same mark as the sun on the theme switch two
@@ -76,9 +79,9 @@ const ICON = {
  * not tell them what it is now going to do.
  */
 const THEME_SAID = {
-  light: 'Theme: light',
-  system: 'Theme now follows the system',
-  dark: 'Theme: dark',
+  light: 'Light theme',
+  system: 'Theme matches your device',
+  dark: 'Dark theme',
 };
 
 // ---------- routes ----------
@@ -91,8 +94,8 @@ const THEME_SAID = {
  * moderation surfaces in the order a report travels through them, Feed to
  * Comments to Accounts, then Cloud projects because that is the same content
  * from the disk's side. Growth, Tags and surfaces and Storage are the reading
- * pages, and Integrity, Settings and Tables sit at the bottom because they are
- * the ones you go to on purpose rather than the ones you land on.
+ * pages, and Integrity, Plans, Settings and Tables sit at the bottom because
+ * they are the ones you go to on purpose rather than the ones you land on.
  *
  * `badge` names what the rail count on that row means. Only three rows have
  * one, and the label is here rather than in `setRailCount` so the number in
@@ -100,17 +103,18 @@ const THEME_SAID = {
  * to Feed is a number an operator has to guess at.
  */
 const ROUTES = [
-  { id: 'pulse', label: 'Pulse', load: () => import('./views/pulse.js') },
-  { id: 'feed', label: 'Feed', badge: 'hidden posts', load: () => import('./views/feed.js') },
+  { id: 'pulse', label: 'Overview', load: () => import('./views/pulse.js') },
+  { id: 'feed', label: 'Posts', badge: 'hidden posts', load: () => import('./views/feed.js') },
   { id: 'comments', label: 'Comments', badge: 'hidden comments', load: () => import('./views/comments.js') },
   { id: 'accounts', label: 'Accounts', load: () => import('./views/accounts.js') },
   { id: 'projects', label: 'Cloud projects', load: () => import('./views/projects.js') },
   { id: 'growth', label: 'Growth', load: () => import('./views/growth.js') },
-  { id: 'tags', label: 'Tags and surfaces', load: () => import('./views/tags.js') },
+  { id: 'tags', label: 'Tags and categories', load: () => import('./views/tags.js') },
   { id: 'storage', label: 'Storage', load: () => import('./views/storage.js') },
-  { id: 'risk', label: 'Integrity', badge: 'findings', load: () => import('./views/risk.js') },
+  { id: 'risk', label: 'Data checks', badge: 'issues to review', load: () => import('./views/risk.js') },
+  { id: 'plans', label: 'Plans', load: () => import('./views/plans.js') },
   { id: 'settings', label: 'Settings', load: () => import('./views/settings.js') },
-  { id: 'tables', label: 'Tables', load: () => import('./views/tables.js') },
+  { id: 'tables', label: 'Database tables', load: () => import('./views/tables.js') },
 ];
 
 /**
@@ -440,7 +444,7 @@ async function mount(routeId, params) {
 
     // A middle dot and not a dash, and the section first, because a tab strip
     // truncates from the right and the section is the half worth keeping.
-    document.title = `${route.label} · Open Screenshot Generator Control`;
+    document.title = `${route.label} · Open Screenshot Generator admin dashboard`;
 
     // Published before the first await, so anything that tears the session down
     // while this is running can find out that a render is still in progress.
@@ -476,7 +480,7 @@ async function mount(routeId, params) {
       // The message goes in the view area, never to a blank page. Nine times
       // out of ten it is the message from the route that failed, and that is
       // the fastest thing an operator can hand back to whoever is on the box.
-      view.innerHTML = errorState('That view did not load', err);
+      view.innerHTML = errorState(`Could not load ${route.label.toLowerCase()}`, err);
     } finally {
       // In a `finally` because half the branches above return from the middle
       // of the try, and a promise nobody ever resolves is a sign out that never
@@ -506,7 +510,7 @@ async function mount(routeId, params) {
       await open(params.id);
     } catch (err) {
       console.error(err);
-      toast(err.message || 'Could not open that record', 'bad');
+      toast(err.message || 'Could not open those details', 'bad');
     }
   } else {
     closeDrawer();
@@ -538,9 +542,30 @@ function parseHash() {
   return { route: bits[0], params: {} };
 }
 
+/**
+ * The address of the page the drawers open over, so that closing one goes back
+ * to it: an account opened over Plans, from the search box say, closes onto
+ * Plans and not onto Accounts. Kept whole, because extra segments belong to the
+ * view (Tables names its collection in one). Empty until a page has been shown
+ * at its own address, as when the dashboard opens straight onto a drawer.
+ */
+let pageAddress = '';
+
 function onRoute() {
   const { route, params } = parseHash();
+  if (!params.detail) pageAddress = location.hash;
   mount(route, params);
+}
+
+/**
+ * Where a closing drawer sends the operator: the page under it, at the address
+ * it was shown at, or the page's own address when it was never shown at one.
+ * Views reach it as `window.__dash.pageHash`.
+ */
+export function pageHash() {
+  const route = currentRoute || ROUTES[0].id;
+  const shown = pageAddress.replace(/^#\/?/, '').split('/').filter(Boolean)[0];
+  return pageAddress && shown === route ? pageAddress : `#/${route}`;
 }
 
 /**
@@ -698,7 +723,7 @@ function wireSearch() {
       result = await pb.search(q);
     } catch (err) {
       if (mine !== seq) return;
-      show(`<div class="search-group" role="presentation">${esc(err.message || 'Search did not answer')}</div>`);
+      show(`<div class="search-group" role="presentation">${esc(err.message || 'Could not search. Try again.')}</div>`);
       return;
     }
     if (mine !== seq) return;
@@ -723,10 +748,10 @@ function wireSearch() {
        * to follow than a class in the sheet that exists for one string.
        */
       show(
-        '<div class="search-group" role="presentation">No match</div>' +
+        '<div class="search-group" role="presentation">No results</div>' +
           '<p class="muted tiny" role="presentation" style="margin:0;padding:0 9px 8px;line-height:1.45">' +
-          'This looks at names, handles, emails and ids for accounts, titles, app names and tags for posts, ' +
-          'and names and ids for projects. A share link has to be pasted whole, since half of one matches nothing' +
+          'Try a name, username or email for an account, a title, app name or tag for a post, or a project name. ' +
+          'You can also paste a full share link or an ID.' +
           '</p>'
       );
       return;
@@ -750,7 +775,7 @@ function wireSearch() {
            */
           const marks = [
             account.banned ? chip('banned', 'bad') : '',
-            account.verified_badge ? chip('badge', 'good') : '',
+            account.verified_badge ? chip('verified badge', 'good') : '',
           ].join('');
           return hit(
             index++,
@@ -771,7 +796,7 @@ function wireSearch() {
             index++,
             `#/post/${post.id}`,
             esc(post.title || 'Untitled'),
-            esc([post.surface || '', post.author_name || ''].filter(Boolean).join(' · ')),
+            esc([postCategoryLabel(post.surface), post.author_name || ''].filter(Boolean).join(' · ')),
             (post.hidden ? chip('hidden', 'warn') : '') + `<span>${esc(ago(post.created))}</span>`
           )
         )
@@ -779,7 +804,7 @@ function wireSearch() {
     }
 
     if (projects.length) {
-      html += group('Projects');
+      html += group('Cloud projects');
       html += projects
         .map((project) =>
           hit(
@@ -966,8 +991,8 @@ function showChecking() {
     host.dataset.checking = '';
     host.innerHTML =
       '<div class="gate-card">' +
-      '<h1>Open Screenshot Generator Control</h1>' +
-      '<p class="gate-sub" role="status">Checking your session</p>' +
+      '<h1>Open Screenshot Generator admin dashboard</h1>' +
+      '<p class="gate-sub" role="status">Checking if you are signed in</p>' +
       '</div>';
     document.body.append(host);
   }, CHECKING_DELAY_MS);
@@ -999,7 +1024,7 @@ function showApp() {
   hideChecking();
   $('#gate').hidden = true;
   $('#app').hidden = false;
-  $('#rail-who').textContent = pb.auth.email || 'superuser';
+  $('#rail-who').textContent = pb.auth.email || 'Admin';
   pb.realtime.connect();
   onRoute();
   // Started after the route, never awaited. The first view's own fetch is the
@@ -1025,9 +1050,9 @@ function wireGate() {
       // the address was wrong, which is the one thing this screen can prevent.
       const message =
         err.status === 400
-          ? 'Wrong email or password'
+          ? 'Check your admin email and password'
           : err.status === 404
-            ? 'That server has no superuser API. Check the address'
+            ? 'Could not sign in at that server address. Check the address and try again.'
             : err.message || 'Could not reach the server';
       showGate(message);
     } finally {
@@ -1046,7 +1071,7 @@ function wireGate() {
   pb.onExpired(() => {
     pb.realtime.disconnect();
     endSession();
-    showGate('That session expired. Sign in again');
+    showGate('Your sign-in expired. Sign in again.');
   });
 }
 
@@ -1101,7 +1126,7 @@ function wireLive() {
     // "reconnecting" rather than "down", because EventSource retries by itself
     // and the honest word for that second is not "broken".
     text.textContent =
-      status === 'live' ? 'live' : status === 'down' ? 'reconnecting' : status === 'connecting' ? 'connecting' : 'idle';
+      status === 'live' ? 'Live' : status === 'down' ? 'Reconnecting' : status === 'connecting' ? 'Connecting' : 'Paused';
   });
 }
 
@@ -1214,8 +1239,9 @@ boot();
 /**
  * The handle every view uses.
  *
- * `go` for navigation, `setRailCount` for the queue badges, and the whole theme
- * module so a chart can ask which palette it is drawing on and repaint itself
- * when that changes, without importing this file and closing the cycle.
+ * `go` for navigation, `pageHash` for a drawer to close back onto the page under
+ * it, `setRailCount` for the queue badges, and the whole theme module so a chart
+ * can ask which palette it is drawing on and repaint itself when that changes,
+ * without importing this file and closing the cycle.
  */
-window.__dash = { go, setRailCount, theme };
+window.__dash = { go, pageHash, setRailCount, theme };

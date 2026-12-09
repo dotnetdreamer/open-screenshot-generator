@@ -8,15 +8,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StarBreakdown } from '@/components/open-screenshot-generator/growth/GrowthRatingCharts';
 import { readPlayPage, readPlayReviews } from '@/lib/growth/playPage';
 import { mergePublicReviews, readReviewFeed, type PublicReview } from '@/lib/growth/publicReviews';
 import {
   countryRows,
   mergePoint,
+  newestStars,
+  playSteps,
   ratingBuckets,
   reviewBuckets,
   stepsOf,
   versionRatings,
+  wholeAppCounts,
   withReadings,
 } from '@/lib/growth/ratingHistory';
 import { isSlackWebhook, newReviews, slackMessage, wanted } from '@/lib/growth/reviewAlerts';
@@ -146,10 +152,13 @@ test('a reading merges into the day: the lookup and the page each bring their fi
   // A later lookup with another count drops the stars read for the old count.
   const later = mergePoint(merged, { average: 4.6, count: 2312, at: 3 });
   assert.equal(later.stars, undefined);
-  // Google Play's files bring no count; the page's count stays.
-  const play = mergePoint({ average: 4.1, count: 900, at: 1 }, { average: 4.13, count: null, dayAverage: 3.9, at: 2 });
-  assert.equal(play.count, 900);
-  assert.equal(play.dayAverage, 3.9);
+  // Google Play's files bring no count. The page's average, count and stars
+  // stay one reading, and the files add the day's average.
+  const page2: RatingPoint = { average: 4.1, count: 900, stars: [50, 40, 90, 200, 520], at: 1 };
+  const play = mergePoint(page2, { average: 4.31, count: null, dayAverage: 3.9, at: 2 });
+  assert.deepEqual(play, { ...page2, dayAverage: 3.9 });
+  // The page read after the files that day is the reading, with the files' day average kept.
+  assert.deepEqual(mergePoint({ average: 4.31, count: null, dayAverage: 3.9, at: 1 }, page2), { ...page2, dayAverage: 3.9 });
   const row = withReadings(undefined, APP, '2026-11-14', { US: lookup });
   assert.equal(row.key, `${APP}|2026-11-14`);
 });
@@ -189,6 +198,218 @@ test('on Google Play, all countries is the whole app’s row from the files, wit
   assert.equal(bucket.average, 4.21);
   assert.equal(bucket.dayAverage, 4.25);
   assert.equal(bucket.newCount, 0);
+});
+
+// Measured on Ludo King's Google Play pages, 2026-12-05: every country's page
+// gives the whole app's count with that country's own average.
+const LUDO = 'play:com.ludo.king';
+const ludo = [
+  day(LUDO, '2026-12-04', {
+    ZZ: { average: 4.0, count: null, dayAverage: 4.2 },
+    US: { average: 4.1258793, count: 10_345_284, stars: [1_380_000, 260_000, 520_000, 1_330_000, 6_855_284], at: 1 },
+    GB: { average: 3.5957918, count: 10_345_284, stars: [2_600_000, 520_000, 780_000, 1_300_000, 5_145_284], at: 2 },
+    IN: { average: 3.9615333, count: 10_345_286, at: 3 },
+  }),
+  day(LUDO, '2026-12-05', {
+    ZZ: { average: 4.01, count: null, dayAverage: 4.4 },
+    US: { average: 4.13, count: 10_345_380, at: 4 },
+    GB: { average: 3.6, count: 10_345_384, at: 5 },
+  }),
+];
+const DEC = { from: '2026-12-04', to: '2026-12-05' };
+
+test("on Google Play the count is the whole app's, from one country's page, never every country's page added up", () => {
+  // GB and US were read on both days, India on one: GB comes first by code,
+  // so its page gives the count each day and the steps. Its page rose 100
+  // and the US page 96, but India's page was 2 ahead of both on the 4th, so
+  // 2 of GB's 100 were there already: 98 new ratings.
+  assert.deepEqual(
+    wholeAppCounts(ludo).map((entry) => [entry.date, entry.point.count]),
+    [
+      ['2026-12-04', 10_345_284],
+      ['2026-12-05', 10_345_384],
+    ]
+  );
+  const all = ratingBuckets(ludo, { territory: 'all', granularity: 'day', window: DEC, play: true });
+  assert.deepEqual(
+    all.map((bucket) => bucket.count),
+    [10_345_284, 10_345_384]
+  );
+  assert.deepEqual(
+    all.map((bucket) => [bucket.newCount, bucket.newUnknown, bucket.newStars, bucket.newAverage]),
+    [
+      [0, 0, null, null],
+      [98, 98, null, null],
+    ]
+  );
+  // The whole app's average and day averages are the files' row.
+  assert.deepEqual(
+    all.map((bucket) => [bucket.average, bucket.dayAverage]),
+    [
+      [4.0, 4.2],
+      [4.01, 4.4],
+    ]
+  );
+  // A country picked on its own has its average and nothing to count.
+  const us = ratingBuckets(ludo, { territory: 'US', granularity: 'day', window: DEC, play: true });
+  assert.deepEqual(
+    us.map((bucket) => [bucket.average, bucket.count, bucket.newCount]),
+    [
+      [4.1258793, null, 0],
+      [4.13, null, 0],
+    ]
+  );
+  // A competitor has no files' row: its average is its countries' side by side, and its count still one page's.
+  const rival = ludo.map((row) => ({ ...row, territories: Object.fromEntries(Object.entries(row.territories).filter(([code]) => code !== 'ZZ')) }));
+  const [first] = ratingBuckets(rival, { territory: 'all', granularity: 'day', window: DEC, play: true });
+  assert.equal(first.count, 10_345_284);
+  assert.ok(Math.abs(first.average! - (4.1258793 + 3.5957918 + 3.9615333) / 3) < 1e-9);
+  // Steps from Google Play pages have no stars, even when both readings have bars.
+  const withBars = [
+    day(LUDO, '2026-12-04', { US: ludo[0].territories.US }),
+    day(LUDO, '2026-12-05', { US: { ...ludo[1].territories.US, stars: [1_380_010, 260_000, 520_000, 1_330_000, 6_855_370] } }),
+  ];
+  assert.deepEqual(
+    playSteps(withBars).map((step) => [step.territory, step.newCount, step.newSum, step.newStars]),
+    [['US', 96, null, null]]
+  );
+});
+
+test("on Google Play new ratings are the count's rise, since a page's star bars don't add up to its count", () => {
+  // Ludo King's page in Japan as the desktop app read it on 2026-11-14 and
+  // 15: the bars hold about 47,000 fewer ratings than the page's count, and
+  // each bar grew, by 194 in all, while the count grew by 195.
+  const jp14: RatingPoint = { average: 3.75, count: 10_339_357, stars: [2_348_260, 502_364, 502_364, 911_265, 6_028_370], at: 1 };
+  const jp15: RatingPoint = { average: 3.75, count: 10_339_552, stars: [2_348_305, 502_373, 502_373, 911_282, 6_028_484], at: 2 };
+  const rows = [day(LUDO, '2026-11-14', { JP: jp14 }), day(LUDO, '2026-11-15', { JP: jp15 })];
+  assert.deepEqual(
+    playSteps(rows).map((step) => [step.newCount, step.newSum, step.newStars]),
+    [[195, null, null]]
+  );
+  const buckets = ratingBuckets(rows, { territory: 'all', granularity: 'day', window: { from: '2026-11-14', to: '2026-11-15' }, play: true });
+  assert.deepEqual(buckets.map((bucket) => bucket.newCount), [0, 195]);
+});
+
+test("on Google Play two countries' pages a little apart give no new ratings, whichever page was read last each day", () => {
+  // The audit's case: India's and Japan's pages, read within a second, 144
+  // apart, and neither page's count moved in three days. Only which page
+  // answered last changed from day to day.
+  const india = (at: number): RatingPoint => ({ average: 3.96, count: 10_345_400, at });
+  const japan = (at: number): RatingPoint => ({ average: 3.75, count: 10_345_256, at });
+  const rows = [
+    day(LUDO, '2026-12-01', { IN: india(1), JP: japan(2) }),
+    day(LUDO, '2026-12-02', { JP: japan(3), IN: india(4) }),
+    day(LUDO, '2026-12-03', { IN: india(5), JP: japan(6) }),
+  ];
+  const window = { from: '2026-12-01', to: '2026-12-03' };
+  const buckets = ratingBuckets(rows, { territory: 'all', granularity: 'day', window, play: true });
+  assert.deepEqual(buckets.map((bucket) => bucket.newCount), [0, 0, 0]);
+  // The count shown stays on one page.
+  assert.deepEqual(buckets.map((bucket) => bucket.count), [10_345_400, 10_345_400, 10_345_400]);
+  const [month] = ratingBuckets(rows, { territory: 'all', granularity: 'month', window: { from: '2026-12-01', to: '2026-12-31' }, play: true });
+  assert.equal(month.newCount, 0);
+});
+
+test("on Google Play a rise counted on one country's page isn't counted again when another country's page catches up", () => {
+  // The fourth audit's replay: India's page read on the 1st and 2nd, Japan's
+  // on the 2nd and 3rd. India rose by 144 and Japan caught up a day later.
+  // The two steps only touch, so both are taken, and each counted 144.
+  const india = (count: number, at: number): RatingPoint => ({ average: 3.96, count, at });
+  const japan = (count: number, at: number): RatingPoint => ({ average: 3.75, count, at });
+  const rows = [
+    day(LUDO, '2026-12-01', { IN: india(10_345_178, 1) }),
+    day(LUDO, '2026-12-02', { IN: india(10_345_322, 2), JP: japan(10_345_178, 3) }),
+    day(LUDO, '2026-12-03', { JP: japan(10_345_322, 4) }),
+  ];
+  assert.deepEqual(
+    playSteps(rows).map((step) => [step.territory, step.since, step.date, step.newCount]),
+    [
+      ['IN', '2026-12-01', '2026-12-02', 144],
+      ['JP', '2026-12-02', '2026-12-03', 0],
+    ]
+  );
+  const window = { from: '2026-12-01', to: '2026-12-03' };
+  assert.deepEqual(
+    ratingBuckets(rows, { territory: 'all', granularity: 'day', window, play: true }).map((bucket) => bucket.newCount),
+    [0, 144, 0]
+  );
+  const [month] = ratingBuckets(rows, { territory: 'all', granularity: 'month', window: { from: '2026-12-01', to: '2026-12-31' }, play: true });
+  assert.equal(month.newCount, 144);
+  // India 144 ahead on the first day and never read again: Japan catching up
+  // is no new ratings, and only what goes past India's count is.
+  const ahead = [
+    day(LUDO, '2026-12-01', { IN: india(10_345_322, 1), JP: japan(10_345_178, 2) }),
+    day(LUDO, '2026-12-02', { JP: japan(10_345_322, 3) }),
+    day(LUDO, '2026-12-03', { JP: japan(10_345_378, 4) }),
+  ];
+  assert.deepEqual(
+    playSteps(ahead).map((step) => [step.territory, step.date, step.newCount]),
+    [
+      ['JP', '2026-12-02', 0],
+      ['JP', '2026-12-03', 56],
+    ]
+  );
+});
+
+test('on Google Play a page that falls behind and catches up counts only what goes past its highest count', () => {
+  const rows = [
+    day(LUDO, '2026-12-01', { IN: { average: 3.96, count: 1_000, at: 1 } }),
+    day(LUDO, '2026-12-02', { IN: { average: 3.96, count: 856, at: 2 } }),
+    day(LUDO, '2026-12-03', { IN: { average: 3.96, count: 1_000, at: 3 } }),
+    day(LUDO, '2026-12-04', { IN: { average: 3.96, count: 1_030, at: 4 } }),
+  ];
+  assert.deepEqual(
+    playSteps(rows).map((step) => [step.date, step.newCount]),
+    [
+      ['2026-12-02', 0],
+      ['2026-12-03', 0],
+      ['2026-12-04', 30],
+    ]
+  );
+});
+
+test('on Google Play another country fills only the days the most read country left out', () => {
+  // US read on four days, then no more; India from the third day on. Both
+  // were read on the 3rd and the 4th, so India takes over from the 4th.
+  const rows = [
+    day(LUDO, '2026-12-01', { US: { average: 4.1, count: 100, at: 1 } }),
+    day(LUDO, '2026-12-02', { US: { average: 4.1, count: 110, at: 2 } }),
+    day(LUDO, '2026-12-03', { US: { average: 4.1, count: 120, at: 3 }, IN: { average: 3.9, count: 260, at: 4 } }),
+    day(LUDO, '2026-12-04', { US: { average: 4.1, count: 125, at: 5 }, IN: { average: 3.9, count: 265, at: 6 } }),
+    day(LUDO, '2026-12-05', { IN: { average: 3.9, count: 280, at: 7 } }),
+  ];
+  assert.deepEqual(
+    playSteps(rows).map((step) => [step.territory, step.since, step.date, step.newCount]),
+    [
+      ['US', '2026-12-01', '2026-12-02', 10],
+      ['US', '2026-12-02', '2026-12-03', 10],
+      ['US', '2026-12-03', '2026-12-04', 5],
+      ['IN', '2026-12-04', '2026-12-05', 15],
+    ]
+  );
+  assert.deepEqual(
+    wholeAppCounts(rows).map((entry) => entry.point.count),
+    [100, 110, 120, 125, 280]
+  );
+});
+
+test("on Google Play a country has no count or new ratings in the table, and the stars are one page's mix", () => {
+  const rows = countryRows(ludo, [], DEC, { play: true });
+  assert.deepEqual(
+    rows.map((row) => [row.territory, row.count, row.newCount]),
+    [
+      ['GB', null, 0],
+      ['IN', null, 0],
+      ['US', null, 0],
+      ['ZZ', null, 0],
+    ]
+  );
+  // Every country: the newest day's first page read, not three pages added up.
+  assert.deepEqual(newestStars(ludo, 'all', { play: true }), { stars: ludo[0].territories.US.stars, territories: ['US'] });
+  assert.deepEqual(newestStars(ludo, 'GB', { play: true }), { stars: ludo[0].territories.GB.stars, territories: ['GB'] });
+  // The App Store's stars are each country's own, so every country adds them up.
+  const added = newestStars(ludo, 'all');
+  assert.equal(added?.stars.reduce((a, b) => a + b, 0), 2 * 10_345_284);
 });
 
 test('the country table takes the newest reading and says how the average moved over the window', () => {
@@ -540,4 +761,14 @@ test('a scheduled summary is due a week (or a month) after the last one of its s
   // A summary the user asked for with another scope does not count.
   assert.equal(summaryDue([summary(90, now - 3_600_000)], 'week', now), true);
   assert.equal(summaryDue([summary(30, now - 20 * 86_400_000)], 'month', now), false);
+});
+
+test('the stars of no ratings say so, never 0% five times', () => {
+  // Found beside the eighth audit's share of voice: each share was 0 out of 0.
+  const none = renderToStaticMarkup(React.createElement(StarBreakdown, { stars: [0, 0, 0, 0, 0] }));
+  assert.match(none, />No stars to show yet</);
+  assert.doesNotMatch(none, /%/);
+  const some = renderToStaticMarkup(React.createElement(StarBreakdown, { stars: [1, 0, 0, 0, 3] }));
+  assert.match(some, /aria-label="Ratings by stars"/);
+  assert.match(some, />75%</);
 });

@@ -112,6 +112,19 @@ export function node(html) {
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+export const POST_CATEGORIES = new Map([
+  ['screenshots', 'App Store screenshots'],
+  ['apple-watch', 'Apple Watch'],
+  ['mac', 'Mac'],
+  ['app-preview', 'App preview'],
+  ['play-feature-graphic', 'Google Play feature graphic'],
+]);
+
+export function postCategoryLabel(value) {
+  const key = asText(value);
+  return POST_CATEGORIES.get(key) ?? key;
+}
+
 // ------------------------------------------------------------- numbers ---
 
 /**
@@ -1129,7 +1142,7 @@ export function emptyState(title, note = '') {
  */
 export function errorState(title, err) {
   const message =
-    typeof err === 'string' ? err : err?.message || err?.body?.message || 'No detail was returned';
+    typeof err === 'string' ? err : err?.message || err?.body?.message || 'Try refreshing the page';
   const status = err && typeof err === 'object' && err.status ? ` (status ${err.status})` : '';
   return (
     '<div class="empty is-error">' +
@@ -1313,7 +1326,7 @@ export async function copyText(value) {
   area.remove();
   if (back && back.isConnected && typeof back.focus === 'function') back.focus();
 
-  toast(ok ? 'Copied' : 'Could not copy, select the text by hand', ok ? 'good' : 'bad');
+  toast(ok ? 'Copied' : 'Could not copy. Select and copy the text yourself.', ok ? 'good' : 'bad');
   return ok;
 }
 

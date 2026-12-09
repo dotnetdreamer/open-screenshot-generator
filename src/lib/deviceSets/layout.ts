@@ -16,7 +16,9 @@
 //             in it. A rim drawn round the phone is drawn round the new frame
 //             by the swap itself (deviceRegistry.ts), and stays the frame's
 //             however wide that makes it. With no device, the main picture
-//             (cards with text on them, a photo)
+//             (cards with text on them, a photo). A card under every word of
+//             the design and the phone (a panel) moves with the devices, then
+//             grows to hold the text set again over it (wrapPanels)
 //   rows      the text, one row per line of the layout. A text is set again
 //             at the new size and width and measured, so it wraps for the new
 //             shape; a group of text and shapes (a card, a button), a turned
@@ -140,6 +142,8 @@ interface Reading {
   crossing: Item[];
   /** A rider's id to the continuing layer it sits on. It is placed from that layer's edge. */
   riding: Map<string, Item>;
+  /** Ids of the headline's words that the design set on pills (headlineWordsOnPills). */
+  pillWords: Set<string>;
 }
 
 const area =(b: Bounds) => Math.max(0, b.width) * Math.max(0, b.height);
@@ -170,11 +174,65 @@ function gapBetween(a: Bounds, b: Bounds): number {
   return Math.max(across, down);
 }
 
+/**
+ * True when `boxes` make one piece: each within `reach` of another, all of
+ * them joined that way. A callout drawn as a note, the burst beside it and the
+ * arrow from it to the phone does; clouds one on each side of a phone do not.
+ */
+function inOnePiece(boxes: Bounds[], reach: number): boolean {
+  const joined = new Set<number>([0]);
+  const next = [0];
+  while (next.length > 0) {
+    const from = boxes[next.pop()!];
+    boxes.forEach((box, i) => {
+      if (joined.has(i) || gapBetween(from, box) > reach) return;
+      joined.add(i);
+      next.push(i);
+    });
+  }
+  return joined.size >= boxes.length;
+}
+
 /** True when two boxes share at least `share` of the shorter one's height. */
 function sameLine(a: Bounds, b: Bounds, share = 0.5): boolean {
   const top = Math.max(a.y, b.y);
   const bottom = Math.min(a.y + a.height, b.y + b.height);
   return bottom - top >= Math.min(a.height, b.height) * share;
+}
+
+/**
+ * The words in `candidates` that belong to the headline `words` make up: set
+ * at its size (within a sixth), and next to one of its words on the same
+ * line, or on the line straight above or below one, in its column. Taken from
+ * the headline outward, so a pill under a pill counts too ("Make /
+ * Professional / CV").
+ */
+function headlineWordsOnPills(words: Item[], candidates: Item[]): Set<Item> {
+  const found = new Set<Item>();
+  const headline = [...words];
+  const sizeOf = (item: Item) => (item.el as TextElementProps).fontSize;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const word of candidates) {
+      if (found.has(word)) continue;
+      const joins = headline.some((other) => {
+        const size = sizeOf(word);
+        const otherSize = sizeOf(other);
+        if (!(size > 0 && otherSize > 0) || Math.abs(size - otherSize) > otherSize / 6) return false;
+        const lineHeight = Math.min(word.box.height, other.box.height);
+        if (sameLine(word.box, other.box)) return gapBetween(word.box, other.box) <= lineHeight;
+        const across =
+          Math.min(word.box.x + word.box.width, other.box.x + other.box.width) - Math.max(word.box.x, other.box.x);
+        return across > 0 && gapBetween(word.box, other.box) <= lineHeight * 0.5;
+      });
+      if (!joins) continue;
+      found.add(word);
+      headline.push(word);
+      grew = true;
+    }
+  }
+  return found;
 }
 
 /**
@@ -201,6 +259,72 @@ const isDevice = (el: ArtboardElement) => el.type === 'device' || el.type === 'v
  */
 function seatOf(item: Item): Bounds {
   return isDevice(item.el) && item.el.rotation % 360 !== 0 ? layoutBox(item.el) : item.box;
+}
+
+/**
+ * True when the middle of `box` is on the device itself, its turn taken into
+ * account. A turned phone's own box reaches past its outline: Plannio's row
+ * of date chips beside its tilted phone fell inside it.
+ */
+function onDevice(device: Item, box: Bounds): boolean {
+  const frame = layoutBox(device.el);
+  const turn = ((device.el.rotation % 360) * Math.PI) / 180;
+  if (turn === 0) return coveredBy(box, frame) >= 0.5;
+  const dx = box.x + box.width / 2 - (frame.x + frame.width / 2);
+  const dy = box.y + box.height / 2 - (frame.y + frame.height / 2);
+  // Turned back into the device's own frame.
+  const across = dx * Math.cos(turn) + dy * Math.sin(turn);
+  const down = -dx * Math.sin(turn) + dy * Math.cos(turn);
+  return Math.abs(across) <= frame.width / 2 && Math.abs(down) <= frame.height / 2;
+}
+
+/**
+ * Share of `box` that lies on a turned device: on its own box turned about
+ * its middle, which is the outline it is drawn in. Read unturned, that box
+ * reaches past the outline at two corners and stops short of it at the
+ * other two.
+ */
+function shareOnTurned(device: Item, box: Bounds): number {
+  const frame = layoutBox(device.el);
+  const turn = ((device.el.rotation % 360) * Math.PI) / 180;
+  if (turn === 0) return coveredBy(box, frame);
+  const cx = frame.x + frame.width / 2;
+  const cy = frame.y + frame.height / 2;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  let outline = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+    const x = (u * frame.width) / 2;
+    const y = (v * frame.height) / 2;
+    return { x: cx + x * cos - y * sin, y: cy + x * sin + y * cos };
+  });
+  // Cut the outline down to the box, one side of the box at a time.
+  const sides: Array<(p: { x: number; y: number }) => number> = [
+    (p) => p.x - box.x,
+    (p) => box.x + box.width - p.x,
+    (p) => p.y - box.y,
+    (p) => box.y + box.height - p.y,
+  ];
+  for (const inside of sides) {
+    const kept: typeof outline = [];
+    outline.forEach((p, i) => {
+      const q = outline[(i + 1) % outline.length];
+      const a = inside(p);
+      const b = inside(q);
+      if (a >= 0) kept.push(p);
+      if ((a >= 0) !== (b >= 0)) {
+        const t = a / (a - b);
+        kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+      }
+    });
+    outline = kept;
+    if (outline.length === 0) return 0;
+  }
+  let twice = 0;
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length];
+    twice += p.x * q.y - q.x * p.y;
+  });
+  return area(box) > 0 ? Math.abs(twice) / 2 / area(box) : 0;
 }
 
 /** A group of text and shapes, a card or a button, that only ever moves as one piece. */
@@ -269,8 +393,12 @@ function mainPicture(pieces: Array<{ items: Item[]; box: Bounds }>, texts: Item[
  * rim drawn round it, a picture on its screen). They are that device's, however
  * wide the swap made them: a rim round an iPad on a phone's artboard is nearly
  * as wide as the artboard, which is how a band looks.
+ *
+ * `swap` is what a frame swap tells the reading (SwapNotes): what it carried
+ * off the artboard, and what the design read as text rows.
  */
-export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<string>): Reading {
+export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<string>, swap?: SwapNotes): Reading {
+  const keptRow = (item: Item) => !!swap?.rows.has(item.el.id);
   const width = board.size.width;
   const height = board.size.height;
   const frame: Bounds = { x: 0, y: 0, width, height };
@@ -297,7 +425,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
       offstage.push(item);
     } else if (el.spanArtboards && crossesSide) {
       crossing.push(item);
-    } else if (area(box) > 0 && coveredBy(box, frame) < 0.05) {
+    } else if (area(box) > 0 && coveredBy(box, frame) < 0.05 && !swap?.carriedOff.has(el.id)) {
       // Parked off the artboard, where it shows nothing: kept off it.
       offstage.push(item);
     } else if (isDevice(el)) {
@@ -388,8 +516,25 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     for (const item of loose) {
       if (seats.some((seat) => coveredBy(item.box, seat) >= 0.25)) hero.add(item);
     }
+    // A text row of the design stays a row when the frame it sat beside grew
+    // over it: Breathora's press logos under an iPad.
+    // The words on a strip of their own group drawn over the devices go with
+    // them too, like a label on them: Tanzy's label and title on the cream
+    // panel that hides the phone's foot. The frame does not carry them
+    // (ridersOf), so they keep their place on the strip, and the strip follows
+    // the devices (placeBands). Read as rows, on a Mac they went to the text
+    // column, off the panel.
+    const drawnAt = (item: Item) => board.elements.indexOf(item.el);
+    const asDrawn = (item: Item) => swap?.drawn.get(item.el.id) ?? item.box;
+    const stripsOver = bands.filter(
+      (band) =>
+        !!band.el.groupId &&
+        devices.some((device) => drawnAt(band) > drawnAt(device) && area(intersect(asDrawn(band), asDrawn(device))) > 0)
+    );
+    const onStripOver = (text: Item) =>
+      stripsOver.some((band) => band.el.groupId === text.el.groupId && coveredBy(text.box, band.box) >= 0.5);
     for (const item of texts) {
-      if (seats.some((seat) => coveredBy(item.box, seat) >= 0.5)) hero.add(item);
+      if (!keptRow(item) && (seats.some((seat) => coveredBy(item.box, seat) >= 0.5) || onStripOver(item))) hero.add(item);
     }
     // A strip that cannot stretch (a wave, a row of bars) behind the devices goes with them.
     const seatBox = union(seats);
@@ -398,6 +543,14 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
       const behind = seats.some((seat) => coveredBy(item.box, seat) >= 0.25) || coveredBy(item.box, seatBox) >= 0.1;
       if (!behind) return true;
       hero.add(item);
+      // With the words of its own group that sit on it, unless the design
+      // reads them as a row. Left in the text, Snugmallow's caption on the
+      // mascot peeking up behind the phone was set as a row under the MacBook
+      // and lifted the mascot off the bottom edge, where its flat foot showed.
+      for (const text of texts) {
+        const own = !!item.el.groupId && text.el.groupId === item.el.groupId;
+        if (own && !keptRow(text) && coveredBy(text.box, item.box) >= 0.5) hero.add(text);
+      }
       return false;
     });
     // A shadow under a card on the phone: covered by something already in.
@@ -408,10 +561,37 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     for (const item of items) {
       if (item.el.type === 'gesture') hero.add(item);
     }
+    // What the swap carried off the artboard rode on the frame in the design
+    // and goes where the frame goes.
+    for (const item of [...loose, ...texts]) {
+      if (swap?.carriedOff.has(item.el.id)) hero.add(item);
+    }
   }
   // Groups stay together: a group with a hero member joins the hero whole.
+  // Not a group of things scattered round the frame, with no card under them
+  // (cardBase), when all it has in the hero is what the swap carried off and
+  // the rest lies past the hero's box: that joined for riding the frame, not
+  // for its group. Strutly's clouds, one on each side of the phone, made the
+  // hero as tall as the sky and the MacBook half its size. Inside the box the
+  // rest costs nothing and stays with its group (Tanzy's sparkle by the
+  // mascot, left out, floated off alone). A group drawn as one piece joins
+  // all the same: Pollnest's note, with the burst beside it and the arrow
+  // from it into the phone. Left out, the note went beside the headline, the
+  // arrow stayed on the MacBook and the burst landed in the headline.
   for (const members of byGroup.values()) {
-    if (!members.some((member) => hero.has(member))) continue;
+    const inHero = members.filter((member) => hero.has(member));
+    if (inHero.length === 0) continue;
+    const carriedOnly = inHero.every((member) => !!swap?.carriedOff.has(member.el.id));
+    if (carriedOnly && !cardBase(members.map((member) => member.el), members.map((member) => member.box))) {
+      const around = union([...hero].map((item) => item.box));
+      const asDrawn = members.map((member) => swap?.drawn.get(member.el.id) ?? member.box);
+      if (
+        members.some((member) => !hero.has(member) && coveredBy(member.box, around) < 0.99) &&
+        !inOnePiece(asDrawn, width * 0.03)
+      ) {
+        continue;
+      }
+    }
     for (const member of members) hero.add(member);
   }
 
@@ -433,13 +613,33 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     if (hero.has(text) || unitOf.has(text)) continue;
     if (riders.some((rider) => coveredBy(text.box, rider.box) >= 0.5)) hero.add(text);
   }
+  // Unless the label is a word of the headline, highlighted on a pill:
+  // CVCraft's "Create Cover Letters with Ease", with Cover and Letters on
+  // pills on the white card the phone sits on. Taken for badges, they stayed
+  // with the phone while the rest of the headline went to the text column. A
+  // word on the phone itself is the phone's.
+  const pillWords = texts.filter(
+    (text) =>
+      hero.has(text) &&
+      !unitOf.has(text) &&
+      devices.every((device) => !onDevice(device, text.box)) &&
+      riders.some((rider) => coveredBy(text.box, rider.box) >= 0.5)
+  );
+  const headline = texts.filter((text) => !hero.has(text) && !unitOf.has(text));
+  const wordsOnPills = headlineWordsOnPills(headline, pillWords);
+  for (const word of wordsOnPills) {
+    hero.delete(word);
+    for (const rider of riders) if (coveredBy(word.box, rider.box) >= 0.5) hero.delete(rider);
+  }
 
   const heroItems = items.filter((item) => hero.has(item));
   const heroBox = heroItems.length > 0 ? union(heroItems.map((item) => item.box)) : null;
   // Whether a text is on the devices is asked of the devices (or the main
   // picture's cards) themselves, never of a swoosh or a glow riding with them.
   const heroSeats = seeds.map(seatOf);
-  const placeOf = (box: Bounds): RowPlace | 'over' => {
+  // `keep` asks for a row the design read as one (SwapNotes): it is never
+  // taken for a label over the devices.
+  const placeOf = (box: Bounds, keep = false): RowPlace | 'over' => {
     if (!heroBox) return 'above';
     const slackY = box.height * 0.25;
     const slackX = box.width * 0.25;
@@ -448,8 +648,20 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     if (box.x + box.width <= heroBox.x + slackX) return 'left';
     if (box.x >= heroBox.x + heroBox.width - slackX) return 'right';
     // Inside the box around the devices but on none of them (beside a
-    // tilted phone): its middle says which side it is on.
-    if (heroSeats.every((seat) => coveredBy(box, seat) < 0.3)) {
+    // tilted phone): its middle says which side it is on. A turned device has
+    // to cover as much of it as turned, too: Breathora's "healthbeat", last of
+    // the press names in a column beside its tilted phone, lay a third inside
+    // the phone's own box read unturned, under a third on the phone itself,
+    // was taken for a label on the phone and left the column. Only ever to
+    // take a row off a device: read after the swap, a MacBook turned like the
+    // phone it replaced lies across the text beside it, and Streamio's "Your
+    // personal movie library" went onto the MacBook.
+    const onNone = seeds.every(
+      (seed, i) =>
+        coveredBy(box, heroSeats[i]) < 0.3 ||
+        (isDevice(seed.el) && (seed.el.rotation || 0) % 360 !== 0 && shareOnTurned(seed, box) < 0.3)
+    );
+    if (keep || onNone) {
       const middle = box.y + box.height / 2;
       return middle < heroBox.y + heroBox.height / 2 ? 'above' : 'below';
     }
@@ -530,7 +742,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     const attached = new Map<string, Item[]>();
     for (const text of rowTexts) attached.set(text.el.id, attachedTo.get(text.el.id) ?? []);
     const box = union([...rowTexts, ...[...attached.values()].flat()].map((item) => item.box));
-    const place = placeOf(box);
+    const place = placeOf(box, rowTexts.every(keptRow));
     if (place === 'over') {
       // Text over the devices belongs to them: a label across a phone.
       overHero([...rowTexts, ...[...attached.values()].flat()]);
@@ -623,6 +835,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     decor,
     crossing,
     riding,
+    pillWords: new Set([...wordsOnPills].map((word) => word.el.id)),
   };
 }
 
@@ -648,6 +861,13 @@ interface Ctx {
   sy: number;
   measure: TextMeasure | null;
   patches: Map<string, ElementPatch>;
+  /**
+   * Each layer's box in the design as drawn, before any frame was swapped: a
+   * swap carries what overlapped the phone along with the new frame.
+   */
+  drawn: Map<string, Bounds>;
+  /** The hero's cards that every word of the design sat on (panelsOf). */
+  panels: Item[];
 }
 
 /** The box of an element as written: position and size times scale, no rotation. */
@@ -765,17 +985,204 @@ function placeDecor(ctx: Ctx, items: Item[], ft: number) {
   }
 }
 
-function placeCrossing(ctx: Ctx) {
+/** Where placeCrossing puts a layer that continues onto the next artboard. */
+function crossingPatch(ctx: Ctx, item: Item): ElementPatch {
   const { r, W2, sy } = ctx;
-  for (const item of r.crossing) {
-    const { el } = item;
-    // A rider keeps to the edge its layer crosses, so the two stay as drawn.
-    const visual = (r.riding.get(el.id) ?? item).box;
-    const box = layoutBox(el);
-    const k = sy;
-    const crossesRight = visual.x + visual.width > r.width + 1;
-    const x2 = crossesRight ? W2 - (r.width - box.x) * k : box.x * k;
-    ctx.patches.set(el.id, uniformPatch(el, k, { x: box.x, y: box.y }, { x: x2, y: box.y * sy }));
+  const { el } = item;
+  // A rider keeps to the edge its layer crosses, so the two stay as drawn.
+  const visual = (r.riding.get(el.id) ?? item).box;
+  const box = layoutBox(el);
+  const k = sy;
+  // Which edge is read off the design as drawn. A phone across the left
+  // edge that became a MacBook wider than the artboard crosses both edges
+  // after the swap, and Tickrow's second artboard moved it to the right
+  // edge, away from the part shown on the artboard before.
+  const drawn = ctx.drawn.get((r.riding.get(el.id) ?? item).el.id) ?? visual;
+  const crossesRight = drawn.x + drawn.width > r.width + 1;
+  const x2 = crossesRight ? W2 - (r.width - box.x) * k : box.x * k;
+  return uniformPatch(el, k, { x: box.x, y: box.y }, { x: x2, y: box.y * sy });
+}
+
+function placeCrossing(ctx: Ctx) {
+  for (const item of ctx.r.crossing) ctx.patches.set(item.el.id, crossingPatch(ctx, item));
+}
+
+/**
+ * What a word cannot be read over. A shape that runs on (a glow, a ribbon)
+ * draws far less than its box and is often under the words by design.
+ */
+const PICTURE_TYPES: ReadonlySet<string> = new Set(['image', 'device', 'video', 'video-device']);
+
+/**
+ * Roughly where a line's small letters and its capitals start, in em from
+ * the middle of the line (negative is above it), in most fonts: the letters
+ * sit in the middle of the line's height whatever the line height. A
+ * picture's box often reaches a little below what it draws, so only the
+ * small letters' top is taken as certain. Formpal's phone stops 0.23 em
+ * above the middle of "Describe it." and clears it; Orlume's camera stopped
+ * 0.01 em above the middle of "Snow at noon," and hid the tops of its letters.
+ */
+const SMALL_LETTERS_TOP = -0.15;
+const CAPITALS_TOP = -0.4;
+
+/**
+ * Whether a picture that continues onto the next artboard comes down over the
+ * first line of a row set from the bottom with its top at `top2`. Text set up
+ * from the bottom grows with its type while such a picture keeps its height
+ * down the artboard (placeCrossing), so the two can meet. 'letters': the
+ * picture reaches past the top of the small letters, and the design kept it
+ * above them. 'line': it reaches further into the line than the design had
+ * it, or than the capitals' top if the design left more room than that. A
+ * picture counts only over the point every line of the text touches: its
+ * left end, its middle or its right end, by its alignment. Beside the words,
+ * inside a wide box, it hides nothing.
+ */
+function crossingOverRow(ctx: Ctx, sized: SizedRow, top2: number): 'clear' | 'line' | 'letters' {
+  let found: 'clear' | 'line' | 'letters' = 'clear';
+  for (const text of sized.texts) {
+    const el = text.item.el as TextElementProps;
+    if (el.rotation % 360 !== 0) continue;
+    const design = layoutBox(el);
+    const now: Bounds = { ...text.box, y: top2 + text.box.y };
+    const at = el.textAlign === 'right' ? now.x + now.width : el.textAlign === 'center' ? now.x + now.width / 2 : now.x;
+    // The middle of the first line. Text is centred down its box, so in a box
+    // taller than its lines the first one starts lower.
+    const lineHeight = el.lineHeight || 1.2;
+    const middleOf = (b: Bounds, k: number) => {
+      const sizeAt: TextElementProps = {
+        ...el,
+        scale: 1,
+        size: { width: b.width, height: b.height },
+        fontSize: el.fontSize * k,
+        ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * k } : null),
+        ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * k } : null),
+      };
+      const needs = measured(ctx, sizeAt);
+      const firstTop = needs > 0 ? b.y + Math.max(0, (b.height - needs) / 2) : b.y;
+      return firstTop + ((el.fontSize * k) / 0.3) * lineHeight * 0.5;
+    };
+    const designScale = el.scale || 1;
+    let middle: number | null = null;
+    let middle2: number | null = null;
+    for (const item of ctx.r.crossing) {
+      if (!PICTURE_TYPES.has(item.el.type) || item.box.y >= design.y) continue;
+      const after = boxAfter(item.el, crossingPatch(ctx, item));
+      if (after.x > at || after.x + after.width < at) continue;
+      middle ??= middleOf(design, designScale);
+      middle2 ??= middleOf(now, text.fontScale);
+      // In em of each one's own type, so the line growing is not counted against it.
+      const reach = (item.box.y + item.box.height - middle) / ((el.fontSize * designScale) / 0.3);
+      const reach2 = (after.y + after.height - middle2) / ((el.fontSize * text.fontScale) / 0.3);
+      // Over the letters in the design too: the designer's choice.
+      if (reach > SMALL_LETTERS_TOP) continue;
+      if (reach2 > SMALL_LETTERS_TOP) return 'letters';
+      if (reach2 > Math.max(reach, CAPITALS_TOP) + 0.01) found = 'line';
+    }
+  }
+  return found;
+}
+
+/** Where an element's patch puts it, as a box on the new artboard. */
+function boxAfter(el: ArtboardElement, patch: ElementPatch): Bounds {
+  return elementVisualBounds({ ...el, position: patch.position, size: patch.size, scale: patch.scale ?? el.scale } as ArtboardElement);
+}
+
+/**
+ * The hero's cards that every word of the design sat on, drawn under them:
+ * CVCraft's white card, under the headline and the phone. Bigger than a
+ * badge, a third of the artboard at least. Read off the design as drawn:
+ * swapped for a MacBook, the phone carried "to PDF", which overlapped it,
+ * off the card.
+ */
+function panelsOf(board: ArtboardState, reading: Reading, drawn: Map<string, Bounds>): Item[] {
+  const frame: Bounds = { x: 0, y: 0, width: board.size.width, height: board.size.height };
+  const crossing = new Set(reading.crossing.map((item) => item.el.id));
+  const order = new Map(board.elements.map((el, i) => [el.id, i]));
+  const words = board.elements.filter((el) => {
+    const box = drawn.get(el.id);
+    return el.type === 'text' && !el.hidden && !crossing.has(el.id) && !!box && coveredBy(box, frame) >= 0.05;
+  });
+  if (words.length === 0) return [];
+  return reading.hero.filter((item) => {
+    const box = drawn.get(item.el.id);
+    const at = order.get(item.el.id);
+    return (
+      item.el.type === 'shape' &&
+      stretchesCleanly(item.el) &&
+      !!box &&
+      at !== undefined &&
+      area(intersect(box, frame)) >= area(frame) * 0.3 &&
+      words.every((word) => coveredBy(drawn.get(word.id)!, box) >= 0.9 && order.get(word.id)! > at)
+    );
+  });
+}
+
+/**
+ * A card that every word of the design sat on keeps them on it. The layouts
+ * set the text again at its own size and place, and the card, scaled with
+ * the devices, no longer reached it: on an iPad, CVCraft's headlines began
+ * left of the white card, their first letters on the dark background. The
+ * card grows to hold the text that was on it, by the margins the design gave
+ * it, about the artboard's middle when it sat in the middle, and never past
+ * the artboard's edges when it was inside them.
+ */
+function wrapPanels(ctx: Ctx) {
+  const { r, W2, H2, sx, sy, drawn } = ctx;
+  for (const panel of ctx.panels) {
+    const patch = ctx.patches.get(panel.el.id);
+    const was = drawn.get(panel.el.id);
+    if (!patch || !was) continue;
+    const held = r.rows
+      .flatMap((row) => [...row.texts, ...row.graphics, ...[...row.attached.values()].flat()])
+      .filter((item) => {
+        const box = drawn.get(item.el.id);
+        return !!box && coveredBy(box, was) >= 0.9 && ctx.patches.has(item.el.id);
+      });
+    if (held.length === 0) continue;
+    const content = union(held.map((item) => drawn.get(item.el.id)!));
+    // The design's margin on each side. Where the devices lie between the
+    // text and that edge, the gap is no margin of the text's: each side is
+    // held to twice the narrowest.
+    const sides = [
+      content.x - was.x,
+      content.y - was.y,
+      was.x + was.width - (content.x + content.width),
+      was.y + was.height - (content.y + content.height),
+    ].map((gap) => Math.max(0, gap));
+    const narrowest = Math.min(...sides);
+    const [marginLeft, marginTop, marginRight, marginBottom] = sides.map(
+      (gap) => Math.min(gap, narrowest * 2) * Math.min(sx, sy)
+    );
+    const text = union(held.map((item) => boxAfter(item.el, ctx.patches.get(item.el.id)!)));
+    const now = boxAfter(panel.el, patch);
+    // What the text needs, on the artboard when the card was on it. Only the
+    // growth is held there: where the devices took the card past an edge, it
+    // stays past it.
+    const inside = coveredBy(was, { x: 0, y: 0, width: r.width, height: r.height }) >= 0.99;
+    const onBoard = (value: number, high: number) => (inside ? Math.min(high, Math.max(0, value)) : value);
+    let wantLeft = onBoard(text.x - marginLeft, W2);
+    let wantRight = onBoard(text.x + text.width + marginRight, W2);
+    const wantTop = onBoard(text.y - marginTop, H2);
+    const wantBottom = onBoard(text.y + text.height + marginBottom, H2);
+    if (wantLeft >= now.x && wantRight <= now.x + now.width && wantTop >= now.y && wantBottom <= now.y + now.height) continue;
+    if (Math.abs(was.x + was.width / 2 - r.width / 2) <= r.width * 0.02) {
+      const half = Math.max(W2 / 2 - Math.min(now.x, wantLeft), Math.max(now.x + now.width, wantRight) - W2 / 2);
+      wantLeft = onBoard(W2 / 2 - half, W2);
+      wantRight = onBoard(W2 / 2 + half, W2);
+    }
+    const left = Math.min(now.x, wantLeft);
+    const right = Math.max(now.x + now.width, wantRight);
+    const top = Math.min(now.y, wantTop);
+    const bottom = Math.max(now.y + now.height, wantBottom);
+    // Stretched at the scale the devices gave it, so its corners stay theirs.
+    // A panel is never turned, so its box is its position and size.
+    const scale = patch.scale ?? (panel.el.scale || 1);
+    ctx.patches.set(panel.el.id, {
+      ...patch,
+      position: { x: left, y: top },
+      size: { width: (right - left) / scale, height: (bottom - top) / scale },
+      scale,
+    });
   }
 }
 
@@ -816,32 +1223,100 @@ function measured(ctx: Ctx, text: TextElementProps): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+/** Wider than any line of text gets. */
+const NO_LINE_LIMIT = 100_000;
+
+/** The least a text's font is brought down to so its longest word fits its line, as a share of the size it was given. */
+const WORD_FIT_FLOOR = 0.5;
+
+/**
+ * True when a word of `el` is longer than its line at its font size, so the
+ * text breaks inside the word: "Flashcards" came out as "Flashca" over "rds"
+ * on a Mac. Each word is measured on a line of its own, at the box's width
+ * and with no limit, and a word that needs more height at the box's width
+ * wraps.
+ */
+function breaksAWord(ctx: Ctx, el: TextElementProps): boolean {
+  const words = (el.content ?? '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return false;
+  const oneEach: TextElementProps = { ...el, content: words.join('\n') };
+  const atWidth = measured(ctx, oneEach);
+  const unlimited = measured(ctx, { ...oneEach, size: { ...oneEach.size, width: NO_LINE_LIMIT } });
+  return atWidth > 0 && unlimited > 0 && atWidth > unlimited + 1;
+}
+
+/**
+ * True when the design's text wraps none of its lines: at its own width it is
+ * as tall as with no limit, so a longer line changes nothing in it. False
+ * when it cannot be measured.
+ */
+function fitsItsLines(ctx: Ctx, el: TextElementProps): boolean {
+  const box = layoutBox(el);
+  const source: TextElementProps = { ...el, size: { width: box.width, height: box.height }, scale: 1 };
+  const atWidth = measured(ctx, source);
+  const unlimited = measured(ctx, { ...source, size: { width: NO_LINE_LIMIT, height: box.height } });
+  return atWidth > 0 && unlimited > 0 && atWidth <= unlimited + 1;
+}
+
 /**
  * The text of one element set again: the font scaled by `ft`, the box as
  * wide as `width` (or the scaled width when it cannot be measured) and as
- * tall as its text needs, keeping the slack the design gave it.
+ * tall as its text needs, keeping the slack the design gave it. A word the
+ * design keeps whole stays whole: when it is longer than the new line, the
+ * font comes down until it fits, to WORD_FIT_FLOOR of `ft` at the least.
  */
 function setText(ctx: Ctx, el: TextElementProps, ft: number, width: number): { width: number; height: number; fontScale: number } {
   const box = layoutBox(el);
   const scaledWidth = box.width * ft;
-  const sourceNeeds = measured(ctx, { ...el, size: { width: box.width, height: box.height }, scale: 1 });
+  const source: TextElementProps = { ...el, size: { width: box.width, height: box.height }, scale: 1 };
+  const sourceNeeds = measured(ctx, source);
   if (!sourceNeeds || el.rotation % 360 !== 0) {
     return { width: scaledWidth, height: box.height * ft, fontScale: ft };
   }
-  const probe: TextElementProps = {
+  const probeAt = (k: number): TextElementProps => ({
     ...el,
     scale: 1,
-    size: { width, height: box.height * ft },
-    fontSize: el.fontSize * ft,
-    ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * ft } : null),
-    ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * ft } : null),
-  };
-  const needs = measured(ctx, probe);
+    size: { width, height: box.height * k },
+    fontSize: el.fontSize * k,
+    ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * k } : null),
+    ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * k } : null),
+  });
+  let fit = ft;
+  if (!breaksAWord(ctx, source)) {
+    while (fit * 0.95 >= ft * WORD_FIT_FLOOR && breaksAWord(ctx, probeAt(fit))) fit *= 0.95;
+  }
+  const needs = measured(ctx, probeAt(fit));
   if (!needs) return { width: scaledWidth, height: box.height * ft, fontScale: ft };
   // The room the design left around the text, kept as an amount, so a text
   // that gains a line does not gain room as well.
   const room = Math.min(box.height * 0.5, Math.max(0, box.height - sourceNeeds));
-  return { width, height: Math.ceil(needs + room * ft), fontScale: ft };
+  return { width, height: Math.ceil(needs + room * fit), fontScale: fit };
+}
+
+/**
+ * The column a row is set in on the new artboard, and the part of the design
+ * it stands for. `block` is the design's text, all rows together, where the
+ * rows take the column's alignment rather than their place on the artboard.
+ */
+interface Column {
+  x: number;
+  width: number;
+  sourceX: number;
+  sourceWidth: number;
+  block?: Bounds;
+}
+
+/**
+ * A word on a pill, in a column of its own: at the side of the text it kept
+ * to in the design. Its own alignment is the word's within the pill, so it
+ * says nothing about where the pill goes: centred by it, CVCraft's "CV" sat
+ * in the middle of a Mac's text column under a headline that keeps left.
+ */
+function placeInBlock(column: Column, block: Bounds, box: Bounds, width: number, ft: number): number {
+  const fromLeft = box.x - block.x;
+  const fromRight = block.x + block.width - (box.x + box.width);
+  if (Math.abs(fromLeft - fromRight) <= block.width * 0.06) return column.x + (column.width - width) / 2;
+  return fromLeft < fromRight ? column.x + fromLeft * ft : column.x + column.width - fromRight * ft - width;
 }
 
 /**
@@ -849,13 +1324,7 @@ function setText(ctx: Ctx, el: TextElementProps, ft: number, width: number): { w
  * one text gets the column's width as its line length (within MAX_WIDEN); a
  * row of several keeps their arrangement and is only scaled.
  */
-function sizeRow(
-  ctx: Ctx,
-  row: Row,
-  ft: number,
-  column: { x: number; width: number; sourceX: number; sourceWidth: number },
-  alignTo: 'source' | 'column'
-): SizedRow {
+function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'source' | 'column'): SizedRow {
   const { r } = ctx;
   if (row.rigid || row.texts.length !== 1 || row.texts.some((item) => item.el.rotation % 360 !== 0)) {
     // Kept as one piece: several texts side by side, a row of pictures, or a
@@ -897,10 +1366,20 @@ function sizeRow(
   const box = layoutBox(el);
   const anchor = alignTo === 'column' ? 'column' : textAnchor(box, r.width);
   const edge = Math.min(ctx.sx, ft);
+  const attachedItems = row.attached.get(el.id) ?? [];
+  // A card or pill round the text grows with the text's box (below).
+  const wraps = (follower: Item) =>
+    follower.el.type === 'shape' && stretchesCleanly(follower.el) && layoutBox(follower.el).width >= box.width * 0.8;
+  // A word of the headline on a pill (CVCraft's "to PDF") is not given a
+  // longer line: it gains no line break from one, and the pill, stretched
+  // with the box, came out half again as wide as the word.
+  const onPill = r.pillWords.has(el.id) && attachedItems.some(wraps) && fitsItsLines(ctx, el);
   // How wide the line may run.
   let width: number;
   const wide = box.width >= column.sourceWidth * 0.7;
-  if (alignTo === 'column') {
+  if (onPill) {
+    width = box.width * ft;
+  } else if (alignTo === 'column') {
     width = Math.min(column.width, box.width * ft * MAX_WIDEN);
     if (wide) width = column.width;
   } else if (wide) {
@@ -913,11 +1392,13 @@ function sizeRow(
   const set = setText(ctx, el, ft, width);
   const placed =
     anchor === 'column'
-      ? el.textAlign === 'right'
-        ? column.x + column.width - set.width
-        : el.textAlign === 'center'
-          ? column.x + (column.width - set.width) / 2
-          : column.x
+      ? onPill && column.block
+        ? placeInBlock(column, column.block, box, set.width, ft)
+        : el.textAlign === 'right'
+          ? column.x + column.width - set.width
+          : el.textAlign === 'center'
+            ? column.x + (column.width - set.width) / 2
+            : column.x
       : anchor === 'center'
         ? column.x + column.width / 2 - set.width / 2 + (box.x + box.width / 2 - (column.sourceX + column.sourceWidth / 2)) * ctx.sx
         : anchor === 'left'
@@ -936,18 +1417,13 @@ function sizeRow(
     y: b.y + b.height / 2,
   });
   const fromPin = pin(box);
-  const attachedItems = row.attached.get(el.id) ?? [];
   // The row's content: the text's box and what follows it, relative to the row top.
   const textTop = 0;
   const textBox: Bounds = { x: x2, y: textTop, width: set.width, height: set.height };
   const toPin = pin(textBox);
   const followers = attachedItems.map((follower) => {
     const fbox = layoutBox(follower.el);
-    const wrapsText =
-      follower.el.type === 'shape' &&
-      stretchesCleanly(follower.el) &&
-      fbox.width >= box.width * 0.8;
-    if (wrapsText) {
+    if (wraps(follower)) {
       // A card or pill around the text grows with the box.
       const kx = set.width / box.width;
       const ky = set.height / box.height;
@@ -1029,9 +1505,11 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
   const hero = r.heroBox;
   const above = r.rows.filter((row) => row.place !== 'below').sort((a, b) => a.box.y - b.box.y);
   const below = r.rows.filter((row) => row.place === 'below').sort((a, b) => a.box.y - b.box.y);
-  const column = { x: 0, width: W2, sourceX: 0, sourceWidth: r.width };
+  const column: Column = { x: 0, width: W2, sourceX: 0, sourceWidth: r.width };
 
   let ft = ft0;
+  // Set once a picture that runs onto the next artboard came over the letters below (crossingOverRow).
+  let clearing = false;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const margin = Math.min(sy, ft);
     const sizedAbove = above.map((row) => sizeRow(ctx, row, ft, column, 'source'));
@@ -1057,6 +1535,19 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
       const gap = i === sizedBelow.length - 1 ? Math.max(0, belowGaps[i]) * margin : gapAfterScaling(ctx, belowGaps[i], ft);
       yb -= gap + sizedBelow[i].height;
       belowTops[i] = yb;
+    }
+    // A picture that runs onto the next artboard can come down over the text
+    // set up from the bottom: Orlume's camera, across its second artboard's
+    // left edge, lay over "Snow at noon," on an iPad and on Android. Smaller
+    // type, and try again: once the picture is over the letters, until it is
+    // back where the design had it, or above the capitals.
+    if (below.length > 0 && attempt < 4) {
+      const over = crossingOverRow(ctx, sizedBelow[0], belowTops[0]);
+      if (over === 'letters' || (clearing && over === 'line')) {
+        clearing = true;
+        ft *= 0.88;
+        continue;
+      }
     }
 
     // Text that sat beside the devices now sits over them, so the devices get
@@ -1115,7 +1606,27 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
       let x2: number;
       if (sides.right && !sides.left && (!framesHung || framesHung.right)) x2 = W2 + (hero.x + hero.width - r.width) * k - width2;
       else if (sides.left && !sides.right && (!framesHung || framesHung.left)) x2 = hero.x * k;
-      else x2 = W2 / 2 + (hero.x + hero.width / 2 - r.width / 2) * sx - width2 / 2;
+      else {
+        x2 = W2 / 2 + (hero.x + hero.width / 2 - r.width / 2) * sx - width2 / 2;
+        // Frames the design kept inside both side edges stay on the artboard
+        // where they fit: a glyph the swap carried past the side with the
+        // phone (Clacksum's "√") moved the middle of the hero over, and the
+        // hero ran off that edge. Frames it hung off both sides keep hanging:
+        // brought in, Stockio's tilted phone lay over the headline. So does
+        // whatever else the design hung off a side: brought in with the rest,
+        // Snugmallow's corner blob pushed the iPad off the middle and the moon
+        // into the headline.
+        const inside = framesHung ? !framesHung.left && !framesHung.right : !sides.left && !sides.right;
+        const keptOn = r.hero.filter((item) => {
+          const was = ctx.drawn.get(item.el.id);
+          return !was || (was.x >= -1 && was.x + was.width <= r.width + 1);
+        });
+        const on = keptOn.length > 0 ? union(keptOn.map((item) => item.box)) : hero;
+        if (inside && on.width * k <= W2) {
+          const left = x2 + (on.x - hero.x) * k;
+          x2 += Math.max(0, -left) - Math.max(0, left + on.width * k - W2);
+        }
+      }
       // Down: likewise for the top and bottom, otherwise the same gaps.
       let y2: number;
       const bleedsBottom = hangs.bottom && below.length === 0;
@@ -1178,7 +1689,7 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
   const heroWidth = inner - textWidth;
   const textX = flipped ? margin + heroWidth + gap : margin;
   const heroX = flipped ? margin : margin + textWidth + gap;
-  const column = { x: textX, width: textWidth, sourceX: 0, sourceWidth: r.width };
+  const column: Column = { x: textX, width: textWidth, sourceX: 0, sourceWidth: r.width, block: union(rows.map((row) => row.box)) };
 
   let ft = ft0;
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -1275,40 +1786,212 @@ function keepEdges(elements: ArtboardElement[], before: ArtboardElement, refitte
   );
 }
 
+/** What `board` reads as text rows, with their graphics and what each text carries. */
+function textRowsOf(board: ArtboardState): Set<string> {
+  const items = readBoard(board).rows.flatMap((row) => [...row.texts, ...row.graphics, ...[...row.attached.values()].flat()]);
+  return new Set(items.map((item) => item.el.id));
+}
+
 /**
  * What rides on a frame in the design: a layer at least a quarter on it, or
  * grouped with it. Pictures the swap fitted to the new screen are not riders,
- * they are the frame's own.
+ * they are the frame's own. Two kinds of layer never ride:
+ * - what the design reads as a text row (`rows`), which the layouts set
+ *   again. A tilted phone's box reaches over the headline beside it, and
+ *   carried with the frame, Stockio's "Invest" left the artboard.
+ * - a card under the frame that also holds text away from it, like CVCraft's
+ *   white card under the phone and the headline. Carried with a MacBook, it
+ *   hung off the artboard. A background that covers the artboard (Somnia's
+ *   sky, Clacksum's grid) is no such card and rides as before: left behind,
+ *   no layout fitted and the artboard was only shrunk.
+ * A card whose own shape rides (cardBase) rides whole: Voxlark's voice card
+ * reaches past both sides of the phone, and its play button and heart, off
+ * the phone, were left behind when the card moved.
+ * Nor does what sits on a strip of its own group drawn over the frame, which
+ * the frame does not carry: Tanzy's label on the cream panel over the phone's
+ * foot. Carried with a MacBook, it landed on the MacBook's base.
  */
-function ridersOf(elements: ArtboardElement[], frame: ArtboardElement, refitted: Set<string>): Set<string> {
+function ridersOf(
+  elements: ArtboardElement[],
+  frame: ArtboardElement,
+  refitted: Set<string>,
+  rows: ReadonlySet<string>,
+  size: Size
+): Set<string> {
   const seat = elementVisualBounds(frame);
+  const artboard: Bounds = { x: 0, y: 0, width: size.width, height: size.height };
   const riders = new Set<string>();
+  const wordsOff = elements.filter(
+    (el) => el.type === 'text' && !el.hidden && hasCanvasBox(el) && coveredBy(elementVisualBounds(el), seat) < 0.25
+  );
+  // The strip test is readBoard's band: across the artboard, not covering it.
+  // `frame` is the frame before the swap, so it is found by id.
+  const frameAt = elements.findIndex((el) => el.id === frame.id);
+  const strips = elements.filter((el, i) => {
+    if (i <= frameAt || el.type === 'text' || isDevice(el) || !hasCanvasBox(el)) return false;
+    if (!!frame.groupId && el.groupId === frame.groupId) return false;
+    const box = elementVisualBounds(el);
+    const inside = intersect(box, artboard);
+    return (
+      inside.width >= size.width * 0.92 &&
+      inside.height < size.height * 0.8 &&
+      area(inside) < area(artboard) * 0.8 &&
+      coveredBy(box, seat) < 0.25
+    );
+  });
+  const onStrip = (el: ArtboardElement, box: Bounds) =>
+    !!el.groupId &&
+    strips.some((strip) => strip.id !== el.id && strip.groupId === el.groupId && coveredBy(box, elementVisualBounds(strip)) >= 0.5);
   for (const el of elements) {
-    if (el.id === frame.id || refitted.has(el.id) || !hasCanvasBox(el) || isDevice(el)) continue;
-    if (coveredBy(elementVisualBounds(el), seat) >= 0.25 || (!!frame.groupId && el.groupId === frame.groupId)) riders.add(el.id);
+    if (el.id === frame.id || refitted.has(el.id) || rows.has(el.id) || !hasCanvasBox(el) || isDevice(el)) continue;
+    const box = elementVisualBounds(el);
+    const under = coveredBy(seat, box) >= 0.9 && area(intersect(box, artboard)) < area(artboard) * 0.8;
+    if (under && wordsOff.some((word) => coveredBy(elementVisualBounds(word), box) >= 0.9)) continue;
+    if (onStrip(el, box)) continue;
+    if (coveredBy(box, seat) >= 0.25 || (!!frame.groupId && el.groupId === frame.groupId)) riders.add(el.id);
+  }
+  const groups = new Map<string, ArtboardElement[]>();
+  for (const el of elements) {
+    if (!el.groupId || el.groupId === frame.groupId || !hasCanvasBox(el) || isDevice(el)) continue;
+    groups.set(el.groupId, [...(groups.get(el.groupId) ?? []), el]);
+  }
+  for (const members of groups.values()) {
+    const base = cardBase(members, members.map(elementVisualBounds));
+    if (!base || !riders.has(base.id)) continue;
+    for (const el of members) if (!refitted.has(el.id) && !rows.has(el.id)) riders.add(el.id);
   }
   return riders;
+}
+
+/**
+ * The shape or picture a group of layers is a card on: one that covers half
+ * the group's box or more, in a group that holds words. A group of stickers
+ * scattered round a phone has none, and nor has a flight path drawn through
+ * flags (Roamo), whose box covers them all.
+ */
+function cardBase(members: ArtboardElement[], boxes: Bounds[]): ArtboardElement | undefined {
+  if (!members.some((el) => el.type === 'text')) return undefined;
+  const whole = union(boxes);
+  return members.find((el, i) => el.type !== 'text' && area(intersect(boxes[i], whole)) >= area(whole) * 0.5);
+}
+
+/** How far a box moves to keep its middle at the same share of a frame that went from `from` to `to`. */
+function shareShift(from: Bounds, to: Bounds, box: Bounds): { x: number; y: number } {
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  return {
+    x: to.x + ((cx - from.x) / from.width) * to.width - cx,
+    y: to.y + ((cy - from.y) / from.height) * to.height - cy,
+  };
+}
+
+/**
+ * The riders drawn over a frame, each to the box of the piece it moves with
+ * when the frame goes to `to` (followFrame). A grouped card (cardBase) is one
+ * piece; a group of stickers scattered round the frame is not, and moved as
+ * one, Repwell's flying food took the tomato off the artboard. A layer at
+ * least a quarter on a shape or a picture is in that one's piece, which keeps
+ * a badge on a card's edge with the card (Lavish's "Recognized"), unless the
+ * shape is bigger than the frame or a band across the artboard: Breathora's
+ * caption went with a full-width fade and hung off the bottom.
+ *
+ * Two pieces with words that the move would push into each other keep their
+ * places relative to each other, as drawn, while together they fit on the new
+ * frame. A MacBook in a phone's place is about half its height, and
+ * Snugmallow's streak card came down over the words of the mood card above
+ * it. Kept together past that size, Repwell's cards ran off the artboard.
+ */
+function piecesOver(
+  elements: ArtboardElement[],
+  frame: ArtboardElement,
+  riders: ReadonlySet<string>,
+  size: Size,
+  to: Bounds
+): Map<string, Bounds> {
+  const from = elementVisualBounds(frame);
+  const frameAt = elements.findIndex((el) => el.id === frame.id);
+  const over = elements.filter((el, i) => i > frameAt && riders.has(el.id));
+  const boxes = new Map(over.map((el) => [el.id, elementVisualBounds(el)]));
+  const parent = new Map(over.map((el) => [el.id, el.id]));
+  const root = (id: string): string => {
+    let at = id;
+    while (parent.get(at) !== at) at = parent.get(at)!;
+    return at;
+  };
+  const join = (a: string, b: string) => parent.set(root(a), root(b));
+  const groups = new Map<string, ArtboardElement[]>();
+  for (const el of over) {
+    if (el.groupId && el.groupId !== frame.groupId) groups.set(el.groupId, [...(groups.get(el.groupId) ?? []), el]);
+  }
+  for (const members of groups.values()) {
+    if (cardBase(members, members.map((el) => boxes.get(el.id)!))) for (const el of members) join(el.id, members[0].id);
+  }
+  const frameArea = area(from);
+  for (const base of over) {
+    const under = boxes.get(base.id)!;
+    if (base.type === 'text' || under.width >= size.width * 0.92 || area(under) > frameArea) continue;
+    for (const el of over) {
+      if (el !== base && coveredBy(boxes.get(el.id)!, under) >= 0.25) join(el.id, base.id);
+    }
+  }
+  const piecesNow = () => {
+    const pieces = new Map<string, ArtboardElement[]>();
+    for (const el of over) pieces.set(root(el.id), [...(pieces.get(root(el.id)) ?? []), el]);
+    return [...pieces].map(([id, members]) => ({
+      id,
+      box: union(members.map((el) => boxes.get(el.id)!)),
+      words: members.some((el) => el.type === 'text'),
+    }));
+  };
+  const moved = (box: Bounds): Bounds => {
+    const d = shareShift(from, to, box);
+    return { ...box, x: box.x + d.x, y: box.y + d.y };
+  };
+  const shared = (a: Bounds, b: Bounds) => area(intersect(a, b)) / Math.max(1, Math.min(area(a), area(b)));
+  for (let pass = 0; pass < over.length; pass += 1) {
+    const list = piecesNow();
+    let merged = false;
+    for (let i = 0; i < list.length; i += 1) {
+      for (let j = i + 1; j < list.length; j += 1) {
+        const [a, b] = [list[i], list[j]];
+        if (!a.words || !b.words) continue;
+        const both = union([a.box, b.box]);
+        if (both.width > to.width || both.height > to.height) continue;
+        if (shared(moved(a.box), moved(b.box)) <= shared(a.box, b.box) + 0.05) continue;
+        join(a.id, b.id);
+        merged = true;
+      }
+    }
+    if (!merged) break;
+  }
+  const pieces = new Map(piecesNow().map((piece) => [piece.id, piece.box]));
+  return new Map(over.map((el) => [el.id, pieces.get(root(el.id))!]));
 }
 
 /**
  * After a frame changed shape (a phone became an iPad), its riders (ridersOf)
  * keep their place on the frame, as a share of the frame's width and height: a
  * badge on a phone's top corner goes to the iPad's top corner. Sizes stay.
+ * What is drawn over the frame moves in pieces (piecesOver), each by its
+ * middle, so a card keeps its words. Moved one by one, each by its own middle,
+ * Calora's "562" ran into "kcal left" under it.
  */
-function followFrame(elements: ArtboardElement[], before: ArtboardElement, riders: ReadonlySet<string>): ArtboardElement[] {
+function followFrame(
+  elements: ArtboardElement[],
+  before: ArtboardElement,
+  riders: ReadonlySet<string>,
+  size: Size
+): ArtboardElement[] {
   const after = elements.find((el) => el.id === before.id);
   if (!after) return elements;
   const from = elementVisualBounds(before);
   const to = elementVisualBounds(after);
   if (from.width <= 0 || from.height <= 0) return elements;
+  const pieceOf = piecesOver(elements, before, riders, size, to);
   return elements.map((el) => {
     if (!riders.has(el.id)) return el;
-    const box = elementVisualBounds(el);
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const nx = to.x + ((cx - from.x) / from.width) * to.width;
-    const ny = to.y + ((cy - from.y) / from.height) * to.height;
-    return { ...el, position: { x: el.position.x + nx - cx, y: el.position.y + ny - cy } };
+    const d = shareShift(from, to, pieceOf.get(el.id) ?? elementVisualBounds(el));
+    return { ...el, position: { x: el.position.x + d.x, y: el.position.y + d.y } };
   });
 }
 
@@ -1484,6 +2167,21 @@ interface SwappedFrames {
   carried: Map<string, Set<string>>;
   /** Frames that rise out of a ground the design drew over the phone's foot (standsOnGround). */
   grounded: Set<string>;
+  /** What the design reads as text rows, with their graphics: no frame carries them (ridersOf). */
+  rows: Set<string>;
+}
+
+/** What a frame swap tells the reading of the board it swapped (readBoard). */
+export interface SwapNotes {
+  /**
+   * Riders the swap carried off the artboard. They rode on the frame in the
+   * design, so they are the frame's, not layers parked off the artboard.
+   */
+  carriedOff: ReadonlySet<string>;
+  /** What the design reads as text rows. Each stays a row, whatever the new frame covers. */
+  rows: ReadonlySet<string>;
+  /** Each layer's box in the design as drawn, before any frame was swapped. */
+  drawn: ReadonlyMap<string, Bounds>;
 }
 
 /**
@@ -1493,6 +2191,8 @@ interface SwappedFrames {
  * (computersOnArtboard).
  */
 function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | undefined): SwappedFrames {
+  // Read off the design, once, when the first frame is swapped.
+  let rows: Set<string> | undefined;
   let elements = board.elements;
   const frames = new Map<string, DeviceType>();
   const overlayRadii = new Map<string, number>();
@@ -1540,10 +2240,11 @@ function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | unde
       }
       if (Object.keys(corners).length > 0) overlayCorners.set(el.id, corners);
     });
-    const riders = ridersOf(swapped, before, refitted);
+    rows ??= textRowsOf(board);
+    const riders = ridersOf(swapped, before, refitted, rows, board.size);
     carried.set(id, new Set([...riders, ...refitted]));
     if (standsOnGround(elements, before, board.size)) grounded.add(id);
-    elements = followFrame(keepEdges(swapped, before, refitted, board.size), before, riders);
+    elements = followFrame(keepEdges(swapped, before, refitted, board.size), before, riders, board.size);
     frames.set(id, deviceType);
   }
   // What was made for the phone and cannot be made to fit what it became (the
@@ -1551,7 +2252,18 @@ function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | unde
   // layout is worked out without it, so the frame is sized and placed as what
   // it now is, alone.
   if (leftOut.size > 0) elements = elements.filter((el) => !leftOut.has(el.id));
-  return { elements, frames, overlayRadii, overlayCorners, fittedToFrame, leftOut, reshaped, carried, grounded };
+  return {
+    elements,
+    frames,
+    overlayRadii,
+    overlayCorners,
+    fittedToFrame,
+    leftOut,
+    reshaped,
+    carried,
+    grounded,
+    rows: rows ?? new Set<string>(),
+  };
 }
 
 /**
@@ -1589,7 +2301,23 @@ export function planBoard(
   // The board as read: the frames swapped as they hung. The automatic layout
   // is picked from it, and a layout is judged against it (looksRight).
   const asRead: ArtboardState = elements === board.elements ? board : { ...board, elements };
-  const pickFrom = readBoard(asRead, fittedToFrame);
+  // A rider that was on the artboard in the design and that the swap carried
+  // off it (a MacBook wider than the artboard, in the phone's seat) is the
+  // frame's. Read as parked off the artboard, Calora's chip cards stayed off.
+  const carriedOff = new Set<string>();
+  const boardBox: Bounds = { x: 0, y: 0, width: board.size.width, height: board.size.height };
+  const designed = new Map(board.elements.map((el) => [el.id, el]));
+  const now = new Map(elements.map((el) => [el.id, el]));
+  for (const riders of swapped.carried.values()) {
+    for (const id of riders) {
+      const was = designed.get(id);
+      const is = now.get(id);
+      if (fittedToFrame.has(id) || !was || !is || !hasCanvasBox(was)) continue;
+      if (coveredBy(elementVisualBounds(was), boardBox) >= 0.9 && coveredBy(elementVisualBounds(is), boardBox) < 0.9) carriedOff.add(id);
+    }
+  }
+  const drawn = new Map(board.elements.filter(hasCanvasBox).map((el) => [el.id, elementVisualBounds(el)]));
+  const pickFrom = readBoard(asRead, fittedToFrame, { carriedOff, rows: swapped.rows, drawn });
   // A computer brought onto the artboard changes how big its picture is, not
   // how the board reads: only the hero and what crosses to the next artboard
   // take their new boxes. Read off the smaller boxes, the text beside the
@@ -1634,6 +2362,8 @@ export function planBoard(
     sy,
     measure: options.measure ?? null,
     patches: new Map(),
+    drawn,
+    panels: panelsOf(board, reading, drawn),
   };
 
   // A layout someone picked is tried alone. The automatic one is the best
@@ -1654,6 +2384,7 @@ export function planBoard(
     if (!placed) continue;
     placeBackdrops(ctx);
     placeCrossing(ctx);
+    wrapPanels(ctx);
     if (looksRight(asRead, pickFrom, ctx)) {
       used = attempt;
       break;
@@ -1720,18 +2451,25 @@ function looksRight(board: ArtboardState, read: Reading, ctx: Ctx): boolean {
     const box = elementVisualBounds(moved);
     after.set(el.id, box);
     const was = coveredBy(elementVisualBounds(el), before);
-    if (was < 0.9) continue;
     const now = coveredBy(box, frame);
-    if (el.type === 'text' ? now < 0.98 : now < 0.75) return false;
+    if (was >= 0.9) {
+      if (el.type === 'text' ? now < 0.98 : now < 0.75) return false;
+    } else if (el.type === 'text' && now < was - 0.05) {
+      // A text box the design let run past the edge, its words inside it,
+      // runs no further off: Storybuzz's headline lost "hile reading".
+      return false;
+    }
   }
-  // Text set again runs into no other text, and no further into a device,
-  // than it did in the design.
+  // Text set again runs into no other text, the hero's own words included
+  // (Sproutly's chips ran onto its cards' labels on an iPad), and no further
+  // into a device, than it did in the design.
   const textsBefore = read.rows.flatMap((row) => row.texts);
+  const othersBefore = [...textsBefore, ...read.hero.filter((item) => item.el.type === 'text')];
   const devicesBefore = read.hero.filter((item) => isDevice(item.el));
   for (const text of textsBefore) {
     const box = after.get(text.el.id);
     if (!box) continue;
-    for (const other of textsBefore) {
+    for (const other of othersBefore) {
       if (other === text) continue;
       const otherBox = after.get(other.el.id);
       if (!otherBox) continue;

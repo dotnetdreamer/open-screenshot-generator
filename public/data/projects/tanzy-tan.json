@@ -1,0 +1,2626 @@
+{
+  "id": "template_tanzy_tan",
+  "name": "Tanzy Tan Coach",
+  "description": "App Store & Play Store screenshots for a tanning, sunscreen, UV index, skincare or AI beauty coach app. Big rounded Fredoka headlines on a sunset orange gradient, a glossy 3D apricot mascot, orange phones, cream chips, chat bubbles and 3D props: a sunscreen tube, a juice cup, sunglasses, a sun hat and a beach ball. Six boards: a hero with the mascot on a stage, a selfie skin check, an AI chat, a daily sun routine, glow food and reminders. The mascot poses and the 3D props are in the Images palette (Mascots, 3D objects); the sun, chips, bubbles, cards and the stage are editable shapes. UV numbers, the skin type, times and messages are samples, marked in the layer names, and the screens in the phones are pictures: swap them for your own.",
+  "previewImage": "/data/projects/previews/tanzy-tan.jpg",
+  "timestamp": "2026-12-03T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "tanzy_1",
+      "name": "Glow smart, not burnt",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz1_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz1_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_rays",
+          "type": "shape",
+          "name": "Sun rays",
+          "position": {
+            "x": -547,
+            "y": 290
+          },
+          "size": {
+            "width": 2300,
+            "height": 2300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.1,
+          "groupId": "tz1_sun",
+          "groupName": "Sun",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz1_sun_glow",
+          "type": "shape",
+          "name": "Sun glow",
+          "position": {
+            "x": 143,
+            "y": 980
+          },
+          "size": {
+            "width": 920,
+            "height": 920
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.6,
+          "blur": 90,
+          "groupId": "tz1_sun",
+          "groupName": "Sun",
+          "shapeType": "circle",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_sun",
+          "type": "shape",
+          "name": "Sun",
+          "position": {
+            "x": 223,
+            "y": 1060
+          },
+          "size": {
+            "width": 760,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_sun",
+          "groupName": "Sun",
+          "shapeType": "circle",
+          "fillColor": "#FFD54A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FFEE94",
+            "color2": "#FFB23C",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tz1_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 140
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,45,0,0.35)"
+          },
+          "groupId": "tz1_head",
+          "groupName": "Headline",
+          "content": "Glow smart,\nnot burnt",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz1_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1086,
+            "height": 152
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_head",
+          "groupName": "Headline",
+          "content": "Your AI sun buddy for a safe,\neven tan",
+          "fontSize": 15.6,
+          "color": "rgba(255,255,255,0.94)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz1_stage_shadow",
+          "type": "shape",
+          "name": "Stage shadow",
+          "position": {
+            "x": 203,
+            "y": 2060
+          },
+          "size": {
+            "width": 800,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 30,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "shapeType": "circle",
+          "fillColor": "rgba(150,50,0,0.38)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_stage_base",
+          "type": "shape",
+          "name": "Stage base",
+          "position": {
+            "x": 253,
+            "y": 1985
+          },
+          "size": {
+            "width": 700,
+            "height": 170
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "shapeType": "circle",
+          "fillColor": "#FFAE72",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_stage_side",
+          "type": "shape",
+          "name": "Stage side",
+          "position": {
+            "x": 253,
+            "y": 1905
+          },
+          "size": {
+            "width": 700,
+            "height": 165
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "shapeType": "rectangle",
+          "fillColor": "#FFC896",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 0,
+          "fillGradient": {
+            "color1": "#FFE3C6",
+            "color2": "#FFAE72",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tz1_stage_top",
+          "type": "shape",
+          "name": "Stage top",
+          "position": {
+            "x": 253,
+            "y": 1820
+          },
+          "size": {
+            "width": 700,
+            "height": 170
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "shapeType": "circle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FFFCF6",
+            "color2": "#FFE2C2",
+            "angle": 180
+          }
+        },
+        {
+          "id": "tz1_mascot_shadow",
+          "type": "shape",
+          "name": "Mascot shadow",
+          "position": {
+            "x": 393,
+            "y": 1878
+          },
+          "size": {
+            "width": 420,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 14,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "shapeType": "circle",
+          "fillColor": "rgba(190,80,10,0.35)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz1_mascot",
+          "type": "image",
+          "name": "Mascot",
+          "position": {
+            "x": 253,
+            "y": 1177
+          },
+          "size": {
+            "width": 700,
+            "height": 738.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_stage",
+          "groupName": "Mascot on stage",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-shades.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz1_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 36,
+            "y": 1130
+          },
+          "size": {
+            "width": 336,
+            "height": 109
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz1_chip_1",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54.5
+        },
+        {
+          "id": "tz1_chip_1_text",
+          "type": "text",
+          "name": "Chip text (sample)",
+          "position": {
+            "x": 36,
+            "y": 1155
+          },
+          "size": {
+            "width": 336,
+            "height": 73
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tz1_chip_1",
+          "groupName": "Chip",
+          "content": "UV 7 now",
+          "fontSize": 16.8,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz1_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 816,
+            "y": 1380
+          },
+          "size": {
+            "width": 343,
+            "height": 109
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz1_chip_2",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54.5
+        },
+        {
+          "id": "tz1_chip_2_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 816,
+            "y": 1405
+          },
+          "size": {
+            "width": 343,
+            "height": 73
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "tz1_chip_2",
+          "groupName": "Chip",
+          "content": "SPF timer",
+          "fontSize": 16.8,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz1_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 44,
+            "y": 1620
+          },
+          "size": {
+            "width": 352,
+            "height": 109
+          },
+          "rotation": 5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz1_chip_3",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54.5
+        },
+        {
+          "id": "tz1_chip_3_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 44,
+            "y": 1645
+          },
+          "size": {
+            "width": 352,
+            "height": 73
+          },
+          "rotation": 5,
+          "scale": 1,
+          "groupId": "tz1_chip_3",
+          "groupName": "Chip",
+          "content": "Even glow",
+          "fontSize": 16.8,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz1_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1010,
+            "y": 1110
+          },
+          "size": {
+            "width": 90,
+            "height": 90
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "tz1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz1_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 150,
+            "y": 1460
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "tz1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz1_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1040,
+            "y": 1690
+          },
+          "size": {
+            "width": 70,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz1_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 60,
+            "y": 2200
+          },
+          "size": {
+            "width": 1086,
+            "height": 290
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz1_card",
+          "groupName": "Message card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tz1_card_avatar",
+          "type": "image",
+          "name": "Mascot",
+          "position": {
+            "x": 96,
+            "y": 2240
+          },
+          "size": {
+            "width": 200,
+            "height": 210.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_card",
+          "groupName": "Message card",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-wink.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz1_card_name",
+          "type": "text",
+          "name": "Name",
+          "position": {
+            "x": 330,
+            "y": 2244
+          },
+          "size": {
+            "width": 780,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_card",
+          "groupName": "Message card",
+          "content": "Tanzy",
+          "fontSize": 13.2,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz1_card_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 330,
+            "y": 2306
+          },
+          "size": {
+            "width": 780,
+            "height": 147
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz1_card",
+          "groupName": "Message card",
+          "content": "Hey sunshine! I'll plan\nyour glow, the safe way.",
+          "fontSize": 15.6,
+          "color": "#2B140A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.25
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "tanzy_2",
+      "name": "Meet your skin type",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz2_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz2_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz2_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz2_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz2_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 140
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,45,0,0.35)"
+          },
+          "groupId": "tz2_head",
+          "groupName": "Headline",
+          "content": "Meet your\nskin type",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz2_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1086,
+            "height": 152
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz2_head",
+          "groupName": "Headline",
+          "content": "One selfie, and Tanzy knows\nhow your skin handles sun",
+          "fontSize": 15.6,
+          "color": "rgba(255,255,255,0.94)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 233,
+            "y": 800
+          },
+          "size": {
+            "width": 740,
+            "height": 1554
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(150,50,0,0.32)"
+          },
+          "groupId": "tz2_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tanzy-screen-scan.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FF7A2E"
+        },
+        {
+          "id": "tz2_ball",
+          "type": "image",
+          "name": "Beach ball",
+          "position": {
+            "x": 930,
+            "y": 730
+          },
+          "size": {
+            "width": 270,
+            "height": 270
+          },
+          "rotation": 12,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.25)"
+          },
+          "groupId": "tz2_extras",
+          "groupName": "Mascot and ball",
+          "imageSrc": "/elements/images/objects/object-beach-ball.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz2_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 20,
+            "y": 1070
+          },
+          "size": {
+            "width": 381,
+            "height": 109
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz2_chip_1",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54.5
+        },
+        {
+          "id": "tz2_chip_1_text",
+          "type": "text",
+          "name": "Chip text (sample)",
+          "position": {
+            "x": 20,
+            "y": 1095
+          },
+          "size": {
+            "width": 381,
+            "height": 73
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tz2_chip_1",
+          "groupName": "Chip",
+          "content": "Skin type III",
+          "fontSize": 16.8,
+          "color": "#2B140A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz2_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 690,
+            "y": 1470
+          },
+          "size": {
+            "width": 488,
+            "height": 101
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz2_chip_2",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50.5
+        },
+        {
+          "id": "tz2_chip_2_text",
+          "type": "text",
+          "name": "Chip text (sample)",
+          "position": {
+            "x": 690,
+            "y": 1493
+          },
+          "size": {
+            "width": 488,
+            "height": 68
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "tz2_chip_2",
+          "groupName": "Chip",
+          "content": "Burns sometimes",
+          "fontSize": 15.6,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz2_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 30,
+            "y": 1880
+          },
+          "size": {
+            "width": 436,
+            "height": 109
+          },
+          "rotation": -5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 34,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz2_chip_3",
+          "groupName": "Chip",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54.5
+        },
+        {
+          "id": "tz2_chip_3_text",
+          "type": "text",
+          "name": "Chip text (sample)",
+          "position": {
+            "x": 30,
+            "y": 1905
+          },
+          "size": {
+            "width": 436,
+            "height": 73
+          },
+          "rotation": -5,
+          "scale": 1,
+          "groupId": "tz2_chip_3",
+          "groupName": "Chip",
+          "content": "SPF 30+ daily",
+          "fontSize": 16.8,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz2_mascot",
+          "type": "image",
+          "name": "Mascot",
+          "position": {
+            "x": 790,
+            "y": 1990
+          },
+          "size": {
+            "width": 420,
+            "height": 442.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.28)"
+          },
+          "groupId": "tz2_extras",
+          "groupName": "Mascot and ball",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-happy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz2_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 80,
+            "y": 820
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tz2_extras",
+          "groupName": "Mascot and ball",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz2_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1080,
+            "y": 1300
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tz2_extras",
+          "groupName": "Mascot and ball",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "tanzy_3",
+      "name": "Ask your sun buddy",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz3_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz3_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz3_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz3_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz3_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 140
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,45,0,0.35)"
+          },
+          "groupId": "tz3_head",
+          "groupName": "Headline",
+          "content": "Ask your\nsun buddy",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz3_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1086,
+            "height": 152
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz3_head",
+          "groupName": "Headline",
+          "content": "Sunscreen, timing, aftercare:\nanswers in plain words",
+          "fontSize": 15.6,
+          "color": "rgba(255,255,255,0.94)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 203,
+            "y": 800
+          },
+          "size": {
+            "width": 800,
+            "height": 1680
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(150,50,0,0.32)"
+          },
+          "groupId": "tz3_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tanzy-screen-chat.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FF7A2E"
+        },
+        {
+          "id": "tz3_q_tail",
+          "type": "shape",
+          "name": "Bubble tail",
+          "position": {
+            "x": 960,
+            "y": 1400
+          },
+          "size": {
+            "width": 120,
+            "height": 110
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tz3_q",
+          "groupName": "Question bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M0 0 H100 Q78 50 94 100 Q45 30 0 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz3_q_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 330,
+            "y": 1170
+          },
+          "size": {
+            "width": 820,
+            "height": 260
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz3_q",
+          "groupName": "Question bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tz3_q_text",
+          "type": "text",
+          "name": "Question (sample)",
+          "position": {
+            "x": 370,
+            "y": 1216
+          },
+          "size": {
+            "width": 740,
+            "height": 179
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tz3_q",
+          "groupName": "Question bubble",
+          "content": "Do I need SPF on\na cloudy day?",
+          "fontSize": 21.6,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.08
+        },
+        {
+          "id": "tz3_a_tail",
+          "type": "shape",
+          "name": "Bubble tail",
+          "position": {
+            "x": 126,
+            "y": 1780
+          },
+          "size": {
+            "width": 120,
+            "height": 110
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz3_a",
+          "groupName": "Answer bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M0 0 H100 Q55 30 6 100 Q22 50 0 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz3_a_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 56,
+            "y": 1560
+          },
+          "size": {
+            "width": 900,
+            "height": 250
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz3_a",
+          "groupName": "Answer bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tz3_a_text",
+          "type": "text",
+          "name": "Answer (sample)",
+          "position": {
+            "x": 96,
+            "y": 1616
+          },
+          "size": {
+            "width": 820,
+            "height": 146
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz3_a",
+          "groupName": "Answer bubble",
+          "content": "Yes! UV gets through clouds,\nso SPF still counts.",
+          "fontSize": 15,
+          "color": "#2B140A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz3_mascot",
+          "type": "image",
+          "name": "Mascot",
+          "position": {
+            "x": -10,
+            "y": 1930
+          },
+          "size": {
+            "width": 480,
+            "height": 506.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.28)"
+          },
+          "groupId": "tz3_mascot",
+          "groupName": "Mascot",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-look-up.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz3_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1060,
+            "y": 960
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tz3_mascot",
+          "groupName": "Mascot",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz3_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 470,
+            "y": 1930
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "tz3_mascot",
+          "groupName": "Mascot",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "tanzy_4",
+      "name": "Burn-free sun days",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz4_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz4_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz4_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz4_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz4_banner_bg",
+          "type": "shape",
+          "name": "Banner",
+          "position": {
+            "x": 90,
+            "y": 150
+          },
+          "size": {
+            "width": 920,
+            "height": 180
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(150,50,0,0.25)"
+          },
+          "groupId": "tz4_banner",
+          "groupName": "Banner",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 90
+        },
+        {
+          "id": "tz4_banner_text",
+          "type": "text",
+          "name": "Banner text (sample)",
+          "position": {
+            "x": 110,
+            "y": 203
+          },
+          "size": {
+            "width": 800,
+            "height": 96
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz4_banner",
+          "groupName": "Banner",
+          "content": "Today's plan for UV 8",
+          "fontSize": 21.6,
+          "color": "#E8550A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz4_glasses",
+          "type": "image",
+          "name": "Sunglasses",
+          "position": {
+            "x": 870,
+            "y": 100
+          },
+          "size": {
+            "width": 300,
+            "height": 158.5
+          },
+          "rotation": 14,
+          "scale": 1,
+          "groupId": "tz4_banner",
+          "groupName": "Banner",
+          "imageSrc": "/elements/images/objects/object-sunglasses.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 480
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(150,50,0,0.32)"
+          },
+          "groupId": "tz4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tanzy-screen-routine.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FF7A2E"
+        },
+        {
+          "id": "tz4_tube",
+          "type": "image",
+          "name": "Sunscreen tube",
+          "position": {
+            "x": 730,
+            "y": 1200
+          },
+          "size": {
+            "width": 480,
+            "height": 535.8
+          },
+          "rotation": -14,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 50,
+            "color": "rgba(150,50,0,0.3)"
+          },
+          "groupId": "tz4_phone",
+          "groupName": "Phone",
+          "imageSrc": "/elements/images/objects/object-sunscreen.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz4_panel",
+          "type": "shape",
+          "name": "Panel",
+          "position": {
+            "x": -40,
+            "y": 1900
+          },
+          "size": {
+            "width": 1286,
+            "height": 800
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -20,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.22)"
+          },
+          "groupId": "tz4_foot",
+          "groupName": "Headline panel",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 110
+        },
+        {
+          "id": "tz4_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 60,
+            "y": 1990
+          },
+          "size": {
+            "width": 1086,
+            "height": 77
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz4_foot",
+          "groupName": "Headline panel",
+          "content": "Built for today's sun",
+          "fontSize": 17.4,
+          "color": "#2B140A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz4_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 2090
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz4_foot",
+          "groupName": "Headline panel",
+          "content": "Burn-free\nsun days",
+          "fontSize": 55.8,
+          "color": "#FF6A13",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "tanzy_5",
+      "name": "Snacks for your glow",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz5_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz5_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz5_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz5_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz5_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 140
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,45,0,0.35)"
+          },
+          "groupId": "tz5_head",
+          "groupName": "Headline",
+          "content": "Snacks for\nyour glow",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz5_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1086,
+            "height": 152
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz5_head",
+          "groupName": "Headline",
+          "content": "Foods and water that help\nyour skin on sunny days",
+          "fontSize": 15.6,
+          "color": "rgba(255,255,255,0.94)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 330,
+            "y": 800
+          },
+          "size": {
+            "width": 740,
+            "height": 1554
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(150,50,0,0.32)"
+          },
+          "groupId": "tz5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tanzy-screen-food.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FF7A2E"
+        },
+        {
+          "id": "tz5_juice",
+          "type": "image",
+          "name": "Juice",
+          "position": {
+            "x": 30,
+            "y": 1180
+          },
+          "size": {
+            "width": 330,
+            "height": 557.7
+          },
+          "rotation": -8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 50,
+            "color": "rgba(150,50,0,0.3)"
+          },
+          "groupId": "tz5_phone",
+          "groupName": "Phone",
+          "imageSrc": "/elements/images/objects/object-juice.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz5_bubble_tail",
+          "type": "shape",
+          "name": "Bubble tail",
+          "position": {
+            "x": 490,
+            "y": 2270
+          },
+          "size": {
+            "width": 120,
+            "height": 110
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tz5_bubble",
+          "groupName": "Bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M0 0 H100 Q78 50 94 100 Q45 30 0 0 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz5_bubble_bg",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 40,
+            "y": 2060
+          },
+          "size": {
+            "width": 640,
+            "height": 240
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz5_bubble",
+          "groupName": "Bubble",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "tz5_bubble_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 80,
+            "y": 2104
+          },
+          "size": {
+            "width": 560,
+            "height": 169
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "tz5_bubble",
+          "groupName": "Bubble",
+          "content": "Carrots today,\ntrust me!",
+          "fontSize": 20.4,
+          "color": "#2B140A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.08
+        },
+        {
+          "id": "tz5_mascot",
+          "type": "image",
+          "name": "Mascot",
+          "position": {
+            "x": 640,
+            "y": 2120
+          },
+          "size": {
+            "width": 560,
+            "height": 354.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.28)"
+          },
+          "groupId": "tz5_mascot",
+          "groupName": "Mascot and bubble",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-hat.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz5_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 120,
+            "y": 940
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "tz5_mascot",
+          "groupName": "Mascot and bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz5_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1090,
+            "y": 1700
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tz5_mascot",
+          "groupName": "Mascot and bubble",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    },
+    {
+      "id": "tanzy_6",
+      "name": "Reapply right on time",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FF6A13",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "tz6_glow_1",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -420,
+            "y": 760
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 150,
+          "groupId": "tz6_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz6_glow_2",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 560,
+            "y": 1800
+          },
+          "size": {
+            "width": 1000,
+            "height": 1000
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 150,
+          "groupId": "tz6_bg",
+          "groupName": "Background",
+          "shapeType": "circle",
+          "fillColor": "#FF8FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "tz6_title",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 40,
+            "y": 140
+          },
+          "size": {
+            "width": 1126,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 26,
+            "color": "rgba(150,45,0,0.35)"
+          },
+          "groupId": "tz6_head",
+          "groupName": "Headline",
+          "content": "Reapply\nright on time",
+          "fontSize": 55.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz6_sub",
+          "type": "text",
+          "name": "Subtitle",
+          "position": {
+            "x": 60,
+            "y": 590
+          },
+          "size": {
+            "width": 1086,
+            "height": 152
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "tz6_head",
+          "groupName": "Headline",
+          "content": "Gentle nudges to reapply,\ndrink water and find shade",
+          "fontSize": 15.6,
+          "color": "rgba(255,255,255,0.94)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1.3
+        },
+        {
+          "id": "tz6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 223,
+            "y": 860
+          },
+          "size": {
+            "width": 760,
+            "height": 1596
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(150,50,0,0.32)"
+          },
+          "groupId": "tz6_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/tanzy-screen-today.png",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#FF7A2E"
+        },
+        {
+          "id": "tz6_hat",
+          "type": "image",
+          "name": "Sun hat",
+          "position": {
+            "x": 880,
+            "y": 790
+          },
+          "size": {
+            "width": 380,
+            "height": 200.8
+          },
+          "rotation": 16,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.25)"
+          },
+          "groupId": "tz6_objects",
+          "groupName": "Hat and sunglasses",
+          "imageSrc": "/elements/images/objects/object-sun-hat.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz6_note_1_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 60,
+            "y": 1600
+          },
+          "size": {
+            "width": 1086,
+            "height": 250
+          },
+          "rotation": -2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "tz6_note_1_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 100,
+            "y": 1650
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FF6A13",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40,
+          "fillGradient": {
+            "color1": "#FFC266",
+            "color2": "#FF6A13",
+            "angle": 160
+          }
+        },
+        {
+          "id": "tz6_note_1_icon_art",
+          "type": "image",
+          "name": "App icon mascot",
+          "position": {
+            "x": 114,
+            "y": 1662
+          },
+          "size": {
+            "width": 122,
+            "height": 128.6
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-happy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz6_note_1_title",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 290,
+            "y": 1644
+          },
+          "size": {
+            "width": 560,
+            "height": 61
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "content": "Tanzy",
+          "fontSize": 13.8,
+          "color": "#2B140A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz6_note_1_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 880,
+            "y": 1646
+          },
+          "size": {
+            "width": 220,
+            "height": 53
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "content": "now",
+          "fontSize": 12,
+          "color": "#9A7663",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz6_note_1_msg",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 290,
+            "y": 1706
+          },
+          "size": {
+            "width": 820,
+            "height": 122
+          },
+          "rotation": -2,
+          "scale": 1,
+          "groupId": "tz6_note_1",
+          "groupName": "Notification",
+          "content": "Reapply sunscreen in 15 minutes.\nYour skin is doing great.",
+          "fontSize": 13.2,
+          "color": "#4A2A1A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.22
+        },
+        {
+          "id": "tz6_note_2_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 60,
+            "y": 1890
+          },
+          "size": {
+            "width": 1086,
+            "height": 250
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(150,50,0,0.26)"
+          },
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "tz6_note_2_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 100,
+            "y": 1940
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FF6A13",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40,
+          "fillGradient": {
+            "color1": "#FFC266",
+            "color2": "#FF6A13",
+            "angle": 160
+          }
+        },
+        {
+          "id": "tz6_note_2_icon_art",
+          "type": "image",
+          "name": "App icon mascot",
+          "position": {
+            "x": 114,
+            "y": 1952
+          },
+          "size": {
+            "width": 122,
+            "height": 128.6
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "imageSrc": "/elements/images/mascots/mascot-apricot-happy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz6_note_2_title",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 290,
+            "y": 1934
+          },
+          "size": {
+            "width": 560,
+            "height": 61
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "content": "Tanzy",
+          "fontSize": 13.8,
+          "color": "#2B140A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz6_note_2_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 880,
+            "y": 1936
+          },
+          "size": {
+            "width": 220,
+            "height": 53
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "content": "5m ago",
+          "fontSize": 12,
+          "color": "#9A7663",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "tz6_note_2_msg",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 290,
+            "y": 1996
+          },
+          "size": {
+            "width": 820,
+            "height": 122
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "tz6_note_2",
+          "groupName": "Notification",
+          "content": "UV hits 8 at 1 PM. A shade\nbreak would be smart.",
+          "fontSize": 13.2,
+          "color": "#4A2A1A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.22
+        },
+        {
+          "id": "tz6_glasses",
+          "type": "image",
+          "name": "Sunglasses",
+          "position": {
+            "x": 790,
+            "y": 2280
+          },
+          "size": {
+            "width": 420,
+            "height": 221.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 40,
+            "color": "rgba(150,50,0,0.25)"
+          },
+          "groupId": "tz6_objects",
+          "groupName": "Hat and sunglasses",
+          "imageSrc": "/elements/images/objects/object-sunglasses.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "tz6_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 90,
+            "y": 960
+          },
+          "size": {
+            "width": 80,
+            "height": 80
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "tz6_objects",
+          "groupName": "Hat and sunglasses",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "tz6_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1090,
+            "y": 1420
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "tz6_objects",
+          "groupName": "Hat and sunglasses",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE14D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FF5A12",
+        "color2": "#FFA04A",
+        "angle": 180
+      }
+    }
+  ]
+}

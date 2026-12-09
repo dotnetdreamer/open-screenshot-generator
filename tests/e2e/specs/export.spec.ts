@@ -370,7 +370,7 @@ test.describe('exporting to a file', () => {
     await expect(progressDialog(page)).toBeHidden();
     // `exact` because the toast viewport also renders a screen-reader
     // announcement that concatenates every toast's title and description.
-    await expect(page.getByText('Artboard Exported', { exact: true })).toBeVisible();
+    await expect(page.getByText('Artboard exported', { exact: true })).toBeVisible();
     await expect(
       page.getByText(
         isDesktop ? `Saved to /tmp/osg-e2e/${AS_IS_PNG}` : `"${AS_IS_PNG}" has been downloaded.`,
@@ -422,7 +422,7 @@ test.describe('exporting to a file', () => {
     }
 
     await expect(progressDialog(page)).toBeHidden();
-    await expect(page.getByText('Export Complete', { exact: true })).toBeVisible();
+    await expect(page.getByText('Export complete', { exact: true })).toBeVisible();
     await expect(
       page.getByText(
         isDesktop ? '2 of 2 images saved to /tmp/osg-e2e' : '2 of 2 images downloaded',
@@ -466,8 +466,21 @@ async function holdFontsStylesheet(context: BrowserContext, family: string): Pro
   return { release };
 }
 
-/** A stored project with one headline set in `fontFamily`, opened in the editor. */
-async function openHeadlineProject(app: Editor, page: Page, fontFamily: string): Promise<void> {
+/**
+ * A stored project with one headline set in `fontFamily`, opened in the
+ * editor. `count` artboards of it, the first one named and laid out as ever,
+ * and every one after the first also showing `picture` when it is given, or
+ * the ones `pictureOn` lists by index. A list of families sets artboard i's
+ * headline in the i-th.
+ */
+async function openHeadlineProject(
+  app: Editor,
+  page: Page,
+  fontFamily: string | string[],
+  count = 1,
+  picture?: string,
+  pictureOn?: number[]
+): Promise<void> {
   await expect(app.startDialog).toBeVisible();
   await expect
     .poll(
@@ -491,17 +504,18 @@ async function openHeadlineProject(app: Editor, page: Page, fontFamily: string):
     id: 'export_late_fonts',
     name: 'Late Fonts',
     timestamp: new Date('2026-11-25T10:00:00.000Z'),
-    projectData: [
-      {
-        id: 'export_late_fonts_board',
-        name: 'Headline',
+    projectData: Array.from({ length: count }, (_, index) => {
+      const more = index === 0 ? '' : `_${index + 1}`;
+      return {
+        id: `export_late_fonts_board${more}`,
+        name: index === 0 ? 'Headline' : `Headline ${index + 1}`,
         size: { width: 1206, height: 2622 },
         backgroundColor: '#14213D',
         zoom: 1,
-        position: { x: 50, y: 50 },
+        position: { x: 50 + index * 1306, y: 50 },
         elements: [
           {
-            id: 'export_late_fonts_headline',
+            id: `export_late_fonts_headline${more}`,
             type: 'text',
             name: 'Headline',
             position: { x: 103, y: 300 },
@@ -511,17 +525,31 @@ async function openHeadlineProject(app: Editor, page: Page, fontFamily: string):
             content: 'Calm mornings for the whole family',
             fontSize: 48,
             color: '#FFFFFF',
-            fontFamily,
+            fontFamily: Array.isArray(fontFamily) ? fontFamily[index] : fontFamily,
             fontWeight: '700',
             textAlign: 'center',
             lineHeight: 1.2,
           },
+          ...(picture && (pictureOn ? pictureOn.includes(index) : index > 0)
+            ? [
+                {
+                  id: `export_late_fonts_picture${more}`,
+                  type: 'image',
+                  name: 'Picture',
+                  imageSrc: picture,
+                  position: { x: 303, y: 2100 },
+                  size: { width: 600, height: 400 },
+                  rotation: 0,
+                  scale: 1,
+                },
+              ]
+            : []),
         ],
-      },
-    ],
+      };
+    }),
   });
   await app.goto('/?projectId=export_late_fonts');
-  await expect(app.artboards).toHaveCount(1, { timeout: 45_000 });
+  await expect(app.artboards).toHaveCount(count, { timeout: 45_000 });
   await expect(app.board(0).locator('[data-element-id="export_late_fonts_headline"]')).toBeVisible({ timeout: 45_000 });
 }
 
@@ -551,6 +579,37 @@ async function holdFontFile(context: BrowserContext, family: string): Promise<{ 
     })
   );
   return { release };
+}
+
+/**
+ * The built-in families' stylesheet failing outright until `restore`, the way
+ * it does for someone who opened the app offline: the inlined copy and the
+ * <link> fallback both fail. Once restored it declares `family` the way
+ * holdFontsStylesheet does, with its file answered at once.
+ */
+async function failFontsStylesheet(context: BrowserContext, family: string): Promise<{ restore: () => void; requests: () => number }> {
+  let failing = true;
+  let requests = 0;
+  const cors = { 'access-control-allow-origin': '*' };
+  const file = readFileSync(NOTO_SANS_FILE);
+  await context.route('https://fonts.gstatic.com/**', (route) =>
+    route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'font/ttf' }, body: file })
+  );
+  await context.route('https://fonts.googleapis.com/**', (route) => {
+    requests += 1;
+    if (failing) return route.abort('internetdisconnected');
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'text/css' },
+      body: `@font-face { font-family: '${family}'; font-style: normal; font-weight: 700; size-adjust: 140%; src: url(https://fonts.gstatic.com/e2e/back-online.ttf) format('truetype'); }`,
+    });
+  });
+  return {
+    restore: () => {
+      failing = false;
+    },
+    requests: () => requests,
+  };
 }
 
 /** What the tests below ask of the Late Fonts project: its headline's lines, and its exports. */
@@ -675,6 +734,151 @@ test.describe('exporting before the fonts have arrived', () => {
     const settled = await exported(3);
     expect(arrived.equals(stalled), 'the face is in the picture now').toBe(false);
     expect(arrived.equals(settled), 'and stays in it').toBe(true);
+  });
+
+  test('an export without the fonts stylesheet says so, and the next one asks for it again', async ({
+    app,
+    page,
+    context,
+    tauri,
+    isDesktop,
+  }) => {
+    test.setTimeout(180_000);
+    const sheet = await failFontsStylesheet(context, 'Outfit');
+    const downloads = collectDownloads(page);
+    await openHeadlineProject(app, page, 'Outfit');
+    const { lines, face, exported, runExport } = lateFontsProject(app, page, tauri, isDesktop, downloads);
+
+    // The app asked for the stylesheet and got nothing, so the page has no rule
+    // for the face and draws the headline in the fallback.
+    await expect.poll(sheet.requests, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+    expect(await face()).toBe('unknown');
+    const fallbackLines = await lines();
+
+    // Nothing fails along the way, so this export used to say "Artboard Exported".
+    await runExport();
+    const offline = await exported(0);
+    await expect(page.getByText('Outfit did not load', { exact: true })).toBeVisible();
+    await expect(progressDialog(page)).toBeHidden({ timeout: 30_000 });
+
+    // The connection is back. The next export asks for the stylesheet before
+    // it captures, and the picture is in the face, with no reload.
+    sheet.restore();
+    await runExport();
+    const online = await exported(1);
+    await expect(progressDialog(page)).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText('Artboard exported', { exact: true })).toBeVisible();
+    expect(await face()).toBe('loaded');
+    await expect.poll(lines, { timeout: 15_000 }).toBeGreaterThan(fallbackLines);
+    expect(online.equals(offline), 'the face is in the picture now').toBe(false);
+  });
+
+  test('an export stopped part way still says which font its files went without', async ({
+    app,
+    page,
+    context,
+    tauri,
+    isDesktop,
+  }) => {
+    test.setTimeout(180_000);
+    const sheet = await failFontsStylesheet(context, 'Outfit');
+    // The second artboard's template picture never arrives, so once the first
+    // file is out the export waits for it (templatePictures.ts), and Cancel
+    // lands there.
+    await context.route('**/data/projects/e2e-held-picture.png', () => undefined);
+    const downloads = collectDownloads(page);
+    await openHeadlineProject(app, page, 'Outfit', 2, '/data/projects/e2e-held-picture.png');
+    await expect.poll(sheet.requests, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+
+    await app.openExportDialog();
+    await app.exportDialog.getByRole('button', { name: 'Export', exact: true }).click();
+    const written = async () => (isDesktop ? (await tauri.files()).length : downloads.length);
+    await expect.poll(written, { timeout: 60_000 }).toBe(1);
+    await progressDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(progressDialog(page)).toBeHidden({ timeout: 60_000 });
+    expect(await written()).toBe(1);
+
+    // A stopped run said "Export Stopped" and nothing about the font its file
+    // was drawn without. Then it named the font and not the stop.
+    await expect(page.getByText('Export stopped', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        `1 of 2 images ${isDesktop ? 'saved to /tmp/osg-e2e' : 'downloaded'}, with the text in a different font. ` +
+          'Outfit did not load. Check your connection, then export again.',
+        { exact: true }
+      )
+    ).toBeVisible();
+  });
+
+  test('a font that one file of the run went without is put on that file alone', async ({
+    app,
+    page,
+    context,
+    tauri,
+    isDesktop,
+  }) => {
+    test.setTimeout(180_000);
+    const sheet = await failFontsStylesheet(context, 'Outfit');
+    const downloads = collectDownloads(page);
+    // The second headline is in a system font, which no stylesheet brings.
+    await openHeadlineProject(app, page, ['Outfit', 'Arial'], 2);
+    await expect.poll(sheet.requests, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+
+    await app.openExportDialog();
+    await app.exportDialog.getByRole('button', { name: 'Export', exact: true }).click();
+    // On the desktop the progress dialog opens only once the folder is picked,
+    // so it can still be hidden because the run has not begun: wait for the files.
+    expect(await exportedNames(isDesktop, tauri, downloads, 2)).toHaveLength(2);
+    await expect(progressDialog(page)).toBeHidden({ timeout: 60_000 });
+
+    // The warning was put on both files, the one in Arial too.
+    await expect(page.getByText('Outfit did not load', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        `2 of 2 images ${isDesktop ? 'saved to /tmp/osg-e2e' : 'downloaded'}. ` +
+          '"01_Headline_iPhone-6_3-Portrait_1206x2622.png" has its text in a different font. Check your connection, then export again.',
+        { exact: true }
+      )
+    ).toBeVisible();
+  });
+});
+
+test.describe('an artboard the export goes past', () => {
+  test('is named once the run is over, and the run is not called complete or offered for sharing', async ({
+    app,
+    page,
+    context,
+    tauri,
+    isDesktop,
+  }) => {
+    test.setTimeout(180_000);
+    // The second of three artboards has a template picture that never loads,
+    // so the export goes past it and writes the other two.
+    await context.route('**/data/projects/e2e-missing-picture.png*', (route) => route.abort('internetdisconnected'));
+    const downloads = collectDownloads(page);
+    await openHeadlineProject(app, page, 'Arial', 3, '/data/projects/e2e-missing-picture.png', [1]);
+
+    await app.openExportDialog();
+    await app.exportDialog.getByRole('button', { name: 'Export', exact: true }).click();
+    await expect(progressDialog(page)).toBeHidden({ timeout: 120_000 });
+    const names = await exportedNames(isDesktop, tauri, downloads, 2);
+    expect(names.sort()).toEqual([
+      '01_Headline_iPhone-6_3-Portrait_1206x2622.png',
+      '03_Headline_3_iPhone-6_3-Portrait_1206x2622.png',
+    ]);
+
+    // The toast that said so was replaced by "Export complete", "2 of 3 images
+    // downloaded" and a Share button.
+    await expect(page.getByText('"Headline 2" wasn\'t exported', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        `2 of 3 images ${isDesktop ? 'saved to /tmp/osg-e2e' : 'downloaded'}. ` +
+          'Some pictures in "Headline 2" did not load. Check your connection, then export again.',
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(page.getByText('Export complete', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);
   });
 });
 

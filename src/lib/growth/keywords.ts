@@ -19,19 +19,21 @@
 //
 // Apple's servers answer a search with max-age=86400, so an answer can be a
 // copy from up to a day earlier. Ranks are kept per day for that reason too.
-// Google Play is never searched: its robots.txt asks programs to keep out of
-// /store/search, and Google offers no search API.
+// A Google Play app is ranked from Google Play's own search page in the
+// desktop app (playSearch.ts), into the same rows and searches, its apps
+// named `play:` and the package.
 //
 // This file holds the parts without storage. keywordWatch.ts keeps the
 // lists, the searches and the ranks in the growth database, and runs the
 // checks.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { addDays, dayOf, daysBetween } from './dates';
 import { csvText } from './csv';
 import { throwIfAborted } from './http';
-import { lookupTurn } from './itunes';
+import { AppleAnswerUnreadable, appleRows, isAppleAppRow, lookupTurn } from './itunes';
 import { andList, fieldLength, quoteList, splitKeywords, stem, wordsOf, writtenWithoutSpaces } from './listingChecks';
+import type { GrowthStore } from './stores';
 import { languageCovers, listingLanguageFor, listingLanguageName, territoryName } from './territories';
 import { LISTING_LIMITS, type DayString, type ListingField, type ListingIssue, type ListingLocale, type ListingSnapshot } from './types';
 
@@ -45,6 +47,8 @@ const NEW_LIST_COUNTRIES = 3;
 const RESULTS_ASKED = 200;
 /** Apps kept with their details, for the search results the screen draws. */
 export const TOP_KEPT = 10;
+/** Apps kept past the first ten, with only what the scores and the keyword look-up read: ranks 11 to 50. */
+export const REST_KEPT = 40;
 /** Screenshots kept per app: the ones a search result shows. */
 const SHOTS_KEPT = 3;
 /** The longest keyword kept. Longer text is a sentence, not a search. */
@@ -65,13 +69,28 @@ const SEARCH_URL = 'https://itunes.apple.com/search';
 // --- what is kept ------------------------------------------------------------------
 
 /** Where a tracked keyword came from, for the list's own record. */
-export type KeywordSource = 'typed' | 'store-page' | 'top-apps' | 'competitors' | 'ai';
+export type KeywordSource =
+  | 'typed'
+  | 'store-page'
+  | 'top-apps'
+  | 'competitors'
+  | 'ai'
+  | 'suggestions'
+  | 'search-terms'
+  | 'lookup'
+  | 'reviews'
+  | 'seasonal'
+  | 'combinations'
+  | 'discovery'
+  | 'import';
 
 export interface TrackedKeyword {
   /** As normalizeTerm leaves it: lowercase, single spaces. */
   term: string;
   addedAt: number;
   source?: KeywordSource;
+  /** What kind of search the user says it is, over Growth's guess (keywordKindOf). */
+  kind?: 'own-brand' | 'competitor-brand' | 'generic';
 }
 
 /**
@@ -94,31 +113,49 @@ export interface KeywordList {
   trouble?: { at: number; searches: number };
 }
 
-/** An app in a search answer, with what a search result shows of it. */
-export interface SearchApp {
+/** An app past the first ten of a search, with what the scores read and no pictures. */
+export interface SearchAppLean {
   id: string;
   name: string;
   developer: string;
-  iconUrl: string | null;
   rating: number | null;
+  /** App Store only: Google Play's search page shows no number of ratings. */
   ratingCount: number | null;
-  /** As the store prints it there: "Free", "$2.99". */
-  priceLabel: string;
+  /** Google Play only: the installs the store prints ("1,000,000+") as the number they start from. */
+  installs?: number | null;
   genre: string;
-  /** The first screenshots, the ones a search result shows. */
-  screenshots: string[];
 }
 
-/** One search, as Apple answered it. The newest one per keyword and country is kept. */
+/** An app in a search answer, with what a search result shows of it. */
+export interface SearchApp extends SearchAppLean {
+  iconUrl: string | null;
+  /** As the store prints it there: "Free", "$2.99". Empty on Google Play, whose search page has no price. */
+  priceLabel: string;
+  /** The first screenshots, the ones a search result shows. */
+  screenshots: string[];
+  /** Google Play only: the installs as the store prints them there. */
+  installsLabel?: string;
+}
+
+/** One search, as the store answered it. The newest one per store, keyword and country is kept. */
 export interface KeywordSearch {
   term: string;
   country: string;
-  /** When Apple answered, in ms. */
+  /** When the store answered, in ms. */
   at: number;
-  /** Every app the search listed, by id, in Apple's order. */
+  /** Every app the search listed, by id, in the store's order: App Store ids, or `play:` and the package. */
   ids: string[];
   /** The first TOP_KEPT apps, with their details. */
   top: SearchApp[];
+  /** The next REST_KEPT apps, lean. Absent on searches stored before it was kept. */
+  rest?: SearchAppLean[];
+  /** Absent means the App Store, as every search stored before Google Play was searched. */
+  store?: GrowthStore;
+}
+
+/** The first apps of a search with what the scores read: the first ten and the lean ones after them. */
+export function headOf(search: Pick<KeywordSearch, 'top' | 'rest'>, count: number): SearchAppLean[] {
+  return [...search.top, ...(search.rest ?? [])].slice(0, count);
 }
 
 /** An app's rank for one keyword in one country on one day: a row of the growth database's keywordDays table. */
@@ -134,20 +171,29 @@ export interface KeywordDay {
   rank: number | null;
   /** How many apps the search listed. */
   total: number;
-  /** The ranks of the App Store apps followed on Competitors, by id. Null where an app was not listed. */
+  /** The ranks of the apps followed on Competitors, by id. Null where an app was not listed. */
   rivals: Record<string, number | null>;
   /** When the search was answered, in ms. */
   at: number;
+  /**
+   * The ids of the first ten apps that day, for how much the results move
+   * (volatilityOf). Absent on rows written before it was kept.
+   */
+  top?: string[];
 }
 
 // --- typing a keyword ---------------------------------------------------------------
 
 const EDGE_PUNCTUATION = /^["'“”‘’«»([{]+|["'“”‘’«»)\]}.,;:!?。]+$/gu;
 
+/** A keyword cleaned the way normalizeTerm cleans it, at any length: a file import says a keyword is too long rather than cut it. */
+export function cleanTerm(text: string): string {
+  return text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(EDGE_PUNCTUATION, '').trim();
+}
+
 /** A keyword as Growth keeps it: lowercase, single spaces, no quotes or stops around it, at most MAX_TERM_LENGTH characters. */
 export function normalizeTerm(text: string): string {
-  const cleaned = text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim().replace(EDGE_PUNCTUATION, '').trim();
-  return Array.from(cleaned).slice(0, MAX_TERM_LENGTH).join('').trim();
+  return Array.from(cleanTerm(text)).slice(0, MAX_TERM_LENGTH).join('').trim();
 }
 
 /** The keywords in what the user typed: one per comma or line, each once. */
@@ -184,46 +230,58 @@ function numberOrNull(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * Every row of a search answer, each an app. A row of another kind, or one
+ * without its id, makes the answer one Growth can't read rather than being
+ * left out: it may be an app, and a rank check would save that app as not
+ * found and the ones after it a place too high (eighth audit, as on Google
+ * Play). Every row of every search answer saved in December 2026 was an app.
+ */
 function appRows(body: unknown): Array<Record<string, unknown>> {
-  const results = (body as { results?: unknown })?.results;
-  if (!Array.isArray(results)) return [];
-  return results.filter((row): row is Record<string, unknown> => {
-    if (!row || typeof row !== 'object') return false;
-    const entry = row as Record<string, unknown>;
-    if (entry.trackId === undefined || entry.trackId === null) return false;
-    return entry.kind === undefined || entry.kind === 'software' || entry.wrapperType === 'software';
-  });
+  const rows = appleRows(body, 'search');
+  for (const row of rows) {
+    if (!isAppleAppRow(row) || (row.kind !== 'software' && row.wrapperType !== 'software')) throw new AppleAnswerUnreadable('search');
+  }
+  return rows as Array<Record<string, unknown>>;
+}
+
+function leanAppOf(row: Record<string, unknown>, id: string): SearchAppLean {
+  return {
+    id,
+    name: text(row.trackName),
+    developer: text(row.artistName) || text(row.sellerName),
+    rating: numberOrNull(row.averageUserRating),
+    ratingCount: numberOrNull(row.userRatingCount),
+    genre: text(row.primaryGenreName),
+  };
 }
 
 function searchAppOf(row: Record<string, unknown>, id: string): SearchApp {
   const price = numberOrNull(row.price);
   const shots = Array.isArray(row.screenshotUrls) ? row.screenshotUrls.filter((url): url is string => typeof url === 'string' && url.length > 0) : [];
   return {
-    id,
-    name: text(row.trackName),
-    developer: text(row.artistName) || text(row.sellerName),
+    ...leanAppOf(row, id),
     iconUrl: text(row.artworkUrl512) || text(row.artworkUrl100) || null,
-    rating: numberOrNull(row.averageUserRating),
-    ratingCount: numberOrNull(row.userRatingCount),
     priceLabel: text(row.formattedPrice) || (price === 0 ? 'Free' : ''),
-    genre: text(row.primaryGenreName),
     screenshots: shots.slice(0, SHOTS_KEPT),
   };
 }
 
-/** A search answer as Growth keeps it: every app's id in Apple's order, and the first ones in full. */
+/** A search answer as Growth keeps it: every app's id in Apple's order, the first ones in full and the next ones lean. */
 export function readSearch(body: unknown, term: string, country: string, at: number): KeywordSearch {
   const ids: string[] = [];
   const seen = new Set<string>();
   const top: SearchApp[] = [];
+  const rest: SearchAppLean[] = [];
   for (const row of appRows(body)) {
     const id = String(row.trackId);
     if (seen.has(id)) continue;
     seen.add(id);
     ids.push(id);
     if (top.length < TOP_KEPT) top.push(searchAppOf(row, id));
+    else if (rest.length < REST_KEPT) rest.push(leanAppOf(row, id));
   }
-  return { term, country, at, ids, top };
+  return { term, country, at, ids, top, rest };
 }
 
 /**
@@ -237,9 +295,13 @@ export async function searchKeyword(term: string, country: string, options: { si
   const doFetch = await bridgeFetch();
   // no-store: the browser would otherwise keep each answer for the day
   // Apple's Cache-Control allows, and a check would read its own last copy.
-  const response = await doFetch(searchUrl(term, country), { method: 'GET', cache: 'no-store' });
+  // The signal goes in too, so Stop ends a search Apple hasn't answered yet.
+  const response = await doFetch(searchUrl(term, country), { method: 'GET', cache: 'no-store', signal: options.signal });
   throwIfAborted(options.signal);
-  if (!response.ok) throw new Error(`The App Store search answered HTTP ${response.status}`);
+  if (!response.ok) {
+    dropBody(response);
+    throw new Error(`The App Store search answered HTTP ${response.status}`);
+  }
   // Apple sends the JSON as text/javascript, so it is read as text.
   return readSearch(JSON.parse(await response.text()), term, country, options.now ?? Date.now());
 }
@@ -254,7 +316,7 @@ export function keywordDayKey(appId: string, country: string, term: string, date
   return `${appId}|${country}|${term}|${date}`;
 }
 
-/** The day's row for `appId` from a search, with the ranks of the apps it follows. */
+/** The day's row for `appId` from a search, with the ranks of the apps it follows and the first ten that day. */
 export function dayFromSearch(search: KeywordSearch, appId: string, rivalIds: string[], date: DayString): KeywordDay {
   const rivals: Record<string, number | null> = {};
   for (const id of rivalIds) if (id !== appId) rivals[id] = rankIn(search, id);
@@ -268,6 +330,7 @@ export function dayFromSearch(search: KeywordSearch, appId: string, rivalIds: st
     total: search.ids.length,
     rivals,
     at: search.at,
+    top: search.ids.slice(0, TOP_KEPT),
   };
 }
 
@@ -411,39 +474,48 @@ export function listingLocaleFor(country: string, listing: Pick<ListingSnapshot,
   return listing.locales.find((entry) => languageCovers(entry.locale, wanted))?.locale ?? listing.primaryLocale;
 }
 
-export type IndexedField = Extract<ListingField, 'name' | 'subtitle' | 'keywords'>;
+export type IndexedField = Extract<ListingField, 'name' | 'subtitle' | 'keywords' | 'description'>;
 
-/** Where a keyword's words are on a store page, and the words that are on none of the three fields the App Store searches. */
+/** Where a keyword's words are on a store page, and the words that are on none of the fields the store searches. */
 export interface Coverage {
   fields: IndexedField[];
   missing: string[];
 }
 
-const INDEXED: IndexedField[] = ['name', 'subtitle', 'keywords'];
+/** The fields each store searches: the App Store its name, subtitle and keywords; Google Play its title, short and full description. */
+export const INDEXED_FIELDS: Record<GrowthStore, IndexedField[]> = {
+  appstore: ['name', 'subtitle', 'keywords'],
+  playstore: ['name', 'subtitle', 'description'],
+};
 
 /**
- * Which of the name, subtitle and keywords hold a keyword. The App Store
- * searches those three together and puts single words from them together, so
- * "ludo online" is covered by "Ludo" in the name and "online" in the keywords.
- * A language written without spaces is matched as a whole phrase instead.
+ * Which of the fields a store searches hold a keyword: on the App Store the
+ * name, subtitle and keywords, which it searches together, putting single
+ * words from them together, so "ludo online" is covered by "Ludo" in the
+ * name and "online" in the keywords; on Google Play the title, the short
+ * description and the full description (a Google Play page keeps them in
+ * `name`, `subtitle` and `description`, listingFields.ts). A language written
+ * without spaces is matched as a whole phrase instead.
  */
-export function coverageOf(term: string, locale: Pick<ListingLocale, 'locale' | 'name' | 'subtitle' | 'keywords'>): Coverage {
+export function coverageOf(
+  term: string,
+  locale: Pick<ListingLocale, 'locale' | 'name' | 'subtitle' | 'keywords'> & Partial<Pick<ListingLocale, 'description'>>,
+  store: GrowthStore = 'appstore'
+): Coverage {
+  const indexed = INDEXED_FIELDS[store];
+  const valueOf = (field: IndexedField) => (field === 'description' ? locale.description ?? '' : locale[field]);
   if (writtenWithoutSpaces(locale.locale)) {
     const compact = (value: string) => value.toLowerCase().replace(/\s+/g, '');
     const needle = compact(term);
-    const fields = INDEXED.filter((field) =>
-      field === 'keywords' ? splitKeywords(locale.keywords).some((entry) => compact(entry).includes(needle)) : compact(locale[field]).includes(needle)
+    const fields = indexed.filter((field) =>
+      field === 'keywords' ? splitKeywords(locale.keywords).some((entry) => compact(entry).includes(needle)) : compact(valueOf(field)).includes(needle)
     );
     return { fields, missing: fields.length > 0 || !needle ? [] : [term] };
   }
   const words = Array.from(new Set(wordsOf(term, locale.locale)));
-  const index: Record<IndexedField, Set<string>> = {
-    name: new Set(wordsOf(locale.name, locale.locale).map(stem)),
-    subtitle: new Set(wordsOf(locale.subtitle, locale.locale).map(stem)),
-    keywords: new Set(wordsOf(locale.keywords, locale.locale).map(stem)),
-  };
-  const fields = INDEXED.filter((field) => words.some((word) => index[field].has(stem(word))));
-  const missing = words.filter((word) => INDEXED.every((field) => !index[field].has(stem(word))));
+  const index = new Map(indexed.map((field) => [field, new Set(wordsOf(valueOf(field), locale.locale).map(stem))]));
+  const fields = indexed.filter((field) => words.some((word) => index.get(field)!.has(stem(word))));
+  const missing = words.filter((word) => indexed.every((field) => !index.get(field)!.has(stem(word))));
   return { fields, missing };
 }
 
@@ -617,7 +689,26 @@ export function nameIdeas(names: string[], locale: string, exclude: Set<string>,
     .map(([term, apps]) => ({ term, apps }));
 }
 
-/** Keywords on the user's own store page, as they would be tracked: each keyword of the field, and the name and subtitle phrases. */
+/** A sentence end inside a name or subtitle: a full stop or semicolon before a space or the end, not the one in "v2.0". */
+const SENTENCE_END = /[.;](?:\s+|$)|[。；]/u;
+
+/** The most words a store page phrase can have and still be a search. Longer ones are sentences. */
+const PAGE_TERM_WORDS = 5;
+
+/** A run of text up to an exclamation or question mark, the mark included when there is one. */
+const UP_TO_EXCLAMATION = /[^!?\uff01\uff1f]+[!?\uff01\uff1f]*/gu;
+
+/**
+ * Keywords on the user's own store page, as they would be tracked: each keyword
+ * of the field, and the name and subtitle phrases. On Google Play the subtitle
+ * is the short description, a sentence or two ("3D Ludo board game with
+ * Action. Play offline or online with friends/public"), so a phrase is also cut
+ * at a sentence end, and one too long to be a search is left out rather than
+ * cut short into a fragment. A subtitle phrase of two words or more that ends
+ * with "!" or "?" is an exclamation or a question ("Recall your childhood!"),
+ * never a search, so it is left out too. The name keeps its phrases: "Where's
+ * My Water?" is what people search for that app.
+ */
 export function storePageTerms(locale: Pick<ListingLocale, 'locale' | 'name' | 'subtitle' | 'keywords'>): string[] {
   const out: string[] = [];
   const add = (term: string) => {
@@ -625,7 +716,26 @@ export function storePageTerms(locale: Pick<ListingLocale, 'locale' | 'name' | '
     if (/[\p{L}\p{N}]/u.test(clean) && Array.from(clean).length >= 2 && !out.includes(clean)) out.push(clean);
   };
   for (const entry of splitKeywords(locale.keywords)) add(entry);
-  for (const field of [locale.name, locale.subtitle]) for (const part of field.split(NAME_PARTS)) add(part);
+  for (const [field, isSubtitle] of [
+    [locale.name, false],
+    [locale.subtitle, true],
+  ] as const) {
+    for (const run of field.match(UP_TO_EXCLAMATION) ?? []) {
+      const exclaimed = isSubtitle && /[!?\uff01\uff1f]$/u.test(run);
+      const parts = run
+        .split(NAME_PARTS)
+        .flatMap((piece) => piece.split(SENTENCE_END))
+        .map((part) => part.trim())
+        .filter(Boolean);
+      parts.forEach((part, index) => {
+        const words = part.split(/\s+/).length;
+        if (words > PAGE_TERM_WORDS || Array.from(part).length > MAX_TERM_LENGTH) return;
+        // The mark ends the run's last phrase only.
+        if (exclaimed && index === parts.length - 1 && words > 1) return;
+        add(part);
+      });
+    }
+  }
   return out;
 }
 
@@ -643,12 +753,17 @@ export function fewestRatingsOnTop(search: Pick<KeywordSearch, 'top'>): number |
   return counts.length > 0 ? Math.min(...counts) : null;
 }
 
-/** The ranks as a CSV file a spreadsheet opens: one row per keyword, country and day, newest day first. */
+/**
+ * The ranks as a CSV file a spreadsheet opens: one row per keyword, country
+ * and day, newest day first. A keyword not checked in a country yet has a row
+ * of its own, so the file holds the whole list and reads back in whole.
+ */
 export function keywordsCsv(history: Map<string, Map<string, KeywordDay[]>>, terms: string[], countries: string[]): string {
   const rows: Array<Array<string | number | null>> = [['Keyword', 'Country', 'Day', 'Rank', 'Apps listed']];
   for (const term of terms) {
     for (const country of countries) {
       const days = history.get(country)?.get(term) ?? [];
+      if (days.length === 0) rows.push([term, territoryName(country), '', 'Not checked yet', '']);
       for (const day of [...days].reverse()) rows.push([term, territoryName(country), day.date, day.rank ?? 'Not found', day.total]);
     }
   }
@@ -660,6 +775,15 @@ export function keywordsCsv(history: Map<string, Map<string, KeywordDay[]>>, ter
 /** What every AI that reads keyword ranks is told about where they come from. */
 export const KEYWORD_SOURCE_NOTE =
   "Ranks come from Apple's public App Store search for iPhone apps, read once a day while the app's main window is open. That order is close to the App Store app's but not the same, and ads are not counted. A rank of null means the search did not list the app; a missing value means it was not checked.";
+
+/** The same for a Google Play app's ranks. */
+export const PLAY_KEYWORD_SOURCE_NOTE =
+  "Ranks come from Google Play's web search page, read once a day by the desktop app while its main window is open. The page lists 11 to 50 apps depending on the country, so a rank of null means the app was not among them; a missing value means it was not checked. Ads are not counted.";
+
+/** The note for a store's ranks. */
+export function keywordSourceNote(store: GrowthStore = 'appstore'): string {
+  return store === 'playstore' ? PLAY_KEYWORD_SOURCE_NOTE : KEYWORD_SOURCE_NOTE;
+}
 
 /** Keywords in a few lines per country, for get_store_overview and Growth's Ask AI. */
 export interface KeywordDigest {
@@ -689,7 +813,8 @@ function moveSize(move: RankMove): number {
 export function keywordDigest(
   list: Pick<KeywordList, 'keywords' | 'countries'>,
   history: Map<string, Map<string, KeywordDay[]>>,
-  today: DayString
+  today: DayString,
+  store: GrowthStore = 'appstore'
 ): KeywordDigest | null {
   if (list.keywords.length === 0) return null;
   const countries = (list.countries.length > 0 ? list.countries : ['US']).map((code) => {
@@ -716,7 +841,7 @@ export function keywordDigest(
         .map((row) => ({ keyword: row.keyword, since: row.standing.previous!.date, from: row.standing.previous!.rank, to: row.standing.latest!.rank })),
     };
   });
-  return { tracked: list.keywords.length, source: KEYWORD_SOURCE_NOTE, countries };
+  return { tracked: list.keywords.length, source: keywordSourceNote(store), countries };
 }
 
 export interface KeywordReportInput {
@@ -732,6 +857,8 @@ export interface KeywordReportInput {
   keyword?: string;
   /** One country, as a two letter code. */
   country?: string;
+  /** Which store's search the ranks come from, for the note and the fields the store searches. Absent: the App Store. */
+  store?: GrowthStore;
 }
 
 /**
@@ -747,7 +874,7 @@ export function keywordReport(input: KeywordReportInput) {
   const keywords = term ? input.list.keywords.filter((keyword) => keyword.term === term) : input.list.keywords;
   const change = (base?: KeywordDay, latest?: KeywordDay) => (base && latest ? { since: base.date, from: base.rank, to: latest.rank } : undefined);
   return {
-    source: KEYWORD_SOURCE_NOTE,
+    source: keywordSourceNote(input.store),
     countries: countries.map((code) => ({ code, name: territoryName(code) })),
     keywords: keywords.map((keyword) => ({
       keyword: keyword.term,
@@ -757,7 +884,7 @@ export function keywordReport(input: KeywordReportInput) {
           const standing = standingOf(rows, input.today);
           const latest = standing.latest;
           const locale = input.listing ? input.listing.locales.find((entry) => entry.locale === listingLocaleFor(code, input.listing!)) : undefined;
-          const coverage = locale ? coverageOf(keyword.term, locale) : null;
+          const coverage = locale ? coverageOf(keyword.term, locale, input.store) : null;
           const search = term ? input.searches.get(`${code}|${keyword.term}`) : undefined;
           return [
             code,

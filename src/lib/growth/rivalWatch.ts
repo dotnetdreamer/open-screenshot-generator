@@ -16,19 +16,47 @@
 // check the user asks for waits for one running in another window; the
 // background pass skips instead.
 //
+// In the desktop app a check then reads the App Store web page of each App
+// Store app (rivalPages.ts says how often) for the subtitle, in-app events,
+// stories, the Editors' Choice badge and You Might Also Like, and on a Mac the
+// caption text on each app's screenshots in the list's first country
+// (captions.ts). Both come after the lookups, so a refusal or a slow page
+// never holds back the screenshots and prices.
+//
 // Whatever check finds new screenshots, the background pass or the Check now
 // button, says so through onRivalChangesFound, which is what the editor's
 // alert listens to (useRivalWatch.ts).
 
+import { AppStorePageRefused, AppStorePageUnreadable, canReadAppStorePages, fetchAppStorePage } from './appStorePage';
+import { CAPTION_READER_VERSION, canReadCaptions, readCaption } from './captions';
 import { deleteMeta, deleteRatingDays, readMeta, readMetaWithPrefix, writeMeta } from './db';
+import { requestLock } from './http';
 import { PlayPageUnreadable, canReadGooglePlay, fetchPlayPage } from './playPage';
 import { forgetPublicReviews, savePublicReviews, type PublicReview } from './publicReviews';
 import { recordRatings, todaysReadings } from './ratingHistory';
+import {
+  CAPTIONS_PER_CHECK,
+  CAPTION_SHOTS,
+  captionSetChange,
+  captionsDue,
+  captionsOf,
+  diffAppStorePage,
+  emptyCaptions,
+  nextPresence,
+  pagesDue,
+  pruneCaptions,
+  storePageText,
+  type AppCaptions,
+  type ShelfRecord,
+  type StorePageRecord,
+  type StorePageText,
+} from './rivalPages';
 import {
   DEFAULT_RIVAL_COUNTRIES,
   MAX_RIVAL_COUNTRIES,
   MAX_RIVALS,
   RIVAL_CHECK_EVERY_MS,
+  assetKey,
   diffStorefront,
   entryOf,
   groupChanges,
@@ -37,6 +65,7 @@ import {
   lookupStorefronts,
   ownAppId,
   type CountryChange,
+  type PageTrouble,
   type RivalCandidate,
   type RivalChange,
   type RivalList,
@@ -46,12 +75,19 @@ import {
 } from './rivals';
 import { packageOf, storeOf, type GrowthStore } from './stores';
 import { TERRITORY_CODES } from './territories';
+import { noteUserStop, stoppedHere, stoppedLately } from './userStops';
 
 export const rivalKeys = {
   list: (owner: string) => `rivals:list:${owner}`,
   app: (appId: string) => `rivals:app:${appId}`,
   changes: (appId: string) => `rivals:changes:${appId}`,
   seen: 'rivals:seen',
+  /** An App Store app's web page, by country (StorePageRecord). */
+  page: (appId: string) => `rivals:page:${appId}`,
+  /** The caption text on an app's screenshots (AppCaptions). */
+  captions: (appId: string) => `rivals:captions:${appId}`,
+  /** Where the user's app shows under You Might Also Like on each followed app's page (ShelfRecord). */
+  shelf: (ownId: string) => `rivals:shelf:${ownId}`,
 };
 
 const LIST_PREFIX = 'rivals:list:';
@@ -90,21 +126,32 @@ export function onRivalChangesFound(listener: (changes: RivalChange[]) => void):
   return () => foundListeners.delete(listener);
 }
 
-/** The check running in this window, for its progress bar. */
+/** A list's check in this window, for its screen's progress line and Stop. */
 export interface RivalCheckState {
   owner: string;
   done: number;
   total: number;
+  /** Countries looked up (absent), App Store web pages read, or screenshots read for their caption text. */
+  phase?: 'pages' | 'captions';
+  /** Waiting for another check to end: one in another window, or this window's check of another list. */
+  waiting?: boolean;
+  /** The check waited for has ended, and this one reads the list before its first lookup. */
+  starting?: boolean;
 }
 
-let checking: RivalCheckState | null = null;
+/**
+ * By list: one list's check can wait while another list's runs, and a single
+ * state let the running check's count replace the waiting one's.
+ */
+const checks = new Map<string, RivalCheckState>();
 
-export function rivalCheckState(): RivalCheckState | null {
-  return checking;
+export function rivalCheckState(owner: string): RivalCheckState | null {
+  return checks.get(owner) ?? null;
 }
 
-function setChecking(state: RivalCheckState | null): void {
-  checking = state;
+function setChecking(owner: string, state: Omit<RivalCheckState, 'owner'> | null): void {
+  if (state) checks.set(owner, { owner, ...state });
+  else checks.delete(owner);
   announce('progress');
 }
 
@@ -312,7 +359,7 @@ async function forgetUnfollowed(appIds: string[]): Promise<void> {
   const lists = await allRivalLists();
   const mentioned = new Set(lists.flatMap((list) => [...list.rivals.map((rival) => rival.id), ownAppId(list)]));
   const gone = appIds.filter((id) => !mentioned.has(id));
-  await deleteMeta(gone.flatMap((id) => [rivalKeys.app(id), rivalKeys.changes(id)]));
+  await deleteMeta(gone.flatMap((id) => [rivalKeys.app(id), rivalKeys.changes(id), rivalKeys.page(id), rivalKeys.captions(id), rivalKeys.shelf(id)]));
   await forgetPublicReviews(gone);
   await deleteRatingDays(gone);
   if (gone.length) announce('data');
@@ -327,6 +374,57 @@ export async function readSnapshots(ids: string[]): Promise<Map<string, RivalSna
     if (row && typeof row === 'object' && row.countries) snapshots.set(ids[index], row);
   });
   return snapshots;
+}
+
+/** The App Store web pages read for these apps, by app id. */
+export async function readStorePages(ids: string[]): Promise<Map<string, StorePageRecord>> {
+  const rows = await Promise.all(ids.map((id) => readMeta<StorePageRecord>(rivalKeys.page(id))));
+  const out = new Map<string, StorePageRecord>();
+  rows.forEach((row, index) => {
+    if (row && typeof row === 'object' && row.countries && typeof row.countries === 'object') out.set(ids[index], { ...row, askedAt: row.askedAt ?? {} });
+  });
+  return out;
+}
+
+/** The caption text read on these apps' screenshots, by app id. */
+export async function readAppCaptions(ids: string[]): Promise<Map<string, AppCaptions>> {
+  const rows = await Promise.all(ids.map((id) => readMeta<AppCaptions>(rivalKeys.captions(id))));
+  const out = new Map<string, AppCaptions>();
+  rows.forEach((row, index) => {
+    if (row && typeof row === 'object' && row.pictures) out.set(ids[index], { pictures: row.pictures, sets: row.sets ?? {} });
+  });
+  return out;
+}
+
+/** Where the user's app shows under You Might Also Like on the followed apps' pages. */
+export async function readShelf(ownId: string): Promise<ShelfRecord> {
+  const row = await readMeta<ShelfRecord>(rivalKeys.shelf(ownId));
+  return row && typeof row === 'object' ? row : {};
+}
+
+/**
+ * The words of an app's store page in one country, as the competitors checks
+ * read them: for the user's app and every followed app. Null when nothing was
+ * read there yet. An App Store app's words need its web page read in that
+ * country (desktop app), since only the page has the subtitle.
+ */
+export async function readStorePageText(appId: string, country: string): Promise<StorePageText | null> {
+  const territory = country.toUpperCase();
+  const [snapshot, pages] = await Promise.all([readMeta<RivalSnapshot>(rivalKeys.app(appId)), readStorePages([appId])]);
+  return storePageText(storeOf(appId), snapshot?.countries?.[territory], pages.get(appId)?.countries[territory]);
+}
+
+/**
+ * The caption text on an app's screenshots in one country, screenshot by
+ * screenshot in the store's order: the pictures read so far, each with its
+ * caption as one line (empty when the picture has none). Null when no
+ * screenshot of that country's set has been read.
+ */
+export async function readCaptions(appId: string, country: string): Promise<Array<{ url: string; text: string }> | null> {
+  const territory = country.toUpperCase();
+  const [snapshot, captions] = await Promise.all([readMeta<RivalSnapshot>(rivalKeys.app(appId)), readAppCaptions([appId])]);
+  const storefront = snapshot?.countries?.[territory];
+  return storefront ? captionsOf(storefront.screenshots, captions.get(appId), CAPTION_READER_VERSION) : null;
 }
 
 /** The changes of these apps, newest first. */
@@ -406,6 +504,12 @@ export interface RivalCheckOptions {
    * would have.
    */
   only?: string[];
+  /**
+   * A check nobody pressed Check now for: the screen's when the list is due,
+   * or the background pass's. Once it holds the lock it looks again whether
+   * the list still wants it (stillWanted).
+   */
+  onItsOwn?: boolean;
 }
 
 const NOTHING: RivalCheckResult = { changes: [], countries: 0, failed: 0, failedStores: [], unreadable: false };
@@ -417,8 +521,17 @@ export function isCheckingRivals(owner: string): boolean {
   return running.has(owner);
 }
 
-/** Stop the check of this list running in this window, whoever started it. What came back so far is kept. */
+/** Stop presses by list, so a call waiting its turn behind a check ends with that check. */
+const stopsOf = new Map<string, number>();
+
+/**
+ * Stop the check of this list running in this window, whoever started it, and
+ * any call waiting its turn. What came back so far is kept, and nothing checks
+ * the list again on its own for an hour (userStops.ts).
+ */
 export function stopRivalCheck(owner: string): void {
+  stopsOf.set(owner, (stopsOf.get(owner) ?? 0) + 1);
+  noteUserStop('rivals', owner);
   running.get(owner)?.stop.abort();
 }
 
@@ -436,22 +549,47 @@ export function checkRivals(owner: string, options: RivalCheckOptions = {}): Pro
   if (existing) {
     const narrow = existing.only;
     if (!narrow || options.only?.every((id) => narrow.includes(id))) return existing.work;
-    return existing.work.catch(() => undefined).then(() => checkRivals(owner, options));
+    // A Stop pressed while this call waited its turn ends it too (the eighth audit's review).
+    const stops = stopsOf.get(owner) ?? 0;
+    return existing.work
+      .catch(() => undefined)
+      .then(() => {
+        if ((stopsOf.get(owner) ?? 0) !== stops) throw new DOMException('The competitor check was stopped', 'AbortError');
+        return checkRivals(owner, options);
+      });
   }
+  // A caller that stopped while it waited: its signal fired before the listener below.
+  if (options.signal?.aborted) return Promise.reject(new DOMException('The competitor check was stopped', 'AbortError'));
   const stop = new AbortController();
   const onAbort = () => stop.abort();
   options.signal?.addEventListener('abort', onAbort, { once: true });
   const locks = webLocks();
-  const task = () => runCheck(owner, stop.signal, options.first, options.only);
+  const task = async (): Promise<RivalCheckResult> => {
+    if (options.onItsOwn && !(await stillWanted(owner, options.only))) return { ...NOTHING, skipped: true };
+    return runCheck(owner, stop.signal, options.first, options.only);
+  };
   const work = (
     locks
-      ? locks.request('osg-growth-rival-check', { ifAvailable: !options.wait }, (lock) =>
-          lock ? task() : Promise.resolve<RivalCheckResult>({ ...NOTHING, skipped: true })
+      ? requestLock(
+          locks,
+          'osg-growth-rival-check',
+          // Waiting shows on the screen, with Stop, then starting once the
+          // other check ends, until this check's own count replaces it (tenth audit).
+          {
+            wait: options.wait,
+            signal: stop.signal,
+            waiting: () => setChecking(owner, { done: 0, total: 0, waiting: true }),
+            started: () => setChecking(owner, { done: 0, total: 0, starting: true }),
+          },
+          (lock) => (lock ? task() : Promise.resolve<RivalCheckResult>({ ...NOTHING, skipped: true }))
         )
       : task()
   ).finally(() => {
     options.signal?.removeEventListener('abort', onAbort);
     running.delete(owner);
+    // Stopped while it waited or started, or nothing to look up once it could start.
+    const state = checks.get(owner);
+    if (state?.waiting || state?.starting) setChecking(owner, null);
   });
   running.set(owner, { work, stop, only: options.only });
   return work;
@@ -462,13 +600,31 @@ export function checkRivals(owner: string, options: RivalCheckOptions = {}): Pro
  * list running in this window, and otherwise reads the list again first. A
  * screen's copy of a list can be out of date: a read that began before a check
  * wrote its time can land after that check ended, and a check started on that
- * copy looks every app up a second time.
+ * copy looks every app up a second time. A list the user stopped within the
+ * hour waits, in any window.
  */
 export async function checkRivalsIfDue(owner: string, options: RivalCheckOptions = {}): Promise<RivalCheckResult> {
-  if (running.has(owner)) return checkRivals(owner, options);
+  if (await stoppedLately('rivals', owner)) return { ...NOTHING, skipped: true };
+  if (running.has(owner)) return checkRivals(owner, { ...options, onItsOwn: true });
   const list = await readRivalList(owner);
   if (!list || !isRivalListDue(list)) return { ...NOTHING, skipped: true };
-  return checkRivals(owner, options);
+  return checkRivals(owner, { ...options, onItsOwn: true });
+}
+
+/**
+ * For a check that starts on its own, once it holds the lock: whether the
+ * list still wants it. Not if the user stopped a check of it within the hour,
+ * in any window, nor once another window has checked it. The screen and the
+ * background pass looked only before they asked for the lock, so a Stop in
+ * another window in between was missed, and the check went ahead (the twelfth
+ * audit). `only` is a retry of the stores that left gaps.
+ */
+async function stillWanted(owner: string, only?: string[]): Promise<boolean> {
+  if (await stoppedLately('rivals', owner)) return false;
+  const list = await readRivalList(owner);
+  if (!list || list.rivals.length === 0) return false;
+  if (isRivalListDue(list)) return true;
+  return !!only && rivalRetryIds(list).some((id) => only.includes(id));
 }
 
 /** One store's part of a check. */
@@ -517,6 +673,7 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
   for (const id of ids) if (!snapshots.has(id)) snapshots.set(id, { id, countries: {}, checkedAt: 0 });
   const found = new Map<string, CountryChange[]>();
   const startedAt = Date.now();
+  let pages: PageStep | null = null;
   let answered = 0;
   /** Countries where every store asked answered for every app. */
   let complete = 0;
@@ -531,12 +688,17 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
     if (run.inARow >= 3) run.stopped = true;
   };
 
-  setChecking({ owner, done: 0, total: countries.length });
+  setChecking(owner, { done: 0, total: countries.length });
   try {
     for (const [index, territory] of countries.entries()) {
       if (apple.stopped && play.stopped) break;
       // Null: the store answered, without the app there.
       const answers = new Map<string, RivalStorefront | null>();
+      // A Stop ends the asking but not what came back before it: the answers
+      // in are saved below, then the Stop goes on. A country was saved only
+      // once both stores had answered, so a Stop on a Google Play page lost
+      // the App Store's answer (the tenth audit).
+      let stoppedBy: unknown = null;
       let appleAnswered = false;
       if (!apple.stopped) {
         try {
@@ -547,13 +709,14 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
           apple.complete += 1;
           appleAnswered = true;
         } catch (error) {
-          if (isAbort(error, signal)) throw error;
-          failure(apple, error, `Looking up the competitors in ${territory} failed`);
+          if (isAbort(error, signal)) stoppedBy = error;
+          else failure(apple, error, `Looking up the competitors in ${territory} failed`);
         }
       }
       let playGaps = 0;
       const playReviews = new Map<string, PublicReview[]>();
       for (const id of play.ids) {
+        if (stoppedBy) break;
         if (play.stopped) {
           playGaps += 1;
           continue;
@@ -565,7 +728,10 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
           play.inARow = 0;
           play.answered += 1;
         } catch (error) {
-          if (isAbort(error, signal)) throw error;
+          if (isAbort(error, signal)) {
+            stoppedBy = error;
+            break;
+          }
           failure(play, error, `Reading the Google Play page of ${packageOf(id)} in ${territory} failed`);
           playGaps += 1;
         }
@@ -610,10 +776,16 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
         for (const [id, reviews] of playReviews) await savePublicReviews(id, territory, reviews, { pages: 1, complete: true, newest: true });
         announce('data');
       }
-      setChecking({ owner, done: index + 1, total: countries.length });
+      if (stoppedBy) throw stoppedBy;
+      setChecking(owner, { done: index + 1, total: countries.length });
     }
+    // The App Store web pages and the caption text come after every lookup,
+    // so neither holds back the screenshots and prices. Their home is the
+    // list's first country, whichever one the screen shows.
+    pages = await readPages(owner, apple.ids, own, listCountries[0], signal, found);
+    await readCaptionsStep(owner, ids, own, listCountries[0], snapshots, signal, found);
   } finally {
-    setChecking(null);
+    setChecking(owner, null);
     // Changes found before a Stop are kept: the answers they came from are written already.
     changes = await recordChanges(found, startedAt);
   }
@@ -643,6 +815,13 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
     }
     if (Object.keys(trouble).length > 0) next.trouble = trouble;
     else delete next.trouble;
+    // Pages a check could not get are told until a check of every App Store
+    // app gets every page it asks for; a check of one app adds its gaps only.
+    if (pages && pages.failed > 0) {
+      next.pageTrouble = { at: now, failed: pages.failed, refused: pages.refused, unreadable: pages.unreadable } satisfies PageTrouble;
+    } else if (pages && wanted.length === listed.length) {
+      delete next.pageTrouble;
+    }
     return next;
   });
   // An app unfollowed while the check ran was written again above.
@@ -652,6 +831,152 @@ async function runCheck(owner: string, signal: AbortSignal, first?: string, only
   const failedStores: GrowthStore[] = [...(short(apple) ? (['appstore'] as const) : []), ...(short(play) ? (['playstore'] as const) : [])];
   // Countries never reached, when both stores stopped, are short of an answer too.
   return { changes, countries: answered, failed: countries.length - complete, failedStores, unreadable: play.unreadable };
+}
+
+// --- App Store web pages and caption text ----------------------------------------------
+
+/** What a check's look at the App Store web pages came to. */
+interface PageStep {
+  /** Pages asked for. */
+  asked: number;
+  /** Pages asked for and not got, and those left unasked after the step stopped. */
+  failed: number;
+  refused: boolean;
+  unreadable: boolean;
+}
+
+/**
+ * The countries Keywords tracks for a list's app, other than `home`: where
+ * the App Store web pages are read once a week. Read from the stored list
+ * itself, since keywordWatch.ts imports this file.
+ */
+async function keywordCountries(owner: string, home: string): Promise<string[]> {
+  const list = await readMeta<{ countries?: unknown }>(`keywords:list:${owner}`);
+  const codes = Array.isArray(list?.countries) ? list.countries.filter((code): code is string => typeof code === 'string') : [];
+  return Array.from(new Set(codes.map((code) => code.toUpperCase()))).filter((code) => code !== home && TERRITORY_CODES.includes(code));
+}
+
+/**
+ * Read the App Store web pages a check owes (rivalPages.ts), record what
+ * changed on the followed apps' pages, and where the user's App Store app
+ * shows under their You Might Also Like. Desktop app only. A 403 stops the
+ * step at once: the App Store refused, and asking again would not change that.
+ */
+async function readPages(
+  owner: string,
+  appleIds: string[],
+  own: string | null,
+  home: string,
+  signal: AbortSignal,
+  found: Map<string, CountryChange[]>
+): Promise<PageStep | null> {
+  if (!canReadAppStorePages() || appleIds.length === 0) return null;
+  const records = await readStorePages(appleIds);
+  const due = pagesDue(appleIds, records, home, await keywordCountries(owner, home), Date.now());
+  const step: PageStep = { asked: 0, failed: 0, refused: false, unreadable: false };
+  if (due.length === 0) return step;
+  const ownApple = own && storeOf(own) === 'appstore' ? own : null;
+  const shelf = ownApple ? await readShelf(ownApple) : null;
+  let inARow = 0;
+  try {
+    for (const [index, { id, territory }] of due.entries()) {
+      if (step.refused || inARow >= 3) {
+        step.failed += due.length - index;
+        break;
+      }
+      setChecking(owner, { done: index, total: due.length, phase: 'pages' });
+      step.asked += 1;
+      try {
+        const page = await fetchAppStorePage(id, territory, { signal });
+        const record = records.get(id) ?? { id, countries: {}, askedAt: {} };
+        if (page && id !== own) {
+          const changes = diffAppStorePage(record.countries[territory], page);
+          if (changes.length > 0) found.set(id, [...(found.get(id) ?? []), ...changes]);
+        }
+        const next: StorePageRecord = { ...record, countries: { ...record.countries, [territory]: page }, askedAt: { ...record.askedAt, [territory]: Date.now() } };
+        records.set(id, next);
+        await writeMeta(rivalKeys.page(id), next);
+        if (shelf && ownApple && page && territory === home && id !== ownApple) shelf[id] = nextPresence(shelf[id], page, ownApple);
+        inARow = 0;
+        announce('data');
+      } catch (error) {
+        if (isAbort(error, signal)) throw error;
+        console.error(`Reading the App Store page of app ${id} in ${territory} failed`, error);
+        step.failed += 1;
+        inARow += 1;
+        if (error instanceof AppStorePageRefused) step.refused = true;
+        if (error instanceof AppStorePageUnreadable) step.unreadable = true;
+      }
+    }
+  } finally {
+    if (shelf && ownApple) await writeMeta(rivalKeys.shelf(ownApple), shelf);
+  }
+  return step;
+}
+
+/**
+ * Read the caption text on the screenshots of every app in the list's first
+ * country that are not read yet, the user's app first, up to
+ * CAPTIONS_PER_CHECK pictures; then record a change of caption text for a
+ * followed app whose new set is all read. A Mac in the desktop app only.
+ */
+async function readCaptionsStep(
+  owner: string,
+  ids: string[],
+  own: string | null,
+  home: string,
+  snapshots: Map<string, RivalSnapshot>,
+  signal: AbortSignal,
+  found: Map<string, CountryChange[]>
+): Promise<void> {
+  if (ids.length === 0 || !(await canReadCaptions())) return;
+  const stored = await readAppCaptions(ids);
+  const order = own && ids.includes(own) ? [own, ...ids.filter((id) => id !== own)] : ids;
+  const setOf = (id: string) => snapshots.get(id)?.countries[home]?.screenshots ?? [];
+  const work = order
+    .flatMap((id) => captionsDue(setOf(id), stored.get(id) ?? emptyCaptions(), CAPTION_READER_VERSION).map((url) => ({ id, url })))
+    .slice(0, CAPTIONS_PER_CHECK);
+  let done = 0;
+  let inARow = 0;
+  // The pictures read before a Stop are saved with their app's, as the
+  // country answers are (the tenth audit's sweep): a Stop used to lose every
+  // picture of the app being read.
+  let stoppedBy: unknown = null;
+  for (const id of order) {
+    const shots = setOf(id);
+    if (shots.length === 0) continue;
+    const captions = stored.get(id) ?? emptyCaptions();
+    for (const { url } of work.filter((item) => item.id === id)) {
+      if (inARow >= 3) break;
+      setChecking(owner, { done, total: work.length, phase: 'captions' });
+      try {
+        const lines = await readCaption(url, home, signal);
+        captions.pictures[assetKey(url)] = { lines, readAt: Date.now(), v: CAPTION_READER_VERSION };
+        inARow = 0;
+      } catch (error) {
+        if (isAbort(error, signal)) {
+          stoppedBy = error;
+          break;
+        }
+        console.error('Reading the text on a screenshot failed', error);
+        inARow += 1;
+      }
+      done += 1;
+    }
+    // A set is compared once every picture of it is read.
+    const keys = Array.from(new Set(shots.slice(0, CAPTION_SHOTS).map(assetKey).filter(Boolean)));
+    if (keys.length > 0 && captionsDue(shots, captions, CAPTION_READER_VERSION).length === 0) {
+      const change = captionSetChange(captions.sets[home]?.keys, keys, captions, home, CAPTION_READER_VERSION);
+      if (change && id !== own) found.set(id, [...(found.get(id) ?? []), change]);
+      captions.sets = { ...captions.sets, [home]: { keys, at: Date.now() } };
+    }
+    const showing = new Set(
+      Object.values(snapshots.get(id)?.countries ?? {}).flatMap((storefront) => (storefront ? [...storefront.screenshots, ...storefront.ipadScreenshots].map(assetKey) : []))
+    );
+    await writeMeta(rivalKeys.captions(id), pruneCaptions(captions, showing, Date.now()));
+    announce('data');
+    if (stoppedBy) throw stoppedBy;
+  }
 }
 
 async function recordChanges(found: Map<string, CountryChange[]>, foundAt: number): Promise<RivalChange[]> {
@@ -670,10 +995,16 @@ async function recordChanges(found: Map<string, CountryChange[]>, foundAt: numbe
   return all;
 }
 
-/** Whether a list is due a check: it follows an app, and its last answers are older than the check interval. */
+/**
+ * Whether a list is due a check: it follows an app, and its last answers are
+ * older than the check interval. Not for an hour after the user stopped a
+ * check of it in this window; checkRivalsIfDue and the background pass also
+ * read the Stop the other windows stored.
+ */
 export function isRivalListDue(list: RivalList, now = Date.now()): boolean {
   if (list.rivals.length === 0) return false;
   if (list.failedAt && now - list.failedAt < RETRY_AFTER_FAILURE_MS) return false;
+  if (stoppedHere('rivals', list.owner, now)) return false;
   return !list.checkedAt || now - list.checkedAt >= RIVAL_CHECK_EVERY_MS;
 }
 
@@ -691,7 +1022,11 @@ export function rivalRetryIds(list: RivalList, now = Date.now()): string[] {
   return stores.length > 0 ? listedIds(list).filter((id) => stores.includes(storeOf(id))) : [];
 }
 
-/** One background pass: check every list that is due, and retry the stores that left gaps, one list after another. */
+/**
+ * One background pass: check every list that is due, and retry the stores
+ * that left gaps, one list after another. A list the user stopped within the
+ * hour is left alone, retries too.
+ */
 export async function runRivalPass(options: { signal?: AbortSignal } = {}): Promise<void> {
   const now = Date.now();
   const work = (await allRivalLists())
@@ -699,8 +1034,9 @@ export async function runRivalPass(options: { signal?: AbortSignal } = {}): Prom
     .filter(({ list, retry }) => list.rivals.length > 0 && (!retry || retry.length > 0));
   for (const { list, retry } of work) {
     if (options.signal?.aborted) return;
+    if (await stoppedLately('rivals', list.owner)) continue;
     try {
-      await checkRivals(list.owner, { signal: options.signal, ...(retry ? { only: retry } : {}) });
+      await checkRivals(list.owner, { signal: options.signal, onItsOwn: true, ...(retry ? { only: retry } : {}) });
     } catch (error) {
       if (isAbort(error, options.signal)) return;
       console.error('The competitors check failed', error);

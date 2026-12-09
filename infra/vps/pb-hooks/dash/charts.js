@@ -210,13 +210,13 @@ function withTableView(root, buildTable) {
   const button = document.createElement('button');
   button.className = 'btn btn-ghost btn-sm';
   button.type = 'button';
-  button.textContent = 'Table view';
+  button.textContent = 'Show table';
   const table = document.createElement('div');
   table.className = 'chart-table';
   table.hidden = true;
   button.onclick = () => {
     table.hidden = !table.hidden;
-    button.textContent = table.hidden ? 'Table view' : 'Hide table';
+    button.textContent = table.hidden ? 'Show table' : 'Hide table';
     if (!table.hidden) table.innerHTML = buildTable();
   };
   bar.append(button);
@@ -287,13 +287,10 @@ export function columnChart({ data: rows, color = SERIES[0], title = '', unit = 
   const data = readRows(rows);
   const live = drawable(data);
   if (!data.length) {
-    return emptyChart('Nothing to plot', 'No buckets came back for this range, so there is nothing to draw');
+    return emptyChart('No data for this period');
   }
   if (!live.length) {
-    return emptyChart(
-      'Nothing readable to plot',
-      'Buckets came back for this range, but not one of them carried a number this chart could read'
-    );
+    return emptyChart('Could not read the chart data');
   }
 
   const root = document.createElement('div');
@@ -508,10 +505,10 @@ export function lineChart({ series, title = '', unit = '' }) {
    * apart only if the card says which it is.
    */
   if (!lines.length) {
-    return emptyChart('Nothing to plot', 'This chart was given no series, so there is nothing to draw');
+    return emptyChart('No data to show');
   }
   if (!buckets.length) {
-    return emptyChart('Nothing to plot', 'No buckets came back for this range, so there is nothing to draw');
+    return emptyChart('No data for this period');
   }
 
   // A legend for two or more, never for one: with one series the card title
@@ -818,7 +815,7 @@ export function divergingChart({ data: rows, upLabel = 'In', downLabel = 'Out' }
     return { ...row, up: isFinite(up) ? up : 0, down: isFinite(down) ? down : 0 };
   });
   if (!data.length) {
-    return emptyChart('Nothing to plot', 'No buckets came back for this range, so there is nothing to draw');
+    return emptyChart('No data for this period');
   }
 
   const root = document.createElement('div');
@@ -961,11 +958,8 @@ export function barList(rows, { color = SERIES[0], format = n, max: forced } = {
      * something to report; one who sees the first has nothing to do.
      */
     root.innerHTML = given.length
-      ? emptyState(
-          'Nothing readable to rank',
-          'Rows came back for this window, but not one of them carried a number this list could read'
-        )
-      : emptyState('Nothing to rank', 'Nothing has been counted in this window yet, so there is nothing to rank');
+      ? emptyState('Could not read the numbers for this list')
+      : emptyState('No results for this period');
     return root;
   }
 
@@ -1058,7 +1052,7 @@ export function donut({ rows, total, format = n }) {
     at: i,
   }));
   if (!all.length) {
-    return emptyChart('Nothing to split', 'No categories came back, so there is no whole to divide up');
+    return emptyChart('No categories to show');
   }
 
   const root = document.createElement('div');
@@ -1281,12 +1275,12 @@ export function donut({ rows, total, format = n }) {
    */
   const notes = [];
   if (folded.length === 1) {
-    notes.push('The smallest category is grouped as Other on the ring, and keeps its own row here');
+    notes.push('The chart groups the smallest category under Other. You can see its total in the list.');
   } else if (folded.length > 1) {
-    notes.push(`The smallest ${folded.length} categories are grouped as Other on the ring, and keep their own rows here`);
+    notes.push(`The chart groups the ${folded.length} smallest categories under Other. You can see each total in the list.`);
   }
   if (sum - rowsTotal > 0.5) {
-    notes.push(`Other on the ring also covers ${format(sum - rowsTotal)} that these rows do not account for`);
+    notes.push(`The chart includes ${format(sum - rowsTotal)} more under Other.`);
   }
   // The notes are grid items in the legend like the rows are, so the gap that
   // separates the rows separates them too and no margin has to be invented.
@@ -1297,7 +1291,7 @@ export function donut({ rows, total, format = n }) {
     tableHtml(
       ['Value', 'Share'],
       all.map((row) => [row.label, format(row.value), `${sum > 0 ? ((row.value / sum) * 100).toFixed(1) : '0.0'}%`]),
-      'Slice'
+      'Category'
     )
   );
   return root;
@@ -1467,7 +1461,7 @@ function wireTooltip(plot, data, render, onFocus) {
  * column is a category, and a column headed "Bucket" listing surfaces is the
  * kind of small lie that makes a reader distrust the rest of the page.
  */
-function tableHtml(valueHeads, rows, firstHead = 'Bucket') {
+function tableHtml(valueHeads, rows, firstHead = 'Date and time') {
   return `<div class="table-wrap"><table class="data">
     <thead><tr><th>${esc(firstHead)}</th>${valueHeads.map((h) => `<th class="num">${esc(h)}</th>`).join('')}</tr></thead>
     <tbody>${rows
