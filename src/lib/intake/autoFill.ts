@@ -476,11 +476,15 @@ export function fillTemplate(
   // that is half somebody else's app.
   let trimmed = 0;
   if (unusedBoards === 'trim' && filledBoards.size > 0) {
+    // A board with no device frame at all is decorative (a title card, a
+    // feature graphic) and is kept when the board before it was kept, so two
+    // of them in a row stay together: Orlume lost its second art board, the
+    // one with the moving picture, even with every phone filled.
+    let previousKept = false;
     const kept = boards.filter((board, index) => {
-      // A board with no device frame at all is decorative (a title card, a
-      // feature graphic) and is kept as long as anything before it survived.
-      if (deviceElements(board).length === 0) return index === 0 || filledBoards.has(index - 1);
-      return filledBoards.has(index);
+      const keep = deviceElements(board).length === 0 ? index === 0 || previousKept : filledBoards.has(index);
+      previousKept = keep;
+      return keep;
     });
     trimmed = boards.length - kept.length;
     if (trimmed > 0) settleCutSpans(boards, kept);

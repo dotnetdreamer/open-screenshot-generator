@@ -2018,3 +2018,74 @@ test('a layer hidden in the Layers panel shapes nothing in a device layout', () 
     assert.equal(placed(b, 'sheet').hidden, true);
   }
 });
+
+/** A picture that continues onto the next artboard, as Orlume's camera does. */
+function runningPicture(id: string, x: number, y: number, width: number, height: number): ArtboardElement {
+  return {
+    id,
+    type: 'image',
+    imageSrc: '/elements/images/objects/object-vintage-camera.png',
+    objectFit: 'contain',
+    position: { x, y },
+    size: { width, height },
+    rotation: 0,
+    scale: 1,
+    spanArtboards: true,
+  } as ArtboardElement;
+}
+
+/**
+ * Orlume's second artboard, simplified: a camera comes in across the left edge
+ * just above a headline in two rows set from the bottom, the first kept left.
+ */
+function cameraOverHeadline(camera: ArtboardElement | null, title: Partial<TextElementProps> = {}): ArtboardState {
+  return board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#1c1a18' }),
+    phone('phone', 303, 120, 600, 1200),
+    ...(camera ? [camera] : []),
+    { ...text('title', 'Snow at noon,', 120, 1980, 900, 150, 34), textAlign: 'left', lineHeight: 1, ...title },
+    { ...text('big', 'then dunes by six', 120, 2140, 1000, 420, 60), lineHeight: 1 },
+  ]);
+}
+
+/** Where the middle of a text's first line is: the lines are centred down the box. */
+function firstLineMiddle(el: TextElementProps): number {
+  const box = boxOf(el);
+  return box.y + Math.max(0, (box.height - fakeMeasure(el)) / 2) + ((el.fontSize / 0.3) * (el.lineHeight || 1.2)) / 2;
+}
+
+test('a headline under a picture that runs onto the next artboard gets smaller type instead of running under it', () => {
+  // Text set up from the bottom grows with its type, and the camera keeps its
+  // height down the artboard, so on an iPad and on Android the camera came
+  // down over "Snow at noon,".
+  const design = cameraOverHeadline(runningPicture('camera', -450, 1300, 900, 700));
+  assert.deepEqual(readBoard(design).crossing.map((item) => item.el.id), ['camera']);
+  // How far the camera's bottom is from the middle of the first line, in the line's type size.
+  const reach = (out: ArtboardState) => {
+    const title = placed(out, 'title') as TextElementProps;
+    return (bottomOf(boxOf(placed(out, 'camera'))) - firstLineMiddle(title)) / (title.fontSize / 0.3);
+  };
+  const was = reach(design);
+  assert.ok(was < -0.4, 'the design keeps the camera above the capitals');
+  for (const format of ['ipad-pro-13', 'ipad-11', 'android', 'tablet-10'] as DeviceFormat[]) {
+    const out = onDevice(design, format);
+    // Above the capitals' top, 0.4 em over the line's middle.
+    assert.ok(reach(out) <= -0.4 + 0.02, `${format}: the camera reaches ${reach(out).toFixed(2)} em from the line's middle, ${was.toFixed(2)} in the design`);
+    assert.ok(bottomOf(boxOf(placed(out, 'big'))) <= out.size.height + 1, `${format}: the headline runs off the bottom`);
+  }
+});
+
+test('a shape that runs onto the next artboard, or a picture beside the words, leaves the type alone', () => {
+  // A ribbon's box is far larger than what it draws, and a picture beside a
+  // centred headline is over none of its letters, though it is inside its box.
+  // Echoline's ribbon and Hoppi's dumbbell made the type smaller for nothing.
+  const typeOf = (design: ArtboardState, format: DeviceFormat) => (placed(onDevice(design, format), 'title') as TextElementProps).fontSize;
+  const centred: Partial<TextElementProps> = { position: { x: 420, y: 1980 }, size: { width: 760, height: 150 }, textAlign: 'center' };
+  for (const format of ['ipad-pro-13', 'android', 'tablet-10'] as DeviceFormat[]) {
+    const ribbon = cameraOverHeadline(rect('ribbon', -450, 1300, 900, 700, { spanArtboards: true }));
+    assert.equal(typeOf(ribbon, format), typeOf(cameraOverHeadline(null), format), `${format}: a shape made the type smaller`);
+    // Over the left of the headline's box, which starts at 420, and short of its middle at 800.
+    const beside = cameraOverHeadline(runningPicture('camera', -450, 1300, 1100, 700), centred);
+    assert.equal(typeOf(beside, format), typeOf(cameraOverHeadline(null, centred), format), `${format}: a picture beside the words made the type smaller`);
+  }
+});

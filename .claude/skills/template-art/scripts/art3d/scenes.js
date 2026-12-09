@@ -13,6 +13,9 @@
 //   medal   a round award medal, see steps.js for its options
 //   airliner, earthnight, nightglobe  flight art, see flight.js for their options
 //   appforward, checkshield  Textferry's app icon and shield, see forward.js for their options
+//   vintagecamera  Orlume's chrome rangefinder camera, see camera.js for its options
+//   carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, skillet, minifridge
+//           Larderbee's food and kitchen props, see pantry.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -22,6 +25,8 @@ import { stethoscope, medshield, medplus, puffyheart, capsule, cloudring, dna } 
 import { medal } from './steps.js';
 import { airliner, earthnight, nightglobe } from './flight.js';
 import { appforward, checkshield } from './forward.js';
+import { vintagecamera } from './camera.js';
+import { carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, skillet, minifridge } from './pantry.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -464,6 +469,17 @@ const SCENES = {
   nightglobe,
   appforward,
   checkshield,
+  vintagecamera,
+  carrot,
+  banana,
+  drumstick,
+  broccoli,
+  egg,
+  tomato,
+  mushroom,
+  peapod,
+  skillet,
+  minifridge,
   icecream,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);

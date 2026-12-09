@@ -45,6 +45,8 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'orlume-portraits.json',
+      'larderbee-pantry.json',
       'textferry-sms.json',
       'jetpeek-flights.json',
       'tickrow-tasks.json',

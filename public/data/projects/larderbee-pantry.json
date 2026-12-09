@@ -1,0 +1,2979 @@
+{
+  "id": "template_larderbee_pantry",
+  "name": "Larderbee Pantry Planner",
+  "description": "App Store & Play Store screenshots for a pantry, fridge inventory, food expiry tracker, meal planner, recipe or grocery list app. Warm orange boards with cream words take turns with cream boards with dark words, under heavy rounded Fredoka headlines with a pill on one line of each. Six boards: big day chips over the week's meal plan, with the phone fading into the orange under a rating laurel; a hand holding a phone tipped towards you that scans a fridge, with a green scan line, over a blurred kitchen; recipe matches under a row of 3D food, with a photo card, recipe rows and a cast-iron pan in the corner; a use-soon notification over the expiry list; the shopping list in a soft glow; and a household card with a button over the family screen. A 3D carrot runs on from board 4 into board 5 and a banana from board 5 into board 6. The day chips, pills, laurel, notification, cards, chips and button are shapes and text, so their colours and words change in the editor. The food, the pan, the small fridge and the hand are pictures from the Images palette, the phone on board 2 is a 3D Studio phone, and the screens in the phones are pictures: swap them for your own. The dates, the rating and award, recipe names, cooking times, ingredient counts, the notification, times and names are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/larderbee-pantry.jpg",
+  "timestamp": "2026-12-08T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "larderbee_1",
+      "name": "Easy hot meals sorted every night",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#DA9E3B",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb1_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 302,
+            "y": 96.9
+          },
+          "size": {
+            "width": 605,
+            "height": 264
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_head",
+          "groupName": "Headline",
+          "content": "Easy",
+          "fontSize": 60.9,
+          "color": "#FFFCEB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.8
+        },
+        {
+          "id": "lb1_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 9,
+            "y": 291.3
+          },
+          "size": {
+            "width": 1192,
+            "height": 288
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_head",
+          "groupName": "Headline",
+          "content": "Hot Meals",
+          "fontSize": 66.3,
+          "color": "#FFFCEB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.2
+        },
+        {
+          "id": "lb1_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 33.9,
+            "y": 627.1
+          },
+          "size": {
+            "width": 425,
+            "height": 146
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_head",
+          "groupName": "Headline",
+          "content": "sorted",
+          "fontSize": 33.6,
+          "color": "#4D1A06",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.21
+        },
+        {
+          "id": "lb1_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 443,
+            "y": 606
+          },
+          "size": {
+            "width": 687,
+            "height": 193
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.1)"
+          },
+          "groupId": "lb1_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDE3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 96.5
+        },
+        {
+          "id": "lb1_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 440.5,
+            "y": 625
+          },
+          "size": {
+            "width": 690,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_head",
+          "groupName": "Headline",
+          "content": "every night",
+          "fontSize": 34.5,
+          "color": "#D9963A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 97,
+            "y": 1237
+          },
+          "size": {
+            "width": 1012,
+            "height": 2125
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(110,60,10,0.24)"
+          },
+          "groupId": "lb1_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/larderbee-screen-plan.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1E1A17"
+        },
+        {
+          "id": "lb1_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 0,
+            "y": 1830
+          },
+          "size": {
+            "width": 1206,
+            "height": 570
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_fade",
+          "groupName": "Fade",
+          "shapeType": "rectangle",
+          "fillColor": "#CF8C31",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(207,140,49,0)",
+            "color2": "#CF8C31",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb1_fade_end",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 0,
+            "y": 2399
+          },
+          "size": {
+            "width": 1206,
+            "height": 223
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_fade",
+          "groupName": "Fade",
+          "shapeType": "rectangle",
+          "fillColor": "#CE8B31",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#CF8C31",
+            "color2": "#CC8930",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb1_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 236,
+            "y": 2216
+          },
+          "size": {
+            "width": 114,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#F8DE9A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#FFF3C8",
+            "color2": "#F3CF7C",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb1_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 862,
+            "y": 2216
+          },
+          "size": {
+            "width": 114,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#F8DE9A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#FFF3C8",
+            "color2": "#F3CF7C",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb1_rank",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 449,
+            "y": 2179.8
+          },
+          "size": {
+            "width": 308,
+            "height": 195
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "content": "4.9",
+          "fontSize": 45,
+          "color": "#FFFBE6",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 447,
+            "y": 2374
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF0B8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb1_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 514.5,
+            "y": 2374
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF0B8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb1_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 582,
+            "y": 2374
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF0B8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb1_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 649.5,
+            "y": 2374
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF0B8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb1_star_5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 717,
+            "y": 2374
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFF0B8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 L63.54 31.36 L95.65 35.17 L71.91 57.12 L78.21 88.83 L50 73.04 L21.79 88.83 L28.09 57.12 L4.35 35.17 L36.46 31.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb1_award",
+          "type": "text",
+          "name": "Award (sample)",
+          "position": {
+            "x": 406.5,
+            "y": 2425.8
+          },
+          "size": {
+            "width": 393,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_rating",
+          "groupName": "Rating",
+          "content": "Cooks love it",
+          "fontSize": 17.4,
+          "color": "#FFF3CC",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_1_bg",
+          "type": "shape",
+          "name": "Picked day",
+          "position": {
+            "x": 66,
+            "y": 896
+          },
+          "size": {
+            "width": 184,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.16)"
+          },
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF4",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 0,
+          "borderRadius": 46
+        },
+        {
+          "id": "lb1_day_1_name",
+          "type": "text",
+          "name": "Day (sample)",
+          "position": {
+            "x": 66,
+            "y": 919
+          },
+          "size": {
+            "width": 184,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "Tue",
+          "fontSize": 14.4,
+          "color": "#6B5A48",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_1_date",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 66,
+            "y": 982.6
+          },
+          "size": {
+            "width": 184,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "10",
+          "fontSize": 25.8,
+          "color": "#17120E",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_2_bg",
+          "type": "shape",
+          "name": "Day",
+          "position": {
+            "x": 298,
+            "y": 896
+          },
+          "size": {
+            "width": 170,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.18)",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "lb1_day_2_name",
+          "type": "text",
+          "name": "Day (sample)",
+          "position": {
+            "x": 298,
+            "y": 919
+          },
+          "size": {
+            "width": 170,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "Wed",
+          "fontSize": 14.4,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_2_date",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 298,
+            "y": 982.6
+          },
+          "size": {
+            "width": 170,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "11",
+          "fontSize": 25.8,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_3_bg",
+          "type": "shape",
+          "name": "Day",
+          "position": {
+            "x": 514,
+            "y": 896
+          },
+          "size": {
+            "width": 170,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.18)",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "lb1_day_3_name",
+          "type": "text",
+          "name": "Day (sample)",
+          "position": {
+            "x": 514,
+            "y": 919
+          },
+          "size": {
+            "width": 170,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "Thu",
+          "fontSize": 14.4,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_3_date",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 514,
+            "y": 982.6
+          },
+          "size": {
+            "width": 170,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "12",
+          "fontSize": 25.8,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_4_bg",
+          "type": "shape",
+          "name": "Day",
+          "position": {
+            "x": 730,
+            "y": 896
+          },
+          "size": {
+            "width": 170,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.18)",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "lb1_day_4_name",
+          "type": "text",
+          "name": "Day (sample)",
+          "position": {
+            "x": 730,
+            "y": 919
+          },
+          "size": {
+            "width": 170,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "Fri",
+          "fontSize": 14.4,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_4_date",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 730,
+            "y": 982.6
+          },
+          "size": {
+            "width": 170,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "13",
+          "fontSize": 25.8,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_5_bg",
+          "type": "shape",
+          "name": "Day",
+          "position": {
+            "x": 946,
+            "y": 896
+          },
+          "size": {
+            "width": 170,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.18)",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "lb1_day_5_name",
+          "type": "text",
+          "name": "Day (sample)",
+          "position": {
+            "x": 946,
+            "y": 919
+          },
+          "size": {
+            "width": 170,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "Sat",
+          "fontSize": 14.4,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb1_day_5_date",
+          "type": "text",
+          "name": "Date (sample)",
+          "position": {
+            "x": 946,
+            "y": 982.6
+          },
+          "size": {
+            "width": 170,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb1_days",
+          "groupName": "Week days",
+          "content": "14",
+          "fontSize": 25.8,
+          "color": "#FFF1CF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#E9B246",
+        "color2": "#CC8930",
+        "angle": 180
+      }
+    },
+    {
+      "id": "larderbee_2",
+      "name": "List your pantry in a tap",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#FBF4D8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb2_kitchen",
+          "type": "image",
+          "name": "Kitchen (picture)",
+          "position": {
+            "x": 0,
+            "y": 900
+          },
+          "size": {
+            "width": 1206,
+            "height": 1722
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/data/projects/larderbee-kitchen.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "lb2_hand",
+          "type": "image",
+          "name": "Hand (library photo)",
+          "position": {
+            "x": 96.7,
+            "y": 1394.3
+          },
+          "size": {
+            "width": 1460,
+            "height": 1366.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_phone",
+          "groupName": "Hand and phone",
+          "imageSrc": "/elements/images/touch/touch-as522881486-tipped.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 66.1,
+            "y": 546.6
+          },
+          "size": {
+            "width": 1083.7,
+            "height": 1886.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_phone",
+          "groupName": "Hand and phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/larderbee-screen-scan.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "styleType": "3d-studio",
+          "rotation3d": {
+            "yaw": 0,
+            "pitch": 20,
+            "roll": 0
+          },
+          "lens3d": 50,
+          "bodyColor3d": "#1C1C1E"
+        },
+        {
+          "id": "lb2_scan_glow",
+          "type": "shape",
+          "name": "Scan glow",
+          "position": {
+            "x": 100,
+            "y": 1000
+          },
+          "size": {
+            "width": 1010,
+            "height": 306
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_phone",
+          "groupName": "Hand and phone",
+          "shapeType": "rectangle",
+          "fillColor": "#5DBB63",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(93,187,99,0)",
+            "color2": "rgba(93,187,99,0.72)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb2_scan_line",
+          "type": "shape",
+          "name": "Scan line",
+          "position": {
+            "x": 51,
+            "y": 1305
+          },
+          "size": {
+            "width": 1079,
+            "height": 16
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 28,
+            "color": "rgba(70,210,90,0.95)"
+          },
+          "groupId": "lb2_phone",
+          "groupName": "Hand and phone",
+          "shapeType": "rectangle",
+          "fillColor": "#F2FFF2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "lb2_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 170.1,
+            "y": 68.3
+          },
+          "size": {
+            "width": 882,
+            "height": 229
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_head",
+          "groupName": "Headline",
+          "content": "List your",
+          "fontSize": 52.8,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.26
+        },
+        {
+          "id": "lb2_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 97,
+            "y": 305
+          },
+          "size": {
+            "width": 585,
+            "height": 189
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.12)"
+          },
+          "groupId": "lb2_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#DFA247",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 94.5,
+          "fillGradient": {
+            "color1": "#E7B25A",
+            "color2": "#DA9C40",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb2_fridge",
+          "type": "image",
+          "name": "Fridge (library picture)",
+          "position": {
+            "x": 142,
+            "y": 255
+          },
+          "size": {
+            "width": 107.7,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_head",
+          "groupName": "Headline",
+          "imageSrc": "/elements/images/objects/object-fridge.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb2_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 236,
+            "y": 316.1
+          },
+          "size": {
+            "width": 438,
+            "height": 146
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_head",
+          "groupName": "Headline",
+          "content": "pantry",
+          "fontSize": 33.6,
+          "color": "#FFFBDF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb2_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 669.3,
+            "y": 315.1
+          },
+          "size": {
+            "width": 509,
+            "height": 155
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_head",
+          "groupName": "Headline",
+          "content": "in a tap",
+          "fontSize": 35.7,
+          "color": "#5C3B24",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.45
+        },
+        {
+          "id": "lb2_note_1",
+          "type": "text",
+          "name": "Note",
+          "position": {
+            "x": 0,
+            "y": 2417
+          },
+          "size": {
+            "width": 472,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 10,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "lb2_note",
+          "groupName": "Caption",
+          "content": "plus",
+          "fontSize": 30,
+          "color": "#FFF8E6",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb2_note_tag",
+          "type": "shape",
+          "name": "Barcode label",
+          "position": {
+            "x": 378,
+            "y": 2436
+          },
+          "size": {
+            "width": 72,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 10,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "lb2_note",
+          "groupName": "Caption",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFBF0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "lb2_note_bars",
+          "type": "shape",
+          "name": "Barcode",
+          "position": {
+            "x": 386,
+            "y": 2451
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb2_note",
+          "groupName": "Caption",
+          "shapeType": "custom-svg",
+          "fillColor": "#2B2420",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M3 5h2v14H3zM6.5 5h1v14h-1zM9 5h2.5v14H9zM13 5h1v14h-1zM15.5 5h2v14h-2zM19 5h1.5v14H19z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "lb2_note_2",
+          "type": "text",
+          "name": "Note",
+          "position": {
+            "x": 443,
+            "y": 2417
+          },
+          "size": {
+            "width": 720,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 10,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "lb2_note",
+          "groupName": "Caption",
+          "content": "barcode scanning",
+          "fontSize": 30,
+          "color": "#FFF8E6",
+          "fontFamily": "Caveat",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ]
+    },
+    {
+      "id": "larderbee_3",
+      "name": "Recipes that fit your fridge today",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#DA9E3B",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb3_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 56.8,
+            "y": 95.6
+          },
+          "size": {
+            "width": 1093,
+            "height": 175
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_head",
+          "groupName": "Headline",
+          "content": "Recipes that fit",
+          "fontSize": 40.2,
+          "color": "#FFFCEB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.05
+        },
+        {
+          "id": "lb3_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 102,
+            "y": 285
+          },
+          "size": {
+            "width": 1007,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.1)"
+          },
+          "groupId": "lb3_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDE3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 107
+        },
+        {
+          "id": "lb3_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 50,
+            "y": 319.2
+          },
+          "size": {
+            "width": 1107,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_head",
+          "groupName": "Headline",
+          "content": "your fridge today",
+          "fontSize": 36,
+          "color": "#D9963A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "lb3_mushroom",
+          "type": "image",
+          "name": "Mushroom (library picture)",
+          "position": {
+            "x": -66,
+            "y": 684
+          },
+          "size": {
+            "width": 122,
+            "height": 98.5
+          },
+          "rotation": 18,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-mushroom.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_tomato",
+          "type": "image",
+          "name": "Tomato (library picture)",
+          "position": {
+            "x": 119.5,
+            "y": 665.2
+          },
+          "size": {
+            "width": 103,
+            "height": 99.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "imageSrc": "/elements/images/objects/object-tomato.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_carrot",
+          "type": "image",
+          "name": "Carrot (library picture)",
+          "position": {
+            "x": 302,
+            "y": 621
+          },
+          "size": {
+            "width": 121.6,
+            "height": 159
+          },
+          "rotation": 75,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "imageSrc": "/elements/images/objects/object-carrot.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_drumstick",
+          "type": "image",
+          "name": "Drumstick (library picture)",
+          "position": {
+            "x": 524.1,
+            "y": 590.4
+          },
+          "size": {
+            "width": 205.5,
+            "height": 258.5
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "imageSrc": "/elements/images/objects/object-drumstick.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_broccoli",
+          "type": "image",
+          "name": "Broccoli (library picture)",
+          "position": {
+            "x": 793.4,
+            "y": 649.3
+          },
+          "size": {
+            "width": 149.6,
+            "height": 133.1
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "imageSrc": "/elements/images/objects/object-broccoli.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_egg",
+          "type": "image",
+          "name": "Egg (library picture)",
+          "position": {
+            "x": 994.2,
+            "y": 660
+          },
+          "size": {
+            "width": 89.7,
+            "height": 118
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "imageSrc": "/elements/images/objects/object-egg.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_peapod",
+          "type": "image",
+          "name": "Pea pod (library picture)",
+          "position": {
+            "x": 1146,
+            "y": 690
+          },
+          "size": {
+            "width": 170,
+            "height": 46.1
+          },
+          "rotation": -40,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-pea-pod.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_count_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 295,
+            "y": 926
+          },
+          "size": {
+            "width": 326,
+            "height": 107
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "shapeType": "rectangle",
+          "fillColor": "#AD7529",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 53.5
+        },
+        {
+          "id": "lb3_count_text",
+          "type": "text",
+          "name": "Highlight text",
+          "position": {
+            "x": 266,
+            "y": 923.8
+          },
+          "size": {
+            "width": 382,
+            "height": 99
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "content": "Matched",
+          "fontSize": 22.8,
+          "color": "#FFF4D0",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6
+        },
+        {
+          "id": "lb3_count_more",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 616.5,
+            "y": 921.5
+          },
+          "size": {
+            "width": 331,
+            "height": 102
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_food",
+          "groupName": "Food and label",
+          "content": "for you",
+          "fontSize": 23.4,
+          "color": "#FFFCEB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 46,
+            "y": 1140
+          },
+          "size": {
+            "width": 1109,
+            "height": 850
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 64,
+            "color": "rgba(110,60,10,0.18)"
+          },
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "lb3_card_photo",
+          "type": "image",
+          "name": "Recipe photo (picture)",
+          "position": {
+            "x": 61,
+            "y": 1145
+          },
+          "size": {
+            "width": 1084,
+            "height": 514
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "imageSrc": "/data/projects/larderbee-recipe-bowl.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "lb3_dish",
+          "type": "text",
+          "name": "Recipe (sample)",
+          "position": {
+            "x": 100,
+            "y": 1685.5
+          },
+          "size": {
+            "width": 1000,
+            "height": 97
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "Shrimp avocado salad",
+          "fontSize": 22.2,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_meta",
+          "type": "text",
+          "name": "Time and calories (sample)",
+          "position": {
+            "x": 100,
+            "y": 1792.8
+          },
+          "size": {
+            "width": 900,
+            "height": 61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "25 min · 480 kcal · serves 2",
+          "fontSize": 13.8,
+          "color": "#8C7B68",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_have_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 102,
+            "y": 1883
+          },
+          "size": {
+            "width": 427,
+            "height": 61
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#DDF3E1",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30.5
+        },
+        {
+          "id": "lb3_have_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 121.5,
+            "y": 1894
+          },
+          "size": {
+            "width": 39,
+            "height": 39
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#2E8B4A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5.4656,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "lb3_have_text",
+          "type": "text",
+          "name": "Ingredients you have (sample)",
+          "position": {
+            "x": 164.7,
+            "y": 1889.7
+          },
+          "size": {
+            "width": 359.9,
+            "height": 45
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "You have 5 of 6",
+          "fontSize": 10.2,
+          "color": "#2E8B4A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_row_1_bg",
+          "type": "shape",
+          "name": "Recipe row",
+          "position": {
+            "x": 46,
+            "y": 2025
+          },
+          "size": {
+            "width": 1109,
+            "height": 204
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 40,
+            "color": "rgba(110,60,10,0.14)"
+          },
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "lb3_row_1_tile",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 87,
+            "y": 2061
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF0DB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 32
+        },
+        {
+          "id": "lb3_row_1_photo",
+          "type": "image",
+          "name": "Food (library photo)",
+          "position": {
+            "x": 93,
+            "y": 2067
+          },
+          "size": {
+            "width": 120,
+            "height": 119.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "imageSrc": "/elements/images/food-drink/food-drink-as834740214.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_row_1_name",
+          "type": "text",
+          "name": "Recipe (sample)",
+          "position": {
+            "x": 250,
+            "y": 2058.3
+          },
+          "size": {
+            "width": 860,
+            "height": 65
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "Chicken avocado plate",
+          "fontSize": 15,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_row_1_have_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 252,
+            "y": 2137
+          },
+          "size": {
+            "width": 330,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#DDF3E1",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 27
+        },
+        {
+          "id": "lb3_row_1_have_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 269.3,
+            "y": 2146.7
+          },
+          "size": {
+            "width": 34.6,
+            "height": 34.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#2E8B4A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.838400000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "lb3_row_1_have_text",
+          "type": "text",
+          "name": "Ingredients you have (sample)",
+          "position": {
+            "x": 307.2,
+            "y": 2143
+          },
+          "size": {
+            "width": 270.6,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "You have 4 of 5",
+          "fontSize": 9,
+          "color": "#2E8B4A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_row_2_bg",
+          "type": "shape",
+          "name": "Recipe row",
+          "position": {
+            "x": 46,
+            "y": 2259
+          },
+          "size": {
+            "width": 1109,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 40,
+            "color": "rgba(110,60,10,0.14)"
+          },
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "lb3_row_2_tile",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 87,
+            "y": 2300
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FDEBD3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 32
+        },
+        {
+          "id": "lb3_row_2_photo",
+          "type": "image",
+          "name": "Food (library photo)",
+          "position": {
+            "x": 93,
+            "y": 2306
+          },
+          "size": {
+            "width": 120,
+            "height": 74.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "imageSrc": "/elements/images/food-drink/food-drink-as565185576.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_row_2_name",
+          "type": "text",
+          "name": "Recipe (sample)",
+          "position": {
+            "x": 250,
+            "y": 2292.3
+          },
+          "size": {
+            "width": 860,
+            "height": 65
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "Crispy chicken burger",
+          "fontSize": 15,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_row_2_have_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 252,
+            "y": 2371
+          },
+          "size": {
+            "width": 330,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#DDF3E1",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 27
+        },
+        {
+          "id": "lb3_row_2_have_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 269.3,
+            "y": 2380.7
+          },
+          "size": {
+            "width": 34.6,
+            "height": 34.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#2E8B4A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.838400000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "lb3_row_2_have_text",
+          "type": "text",
+          "name": "Ingredients you have (sample)",
+          "position": {
+            "x": 307.2,
+            "y": 2377
+          },
+          "size": {
+            "width": 270.6,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "You have 3 of 4",
+          "fontSize": 9,
+          "color": "#2E8B4A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_row_3_bg",
+          "type": "shape",
+          "name": "Recipe row",
+          "position": {
+            "x": 46,
+            "y": 2504
+          },
+          "size": {
+            "width": 1109,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 40,
+            "color": "rgba(110,60,10,0.14)"
+          },
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48
+        },
+        {
+          "id": "lb3_row_3_tile",
+          "type": "shape",
+          "name": "Photo tile",
+          "position": {
+            "x": 87,
+            "y": 2545
+          },
+          "size": {
+            "width": 132,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FDEEF2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 32
+        },
+        {
+          "id": "lb3_row_3_photo",
+          "type": "image",
+          "name": "Food (library photo)",
+          "position": {
+            "x": 93,
+            "y": 2551
+          },
+          "size": {
+            "width": 120,
+            "height": 86.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "imageSrc": "/data/projects/calora-as180087870.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "lb3_row_3_name",
+          "type": "text",
+          "name": "Recipe (sample)",
+          "position": {
+            "x": 250,
+            "y": 2537.3
+          },
+          "size": {
+            "width": 860,
+            "height": 65
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb3_card",
+          "groupName": "Recipe cards",
+          "content": "Summer berry oat bowl",
+          "fontSize": 15,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb3_pan",
+          "type": "image",
+          "name": "Frying pan (library picture)",
+          "position": {
+            "x": -4,
+            "y": 2464
+          },
+          "size": {
+            "width": 716,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-skillet-corner.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#E9B246",
+        "color2": "#CC8930",
+        "angle": 180
+      }
+    },
+    {
+      "id": "larderbee_4",
+      "name": "Use it up before it's off",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F7F4E3",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb4_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 244.5,
+            "y": 74.8
+          },
+          "size": {
+            "width": 717,
+            "height": 195
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb4_head",
+          "groupName": "Headline",
+          "content": "Use it up",
+          "fontSize": 45,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.57
+        },
+        {
+          "id": "lb4_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 204,
+            "y": 275
+          },
+          "size": {
+            "width": 793,
+            "height": 193
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.12)"
+          },
+          "groupId": "lb4_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#DFA247",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 96.5,
+          "fillGradient": {
+            "color1": "#E7B25A",
+            "color2": "#DA9C40",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb4_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 179.3,
+            "y": 300.8
+          },
+          "size": {
+            "width": 839,
+            "height": 153
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb4_head",
+          "groupName": "Headline",
+          "content": "before it's off",
+          "fontSize": 35.1,
+          "color": "#FFFBDF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.75
+        },
+        {
+          "id": "lb4_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 245.7,
+            "y": 492.3
+          },
+          "size": {
+            "width": 716,
+            "height": 147
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb4_head",
+          "groupName": "Headline",
+          "content": "and bin less",
+          "fontSize": 33.9,
+          "color": "#5C3B24",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.69
+        },
+        {
+          "id": "lb4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 92,
+            "y": 1140
+          },
+          "size": {
+            "width": 1033,
+            "height": 2169
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(110,60,10,0.24)"
+          },
+          "groupId": "lb4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/larderbee-screen-soon.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1E1A17"
+        },
+        {
+          "id": "lb4_note_bg",
+          "type": "shape",
+          "name": "Notification card",
+          "position": {
+            "x": 76,
+            "y": 748
+          },
+          "size": {
+            "width": 1054,
+            "height": 244
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 26,
+            "blur": 64,
+            "color": "rgba(110,60,10,0.2)"
+          },
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 54
+        },
+        {
+          "id": "lb4_note_icon_tile",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 118.5,
+            "y": 759.6
+          },
+          "size": {
+            "width": 174,
+            "height": 174
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "shapeType": "rectangle",
+          "fillColor": "#F07F00",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 41.76,
+          "fillGradient": {
+            "color1": "#FFB43A",
+            "color2": "#F07800",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb4_note_icon_jar",
+          "type": "shape",
+          "name": "App icon jar",
+          "position": {
+            "x": 118.5,
+            "y": 759.6
+          },
+          "size": {
+            "width": 174,
+            "height": 174
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M36 23.5A3.5 3.5 0 0 1 39.5 20H60.5A3.5 3.5 0 0 1 64 23.5V30.5A3.5 3.5 0 0 1 60.5 34H39.5A3.5 3.5 0 0 1 36 30.5ZM33 37H67A9 9 0 0 1 76 46V73A11 11 0 0 1 65 84H35A11 11 0 0 1 24 73V46A9 9 0 0 1 33 37Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb4_note_icon_label",
+          "type": "shape",
+          "name": "App icon label",
+          "position": {
+            "x": 118.5,
+            "y": 759.6
+          },
+          "size": {
+            "width": 174,
+            "height": 174
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD08A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M36 53H64A4 4 0 0 1 68 57V65A4 4 0 0 1 64 69H36A4 4 0 0 1 32 65V57A4 4 0 0 1 36 53Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb4_note_icon_leaf",
+          "type": "shape",
+          "name": "App icon leaf",
+          "position": {
+            "x": 118.5,
+            "y": 759.6
+          },
+          "size": {
+            "width": 174,
+            "height": 174
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "shapeType": "custom-svg",
+          "fillColor": "#3DBE5A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M58 19C59 10 67 5 78 6C78 16 71 22 61 21C60.2 20.9 59 20.2 58 19Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "lb4_note_app",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 323.6,
+            "y": 782.5
+          },
+          "size": {
+            "width": 500,
+            "height": 51
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "content": "Larderbee",
+          "fontSize": 11.4,
+          "color": "#1A1411",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb4_note_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 933.4,
+            "y": 798.5
+          },
+          "size": {
+            "width": 160,
+            "height": 43
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "content": "now",
+          "fontSize": 9.6,
+          "color": "#8C7B68",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb4_note_title",
+          "type": "text",
+          "name": "Food and date (sample)",
+          "position": {
+            "x": 322,
+            "y": 846.2
+          },
+          "size": {
+            "width": 780,
+            "height": 51
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "content": "Your spinach is best by tomorrow",
+          "fontSize": 11.4,
+          "color": "#1A1411",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb4_note_text",
+          "type": "text",
+          "name": "Suggestion (sample)",
+          "position": {
+            "x": 320.4,
+            "y": 906.1
+          },
+          "size": {
+            "width": 780,
+            "height": 51
+          },
+          "rotation": 1.5,
+          "scale": 1,
+          "groupId": "lb4_note",
+          "groupName": "Notification",
+          "content": "3 recipes can use it up tonight",
+          "fontSize": 11.4,
+          "color": "#5A4A38",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb4_carrot",
+          "type": "image",
+          "name": "Carrot (library picture)",
+          "position": {
+            "x": 909.6,
+            "y": 985.1
+          },
+          "size": {
+            "width": 537.2,
+            "height": 702.2
+          },
+          "rotation": -3,
+          "scale": 1,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-carrot.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FBF6DC",
+        "color2": "#F1F0EA",
+        "angle": 180
+      }
+    },
+    {
+      "id": "larderbee_5",
+      "name": "The list that fills itself",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#DA9E3B",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb5_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 180,
+            "y": 470
+          },
+          "size": {
+            "width": 846,
+            "height": 230
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.9,
+          "blur": 50,
+          "groupId": "lb5_phone",
+          "groupName": "Phone",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF6DA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 115
+        },
+        {
+          "id": "lb5_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 178,
+            "y": 99.7
+          },
+          "size": {
+            "width": 853,
+            "height": 171
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb5_head",
+          "groupName": "Headline",
+          "content": "The list that",
+          "fontSize": 39.3,
+          "color": "#FFFCEB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.33
+        },
+        {
+          "id": "lb5_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 285,
+            "y": 295
+          },
+          "size": {
+            "width": 621,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 70,
+            "color": "rgba(255,247,222,0.95)"
+          },
+          "groupId": "lb5_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDE8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 91.5
+        },
+        {
+          "id": "lb5_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 262.5,
+            "y": 304.8
+          },
+          "size": {
+            "width": 680,
+            "height": 167
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb5_head",
+          "groupName": "Headline",
+          "content": "fills itself",
+          "fontSize": 38.4,
+          "color": "#D9963A",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6
+        },
+        {
+          "id": "lb5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 153,
+            "y": 631
+          },
+          "size": {
+            "width": 905,
+            "height": 1901
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -6,
+            "blur": 70,
+            "color": "rgba(255,244,210,0.8)"
+          },
+          "groupId": "lb5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/larderbee-screen-list.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1E1A17"
+        },
+        {
+          "id": "lb5_banana",
+          "type": "image",
+          "name": "Banana (library picture)",
+          "position": {
+            "x": 786,
+            "y": 1934.1
+          },
+          "size": {
+            "width": 583.3,
+            "height": 695.6
+          },
+          "rotation": 7.5,
+          "scale": 1,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-banana.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#E9B246",
+        "color2": "#CC8930",
+        "angle": 180
+      }
+    },
+    {
+      "id": "larderbee_6",
+      "name": "Stop buying the milk twice",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2D49A",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "lb6_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 144.6,
+            "y": 76.5
+          },
+          "size": {
+            "width": 924,
+            "height": 193
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_head",
+          "groupName": "Headline",
+          "content": "Stop buying",
+          "fontSize": 44.4,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.57
+        },
+        {
+          "id": "lb6_pill_bg",
+          "type": "shape",
+          "name": "Highlight",
+          "position": {
+            "x": 158,
+            "y": 275
+          },
+          "size": {
+            "width": 890,
+            "height": 203
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(110,60,10,0.12)"
+          },
+          "groupId": "lb6_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#DFA247",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 101.5,
+          "fillGradient": {
+            "color1": "#E7B25A",
+            "color2": "#DA9C40",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb6_pill_text",
+          "type": "text",
+          "name": "Title highlight",
+          "position": {
+            "x": 162.5,
+            "y": 298.7
+          },
+          "size": {
+            "width": 881,
+            "height": 162
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_head",
+          "groupName": "Headline",
+          "content": "the milk twice",
+          "fontSize": 37.2,
+          "color": "#FFFBDF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb6_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 92,
+            "y": 636
+          },
+          "size": {
+            "width": 1027,
+            "height": 2157
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(110,60,10,0.24)"
+          },
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/larderbee-screen-house.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1E1A17"
+        },
+        {
+          "id": "lb6_card_bg",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 41,
+            "y": 2101
+          },
+          "size": {
+            "width": 1129,
+            "height": 600
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -8,
+            "blur": 60,
+            "color": "rgba(110,60,10,0.18)"
+          },
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFDF5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "lb6_card_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 394.5,
+            "y": 2152.6
+          },
+          "size": {
+            "width": 421,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "content": "Already home",
+          "fontSize": 19.2,
+          "color": "#1A1411",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb6_card_text",
+          "type": "text",
+          "name": "Who and when (sample)",
+          "position": {
+            "x": 105,
+            "y": 2240.9
+          },
+          "size": {
+            "width": 1000,
+            "height": 59
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "content": "Sam bought milk at 9:12 today",
+          "fontSize": 13.2,
+          "color": "#8C7B68",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "lb6_button_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 117,
+            "y": 2386
+          },
+          "size": {
+            "width": 982,
+            "height": 128
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "shapeType": "rectangle",
+          "fillColor": "#DFA247",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64,
+          "fillGradient": {
+            "color1": "#E7B25A",
+            "color2": "#DA9C40",
+            "angle": 180
+          }
+        },
+        {
+          "id": "lb6_button_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 445,
+            "y": 2416
+          },
+          "size": {
+            "width": 326,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "lb6_phone",
+          "groupName": "Phone and card",
+          "content": "Cross it off",
+          "fontSize": 15.6,
+          "color": "#FFFBDF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#FBEFD3",
+        "color2": "#E6AD47",
+        "angle": 180
+      }
+    }
+  ]
+}

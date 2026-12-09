@@ -985,23 +985,101 @@ function placeDecor(ctx: Ctx, items: Item[], ft: number) {
   }
 }
 
-function placeCrossing(ctx: Ctx) {
+/** Where placeCrossing puts a layer that continues onto the next artboard. */
+function crossingPatch(ctx: Ctx, item: Item): ElementPatch {
   const { r, W2, sy } = ctx;
-  for (const item of r.crossing) {
-    const { el } = item;
-    // A rider keeps to the edge its layer crosses, so the two stay as drawn.
-    const visual = (r.riding.get(el.id) ?? item).box;
-    const box = layoutBox(el);
-    const k = sy;
-    // Which edge is read off the design as drawn. A phone across the left
-    // edge that became a MacBook wider than the artboard crosses both edges
-    // after the swap, and Tickrow's second artboard moved it to the right
-    // edge, away from the part shown on the artboard before.
-    const drawn = ctx.drawn.get((r.riding.get(el.id) ?? item).el.id) ?? visual;
-    const crossesRight = drawn.x + drawn.width > r.width + 1;
-    const x2 = crossesRight ? W2 - (r.width - box.x) * k : box.x * k;
-    ctx.patches.set(el.id, uniformPatch(el, k, { x: box.x, y: box.y }, { x: x2, y: box.y * sy }));
+  const { el } = item;
+  // A rider keeps to the edge its layer crosses, so the two stay as drawn.
+  const visual = (r.riding.get(el.id) ?? item).box;
+  const box = layoutBox(el);
+  const k = sy;
+  // Which edge is read off the design as drawn. A phone across the left
+  // edge that became a MacBook wider than the artboard crosses both edges
+  // after the swap, and Tickrow's second artboard moved it to the right
+  // edge, away from the part shown on the artboard before.
+  const drawn = ctx.drawn.get((r.riding.get(el.id) ?? item).el.id) ?? visual;
+  const crossesRight = drawn.x + drawn.width > r.width + 1;
+  const x2 = crossesRight ? W2 - (r.width - box.x) * k : box.x * k;
+  return uniformPatch(el, k, { x: box.x, y: box.y }, { x: x2, y: box.y * sy });
+}
+
+function placeCrossing(ctx: Ctx) {
+  for (const item of ctx.r.crossing) ctx.patches.set(item.el.id, crossingPatch(ctx, item));
+}
+
+/**
+ * What a word cannot be read over. A shape that runs on (a glow, a ribbon)
+ * draws far less than its box and is often under the words by design.
+ */
+const PICTURE_TYPES: ReadonlySet<string> = new Set(['image', 'device', 'video', 'video-device']);
+
+/**
+ * Roughly where a line's small letters and its capitals start, in em from
+ * the middle of the line (negative is above it), in most fonts: the letters
+ * sit in the middle of the line's height whatever the line height. A
+ * picture's box often reaches a little below what it draws, so only the
+ * small letters' top is taken as certain. Formpal's phone stops 0.23 em
+ * above the middle of "Describe it." and clears it; Orlume's camera stopped
+ * 0.01 em above the middle of "Snow at noon," and hid the tops of its letters.
+ */
+const SMALL_LETTERS_TOP = -0.15;
+const CAPITALS_TOP = -0.4;
+
+/**
+ * Whether a picture that continues onto the next artboard comes down over the
+ * first line of a row set from the bottom with its top at `top2`. Text set up
+ * from the bottom grows with its type while such a picture keeps its height
+ * down the artboard (placeCrossing), so the two can meet. 'letters': the
+ * picture reaches past the top of the small letters, and the design kept it
+ * above them. 'line': it reaches further into the line than the design had
+ * it, or than the capitals' top if the design left more room than that. A
+ * picture counts only over the point every line of the text touches: its
+ * left end, its middle or its right end, by its alignment. Beside the words,
+ * inside a wide box, it hides nothing.
+ */
+function crossingOverRow(ctx: Ctx, sized: SizedRow, top2: number): 'clear' | 'line' | 'letters' {
+  let found: 'clear' | 'line' | 'letters' = 'clear';
+  for (const text of sized.texts) {
+    const el = text.item.el as TextElementProps;
+    if (el.rotation % 360 !== 0) continue;
+    const design = layoutBox(el);
+    const now: Bounds = { ...text.box, y: top2 + text.box.y };
+    const at = el.textAlign === 'right' ? now.x + now.width : el.textAlign === 'center' ? now.x + now.width / 2 : now.x;
+    // The middle of the first line. Text is centred down its box, so in a box
+    // taller than its lines the first one starts lower.
+    const lineHeight = el.lineHeight || 1.2;
+    const middleOf = (b: Bounds, k: number) => {
+      const sizeAt: TextElementProps = {
+        ...el,
+        scale: 1,
+        size: { width: b.width, height: b.height },
+        fontSize: el.fontSize * k,
+        ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * k } : null),
+        ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * k } : null),
+      };
+      const needs = measured(ctx, sizeAt);
+      const firstTop = needs > 0 ? b.y + Math.max(0, (b.height - needs) / 2) : b.y;
+      return firstTop + ((el.fontSize * k) / 0.3) * lineHeight * 0.5;
+    };
+    const designScale = el.scale || 1;
+    let middle: number | null = null;
+    let middle2: number | null = null;
+    for (const item of ctx.r.crossing) {
+      if (!PICTURE_TYPES.has(item.el.type) || item.box.y >= design.y) continue;
+      const after = boxAfter(item.el, crossingPatch(ctx, item));
+      if (after.x > at || after.x + after.width < at) continue;
+      middle ??= middleOf(design, designScale);
+      middle2 ??= middleOf(now, text.fontScale);
+      // In em of each one's own type, so the line growing is not counted against it.
+      const reach = (item.box.y + item.box.height - middle) / ((el.fontSize * designScale) / 0.3);
+      const reach2 = (after.y + after.height - middle2) / ((el.fontSize * text.fontScale) / 0.3);
+      // Over the letters in the design too: the designer's choice.
+      if (reach > SMALL_LETTERS_TOP) continue;
+      if (reach2 > SMALL_LETTERS_TOP) return 'letters';
+      if (reach2 > Math.max(reach, CAPITALS_TOP) + 0.01) found = 'line';
+    }
   }
+  return found;
 }
 
 /** Where an element's patch puts it, as a box on the new artboard. */
@@ -1430,6 +1508,8 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
   const column: Column = { x: 0, width: W2, sourceX: 0, sourceWidth: r.width };
 
   let ft = ft0;
+  // Set once a picture that runs onto the next artboard came over the letters below (crossingOverRow).
+  let clearing = false;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const margin = Math.min(sy, ft);
     const sizedAbove = above.map((row) => sizeRow(ctx, row, ft, column, 'source'));
@@ -1455,6 +1535,19 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
       const gap = i === sizedBelow.length - 1 ? Math.max(0, belowGaps[i]) * margin : gapAfterScaling(ctx, belowGaps[i], ft);
       yb -= gap + sizedBelow[i].height;
       belowTops[i] = yb;
+    }
+    // A picture that runs onto the next artboard can come down over the text
+    // set up from the bottom: Orlume's camera, across its second artboard's
+    // left edge, lay over "Snow at noon," on an iPad and on Android. Smaller
+    // type, and try again: once the picture is over the letters, until it is
+    // back where the design had it, or above the capitals.
+    if (below.length > 0 && attempt < 4) {
+      const over = crossingOverRow(ctx, sizedBelow[0], belowTops[0]);
+      if (over === 'letters' || (clearing && over === 'line')) {
+        clearing = true;
+        ft *= 0.88;
+        continue;
+      }
     }
 
     // Text that sat beside the devices now sits over them, so the devices get

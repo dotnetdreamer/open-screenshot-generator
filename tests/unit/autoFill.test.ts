@@ -174,6 +174,26 @@ test('a board the shots left cannot fill whole is passed over when the rest fit 
   assert.equal(result.trimmed, 1);
 });
 
+// Orlume's shape: two art boards in a row after the first phone, and one at the end.
+const orlumeLike = () =>
+  template([
+    board('b1', phones('p1')),
+    board('b2', []),
+    board('b3', []),
+    board('b4', phones('p4')),
+    board('b5', phones('p5')),
+    board('b6', []),
+  ]);
+
+test('two boards without a phone in a row stay together', () => {
+  const full = fillTemplate(orlumeLike(), three());
+  assert.deepEqual(full.project.projectData?.map((b) => b.id), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], 'every phone filled keeps every board');
+  assert.equal(full.trimmed, 0);
+  const one = fillTemplate(orlumeLike(), [shot('s1', 'iphone-15-pro')]);
+  assert.deepEqual(one.project.projectData?.map((b) => b.id), ['b1', 'b2', 'b3'], 'the art boards after the filled phone stay, the ones after dropped phones go');
+  assert.equal(one.trimmed, 3);
+});
+
 test('the slots Quick start lights up are the ones the fill uses', () => {
   const owners = slotOwners(tickrowLike(), three(), 'trim');
   assert.deepEqual(Object.fromEntries(owners), { p2: 0, p4: 1, p7: 2 });

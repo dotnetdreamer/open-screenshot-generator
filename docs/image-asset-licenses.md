@@ -37,6 +37,7 @@ ID (`<group>-as<ID>.png`) so every file traces to its Stock page at
 | touch-as703311334.png | 703311334 | Woman hand touching virtual screen isolated on white background |
 | touch-as727752847.png | 727752847 | Hand touching or pointing on isolated background |
 | touch-as522881486.png | 522881486 | Black hand holding phone facing camera isolated on white background. (licensed 2026-11-25) |
+| touch-as522881486-tipped.png | 522881486 | The same photo with its phone cut out and fitted to a phone tipped back: the thumb and palm drawn a little shorter, and the third fingertip copied once as a fourth (licensed 2026-11-25) |
 
 ### Girls
 
@@ -295,13 +296,24 @@ in editable templates, not standalone downloads.
 | repwell-fitness-screen-meals.jpg | 565185576, 180087870 | App screen with food-drink-as565185576 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
 | repwell-fitness-screen-macros.jpg | 565185576, 208931948, 180087870 | App screen with food-drink-as565185576, food-drink-as208931948 and calora-as180087870 as small meal pictures (sections 1 and 4) | repwell-fitness.json |
 | dingly-reminders-screen-family.png | 244803340, 488338515, 171305309, 303512281 | App screen with small round head crops of those portraits beside the shared list's people and tasks (section 1) | dingly-reminders.json |
+| orlume-portraits-style-*.jpg (linen, sunset, snow, sea, autumn, neon, noir, velvet, dunes, bloom, rooftop, lights) | 555020605 | portrait-as555020605 set in twelve scenes drawn in code, with colour grades and light layers masked to her outline; in each her jacket and top are recoloured, and she is framed from a close-up to a far shot, some of them mirrored (section 1) | orlume-portraits.json |
+| orlume-portraits-avatar-linen.jpg, -velvet.jpg, -sea.jpg | 555020605 | Head crops of portrait-as555020605 in three of those scenes (section 1) | orlume-portraits.json |
+| orlume-portraits-screen-add.jpg, -styles.jpg, -shoot.jpg | 555020605 | App screens with portrait-as555020605 in those scenes, as the selfie, the style grid and the finished shoot (section 1) | orlume-portraits.json |
+| orlume-portraits-clip.jpg | 555020605 | portrait-as555020605 in a park drawn in code, behind a drawn hedge, with her jacket and top recoloured cream and olive, as the frame of a short clip (section 1) | orlume-portraits.json |
+| larderbee-screen-plan.jpg | 180087870, 208931948, 834740214, 555020605 | App screen with calora-as180087870 (this section), food-drink-as208931948 and food-drink-as834740214 as meal pictures, and a small round head crop of portrait-as555020605 as the profile picture (section 1) | larderbee-pantry.json |
+| larderbee-screen-scan.jpg | 208931948, 180087870, 438421128, 564036246, 598694052, 964112254, 522536425, 299431825, 377891922 | Camera screen over a fridge drawn in code, its shelves holding food-drink-as208931948, calora-as180087870, calora-as438421128 (this section) and the tomato, avocado, mandarin, lettuce, spinach and cucumber photos food-drink-as564036246-whole, -as598694052, -as964112254, -as522536425, -as299431825 and -as377891922 (section 1); the cartons, yogurt cups and eggs are drawn | larderbee-pantry.json |
+| larderbee-screen-soon.jpg | 299431825, 564036246, 598694052, 375635271, 555020605 | App screen with food-drink-as299431825, food-drink-as564036246-whole, food-drink-as598694052 and food-drink-as375635271 as small food pictures, and a head crop of portrait-as555020605 as the profile picture (section 1) | larderbee-pantry.json |
+| larderbee-screen-list.jpg | 555020605 | App screen with a small round head crop of portrait-as555020605 as the profile picture (section 1); its food icons are drawn | larderbee-pantry.json |
+| larderbee-screen-house.jpg | 555020605, 244803340, 187373690, 168466766 | App screen with small round head crops of those portraits beside the household's people (section 1) | larderbee-pantry.json |
+| larderbee-recipe-bowl.jpg | 208931948 | food-drink-as208931948 (section 1) on a grey table drawn in code, with a drawn shadow and light | larderbee-pantry.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
 a drawn golf course, and the backdrops askadeck-backdrop-sea.png,
 askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
-stood, the setting is filled in from its own colours either side.
+stood, the setting is filled in from its own colours either side. So is
+larderbee-kitchen.jpg, a kitchen drawn in soft shapes and blurred.
 
 ## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
@@ -529,3 +541,38 @@ messaging service. The messages, senders, codes, times and counts are made up;
 the phone number is in the 555 0100 to 0199 block set aside for fiction, and the
 addresses use example.com. Board 3 also uses a hand photo from the Touch group
 (section 1).
+
+The silver vintage camera (object-vintage-camera) is a 3D model built in code
+for the Orlume template and rendered with three.js (MIT License). It is a
+made-up 35 mm rangefinder drawn from our own measurements, with no maker's name,
+logo or model mark. The code is in
+`.claude/skills/template-art/scripts/art3d/camera.js`. The Orlume demo screens
+(`public/data/projects/orlume-portraits-screen-*.jpg`) are HTML written for this
+project and set in Bricolage Grotesque and Inter Tight (both SIL Open Font
+License). The style cards, the profile pictures and the clip on board 3 are one
+library portrait in scenes drawn in code, her clothes recoloured for each look
+(section 4). The app (Orlume), its
+mark, the style names, the counts and the handle are made up. The boards also
+use the glossy heart (object-heart) from this section.
+
+The carrot, banana, tomato, broccoli, mushroom, pea pod, egg, roast chicken
+drumstick, frying pan and small fridge (object-carrot, object-banana,
+object-tomato, object-broccoli, object-mushroom, object-pea-pod, object-egg,
+object-drumstick, object-skillet and object-fridge) are 3D models built in code
+for the Larderbee template and rendered with three.js (MIT License). The pan and
+the fridge are generic designs from our own measurements, with no maker's name,
+logo or model mark. The code is in
+`.claude/skills/template-art/scripts/art3d/pantry.js`. object-skillet-corner is
+the part of that pan the third Larderbee board shows in its lower left corner,
+cut from a bigger render of it by
+`.claude/skills/template-art/scripts/tools/corner-pan.js`. The Larderbee demo
+screens (`public/data/projects/larderbee-screen-*.jpg`) are HTML written for
+this project and set in Plus Jakarta Sans, and the boards in Fredoka, Plus
+Jakarta Sans and Caveat (all SIL Open Font License); the library photos in the
+screens are listed in section 4. The boards also use food-drink-as834740214 and
+food-drink-as565185576 (section 1) and calora-as180087870 (section 4) as recipe
+pictures, and touch-as522881486-tipped, the deep-tone hand photo with its
+phone cut out, made by `.claude/skills/template-art/scripts/tools/tip-hand.js`
+(section 1). The app (Larderbee), its jar mark, the recipes, the household's
+names, the times, counts and the rating are made up, and no screen or board
+shows a real brand, shop or app.
