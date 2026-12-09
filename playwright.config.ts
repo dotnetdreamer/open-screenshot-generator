@@ -32,6 +32,9 @@ const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: './tests/e2e/specs',
   outputDir: './tests/e2e/.artifacts',
+  // On a Mac, stops a run before WebKit's GPU process can take the machine's
+  // memory and end the user's login session (it happened four times).
+  globalSetup: './tests/e2e/memory-guard.ts',
   snapshotDir: './tests/e2e/snapshots',
 
   // The editor is heavy: it boots Dexie, loads a template catalogue and
@@ -43,8 +46,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // Every worker is another editor booting three.js and a template catalogue,
-  // so more workers is not faster past a point.
-  workers: process.env.CI ? 2 : 4,
+  // so more workers is not faster past a point, and a 16 GB Mac shared with
+  // other work can't hold more than two. WebKit projects get one (below).
+  workers: 2,
 
   reporter: process.env.CI
     ? [['github'], ['html', { outputFolder: 'tests/e2e/.report', open: 'never' }], ['list']]
@@ -74,6 +78,8 @@ export default defineConfig({
     {
       name: 'desktop',
       metadata: { platform: 'desktop' },
+      // One WebKit at a time: its GPU process grows for as long as the browser lives.
+      workers: 1,
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 1440, height: 900 },
@@ -92,6 +98,7 @@ export default defineConfig({
       // Web on WebKit, i.e. Safari users. Opt in with --project.
       name: 'web-webkit',
       metadata: { platform: 'web' },
+      workers: 1,
       use: {
         ...devices['Desktop Safari'],
         viewport: { width: 1600, height: 1000 },
@@ -102,6 +109,8 @@ export default defineConfig({
       // path). Opt in with --project.
       name: 'web-mobile',
       metadata: { platform: 'web' },
+      // An iPad is WebKit too.
+      workers: 1,
       use: { ...devices['iPad (gen 7) landscape'] },
     },
   ],

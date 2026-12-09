@@ -23,6 +23,7 @@ import {
   popularityRange,
   popularityRequest,
   popularityTrend,
+  PopularityUnreadable,
   readPopularityRows,
   sinceWords,
   tierOf,
@@ -130,16 +131,13 @@ test('the rows of a term in several genres make one point a week, the highest ke
   ]);
 });
 
-test('terms are read as Growth keeps them, and rows that make no sense are dropped', () => {
+test('terms are read as Growth keeps them, a null score is no score, and a row of another shape makes the page unreadable', () => {
   const rows = readPopularityRows({
     result: {
       rows: [
         { week: '2026-11-15', searchTerm: '  Ludo   KING ', searchPopularity1to100: '77' },
         { week: '2026-11-15', searchTerm: 'too high', searchPopularity1to100: 140, searchPopularity1to5: 9 },
         { week: '2026-11-15', searchTerm: 'no score', searchPopularity1to100: null },
-        { week: '2026-11-15', searchPopularity1to100: 50 },
-        { week: 'last week', searchTerm: 'bad week', searchPopularity1to100: 50 },
-        'not a row',
       ],
     },
   });
@@ -147,8 +145,21 @@ test('terms are read as Growth keeps them, and rows that make no sense are dropp
     { term: 'ludo king', week: '2026-11-08', score: 77, tier: 4 },
     { term: 'too high', week: '2026-11-08', score: 100, tier: 5 },
   ]);
-  assert.deepEqual(readPopularityRows({ error: { code: 'INVALID_ARGUMENT' } }), []);
-  assert.deepEqual(readPopularityRows(null), []);
+  // Each is a row Apple changed. Passed over, its term would show "no score"
+  // (the eighth audit's review), so the page says nothing instead.
+  const good = { week: '2026-11-15', searchTerm: 'ludo', searchPopularity1to100: 50 };
+  const changed: unknown[] = [
+    { week: '2026-11-15', searchPopularity1to100: 50 },
+    { ...good, week: 'last week' },
+    { week: '2026-11-15', searchTerm: 'ludo', popularity: 50 },
+    { ...good, searchPopularity1to100: 'high' },
+    'not a row',
+  ];
+  for (const row of changed) {
+    assert.throws(() => readPopularityRows({ result: { rows: [good, row] } }), PopularityUnreadable, JSON.stringify(row));
+  }
+  assert.throws(() => readPopularityRows({ error: { code: 'INVALID_ARGUMENT' } }), PopularityUnreadable);
+  assert.throws(() => readPopularityRows(null), PopularityUnreadable);
 });
 
 function weeks(scores: number[], last = '2026-11-08'): PopularityPoint[] {
@@ -185,7 +196,7 @@ const YOU = '6797975644';
 
 function search(apps: Array<[string, number | null]>) {
   return readSearch(
-    { results: apps.map(([id, ratings]) => ({ kind: 'software', trackId: id, trackName: `App ${id}`, userRatingCount: ratings ?? undefined })) },
+    { resultCount: apps.length, results: apps.map(([id, ratings]) => ({ kind: 'software', trackId: id, trackName: `App ${id}`, userRatingCount: ratings ?? undefined })) },
     'ludo',
     'US',
     1
@@ -262,20 +273,38 @@ interface Sent {
   body: string;
 }
 
-/** window.fetch answering as Apple's sign-in and Apple Ads would, with every request kept. */
+/**
+ * window.fetch answering as Apple's sign-in and Apple Ads would, with every
+ * request kept, the signal each went with, and the answers let go unread.
+ */
 function fakeAppleAds(answer: (request: Sent) => { status?: number; body?: unknown; headers?: Record<string, string> }) {
   const sent: Sent[] = [];
+  const signals: Array<AbortSignal | undefined> = [];
+  const letGo: Sent[] = [];
   const root = globalThis as unknown as { window?: unknown };
   root.window = {
     fetch: async (url: string, init: RequestInit = {}) => {
       const headers = Object.fromEntries(Object.entries((init.headers as Record<string, string>) ?? {}).map(([name, value]) => [name.toLowerCase(), value]));
       const request = { method: init.method ?? 'GET', url, headers, body: typeof init.body === 'string' ? init.body : '' };
       sent.push(request);
+      signals.push(init.signal ?? undefined);
       const { status = 200, body = {}, headers: extra = {} } = answer(request);
-      return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...extra } });
+      const bytes = new TextEncoder().encode(typeof body === 'string' ? body : JSON.stringify(body));
+      let given = false;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (given) controller.close();
+          else controller.enqueue(bytes);
+          given = true;
+        },
+        cancel() {
+          letGo.push(request);
+        },
+      });
+      return new Response(stream, { status, headers: { 'content-type': 'application/json', ...extra } });
     },
   };
-  return { sent, restore: () => delete root.window };
+  return { sent, signals, letGo, restore: () => delete root.window };
 }
 
 const TOKEN = { access_token: 'access-1', token_type: 'Bearer', expires_in: 3600, scope: 'searchadsorg' };
@@ -425,6 +454,33 @@ test('a 429 waits as long as Apple asks, then asks again', async () => {
   }
 });
 
+test('an answer Apple Ads is asked again for is let go first, and Stop goes with every request (the eighth audit)', async () => {
+  // In the desktop app an answer nobody reads stays open until the app quits: the audit found a
+  // 65 KB rate limit page left open after the second try worked.
+  const page = 'x'.repeat(65 * 1024);
+  let queries = 0;
+  const apple = fakeAppleAds((request) => {
+    if (isToken(request)) return { body: TOKEN };
+    queries += 1;
+    if (queries === 1) return { status: 429, headers: { 'retry-after': '1' }, body: page };
+    if (queries === 2) return { status: 401, body: page };
+    if (queries === 3) return { status: 503, body: page };
+    return { body: WEEKLY_US };
+  });
+  const stop = new AbortController();
+  try {
+    const found = await fetchPopularity(adsKey(), { id: '1' }, 'US', ['task manager'], { day: '2026-11-15', signal: stop.signal });
+    assert.equal(found.get('task manager')?.points.length, 1);
+    const asked = apple.sent.filter(isQuery);
+    assert.equal(asked.length, 4);
+    assert.deepEqual(apple.letGo, asked.slice(0, 3), 'the 429, 401 and 503 pages were let go, and nothing else');
+    assert.equal(apple.signals.length, apple.sent.length);
+    assert.ok(apple.signals.every((signal) => signal === stop.signal), 'every request, the sign-in included, went with the Stop signal');
+  } finally {
+    apple.restore();
+  }
+});
+
 test('checking a key reads the ad accounts it can see, and an account list that is empty says what to do', async () => {
   const apple = fakeAppleAds((request) =>
     isToken(request)
@@ -479,7 +535,7 @@ test("Apple's own words are read from either error shape its servers send", () =
   assert.equal(appleAdsMessage('<html>Bad gateway</html>'), null);
 });
 
-test('an answer in another shape is an error that says so, never "no score" for every keyword', async () => {
+test('an answer in another shape, or rows in another shape, is an error that says so, never "no score" for every keyword', async () => {
   let queries = 0;
   const apple = fakeAppleAds((request) => {
     if (isToken(request)) return { body: TOKEN };
@@ -496,11 +552,46 @@ test('an answer in another shape is an error that says so, never "no score" for 
     apple.restore();
   }
 
+  // Rows sent, each with its score under a name Growth doesn't know: still
+  // nothing said, never every keyword with no score (the eighth audit's review).
+  queries = 0;
+  const renamed = fakeAppleAds((request) => {
+    if (isToken(request)) return { body: TOKEN };
+    queries += 1;
+    const rows = WEEKLY_US.result.rows.map(({ searchPopularity1to100, ...row }) => ({ ...row, popularity1to100: searchPopularity1to100 }));
+    return { body: { ...WEEKLY_US, result: { rows } } };
+  });
+  try {
+    await assert.rejects(
+      () => fetchPopularity(adsKey(), { id: '1' }, 'US', ['task manager'], { day: '2026-11-15' }),
+      (error: unknown) => error instanceof AppleAdsError && error.kind === 'request' && /couldn't read/.test(error.message)
+    );
+    assert.equal(queries, 1);
+  } finally {
+    renamed.restore();
+  }
+
   const accounts = fakeAppleAds((request) => (isToken(request) ? { body: TOKEN } : { body: { data: [{ orgId: 1, orgName: 'Old shape' }] } }));
   try {
     await assert.rejects(() => testAppleAdsKey(adsKey()), (error: unknown) => error instanceof AppleAdsError && error.kind === 'request' && /couldn't read/.test(error.message));
   } finally {
     accounts.restore();
+  }
+
+  // Entries sent, none with an account id: a list Apple changed, never "make
+  // an ad account" (the eighth audit's review).
+  const noIds = fakeAppleAds((request) => (isToken(request) ? { body: TOKEN } : { body: { result: { acls: [{ account: { id: 1 }, roles: ['Read Only'] }] } } }));
+  try {
+    await assert.rejects(() => testAppleAdsKey(adsKey()), (error: unknown) => error instanceof AppleAdsError && error.kind === 'request' && /couldn't read/.test(error.message));
+  } finally {
+    noIds.restore();
+  }
+  // An empty list is the user with no ad account.
+  const none = fakeAppleAds((request) => (isToken(request) ? { body: TOKEN } : { body: { result: { acls: [] } } }));
+  try {
+    await assert.rejects(() => testAppleAdsKey(adsKey()), (error: unknown) => error instanceof AppleAdsError && error.kind === 'account');
+  } finally {
+    none.restore();
   }
 });
 

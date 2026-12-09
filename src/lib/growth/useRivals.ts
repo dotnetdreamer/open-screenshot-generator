@@ -1,27 +1,40 @@
 "use client";
 
 // One list of followed apps for the Competitors screen (rivalWatch.ts): the
-// list, what each app showed in each country, the changes found and which of
-// them the user has seen, read again whenever a check or an edit writes.
+// list, what each app showed in each country, the App Store web pages and the
+// caption text read, where the user's app shows under You Might Also Like, the
+// changes found and which of them the user has seen, read again whenever a
+// check or an edit writes.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   adoptRivalList,
   onRivalsChange,
+  readAppCaptions,
   readRivalChanges,
   readRivalList,
   readSeenRivalChanges,
+  readShelf,
   readSnapshots,
+  readStorePages,
   rivalCheckState,
   type RivalCheckState,
 } from './rivalWatch';
+import type { AppCaptions, ShelfRecord, StorePageRecord } from './rivalPages';
 import { ownAppId, type RivalChange, type RivalList, type RivalSnapshot } from './rivals';
+import { storeOf } from './stores';
 
 export interface RivalsData {
   loaded: boolean;
   list: RivalList | null;
   /** By app id (App Store digits, or `play:` and a package): the followed apps and the user's own. */
   snapshots: Map<string, RivalSnapshot>;
+  /** The App Store web pages read, by App Store app id. */
+  pages: Map<string, StorePageRecord>;
+  /** The caption text read on each app's screenshots, by app id. */
+  captions: Map<string, AppCaptions>;
+  /** Where the user's App Store app shows under You Might Also Like on each followed app's page. Null with no App Store app of the user's. */
+  shelf: ShelfRecord | null;
   /** Newest first. */
   changes: RivalChange[];
   seen: Set<string>;
@@ -34,20 +47,34 @@ export interface RivalsData {
   unowned: RivalList | null;
 }
 
-const EMPTY: RivalsData = { loaded: false, list: null, snapshots: new Map(), changes: [], seen: new Set(), checking: null, unowned: null };
+const EMPTY: RivalsData = {
+  loaded: false,
+  list: null,
+  snapshots: new Map(),
+  pages: new Map(),
+  captions: new Map(),
+  shelf: null,
+  changes: [],
+  seen: new Set(),
+  checking: null,
+  unowned: null,
+};
 
 async function load(owner: string): Promise<Omit<RivalsData, 'checking'>> {
   await adoptRivalList(owner);
   const list = await readRivalList(owner);
   const own = list ? ownAppId(list) : null;
   const ids = [...(list?.rivals.map((rival) => rival.id) ?? []), ...(own ? [own] : [])];
-  const [snapshots, changes, seen, unowned] = await Promise.all([
+  const [snapshots, pages, captions, shelf, changes, seen, unowned] = await Promise.all([
     readSnapshots(ids),
+    readStorePages(ids.filter((id) => storeOf(id) === 'appstore')),
+    readAppCaptions(ids),
+    own && storeOf(own) === 'appstore' ? readShelf(own) : Promise.resolve(null),
     readRivalChanges(list?.rivals.map((rival) => rival.id) ?? []),
     readSeenRivalChanges(),
     owner ? readRivalList('') : Promise.resolve(null),
   ]);
-  return { loaded: true, list, snapshots, changes, seen, unowned: unowned && unowned.rivals.length > 0 ? unowned : null };
+  return { loaded: true, list, snapshots, pages, captions, shelf, changes, seen, unowned: unowned && unowned.rivals.length > 0 ? unowned : null };
 }
 
 /** `owner` is null while it is not known yet which app Growth shows; nothing is read then. */
@@ -82,8 +109,8 @@ export function useRivals(owner: string | null): RivalsData & { reload: () => vo
     };
     read();
     const progress = () => {
-      const state = rivalCheckState();
-      setChecking(state && state.owner === owner ? { ...state } : null);
+      const state = rivalCheckState(owner);
+      setChecking(state ? { ...state } : null);
     };
     progress();
     const unsubscribe = onRivalsChange((event) => {

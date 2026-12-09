@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PlayPageUnreadable, fetchPlayStorefront, playLanguage, playPageUrl, readPlayPage } from '@/lib/growth/playPage';
 import { artworkAt, assetKey, diffStorefront, isRivalAppId, isWideShot, ownAppId, type RivalStorefront } from '@/lib/growth/rivals';
+import { playCategoryOf } from '@/lib/growth/chartWatch';
 
 const fixture = (name: string) => fs.readFileSync(path.join(process.cwd(), 'tests', 'unit', 'fixtures', 'googlePlay', `${name}.html`), 'utf8');
 const LUDO_KING = fixture('ludo-king-us');
@@ -38,12 +39,27 @@ function withApp(html: string, packageName: string, change: (app: unknown[]) => 
   throw new Error(`No block for ${packageName}`);
 }
 
+test('a page in another language names its category in that language, and by the id every language shares', () => {
+  // Ludo King's German page, read on 2026-12-05, says "Brettspiele" where the US page says "Board".
+  const entry = (name: string) => `[[["${name}",[null,null,null,null,[null,null,"/store/apps/category/GAME_BOARD"]],"GAME_BOARD"]]]`;
+  const german = LUDO_KING.replace(entry('Board'), entry('Brettspiele'));
+  assert.notEqual(german, LUDO_KING);
+  const page = readPlayPage(german, 'com.ludo.king', 'DE', 1);
+  assert.equal(page.genre, 'Brettspiele');
+  assert.equal(page.genreId, 'GAME_BOARD');
+  // Charts go by the id: the German name matches no category, and a page kept before the id was has only the name.
+  assert.equal(playCategoryOf(page), 'GAME_BOARD');
+  assert.equal(playCategoryOf({ ...page, genreId: undefined }), null);
+  assert.equal(playCategoryOf({ ...page, genre: 'Board', genreId: undefined }), 'GAME_BOARD');
+});
+
 test('a Google Play page becomes what Competitors keeps for that country', () => {
   const kept = readPlayPage(LUDO_KING, 'com.ludo.king', 'US', 42);
   assert.equal(kept.territory, 'US');
   assert.equal(kept.name, 'Ludo King®');
   assert.equal(kept.developer, 'Gametion');
   assert.equal(kept.genre, 'Board');
+  assert.equal(kept.genreId, 'GAME_BOARD');
   assert.equal(kept.rating, 4.132999);
   assert.equal(kept.ratingCount, 10338964);
   assert.equal(kept.price, 0);

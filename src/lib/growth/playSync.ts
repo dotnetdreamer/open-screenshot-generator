@@ -39,13 +39,16 @@ import {
   parseReviewsReport,
   parseStorePerformanceByCountry,
   parseStorePerformanceBySource,
+  parseSearchTerms,
   playReportText,
   reportFile,
   reportPrefix,
   type PlayReportKind,
 } from './playReports';
+import { dropOldParts, dropParts, hasPart, readPart, type PartRef } from './keptParts';
 import type { FeedBatch } from './records';
 import { packageOf } from './stores';
+import { SEARCH_TERMS_VERSION, searchTermKeys, writeSearchTermMonths } from './searchTerms';
 import { recordRatings, todaysReadings } from './ratingHistory';
 import { canReadGooglePlay, fetchPlayPage } from './playPage';
 import { byTerritory, indexRecords } from './metrics';
@@ -65,11 +68,13 @@ export interface PlaySyncOptions {
   signal?: AbortSignal;
   onStatus?: (status: SyncStatus) => void;
   onProgress?: (progress: SyncProgress | null) => void;
+  /** As in SyncOptions: the monitor's sync, or Growth's when the numbers are old. */
+  onItsOwn?: boolean;
 }
 
 /** Sync one Google Play app. One at a time per app, as syncApp does for the App Store. */
 export function syncPlayApp(options: PlaySyncOptions): Promise<SyncStatus> {
-  return exclusiveSync(options.app.id, () => runPlaySync(options));
+  return exclusiveSync(options.app.id, options.signal, (signal) => runPlaySync({ ...options, signal }), options.onItsOwn);
 }
 
 const NO_BUCKET = 'Add your Cloud Storage URI under Setup to see downloads, page visits and ratings';
@@ -79,6 +84,15 @@ const ratingsHistoryKey = (appId: string) => `play:ratings-history:${appId}`;
 /** Review files read before Growth kept a review's build are read again once for it (app health names builds by it). */
 const REVIEW_BUILDS_VERSION = 1;
 const reviewBuildsKey = (appId: string) => `play:review-builds:${appId}`;
+/**
+ * The files each one-time pass (search terms, ratings history, review builds)
+ * has read while it is not done, with the pass's version. A pass was marked
+ * done only at its end, so after a refresh stopped or failed partway the next
+ * one read every file of the pass again (the eleventh audit's sweep).
+ */
+const firstReadsKey = (appId: string) => `play:first-reads:${appId}`;
+type FirstPass = 'terms' | 'history' | 'builds';
+type FirstReads = Partial<Record<FirstPass, { v: number; files: Record<string, string> }>>;
 const NO_REPORT_ACCESS =
   'Your service account cannot read the report files. In Play Console, under Users and permissions, give the service account the View app information permission for the whole account. The permission can take a day or more to work';
 
@@ -203,15 +217,21 @@ async function readOwnPlayPages(options: PlaySyncOptions, setProgress: (value: S
   const busiest = latest ? byTerritory(indexRecords(records), windowEndingAt(latest, 90)).sort((a, b) => b.totals.downloads - a.totals.downloads).map((row) => row.key) : [];
   const countries = Array.from(new Set([...busiest.filter((code) => /^[A-Z]{2}$/.test(code) && code !== 'ZZ'), 'US'])).slice(0, STAR_PAGE_COUNTRIES);
   const readings: Record<string, RatingPoint> = {};
-  for (const [index, territory] of countries.entries()) {
-    setProgress({ label: 'Google Play ratings', done: index, total: countries.length });
-    const page = await fetchPlayPage(packageName, territory, { signal: options.signal });
-    const storefront = page?.storefront;
-    if (storefront?.rating !== null && storefront?.rating !== undefined && storefront.ratingCount !== null) {
-      readings[territory] = { average: storefront.rating, count: storefront.ratingCount, ...(storefront.stars ? { stars: storefront.stars } : {}), at: Date.now() };
+  try {
+    for (const [index, territory] of countries.entries()) {
+      setProgress({ label: 'Google Play ratings', done: index, total: countries.length });
+      const page = await fetchPlayPage(packageName, territory, { signal: options.signal });
+      const storefront = page?.storefront;
+      if (storefront?.rating !== null && storefront?.rating !== undefined && storefront.ratingCount !== null) {
+        readings[territory] = { average: storefront.rating, count: storefront.ratingCount, ...(storefront.stars ? { stars: storefront.stars } : {}), at: Date.now() };
+      }
     }
+  } finally {
+    // The countries read before a Stop or a failure are kept. They waited in
+    // memory for the last country, so a Stop lost all of them (the tenth
+    // audit's sweep). Only a full round counts as read.
+    await recordRatings(appId, todaysReadings(readings));
   }
-  await recordRatings(appId, todaysReadings(readings));
   await writeMeta(pagesReadKey(appId), Date.now());
 }
 
@@ -256,8 +276,13 @@ async function syncReviews(options: PlaySyncOptions, setProgress: (value: SyncPr
   const appId = options.app.id;
   setProgress({ label: 'reviews', done: 0, total: 1 });
   try {
-    const fresh = await fetchPlayReviews(options.credentials, appId, { signal: options.signal });
-    await writeReviews(carryAll(await readReviews(appId), fresh));
+    // Each page is stored as it comes, so a Stop or a failure on a later page
+    // keeps the ones before it (twelfth audit). Google hands out the whole
+    // last week on every refresh, so the next one reads what was left.
+    await fetchPlayReviews(options.credentials, appId, {
+      signal: options.signal,
+      onPage: async (page) => writeReviews(carryAll(await readReviews(appId), page)),
+    });
     const total = (await readReviews(appId)).length;
     if (total === 0) return { state: 'empty', message: 'No written reviews in the last 7 days' };
     return { state: 'ok', message: `${total} written review${total === 1 ? '' : 's'}` };
@@ -304,8 +329,29 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
   }
 
   const read = { ...((await readMeta<Record<string, string>>(metaKeys.playFiles(appId))) ?? {}) };
+  await dropOldParts(appId).catch(() => undefined);
   const firstMonth = monthOf(addDays(today(), -Math.max(30, options.historyDays)));
   const changed = (object: ReportObject) => read[object.name] !== object.updated;
+  const passes: Record<FirstPass, { version: number; key: string }> = {
+    terms: { version: SEARCH_TERMS_VERSION, key: searchTermKeys.read(appId) },
+    history: { version: RATINGS_HISTORY_VERSION, key: ratingsHistoryKey(appId) },
+    builds: { version: REVIEW_BUILDS_VERSION, key: reviewBuildsKey(appId) },
+  };
+  const firstReads: FirstReads = (await readMeta<FirstReads>(firstReadsKey(appId))) ?? {};
+  /** Whether a pass not done yet has read this file, as it is now. */
+  const readFor = (pass: FirstPass, object: ReportObject) =>
+    firstReads[pass]?.v === passes[pass].version && firstReads[pass]?.files?.[object.name] === object.updated;
+  const noteReadFor = async (pass: FirstPass, object: ReportObject) => {
+    const kept = (firstReads[pass]?.v === passes[pass].version && firstReads[pass]?.files) || {};
+    firstReads[pass] = { v: passes[pass].version, files: { ...kept, [object.name]: object.updated } };
+    await writeMeta(firstReadsKey(appId), firstReads);
+  };
+  const passDone = async (pass: FirstPass) => {
+    await writeMeta(passes[pass].key, passes[pass].version);
+    if (!firstReads[pass]) return;
+    delete firstReads[pass];
+    await writeMeta(firstReadsKey(appId), firstReads);
+  };
 
   // Numbers: a month is read again when any of its files changed.
   const groups = new Map<string, ReportGroup>();
@@ -331,13 +377,32 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
   // before the history was kept are read again once for it.
   const historyRead = ((await readMeta<number>(ratingsHistoryKey(appId))) ?? 0) >= RATINGS_HISTORY_VERSION;
   const historyWork = ratingFiles.filter(
-    (entry) => (!historyRead || changed(entry.object)) && !(ratingsChanged && ratingMonths.includes(entry.info.month))
+    (entry) =>
+      ((!historyRead && !readFor('history', entry.object)) || changed(entry.object)) && !(ratingsChanged && ratingMonths.includes(entry.info.month))
   );
   const buildsRead = ((await readMeta<number>(reviewBuildsKey(appId))) ?? 0) >= REVIEW_BUILDS_VERSION;
-  const reviewWork = files.filter((entry) => entry.info.kind === 'reviews' && entry.info.month >= firstMonth && (!buildsRead || changed(entry.object)));
+  // The search terms of the traffic source files: read with the month's numbers when those change, and every file
+  // once more when the terms were never read from it (files read before Keywords used them).
+  const termsRead = ((await readMeta<number>(searchTermKeys.read(appId))) ?? 0) >= SEARCH_TERMS_VERSION;
+  const termWork = files.filter(
+    (entry) => entry.info.kind === 'visits-source' && entry.info.month >= firstMonth && ((!termsRead && !readFor('terms', entry.object)) || changed(entry.object))
+  );
+  // A file's terms are kept as soon as it is read, before the file counts as
+  // read: a refresh that stops or fails later on would otherwise mark the
+  // month read with its terms lost, and the next refresh would skip it.
+  const keepTerms = (month: string, text: string) => writeSearchTermMonths(appId, parseSearchTerms(text), [month]);
+  const reviewWork = files.filter(
+    (entry) => entry.info.kind === 'reviews' && entry.info.month >= firstMonth && ((!buildsRead && !readFor('builds', entry.object)) || changed(entry.object))
+  );
 
+  const inNumbers = new Set(numberWork.flatMap((group) => group.files.map((object) => object.name)));
+  const termOnly = termWork.filter((entry) => !inNumbers.has(entry.object.name));
   const total =
-    numberWork.reduce((sum, group) => sum + group.files.length, 0) + (ratingsChanged ? ratingWork.length : 0) + historyWork.length + reviewWork.length;
+    numberWork.reduce((sum, group) => sum + group.files.length, 0) +
+    (ratingsChanged ? ratingWork.length : 0) +
+    historyWork.length +
+    reviewWork.length +
+    termOnly.length;
   let done = 0;
   const step = () => {
     done += 1;
@@ -351,41 +416,83 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
     return text;
   };
 
+  // A file of a batch, read once: the reading kept from a refresh stopped
+  // partway (keptParts.ts), or the download.
+  const partOf = (object: ReportObject): PartRef => ({ file: object.name, version: object.updated });
+
   for (const group of numberWork) {
     const batches: FeedBatch[] = [];
     for (const object of group.files) {
       const info = reportFile(object.name, packageName);
-      const text = await download(object);
-      if (info?.kind === 'installs') batches.push(parseInstallsReport(text));
-      else if (info?.kind === 'visits-country') batches.push(parseStorePerformanceByCountry(text));
-      else if (info?.kind === 'visits-source') batches.push(parseStorePerformanceBySource(text));
+      const batch = await readPart(
+        appId,
+        partOf(object),
+        async (): Promise<FeedBatch> => {
+          const text = await download(object);
+          if (info?.kind === 'installs') return parseInstallsReport(text);
+          if (info?.kind === 'visits-country') return parseStorePerformanceByCountry(text);
+          if (info?.kind !== 'visits-source') return new Map();
+          await keepTerms(info.month, text);
+          if (!termsRead) await noteReadFor('terms', object);
+          return parseStorePerformanceBySource(text);
+        },
+        { keep: group.files.length > 1, onKept: step }
+      );
+      batches.push(batch);
     }
     const combined = fillMonthDays(combineBatches(batches));
     await mergeAndWrite(Array.from(combined, ([date, day]) => ({ appId, date, feed: group.feed, day })));
     for (const object of group.files) read[object.name] = object.updated;
     await writeMeta(metaKeys.playFiles(appId), read);
+    if (group.files.length > 1) await dropParts(appId, group.files.map(partOf));
     announceGrowthChange(appId);
   }
+
+  for (const entry of termOnly) {
+    await keepTerms(entry.info.month, await download(entry.object));
+    if (!termsRead) await noteReadFor('terms', entry.object);
+  }
+  if (!termsRead) await passDone('terms');
 
   if (ratingsChanged) {
     const now = Date.now();
     const newest = new Map<string, TerritoryRating>();
-    // Oldest month first, so the newest month's averages win.
+    // Oldest month first, so the newest month's averages win. A file read by
+    // a refresh that stopped before the last one is not downloaded again: its
+    // averages were kept, and its days went into the history when it was read.
     for (const entry of [...ratingWork].reverse()) {
-      const text = await download(entry.object);
-      for (const rating of parseRatingsReport(text, appId, now)) newest.set(rating.territory, rating);
-      await recordRatings(appId, parseRatingsHistory(text, now));
+      const ratings = await readPart(
+        appId,
+        partOf(entry.object),
+        async () => {
+          const text = await download(entry.object);
+          await recordRatings(appId, parseRatingsHistory(text, now));
+          if (!historyRead) await noteReadFor('history', entry.object);
+          return parseRatingsReport(text, appId, now);
+        },
+        { keep: ratingWork.length > 1, onKept: step }
+      );
+      for (const rating of ratings) newest.set(rating.territory, { ...rating, checkedAt: now });
     }
     await writeRatings(Array.from(newest.values()));
     for (const entry of ratingWork) read[entry.object.name] = entry.object.updated;
     await writeMeta(metaKeys.playFiles(appId), read);
+    if (ratingWork.length > 1) await dropParts(appId, ratingWork.map((entry) => partOf(entry.object)));
   }
   for (const entry of historyWork) {
-    await recordRatings(appId, parseRatingsHistory(await download(entry.object), Date.now()));
+    // A ratings file a refresh read whole and then stopped before the newest
+    // two months were written put its days into the history as it was read
+    // (above). A month that came out since moves the file here, out of the
+    // newest two, and it was downloaded again (the thirteenth audit).
+    const kept = await hasPart(appId, partOf(entry.object));
+    if (kept) step();
+    else await recordRatings(appId, parseRatingsHistory(await download(entry.object), Date.now()));
     read[entry.object.name] = entry.object.updated;
     await writeMeta(metaKeys.playFiles(appId), read);
+    if (!historyRead) await noteReadFor('history', entry.object);
+    if (kept) await dropParts(appId, [partOf(entry.object)]);
   }
-  if (!historyRead) await writeMeta(ratingsHistoryKey(appId), RATINGS_HISTORY_VERSION);
+  if (!historyRead) await passDone('history');
 
   let reviewsAdded = 0;
   if (reviewWork.length > 0) {
@@ -398,9 +505,10 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
       await writeReviews(write);
       read[entry.object.name] = entry.object.updated;
       await writeMeta(metaKeys.playFiles(appId), read);
+      if (!buildsRead) await noteReadFor('builds', entry.object);
     }
   }
-  if (!buildsRead) await writeMeta(reviewBuildsKey(appId), REVIEW_BUILDS_VERSION);
+  if (!buildsRead) await passDone('builds');
 
   const hasNumberFiles = files.some((entry) => entry.info.kind === 'installs' || entry.info.kind.startsWith('visits'));
   const newest = (await readDays(appId))

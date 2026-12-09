@@ -45,6 +45,7 @@ import { cn } from '@/lib/utils';
 import { BarList, Sparkline, TrendChart, formatMetricValue } from './GrowthCharts';
 import { Delta, Gated, Panel, SectionTitle, ToneIcon, useGrowthView } from './GrowthShared';
 import { InsightActions } from './GrowthInsights';
+import { ProductPagesCard } from './GrowthProductPages';
 
 const TILE_METRICS: Record<GrowthStore, MetricId[]> = {
   appstore: ['impressions', 'pageViews', 'conversion', 'downloads', 'proceeds'],
@@ -266,6 +267,8 @@ export function GrowthOverview() {
           />
         </Panel>
       </div>
+
+      <ProductPagesCard />
     </div>
   );
 }

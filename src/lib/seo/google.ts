@@ -11,7 +11,7 @@
 // PageSpeed without a key answered 429 RESOURCE_EXHAUSTED, a daily quota of
 // 0 for keyless callers (measured 2026-11-19), so Speed asks for the key.
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { describeGoogleError, forgetPlayToken, playAccessToken } from '@/lib/publish/googlePlay';
 import { disabledApiUrl } from '@/lib/growth/play';
 import { isTauri } from '@/lib/desktop';
@@ -70,6 +70,8 @@ async function asServiceAccount<T>(key: ActiveKey, scope: string, url: string, i
     const token = await playAccessToken(credentials, scope);
     const response = await http(url, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) } });
     if (response.status === 401 && attempt === 0) {
+      // Asked again, so this answer is let go unread.
+      dropBody(response);
       forgetPlayToken(credentials);
       continue;
     }
@@ -418,7 +420,11 @@ export async function runPageSpeed(url: string, strategy: Strategy, apiKey: stri
   if (apiKey) query.set('key', apiKey);
   const endpoint = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${query}`;
   const response = await http(endpoint, { signal });
-  if (response.status === 429) throw new PageSpeedBusyError(apiKey ? 'PageSpeed has had too many requests from this key today. Try again tomorrow' : 'PageSpeed only answers with a Google API key. Add a free one under Setup');
+  if (response.status === 429) {
+    // The message says it all, so the page Google sent is let go unread.
+    dropBody(response);
+    throw new PageSpeedBusyError(apiKey ? 'PageSpeed has had too many requests from this key today. Try again tomorrow' : 'PageSpeed only answers with a Google API key. Add a free one under Setup');
+  }
   if (!response.ok) return failFrom(endpoint, response);
   return readPageSpeed(url, strategy, (await response.json()) as PsiBody);
 }
@@ -447,7 +453,11 @@ export async function cruxHistory(origin: string, apiKey: string, signal?: Abort
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey },
     body: JSON.stringify({ origin, formFactor: 'PHONE', metrics: Object.keys(CRUX_METRICS) }),
   });
-  if (response.status === 404) return null;
+  if (response.status === 404) {
+    // Chrome has too few visitors to report: the answer says only that, so it is let go unread.
+    dropBody(response);
+    return null;
+  }
   if (!response.ok) return failFrom(endpoint, response);
   const body = (await response.json()) as {
     record?: {

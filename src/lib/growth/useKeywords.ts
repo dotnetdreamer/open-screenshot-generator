@@ -17,6 +17,8 @@ import {
   type KeywordCheckState,
 } from './keywordWatch';
 import { onRivalsChange } from './rivalWatch';
+import { storeOf } from './stores';
+import { readReaches, type SuggestReach } from './storeSuggest';
 
 export interface KeywordsData {
   loaded: boolean;
@@ -27,21 +29,25 @@ export interface KeywordsData {
   history: Map<string, Map<string, KeywordDay[]>>;
   /** The newest search of each keyword, by `${country}|${term}`. Empty unless asked for. */
   searches: Map<string, KeywordSearch>;
+  /** How early the store suggests each keyword, by `${country}|${term}`, fresh or not. Empty unless searches are asked for. */
+  reaches: Map<string, SuggestReach>;
   /** The check of this list running in this window. */
   checking: KeywordCheckState | null;
 }
 
-const EMPTY: KeywordsData = { loaded: false, list: null, appId: null, history: new Map(), searches: new Map(), checking: null };
+const EMPTY: KeywordsData = { loaded: false, list: null, appId: null, history: new Map(), searches: new Map(), reaches: new Map(), checking: null };
 
 async function load(owner: string, days: number, withSearches: boolean): Promise<Omit<KeywordsData, 'checking'>> {
   const [list, appId] = await Promise.all([readKeywordList(owner), keywordAppOf(owner)]);
   const countries = list?.countries ?? [];
   const terms = list?.keywords.map((keyword) => keyword.term) ?? [];
-  const [rows, searches] = await Promise.all([
+  const store = storeOf(appId ?? owner);
+  const [rows, searches, reaches] = await Promise.all([
     appId && countries.length > 0 ? readKeywordHistory(appId, countries, days) : Promise.resolve([]),
-    withSearches ? readKeywordSearches(countries, terms) : Promise.resolve(new Map<string, KeywordSearch>()),
+    withSearches ? readKeywordSearches(countries, terms, store) : Promise.resolve(new Map<string, KeywordSearch>()),
+    withSearches ? readReaches(store, countries, terms) : Promise.resolve(new Map<string, SuggestReach>()),
   ]);
-  return { loaded: true, list, appId, history: rowsByCountryAndTerm(rows), searches };
+  return { loaded: true, list, appId, history: rowsByCountryAndTerm(rows), searches, reaches };
 }
 
 /**
@@ -69,19 +75,50 @@ export function useKeywords(owner: string | null, options: { days?: number; sear
     let scheduled = false;
     // Reads can overlap during a check; only the newest one lands.
     let reads = 0;
+    // Whether this list's check was on screen, and whether it ended and goes
+    // with the next read that lands.
+    let counting = false;
+    let endWithRead = false;
     const read = () => {
       const ticket = ++reads;
       void load(owner, days, withSearches).then(
         (next) => {
-          if (!cancelled && ticket === reads) setData(next);
+          if (cancelled || ticket !== reads) return;
+          setData(next);
+          if (endWithRead) {
+            endWithRead = false;
+            setChecking(null);
+          }
         },
-        (error) => console.error('The keywords could not be read', error)
+        (error) => {
+          console.error('The keywords could not be read', error);
+          if (!cancelled && ticket === reads && endWithRead) {
+            endWithRead = false;
+            setChecking(null);
+          }
+        }
       );
     };
     read();
     const progress = () => {
-      const state = keywordCheckState();
-      setChecking(state && state.owner === owner ? { ...state } : null);
+      const state = keywordCheckState(owner);
+      if (state) {
+        counting = true;
+        endWithRead = false;
+        setChecking({ ...state });
+        return;
+      }
+      if (!counting) {
+        setChecking(null);
+        return;
+      }
+      // The check ended and wrote the list. Its count stays until the list is
+      // read again, so the line above the tabs goes from the count straight to
+      // when the ranks came. Cleared at once, it fell back to the list read
+      // before the check for that moment: "Not checked yet" (seventh audit).
+      counting = false;
+      endWithRead = true;
+      read();
     };
     progress();
     const later = () => {

@@ -190,7 +190,7 @@ async function setUp(page: Page, isDesktop: boolean, rules: TauriHttpRule[] = AD
 }
 
 test.describe('growth keyword popularity', () => {
-  test('the web build shows popularity is for the desktop app, and asks Apple Ads nothing', async ({ app, page, isDesktop }) => {
+  test("the web build estimates popularity, puts it on the map, offers Apple Ads' own score in the desktop app, and asks Apple Ads nothing", async ({ app, page, isDesktop }) => {
     test.skip(isDesktop, 'The web build only');
     const asked: string[] = [];
     page.on('request', (request) => {
@@ -201,15 +201,18 @@ test.describe('growth keyword popularity', () => {
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
     const prompt = page.getByTestId('growth-popularity-prompt');
-    await expect(prompt).toContainText('See how popular each keyword is');
+    await expect(prompt).toContainText("Use Apple's own popularity");
     const connect = prompt.getByRole('button', { name: 'Connect Apple Ads' });
     await expect(connect).toBeDisabled();
     await expect(gateOf(connect)).toHaveAttribute('data-gated-reason', 'Popularity needs the desktop app');
-    // The table has no popularity column without Apple Ads.
-    await expect(page.getByTestId('growth-keyword-table').getByRole('columnheader', { name: /Popularity/ })).toHaveCount(0);
-    // The map says what it needs.
+    // Without Apple Ads the popularity column holds Growth's estimate, marked as one.
+    const table = page.getByTestId('growth-keyword-table');
+    await expect(table.getByRole('columnheader', { name: /Popularity/ })).toHaveCount(1);
+    await expect(table.locator('tr[data-keyword="ludo wala"] [data-popularity-source="estimate"]')).toHaveCount(1, { timeout: 30_000 });
+    await expect(table.locator('[data-popularity-source="apple-ads"]')).toHaveCount(0);
+    // The map places keywords by the estimate too.
     await page.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'Map', exact: true }).click();
-    await expect(page.getByTestId('growth-popularity-prompt')).toContainText('The map needs popularity from Apple Ads');
+    await expect(page.getByTestId('growth-keyword-map')).toBeVisible();
     // Setup has the same, disabled with the same reason.
     await section(view, 'Setup').click();
     const panel = page.getByTestId('growth-apple-ads');
@@ -232,7 +235,7 @@ test.describe('growth keyword popularity', () => {
 
     // Connect: make a key, paste the three ids Apple Ads shows, connect.
     const prompt = screen.getByTestId('growth-popularity-prompt');
-    await expect(prompt).toContainText('See how popular each keyword is');
+    await expect(prompt).toContainText("Use Apple's own popularity");
     await prompt.getByRole('button', { name: 'Connect Apple Ads' }).click();
     const dialog = page.getByTestId('apple-ads-dialog');
     await expect(dialog.getByRole('heading', { name: 'Connect Apple Ads' })).toBeVisible();
@@ -285,7 +288,10 @@ test.describe('growth keyword popularity', () => {
     await expect(table.getByRole('columnheader', { name: /Popularity/ })).toBeVisible();
     await expect(rowOf('ludo').locator('[data-popularity-cell]').getByRole('img')).toHaveAccessibleName('Popularity 59 of 100, medium');
     await expect(rowOf('ludo wala').locator('[data-popularity-cell]').getByRole('img')).toHaveAccessibleName('Popularity 12 of 100, very low');
-    await expect(rowOf('dice').locator('[data-popularity-cell]')).toHaveText('No score');
+    // Apple Ads lists no score for "dice": Growth's estimate stands in, held low, and says why.
+    await expect(rowOf('dice').locator('[data-popularity-cell]').getByRole('img')).toHaveAccessibleName(
+      /^About \d+ of 100, estimated by Growth .+\. Apple Ads lists no score for it, so few people search it$/
+    );
 
     // Most searched first.
     await table.getByRole('columnheader', { name: /Popularity/ }).getByRole('button', { name: 'Popularity', exact: true }).click();
@@ -301,7 +307,9 @@ test.describe('growth keyword popularity', () => {
     await expect(map.locator('[data-map-keyword="ludo"]')).toHaveAttribute('aria-label', 'ludo: popularity 59, fewest ratings in the top 10 12, your rank 3');
     await expect(map.locator('[data-map-keyword="ludo wala"]')).toHaveAttribute('aria-label', 'ludo wala: popularity 12, fewest ratings in the top 10 19,090, your rank 1');
     await expect(map).toContainText('Ludo Wala: 3D & Action: 40 ratings');
-    await expect(map).toContainText('Not on the map, no popularity score from Apple Ads (1)');
+    // "dice", which Apple Ads lists no score for, is placed by Growth's estimate and says so.
+    await expect(map.locator('[data-map-keyword="dice"]')).toHaveAttribute('aria-label', /^dice: popularity \d+, estimated, fewest ratings in the top 10 12, your app not found$/);
+    await expect(map).not.toContainText('Not on the map');
     // A dot picks its keyword, with the pointer or the keyboard.
     await map.locator('[data-map-keyword="ludo wala"]').click();
     const detail = screen.getByTestId('growth-keyword-detail');

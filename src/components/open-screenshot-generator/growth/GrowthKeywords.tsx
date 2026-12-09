@@ -1,13 +1,20 @@
 "use client";
 
-// Keywords: where the user's App Store app shows up when people search the
-// App Store, for each keyword the user tracks, in each country, day by day
-// (src/lib/growth/keywords.ts reads Apple's search, keywordWatch.ts keeps the
-// ranks and runs the checks). Beside each rank: how it moved, the app that
-// comes first, the apps followed on Competitors, and whether the keyword is
-// on the store page. Ideas for more keywords come from the names of the apps
-// that rank, the store page, the apps followed and the AI, and each idea is
-// checked with a real search before it shows a rank.
+// Keywords: where the user's app shows up when people search its store, for
+// each keyword the user tracks, in each country, day by day
+// (src/lib/growth/keywords.ts reads Apple's search, playSearch.ts Google
+// Play's in the desktop app, keywordWatch.ts keeps the ranks and runs the
+// checks). Beside each rank: how it moved, its popularity, difficulty and
+// kind (keywordScores.ts), the app that comes first, the apps followed on
+// Competitors, and whether the keyword is on the store page. The summary adds
+// the app's visibility across its keywords and its share of voice against the
+// apps it follows. Ideas for more keywords come from the names of the apps
+// that rank, the store page, the store's own suggestions (for each keyword,
+// and a to z after one word, deepSuggest.ts), the searches that brought
+// Google Play visitors, the apps followed and the AI, and each idea is
+// checked with a real search before it shows a rank. Look up checks any
+// keyword in any country before it is tracked (GrowthKeywordLookup.tsx), and
+// keywords can come in from a file (GrowthKeywordImport.tsx).
 //
 // A keyword the store page lacks can be added to the keywords from here. The
 // edit goes to the Store page's changes (listingDrafts.ts), never to Apple:
@@ -44,6 +51,7 @@ import { formatAgo, formatCount, formatExact, formatRating } from '@/lib/growth/
 import {
   MAX_KEYWORD_COUNTRIES,
   MAX_KEYWORDS,
+  INDEXED_FIELDS,
   addToKeywordField,
   bucketOf,
   coverageOf,
@@ -68,18 +76,47 @@ import {
   type SearchApp,
 } from '@/lib/growth/keywords';
 import { dropKeywordIdea, startKeywordIdeas, stopKeywordIdeas, useKeywordIdeas } from '@/lib/growth/keywordIdeas';
+import { startDeepSearch, stopDeepSearch, useDeepSearch } from '@/lib/growth/deepSuggest';
 import {
   changeKeywordCountries,
   checkKeywords,
-  freshSearch,
+  checkKeywordsIfWaiting,
+  importKeywords,
   isAppStoreId,
-  isKeywordListWaiting,
+  isPlayId,
+  reachRefreshState,
   readKeywordSearches,
+  refreshReaches,
   refreshRivalRanks,
+  searchFor,
+  setKeywordKind,
   stopKeywordCheck,
   trackKeywords,
   untrackKeyword,
+  onKeywordsChange,
 } from '@/lib/growth/keywordWatch';
+import {
+  KIND_WORDS,
+  brandAppOf,
+  brandName,
+  difficultyOf,
+  difficultyValue,
+  keywordKindOf,
+  opportunityFrom,
+  popularityFor,
+  shareOfVoice,
+  visibilityNow,
+  visibilityOf,
+  volatilityOf,
+  type Difficulty,
+  type KeywordKind,
+  type PopularityScore,
+  type Volatility,
+} from '@/lib/growth/keywordScores';
+import { canSearchGooglePlay } from '@/lib/growth/playSearch';
+import { newestMonthOf, readSearchTerms, topSearchTerms, monthDay, type SearchTermMonths, type TermMonth } from '@/lib/growth/searchTerms';
+import { STORE_WORDS, playStoreUrl, type GrowthStore } from '@/lib/growth/stores';
+import { suggestBlocked, type SuggestReach } from '@/lib/growth/storeSuggest';
 import { collapseChanges, andList, quoteList } from '@/lib/growth/listingChecks';
 import { setListingChanges, upsertListingChanges, useListingDrafts } from '@/lib/growth/listingDrafts';
 import { listingFieldEditable } from '@/lib/growth/listingFields';
@@ -89,27 +126,49 @@ import { checkRivals, followRival, isRivalListDue, setYourApp } from '@/lib/grow
 import { TERRITORY_CODES, listingLanguageFor, listingLanguageName, territoryName } from '@/lib/growth/territories';
 import type { ListingLocale, ListingSnapshot, TimelineEvent } from '@/lib/growth/types';
 import { useKeywords } from '@/lib/growth/useKeywords';
+import { combinationIdeas } from '@/lib/growth/keywordDiscovery';
+import { REVIEW_IDEAS_HINT } from '@/lib/growth/reviewPhrases';
+import { SEASONAL_IDEAS_HINT, seasonalIdeas } from '@/lib/growth/seasonal';
+import { useReviewPhrases } from '@/lib/growth/useReviewPhrases';
 import { isAppleAdsConnected, useAppleAdsSetup } from '@/lib/growth/appleAds';
 import { byBestChance, chanceOf, competitionOf, everyCountShown, latestPoint, periodWords, popularityTrend, tierWords, type Chance, type Competition, type KeywordPopularity } from '@/lib/growth/popularity';
 import { refreshPopularity, usePopularity } from '@/lib/growth/popularityWatch';
+import { formatMonth } from '@/lib/growth/dates';
 import { isTauri, saveBlobToDisk } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 import { InfoTip } from '../capture/InfoTip';
 import { AppleAdsDialog, PopularityPrompt } from './GrowthAppleAds';
 import { AppFinder, AppIcon, Shot, Toggle } from './GrowthCompetitors';
-import { KeywordMap, PopularityCell, PopularityChart, PopularityMeter, PopularityTrendChip } from './GrowthPopularity';
+import { KeywordLookup } from './GrowthKeywordLookup';
+import { CaptionCoverage, KeywordWhy } from './GrowthKeywordWhy';
+import { BUCKET_STYLE, RankPill, RankText } from './GrowthKeywordRanks';
+import { GrowthKeywordDiscovery } from './GrowthKeywordDiscovery';
+import { GrowthKeywordGaps } from './GrowthKeywordGaps';
+import { KeywordImport } from './GrowthKeywordImport';
+import { GrowthRankImpact } from './GrowthRankImpact';
+import { DifficultyValue, PopularityValue, ScoreTiles, SearchInstalls, VisibilityTile, VoiceBar } from './GrowthKeywordScores';
+import { KeywordMap, PopularityChart, PopularityMeter, PopularityTrendChip } from './GrowthPopularity';
 import { appColor } from './GrowthRatingCharts';
 import { EmptyState, Gated, Panel, SectionTitle, useGrowthView } from './GrowthShared';
 
+export { RankPill, RankText };
+
+/** A list with no keywords yet, kept as one array so the import preview's plan is not worked out again on every render. */
+const NO_TERMS: string[] = [];
+
 type Span = 'day' | 'week' | 'month';
 type Filter = 'all' | 'top10' | 'moved' | 'unfound' | 'missing';
-type Sort = 'rank' | 'term' | 'change' | 'popularity';
-type DetailView = 'ranks' | 'popularity' | 'results';
-type IdeaTab = 'top-apps' | 'store-page' | 'competitors' | 'ai';
+type Sort = 'rank' | 'term' | 'change' | 'popularity' | 'difficulty';
+type DetailView = 'ranks' | 'popularity' | 'results' | 'why';
+type IdeaTab = 'top-apps' | 'store-page' | 'suggestions' | 'deep' | 'search-terms' | 'reviews' | 'seasonal' | 'combinations' | 'competitors' | 'ai';
 type TableView = 'list' | 'map';
+/** The parts of Keywords, as tabs under its title. */
+type KeywordsView = 'ranks' | 'lookup' | 'discovered' | 'gaps' | 'impact';
 
 /** Days of ranks the chart draws. */
 const CHART_DAYS = 90;
+/** Days of ranks After your changes reads: changes up to a year back, and the week before each. */
+const IMPACT_DAYS = 400;
 const SPARK_DAYS = 30;
 
 /** One tracked keyword in the country on show. */
@@ -124,11 +183,26 @@ interface Row {
   popularity?: KeywordPopularity;
   /** How strong the first ten of the newest search are. Null before the first check. */
   competition: Competition | null;
+  /** Apple Ads' score or Growth's estimate. Null before the first check. */
+  score: PopularityScore | null;
+  difficulty: Difficulty | null;
+  opportunity: number | null;
+  /** The kind in use, Growth's guess, and whether the user picked it. */
+  kind: KeywordKind;
+  guess: KeywordKind;
+  kindPicked: boolean;
+  /** The app whose brand the keyword is: the user's own, or the other app's from the newest search. */
+  brandApp: { name: string; iconUrl: string | null } | null;
+  volatility: Volatility | null;
+  /** How early the store suggests it, when that was read. */
+  reach?: SuggestReach;
+  /** Google Play: the installs this search brought in its newest month in the reports. */
+  searchMonth: TermMonth | null;
 }
 
-/** The latest score, for sorting: a keyword with no score goes last. */
-function scoreOf(row: Pick<Row, 'popularity'>): number {
-  return latestPoint(row.popularity)?.score ?? -1;
+/** The popularity, for sorting: a keyword with none goes last. */
+function scoreOf(row: Pick<Row, 'score'>): number {
+  return row.score?.value ?? -1;
 }
 
 /** An app followed on Competitors, as the screens name it. */
@@ -163,11 +237,23 @@ function isMoved(move: RankMove): boolean {
 export function GrowthKeywords() {
   const view = useGrowthView();
   const play = view.store === 'playstore';
+  const store: GrowthStore = play ? 'playstore' : 'appstore';
+  const words = STORE_WORDS[store];
+  // Google Play's search page answers the desktop app only. Null until the first effect knows which build this is.
+  const [canSearchPlay, setCanSearchPlay] = useState<boolean | null>(null);
+  useEffect(() => setCanSearchPlay(canSearchGooglePlay()), []);
   // The list belongs to the app Growth shows, or to no app, as Competitors' does.
   const owner = view.rivalOwner;
   const ownerKnown = view.rivals.loaded;
-  const keywords = useKeywords(!play && ownerKnown ? owner : null);
-  const { list, appId, history, searches, checking } = keywords;
+  const [keywordsView, setKeywordsView] = useState<KeywordsView>('ranks');
+  // The Ideas tab each list shows. It lives here because the start view's
+  // Ideas and the one below the table are two panels: tracking the first
+  // keyword swaps one for the other, and the tab carries across.
+  const [ideaTabs, setIdeaTabs] = useState<Record<string, IdeaTab>>({});
+  const showIdeaTab = (tab: IdeaTab) => setIdeaTabs((tabs) => ({ ...tabs, [owner]: tab }));
+  // After your changes looks back as far as the oldest change it shows; the other views need 90 days.
+  const keywords = useKeywords(ownerKnown && (!play || canSearchPlay === true) ? owner : null, { days: keywordsView === 'impact' ? IMPACT_DAYS : CHART_DAYS });
+  const { list, appId, history, searches, checking, reaches } = keywords;
   const terms = useMemo(() => list?.keywords.map((keyword) => keyword.term) ?? [], [list]);
 
   const busiest = useMemo(
@@ -202,15 +288,16 @@ export function GrowthKeywords() {
   const followed: Followed[] = useMemo(
     () =>
       (view.rivals.list?.rivals ?? [])
-        .filter((rival) => isAppStoreId(rival.id))
+        .filter((rival) => (play ? isPlayId(rival.id) : isAppStoreId(rival.id)))
         .map((rival) => {
           const seen = view.rivals.snapshots.get(rival.id)?.countries[country];
           return { id: rival.id, name: seen?.name || rival.name, iconUrl: seen?.iconUrl ?? rival.iconUrl };
         }),
-    [view.rivals.list, view.rivals.snapshots, country]
+    [view.rivals.list, view.rivals.snapshots, country, play]
   );
 
   const ownName = view.app.id ? view.app.name : view.rivals.list?.yourApp?.name ?? 'Your app';
+  const ownIcon = view.app.id ? view.app.iconUrl ?? null : view.rivals.list?.yourApp?.iconUrl ?? null;
   // The app's own rating count in this country, one rule everywhere (the map's line, the table, the ideas, Search
   // results): the count a search shows for the app when it lists it, else the count from the first tracked search
   // that lists the app (ownCount), else Growth's own count. A stored count can be days older than a search.
@@ -233,30 +320,89 @@ export function GrowthKeywords() {
     [appId, ownCount]
   );
 
-  // Popularity, with Apple Ads connected in the desktop app.
+  // Popularity, with Apple Ads connected in the desktop app. Apple Ads scores App Store searches only.
   const adsSetup = useAppleAdsSetup();
-  const popularityOn = isAppleAdsConnected(adsSetup);
+  const popularityOn = !play && isAppleAdsConnected(adsSetup);
   const [desktop, setDesktop] = useState(false);
   useEffect(() => setDesktop(isTauri()), []);
   const popularity = usePopularity(popularityOn ? countries : [], terms);
 
+  // The searches that brought Google Play visitors, from the monthly report files.
+  const [searchTerms, setSearchTerms] = useState<SearchTermMonths | null>(null);
+  useEffect(() => {
+    if (!play || !appId) {
+      setSearchTerms(null);
+      return;
+    }
+    let cancelled = false;
+    void readSearchTerms(appId).then((found) => {
+      if (!cancelled) setSearchTerms(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [play, appId, view.data]);
+
   const day = today();
+  const currentMonth = day.slice(0, 7).replace('-', '');
+  const kindsPicked = useMemo(() => new Map((list?.keywords ?? []).map((keyword) => [keyword.term, keyword.kind])), [list]);
   const rows: Row[] = useMemo(() => {
     const here = history.get(country);
     return terms.map((term) => {
       const series = here?.get(term) ?? [];
       const search = searches.get(`${country}|${term}`);
+      const record = popularity.records.get(`${country}|${term}`);
+      const reach = reaches.get(`${country}|${term}`);
+      const score = popularityFor({ term, search, reach, ads: record, adsConnected: popularityOn });
+      const difficulty = search ? difficultyOf(search, term) : null;
+      const guess = keywordKindOf(term, { ownName, search, ownId: appId });
+      const picked = kindsPicked.get(term);
+      const kind = picked ?? guess;
+      const brandApp =
+        kind === 'own-brand'
+          ? { name: ownName, iconUrl: ownIcon ?? search?.top.find((app) => app.id === appId)?.iconUrl ?? null }
+          : kind === 'competitor-brand'
+            ? brandAppOf(term, { search, ownId: appId })
+            : null;
       return {
         term,
         series,
         standing: standingOf(series, day),
         search,
-        coverage: pageLocale ? coverageOf(term, pageLocale) : null,
-        popularity: popularity.records.get(`${country}|${term}`),
+        coverage: pageLocale ? coverageOf(term, pageLocale, store) : null,
+        popularity: record,
         competition: search && appId ? competitionOf(search, appId, ownFor(search)) : null,
+        score,
+        difficulty,
+        opportunity: opportunityFrom(score, difficulty),
+        kind,
+        guess,
+        kindPicked: !!picked,
+        brandApp,
+        volatility: volatilityOf(series),
+        reach,
+        searchMonth: searchTerms ? newestMonthOf(searchTerms, term, currentMonth) : null,
       };
     });
-  }, [terms, history, searches, country, pageLocale, day, popularity.records, appId, ownFor]);
+  }, [terms, history, searches, country, pageLocale, day, popularity.records, appId, ownFor, reaches, popularityOn, ownName, ownIcon, kindsPicked, store, searchTerms, currentMonth]);
+
+  // Visibility over the keywords that aren't another app's name, each counted as much as people search it.
+  const visibilityInputs = useMemo(
+    () => rows.filter((row) => row.kind !== 'competitor-brand' && row.score).map((row) => ({ term: row.term, rows: row.series, weight: row.score!.value })),
+    [rows]
+  );
+  const visibility = useMemo(() => visibilityNow(visibilityInputs), [visibilityInputs]);
+  const voice = useMemo(
+    () => (appId && followed.length > 0 ? shareOfVoice([appId, ...followed.map((app) => app.id)], visibilityInputs, appId) : null),
+    [appId, followed, visibilityInputs]
+  );
+  const followedNames = useMemo(() => new Map(followed.map((app) => [app.id, app.name])), [followed]);
+  // After your changes weighs each keyword as the visibility above does, another app's name left out.
+  const weights = useMemo(() => new Map(visibilityInputs.map((input) => [input.term, input.weight])), [visibilityInputs]);
+  const impactVisibility = useCallback(
+    (entries: Array<{ term: string; rank: number | null }>) => visibilityOf(entries.filter((entry) => weights.has(entry.term)).map((entry) => ({ ...entry, weight: weights.get(entry.term)! }))),
+    [weights]
+  );
 
   const visible = useMemo(() => {
     const kept = rows.filter((row) => {
@@ -271,10 +417,12 @@ export function GrowthKeywords() {
     return kept.sort((a, b) => {
       if (sort === 'term') return a.term.localeCompare(b.term);
       if (sort === 'change') return moveScore(moveOf(b.standing, span)) - moveScore(moveOf(a.standing, span)) || rankKey(a) - rankKey(b);
-      if (sort === 'popularity' && popularityOn) return scoreOf(b) - scoreOf(a) || rankKey(a) - rankKey(b) || a.term.localeCompare(b.term);
+      if (sort === 'popularity') return scoreOf(b) - scoreOf(a) || rankKey(a) - rankKey(b) || a.term.localeCompare(b.term);
+      // Easiest first; a search with no apps or of no known size has no number and goes last.
+      if (sort === 'difficulty') return (difficultyValue(a.difficulty) ?? 1_000) - (difficultyValue(b.difficulty) ?? 1_000) || rankKey(a) - rankKey(b) || a.term.localeCompare(b.term);
       return rankKey(a) - rankKey(b) || a.term.localeCompare(b.term);
     });
-  }, [rows, filter, sort, span, popularityOn]);
+  }, [rows, filter, sort, span]);
 
   // The keyword the detail shows: the one picked, or the first in the table.
   const current = rows.find((row) => row.term === selected) ?? visible[0] ?? rows[0] ?? null;
@@ -295,22 +443,21 @@ export function GrowthKeywords() {
     );
   }, [view.active, adsId, desktop, termsKey, countriesKey]);
 
-  // Today's ranks are filled in when the screen shows, as the background pass would.
+  // Today's ranks are filled in when the screen shows, as the background pass
+  // would, unless the user stopped a check of the list within the hour.
   const autoChecked = useRef(false);
   useEffect(() => {
     if (!view.active || !keywords.loaded || !appId || !list || autoChecked.current) return;
     autoChecked.current = true;
-    if (!isKeywordListWaiting(list)) return;
-    void checkKeywords(owner, { first: country }).catch((error) => console.error('The keywords check failed', error));
+    void checkKeywordsIfWaiting(owner, { first: country }).catch((error) => console.error('The keywords check failed', error));
   }, [view.active, keywords.loaded, appId, list, owner, country]);
 
   const full = terms.length >= MAX_KEYWORDS;
   const fullReason = full ? `You can track ${MAX_KEYWORDS} keywords. Stop tracking one first` : null;
 
-  const track = useCallback(
-    async (input: string[], source: KeywordSource) => {
-      setNote(null);
-      const result = await trackKeywords(owner, input, { source, countries });
+  /** Says what tracking added, and checks the new keywords at once. */
+  const tracked = useCallback(
+    (result: { added: string[]; refused: number }) => {
       if (result.added.length > 0) {
         const what = result.added.length <= 3 ? quoteList(result.added) : `${result.added.length} keywords`;
         const refused = result.refused > 0 ? `. ${result.refused} more didn't fit: you can track ${MAX_KEYWORDS} keywords` : '';
@@ -320,8 +467,10 @@ export function GrowthKeywords() {
           // The ranks are on screen now; a note about the refused ones stays.
           .then(() => setNote((current) => (current === tracking && !refused ? null : current)))
           .catch((error) => {
+            // Stop keeps the ranks found so far, and the line above the tabs says when they came.
+            if ((error as Error)?.name === 'AbortError') return setNote((current) => (current === tracking && !refused ? null : current));
             console.error('Checking the new keywords failed', error);
-            setNote({ tone: 'error', text: 'The App Store search could not be reached. Growth tries again later' });
+            setNote({ tone: 'error', text: `${words.store} search could not be reached. Growth tries again later` });
           });
       } else if (result.refused > 0) {
         setNote({ tone: 'error', text: `You can track ${MAX_KEYWORDS} keywords. Stop tracking one first` });
@@ -330,8 +479,54 @@ export function GrowthKeywords() {
       }
       return result.added;
     },
-    [owner, countries, country]
+    [owner, country, words.store]
   );
+
+  const track = useCallback(
+    async (input: string[], source: KeywordSource) => {
+      setNote(null);
+      return tracked(await trackKeywords(owner, input, { source, countries }));
+    },
+    [owner, countries, tracked]
+  );
+
+  // A file's keywords and the countries it names, in one write, so a failed
+  // save leaves the list as it was and the preview says so. The new keywords
+  // are checked in every country, the new ones too; then the keywords
+  // tracked before are checked in the new countries.
+  const importFile = useCallback(
+    async (input: string[], added: string[]) => {
+      setNote(null);
+      const result = await importKeywords(owner, input, added, { startWith: starting });
+      if (input.length > 0) tracked(result);
+      else if (added.length > 0) setNote({ tone: 'ok', text: `Now checking your keywords in ${andList(added.map(territoryName))} too` });
+      if (added.length > 0) {
+        void checkKeywords(owner, { only: { countries: added }, wait: true }).catch((error) => console.error('Checking the new countries failed', error));
+      }
+    },
+    [owner, starting, tracked]
+  );
+
+  // The store's suggestions for each keyword, worked out again when the screen shows in the desktop app (a week's
+  // answers are reused), the country on screen first. Keywords Apple Ads scores need none.
+  const reachKey = `${owner}|${country}|${terms.join('\n')}`;
+  const [reachProgress, setReachProgress] = useState(reachRefreshState());
+  useEffect(() => onKeywordsChange((event) => event === 'progress' && setReachProgress(reachRefreshState())), []);
+  // With Apple Ads on, its stored scores are read first, so the keywords it scores are left out.
+  const scoresKnown = !popularityOn || popularity.loaded;
+  useEffect(() => {
+    if (!view.active || !appId || terms.length === 0 || suggestBlocked(store, country) || !scoresKnown) return;
+    const stop = new AbortController();
+    // wait: a refresh this screen stopped a moment ago may still hold the lock while its last answer lands.
+    void refreshReaches(owner, {
+      signal: stop.signal,
+      wait: true,
+      skip: (where, term) => !!latestPoint(popularity.records.get(`${where}|${term}`)),
+    }).catch((error) => console.error("Reading the store's suggestions failed", error));
+    return () => stop.abort();
+    // The scores Apple Ads gives change which keywords need it, but a refresh under way finishes first.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.active, appId, reachKey, store, scoresKnown]);
 
   const checkNow = () => {
     setNote(null);
@@ -340,27 +535,27 @@ export function GrowthKeywords() {
     }
     void checkKeywords(owner, { first: country, again: true, wait: true })
       .then((result) => {
-        if (result.failed > 0) setNote({ tone: 'error', text: `The App Store didn't answer ${result.failed} ${result.failed === 1 ? 'search' : 'searches'}. Growth tries again in an hour` });
+        if (result.failed > 0) setNote({ tone: 'error', text: `${words.The} didn't answer ${result.failed} ${result.failed === 1 ? 'search' : 'searches'}. Growth tries again in an hour` });
       })
       .catch((error) => {
         if ((error as Error)?.name === 'AbortError') return;
         console.error('The keywords check failed', error);
-        setNote({ tone: 'error', text: 'The App Store search could not be reached. Check your connection and try again' });
+        setNote({ tone: 'error', text: `${words.store} search could not be reached. Check your connection and try again` });
       });
   };
 
-  if (play) {
+  if (play && canSearchPlay === false) {
     return (
       <div data-testid="growth-keywords">
-        <EmptyState icon={SearchIcon} title="Keywords works for App Store apps">
-          Google Play&apos;s published rules ask programs not to search Google Play, so Growth doesn&apos;t check where your app shows up there.
-          {view.apps.some((app) => isAppStoreId(app.id)) ? ' Pick your App Store app at the top to see its keywords.' : ''}
+        <EmptyState icon={SearchIcon} title="Google Play keywords need the desktop app">
+          Google Play sends its search pages to the desktop app only, so Growth checks where your Google Play app shows up there.
+          {view.apps.some((app) => isAppStoreId(app.id)) ? ' Pick your App Store app at the top to see its keywords here.' : ''}
         </EmptyState>
       </div>
     );
   }
 
-  if (!ownerKnown || !keywords.loaded) {
+  if (!ownerKnown || !keywords.loaded || (play && canSearchPlay === null)) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="growth-keywords">
         <Loader2Icon className="h-4 w-4 animate-spin" />
@@ -389,18 +584,26 @@ export function GrowthKeywords() {
     );
   }
 
+  // A check waiting for another (in another window, or of another app) shows
+  // with its Stop (ninth audit), then says it starts once that one ends (tenth).
   const checkedLine = checking
-    ? `Checking ${checking.done} of ${checking.total} ${checking.total === 1 ? 'search' : 'searches'}`
-    : list?.checkedAt
-      ? `Checked ${formatAgo(list.checkedAt)}`
-      : terms.length > 0
-        ? 'Not checked yet'
-        : null;
+    ? checking.waiting
+      ? 'Waiting for another check to finish'
+      : checking.starting
+        ? 'Starting the check'
+        : `Checking ${checking.done} of ${checking.total} ${checking.total === 1 ? 'search' : 'searches'}`
+    : reachProgress && reachProgress.owner === owner
+      ? `Reading ${words.the}'s suggestions, ${reachProgress.done} of ${reachProgress.total}`
+      : list?.checkedAt
+        ? `Checked ${formatAgo(list.checkedAt)}`
+        : terms.length > 0
+          ? 'Not checked yet'
+          : null;
 
   return (
     <div className="space-y-4" data-testid="growth-keywords">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <KeywordsTitle appName={ownName} />
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <KeywordsTitle appName={ownName} store={store} />
         <div className="flex flex-wrap items-center gap-2">
           {checkedLine && (
             <span className="text-xs text-muted-foreground" role="status">
@@ -414,25 +617,28 @@ export function GrowthKeywords() {
             </Button>
           ) : (
             <Gated reason={terms.length === 0 ? 'Track a keyword first' : null}>
-              <Button variant="outline" size="sm" className="h-8" onClick={checkNow} title="Search the App Store for every keyword in every country now">
+              <Button variant="outline" size="sm" className="h-8" onClick={checkNow} title={`Search ${words.the} for every keyword in every country now`}>
                 <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
                 Check now
               </Button>
             </Gated>
           )}
         </div>
+        {/* In the gap below the header, so the tabs stay put when a check starts and ends (sixth audit). */}
+        {checking && !checking.waiting && !checking.starting && (
+          <div className="absolute inset-x-0 -bottom-2.5 h-1 overflow-hidden rounded-full bg-muted" aria-hidden data-testid="growth-keywords-progress">
+            <div
+              className="h-full rounded-full bg-[hsl(var(--growth-series))] transition-[width]"
+              style={{ width: `${checking.total > 0 ? Math.max(4, Math.round((checking.done / checking.total) * 100)) : 4}%` }}
+            />
+          </div>
+        )}
       </div>
 
-      {checking && (
-        <div className="h-1 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div
-            className="h-full rounded-full bg-[hsl(var(--growth-series))] transition-[width]"
-            style={{ width: `${checking.total > 0 ? Math.max(4, Math.round((checking.done / checking.total) * 100)) : 4}%` }}
-          />
-        </div>
-      )}
-
-      <CountryTabs countries={countries} value={country} onChange={setCountry} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ViewTabs value={keywordsView} onChange={setKeywordsView} />
+        {keywordsView !== 'lookup' && <CountryTabs countries={countries} value={country} onChange={setCountry} />}
+      </div>
 
       {note && (
         <p className={cn('text-xs', note.tone === 'error' ? 'text-destructive' : 'text-[hsl(var(--growth-good))]')} role="status">
@@ -441,31 +647,97 @@ export function GrowthKeywords() {
       )}
       {list?.trouble && !checking && (
         <p className="text-xs text-amber-700 dark:text-amber-300">
-          The App Store didn&apos;t answer {list.trouble.searches} {list.trouble.searches === 1 ? 'search' : 'searches'} in the last check. Growth tries again
+          {words.The} didn&apos;t answer {list.trouble.searches} {list.trouble.searches === 1 ? 'search' : 'searches'} in the last check. Growth tries again
           about an hour after that check.
         </p>
       )}
 
-      {terms.length === 0 ? (
+      {keywordsView === 'lookup' ? (
+        <KeywordLookup
+          store={store}
+          appId={appId}
+          appName={ownName}
+          country={country}
+          tracked={new Set(terms)}
+          followed={followedNames}
+          blocked={fullReason}
+          searchBlocked={play && canSearchPlay !== true ? 'Google Play sends its search pages to the desktop app only' : null}
+          adsConnected={popularityOn && desktop}
+          onTrack={(term) => void track([term], 'typed')}
+        />
+      ) : keywordsView === 'discovered' && appId ? (
+        <GrowthKeywordDiscovery owner={owner} appId={appId} country={country} tracked={terms} blocked={fullReason} onTrack={(term) => void track([term], 'discovery')} />
+      ) : keywordsView === 'gaps' ? (
+        <GrowthKeywordGaps appName={ownName} country={country} terms={terms} history={history.get(country)} followed={followed} onSelect={(term) => {
+          setSelected(term);
+          setKeywordsView('ranks');
+        }} />
+      ) : keywordsView === 'impact' ? (
+        <GrowthRankImpact
+          country={country}
+          events={view.data.events}
+          terms={terms}
+          history={history.get(country)}
+          visibility={impactVisibility}
+          onSelect={(term) => {
+            setSelected(term);
+            setKeywordsView('ranks');
+          }}
+        />
+      ) : terms.length === 0 ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <StartPanel
-            pageLocale={pageLocale}
-            locale={pageLocale?.locale ?? listingLanguageFor(country)}
-            appName={ownName}
-            countryName={territoryName(country)}
-            onTrack={(input, source) => void track(input, source)}
-          />
+          <div className="min-w-0 space-y-4">
+            <StartPanel
+              pageLocale={pageLocale}
+              locale={pageLocale?.locale ?? listingLanguageFor(country)}
+              appName={ownName}
+              countryName={territoryName(country)}
+              store={store}
+              onTrack={(input, source) => void track(input, source)}
+              countries={countries}
+              onImport={importFile}
+            />
+            {/* Ideas before the first keyword: a look a to z needs only a word. */}
+            <IdeasPanel
+              owner={owner}
+              appId={appId}
+              appName={ownName}
+              country={country}
+              store={store}
+              rows={rows}
+              listing={listing}
+              pageLocale={pageLocale}
+              followed={followed}
+              ownRatings={ownFor}
+              blocked={fullReason}
+              searchTerms={searchTerms}
+              popularityOn={popularityOn && desktop}
+              onTrack={(term, source) => {
+                // The panel below the table opens on the tab this one shows: A to z unless the user picked another.
+                setIdeaTabs((tabs) => ({ ...tabs, [owner]: tabs[owner] ?? 'deep' }));
+                void track([term], source);
+              }}
+              tab={ideaTabs[owner] ?? 'deep'}
+              onTabChange={showIdeaTab}
+            />
+          </div>
           <CountriesPanel owner={owner} countries={countries} starting={starting} />
         </div>
       ) : (
         <>
-          <Summary rows={rows} />
+          <Summary rows={rows} visibility={visibility} voice={voice} names={followedNames} ownId={appId} />
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-4">
               <Panel className="space-y-3 p-0" data-testid="growth-keyword-table">
                 <div className="space-y-3 px-4 pt-4">
-                  <AddKeywords count={terms.length} blocked={fullReason} onTrack={(input) => track(input, 'typed')} />
-                  {tableView === 'list' && <PopularityPrompt onConnect={() => setAdsOpen(true)} />}
+                  <AddKeywords
+                    terms={terms}
+                    countries={countries}
+                    blocked={fullReason}
+                    onTrack={(input) => track(input, 'typed')}
+                    onImport={importFile}
+                  />
+                  {tableView === 'list' && !play && <PopularityPrompt onConnect={() => setAdsOpen(true)} />}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Filters rows={rows} span={span} value={filter} onChange={setFilter} withPage={!!pageLocale} />
                     <div className="flex flex-wrap items-center gap-2">
@@ -519,20 +791,26 @@ export function GrowthKeywords() {
                     followed={followed}
                     withPage={!!pageLocale}
                     country={country}
-                    popularity={popularityOn ? { refreshing: popularity.refreshing } : null}
+                    store={store}
+                    refreshing={popularity.refreshing}
                   />
-                ) : popularityOn ? (
+                ) : (
                   <KeywordMap
-                    keywords={visible.map((row) => ({ term: row.term, rank: row.standing.latest?.rank, record: row.popularity, competition: row.competition }))}
+                    keywords={visible.map((row) => ({
+                      term: row.term,
+                      rank: row.standing.latest?.rank,
+                      score: row.score,
+                      competition: row.competition,
+                      difficulty: difficultyValue(row.difficulty),
+                    }))}
                     ownRatings={ownCount}
                     appName={ownName}
                     country={country}
                     selected={current?.term ?? null}
                     onSelect={setSelected}
                     refreshing={popularity.refreshing}
+                    axis={play ? 'difficulty' : 'ratings'}
                   />
-                ) : (
-                  <PopularityPrompt always onConnect={() => setAdsOpen(true)} />
                 )}
                 {popularityOn && popularity.status.get(country) && (
                   <p className="px-4 pb-3 text-xs text-amber-700 dark:text-amber-300" role="status">
@@ -545,18 +823,22 @@ export function GrowthKeywords() {
                 appId={appId}
                 appName={ownName}
                 country={country}
+                store={store}
                 rows={rows}
                 listing={listing}
                 pageLocale={pageLocale}
                 followed={followed}
                 ownRatings={ownFor}
                 blocked={fullReason}
+                searchTerms={searchTerms}
                 popularityOn={popularityOn && desktop}
                 onTrack={(term, source) => {
                   void track([term], source).then((added) => {
                     if (added.length > 0 && source === 'ai') dropKeywordIdea(owner, country, term);
                   });
                 }}
+                tab={ideaTabs[owner] ?? 'top-apps'}
+                onTabChange={showIdeaTab}
               />
             </div>
             <div className="space-y-4">
@@ -573,6 +855,8 @@ export function GrowthKeywords() {
                   pageLocale={pageLocale}
                   ownRatings={ownFor(current.search)}
                   popularityOn={popularityOn}
+                  store={store}
+                  onKind={(kind) => void setKeywordKind(owner, current.term, kind)}
                   onStop={() => {
                     void untrackKeyword(owner, current.term);
                     setSelected(null);
@@ -590,27 +874,75 @@ export function GrowthKeywords() {
   );
 }
 
-function KeywordsTitle({ appName }: { appName: string | null }) {
+function KeywordsTitle({ appName, store = 'appstore' }: { appName: string | null; store?: GrowthStore }) {
+  const play = store === 'playstore';
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-1">
         <h2 className="text-base font-semibold">Keywords</h2>
         <InfoTip label="How Growth finds your rank">
-          <p>Growth searches the App Store for each keyword in each country once a day, while the main window of Open Screenshot Generator is open.</p>
-          <p>
-            Growth reads Apple&apos;s public App Store search, not the App Store app on an iPhone, which can order apps differently. Ads aren&apos;t counted.
-          </p>
-          <p>
-            Compared with the App Store website&apos;s search in November 2026, the first app was the same in all 18 searches compared. Of the first 10 apps
-            in each, most were at the same place or one or two places off, and one was 30 places off.
-          </p>
-          <p>Apple can answer with a copy from up to a day earlier, so a change can show up a day late.</p>
-          <p>Google Play&apos;s published rules ask programs not to search Google Play, so Keywords is for App Store apps.</p>
+          {play ? (
+            <>
+              <p>Growth searches Google Play for each keyword in each country once a day, while the main window of the desktop app is open.</p>
+              <p>
+                Growth reads the search page Google Play shows on the web, which lists 11 to 50 apps depending on the country. An app further down shows as not
+                found. Ads aren&apos;t counted.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>Growth searches the App Store for each keyword in each country once a day, while the main window of Open Screenshot Generator is open.</p>
+              <p>
+                Growth reads Apple&apos;s public App Store search, not the App Store app on an iPhone, which can order apps differently. Ads aren&apos;t counted.
+              </p>
+              <p>
+                Compared with the App Store website&apos;s search in November 2026, the first app was the same in all 18 searches compared. Of the first 10 apps
+                in each, most were at the same place or one or two places off, and one was 30 places off.
+              </p>
+              <p>Apple can answer with a copy from up to a day earlier, so a change can show up a day late.</p>
+            </>
+          )}
         </InfoTip>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {appName ? `Where ${appName} shows up when people search the App Store on an iPhone` : 'Where your app shows up when people search the App Store'}
+        {play
+          ? appName
+            ? `Where ${appName} shows up when people search Google Play`
+            : 'Where your app shows up when people search Google Play'
+          : appName
+            ? `Where ${appName} shows up when people search the App Store on an iPhone`
+            : 'Where your app shows up when people search the App Store'}
       </p>
+    </div>
+  );
+}
+
+const VIEWS: Array<[KeywordsView, string]> = [
+  ['ranks', 'Your keywords'],
+  ['lookup', 'Look up'],
+  ['discovered', 'Found for you'],
+  ['gaps', 'Gaps'],
+  ['impact', 'After your changes'],
+];
+
+function ViewTabs({ value, onChange }: { value: KeywordsView; onChange: (view: KeywordsView) => void }) {
+  return (
+    <div className="flex gap-1 border-b" role="tablist" aria-label="Keywords">
+      {VIEWS.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={value === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            '-mb-px border-b-2 px-3 py-1.5 text-xs',
+            value === id ? 'border-foreground font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+          )}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -636,62 +968,6 @@ function CountryTabs({ countries, value, onChange }: { countries: string[]; valu
 }
 
 // --- ranks, small ----------------------------------------------------------------------
-
-const BUCKET_STYLE: Record<Exclude<RankBucket, 'none'>, string> = {
-  top3: 'bg-[hsl(var(--growth-good))]/15 text-[hsl(var(--growth-good))] ring-1 ring-inset ring-[hsl(var(--growth-good))]/35',
-  top10: 'bg-[hsl(var(--growth-good))]/10 text-[hsl(var(--growth-good))]',
-  top50: 'bg-[hsl(var(--growth-series))]/10 text-[hsl(var(--growth-series))]',
-  lower: 'bg-muted text-muted-foreground',
-};
-
-/** A rank as a small badge: green in the top 10, blue to 50, grey below, a dashed box when the app was not found. */
-export function RankPill({ day, large = false }: { day?: Pick<KeywordDay, 'rank' | 'total'> | null; large?: boolean }) {
-  const size = large ? 'h-9 min-w-[3rem] px-2 text-lg' : 'h-6 min-w-[2.25rem] px-1.5 text-xs';
-  if (!day) {
-    return (
-      <span className={cn('inline-flex items-center justify-center rounded-md text-muted-foreground', size, !large && 'text-[11px]')} title="Growth hasn't checked this keyword yet">
-        Waiting
-      </span>
-    );
-  }
-  if (day.rank === null) {
-    return (
-      <span
-        className={cn('inline-flex items-center justify-center whitespace-nowrap rounded-md border border-dashed text-muted-foreground', size, !large && 'text-[11px]', large && 'text-sm')}
-        title={`Not among the ${formatExact(day.total)} apps Apple's search lists`}
-      >
-        Not found
-      </span>
-    );
-  }
-  return (
-    <span
-      className={cn('inline-flex items-center justify-center rounded-md font-semibold tabular-nums', size, BUCKET_STYLE[bucketOf(day.rank) as Exclude<RankBucket, 'none'>])}
-      title={`Rank ${day.rank} of ${formatExact(day.total)} apps`}
-    >
-      <span className="sr-only">Rank </span>
-      {day.rank}
-    </span>
-  );
-}
-
-/** A rank as a few coloured characters, for chips inside a line of text. */
-export function RankText({ day }: { day?: Pick<KeywordDay, 'rank' | 'total'> | null }) {
-  if (!day) return <span className="text-muted-foreground" title="Growth hasn't checked this keyword yet">waiting</span>;
-  if (day.rank === null) {
-    return (
-      <span className="text-muted-foreground" title={`Not among the ${formatExact(day.total)} apps Apple's search lists`}>
-        not found
-      </span>
-    );
-  }
-  return (
-    <span className={cn('rounded px-1 font-semibold tabular-nums', BUCKET_STYLE[bucketOf(day.rank) as Exclude<RankBucket, 'none'>])} title={`Rank ${day.rank} of ${formatExact(day.total)} apps`}>
-      <span className="sr-only">rank </span>
-      {day.rank}
-    </span>
-  );
-}
 
 /**
  * How a rank moved, and since which check: `since` is the day of the reading
@@ -789,7 +1065,19 @@ function segmentOf(day?: KeywordDay): RankBucket | 'unchecked' {
   return bucket === 'top3' ? 'top10' : bucket;
 }
 
-function Summary({ rows }: { rows: Row[] }) {
+function Summary({
+  rows,
+  visibility,
+  voice,
+  names,
+  ownId,
+}: {
+  rows: Row[];
+  visibility: ReturnType<typeof visibilityNow>;
+  voice: ReturnType<typeof shareOfVoice> | null;
+  names: Map<string, string>;
+  ownId: string | null;
+}) {
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(segmentOf(row.standing.latest), (counts.get(segmentOf(row.standing.latest)) ?? 0) + 1);
   const ranked = (rank: number | null | undefined, limit: number) => typeof rank === 'number' && rank <= limit;
@@ -803,16 +1091,22 @@ function Summary({ rows }: { rows: Row[] }) {
   const total = rows.length;
   return (
     <Panel className="space-y-3" data-testid="growth-keyword-summary">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <VisibilityTile visibility={visibility} />
         {tiles.map((tile) => {
           const before = rows.filter(tile.before).length;
           const change = tile.now - before;
+          const said = !weekKnown ? `of ${total} keywords` : change === 0 ? 'Same as a week ago' : `${Math.abs(change)} ${change > 0 ? 'more' : 'fewer'} than a week ago`;
+          // One line each, cut short if need be, so a check that changes the words never changes the height.
           return (
             <div key={tile.label} className="min-w-0">
               <p className="text-xs text-muted-foreground">{tile.label}</p>
               <p className="text-2xl font-semibold tabular-nums leading-tight">{tile.now}</p>
-              <p className={cn('text-[11px]', !weekKnown || change === 0 ? 'text-muted-foreground' : change > 0 ? 'text-[hsl(var(--growth-good))]' : 'text-[hsl(var(--growth-bad))]')}>
-                {!weekKnown ? `of ${total} keywords` : change === 0 ? 'Same as a week ago' : `${Math.abs(change)} ${change > 0 ? 'more' : 'fewer'} than a week ago`}
+              <p
+                className={cn('truncate text-[11px]', !weekKnown || change === 0 ? 'text-muted-foreground' : change > 0 ? 'text-[hsl(var(--growth-good))]' : 'text-[hsl(var(--growth-bad))]')}
+                title={said}
+              >
+                {said}
               </p>
             </div>
           );
@@ -820,7 +1114,7 @@ function Summary({ rows }: { rows: Row[] }) {
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Not found</p>
           <p className="text-2xl font-semibold tabular-nums leading-tight">{counts.get('none') ?? 0}</p>
-          <p className="text-[11px] text-muted-foreground">not in the search results</p>
+          <p className="truncate text-[11px] text-muted-foreground">not in the search results</p>
         </div>
       </div>
       <div>
@@ -841,13 +1135,26 @@ function Summary({ rows }: { rows: Row[] }) {
           ))}
         </ul>
       </div>
+      {ownId && voice && <VoiceBar voice={voice} names={names} ownId={ownId} />}
     </Panel>
   );
 }
 
 // --- adding and filtering ---------------------------------------------------------------
 
-function AddKeywords({ count, blocked, onTrack }: { count: number; blocked: string | null; onTrack: (input: string[]) => Promise<string[]> }) {
+function AddKeywords({
+  terms,
+  countries,
+  blocked,
+  onTrack,
+  onImport,
+}: {
+  terms: string[];
+  countries: string[];
+  blocked: string | null;
+  onTrack: (input: string[]) => Promise<string[]>;
+  onImport: (terms: string[], countries: string[]) => Promise<void>;
+}) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = () => {
@@ -883,8 +1190,9 @@ function AddKeywords({ count, blocked, onTrack }: { count: number; blocked: stri
           Track
         </Button>
       </Gated>
+      <KeywordImport tracked={terms} countries={countries} onImport={onImport} />
       <span className="text-[11px] tabular-nums text-muted-foreground">
-        {count} of {MAX_KEYWORDS}
+        {terms.length} of {MAX_KEYWORDS}
       </span>
     </form>
   );
@@ -932,7 +1240,8 @@ function KeywordTable({
   followed,
   withPage,
   country,
-  popularity,
+  store,
+  refreshing,
 }: {
   rows: Row[];
   span: Span;
@@ -944,13 +1253,14 @@ function KeywordTable({
   followed: Followed[];
   withPage: boolean;
   country: string;
-  /** Null hides the column: Apple Ads is not connected. */
-  popularity: { refreshing: boolean } | null;
+  store: GrowthStore;
+  /** Apple Ads is being asked for scores. */
+  refreshing: boolean;
 }) {
   const header = (id: Sort, label: string, className?: string, tip?: React.ReactNode) => (
     <th
       scope="col"
-      className={cn('px-3 py-2 text-left text-[11px] font-medium text-muted-foreground', className)}
+      className={cn('px-2 py-2 text-left text-[11px] font-medium text-muted-foreground', className)}
       aria-sort={sort === id ? (id === 'change' || id === 'popularity' ? 'descending' : 'ascending') : undefined}
     >
       <span className="inline-flex items-center gap-0.5">
@@ -962,6 +1272,7 @@ function KeywordTable({
       </span>
     </th>
   );
+  const fromSearch = store === 'playstore' && rows.some((row) => !!row.searchMonth);
   if (rows.length === 0) {
     return <p className="px-4 pb-4 text-xs text-muted-foreground">No keywords match this filter</p>;
   }
@@ -973,30 +1284,54 @@ function KeywordTable({
             {header('term', 'Keyword', 'pl-4')}
             {header('rank', 'Rank')}
             {header('change', 'Change')}
-            {popularity &&
-              header(
-                'popularity',
-                'Popularity',
-                undefined,
-                <InfoTip label="About popularity">
+            {header(
+              'popularity',
+              'Popularity',
+              undefined,
+              <InfoTip label="About popularity">
+                {store === 'appstore' ? (
                   <p>
-                    Popularity comes from Apple Ads. Each keyword gets a score from 1 to 100 in each country, and 100 is the word people search most in that country. The
-                    score compares words with each other. It isn&apos;t a number of searches.
+                    With Apple Ads connected, popularity is Apple Ads&apos; own score: 100 is the word people search most in that country. Without Apple Ads, or for a
+                    word Apple Ads lists no score for, Growth estimates it, and the number has a ~ in front.
                   </p>
-                  <p>
-                    Apple Ads gives a new score each week, Sunday to Saturday. Apple Ads only lists words with at least 500 searches that week, so people may still search a
-                    keyword with no score.
-                  </p>
-                </InfoTip>
-              )}
-            <th scope="col" className="hidden px-3 py-2 text-left text-[11px] font-medium text-muted-foreground sm:table-cell">
+                ) : (
+                  <p>Google publishes no popularity for Google Play, so Growth estimates it. The number has a ~ in front.</p>
+                )}
+                <p>
+                  The estimate comes from how early the store suggests the word while people type it, how many longer searches start with it, and how big the apps that
+                  rank for it are. It compares words with each other. It isn&apos;t a number of searches.
+                </p>
+              </InfoTip>
+            )}
+            {header(
+              'difficulty',
+              'Difficulty',
+              'hidden md:table-cell',
+              <InfoTip label="About difficulty">
+                <p>
+                  How hard it is to get into the first 10, from 1 to 100: mostly how big those apps are ({store === 'playstore' ? 'their installs' : 'their ratings'}),
+                  and partly how many of them have the keyword in their name.
+                </p>
+              </InfoTip>
+            )}
+            {fromSearch && (
+              <th scope="col" className="hidden px-2 py-2 text-left text-[11px] font-medium text-muted-foreground md:table-cell">
+                <span className="inline-flex items-center gap-0.5">
+                  Installs from search
+                  <InfoTip label="About installs from search">
+                    <p>Installs from people who searched this keyword on Google Play, in the newest month Google&apos;s reports name it. Google names only searches enough people made.</p>
+                  </InfoTip>
+                </span>
+              </th>
+            )}
+            <th scope="col" className="hidden px-2 py-2 text-left text-[11px] font-medium text-muted-foreground sm:table-cell">
               Last 30 days
             </th>
-            <th scope="col" className="hidden px-3 py-2 text-left text-[11px] font-medium text-muted-foreground lg:table-cell">
+            <th scope="col" className="hidden px-2 py-2 text-left text-[11px] font-medium text-muted-foreground lg:table-cell">
               First in search
             </th>
             {followed.length > 0 && (
-              <th scope="col" className="hidden px-3 py-2 text-left text-[11px] font-medium text-muted-foreground md:table-cell">
+              <th scope="col" className="hidden px-2 py-2 text-left text-[11px] font-medium text-muted-foreground md:table-cell">
                 Competitors
               </th>
             )}
@@ -1022,42 +1357,58 @@ function KeywordTable({
                 className={cn('cursor-pointer border-b last:border-b-0', isSelected ? 'bg-[hsl(var(--growth-series))]/10' : 'hover:bg-muted/60')}
               >
                 <td className="max-w-[260px] py-2 pl-4 pr-3">
-                  <button type="button" className="block max-w-full break-words text-left font-medium hover:underline" onClick={() => onSelect(row.term)} aria-current={isSelected ? 'true' : undefined}>
-                    {row.term}
-                  </button>
+                  <span className="flex items-start gap-1.5">
+                    <button type="button" className="block min-w-0 break-words text-left font-medium hover:underline" onClick={() => onSelect(row.term)} aria-current={isSelected ? 'true' : undefined}>
+                      {row.term}
+                    </button>
+                    <KindMark kind={row.kind} app={row.brandApp} term={row.term} />
+                  </span>
                   {withPage && row.coverage && (
                     <span className={cn('block text-[11px]', row.coverage.missing.length > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground')}>
-                      {row.coverage.missing.length > 0 ? 'Not on your store page' : `In your ${andList(row.coverage.fields.map(fieldWord))}`}
+                      {row.coverage.missing.length > 0 ? 'Not on your store page' : `In your ${andList(row.coverage.fields.map((field) => fieldWord(field, store)))}`}
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-2 py-2">
                   <RankPill day={row.standing.latest} />
                   {row.standing.stale && row.standing.latest && <span className="ml-1.5 text-[10px] text-muted-foreground">{formatDay(row.standing.latest.date)}</span>}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-2 py-2">
                   <MoveChip move={moveOf(row.standing, span)} since={baseOf(row.standing, span)?.date} />
                 </td>
-                {popularity && (
-                  <td className="px-3 py-2" data-popularity-cell>
-                    <PopularityCell record={row.popularity} term={row.term} country={country} refreshing={popularity.refreshing} />
+                <td className="px-2 py-2" data-popularity-cell>
+                  <PopularityValue score={row.score} store={store} waiting={refreshing && !row.score} unlisted={!!row.popularity && !latestPoint(row.popularity)} />
+                </td>
+                <td className="hidden px-2 py-2 md:table-cell">
+                  <DifficultyValue difficulty={row.difficulty} />
+                </td>
+                {fromSearch && (
+                  <td className="hidden px-2 py-2 md:table-cell">
+                    {row.searchMonth ? (
+                      <SearchInstalls acquisitions={row.searchMonth.acquisitions} visitors={row.searchMonth.visitors} monthLabel={formatMonth(monthDay(row.searchMonth.month))} />
+                    ) : (
+                      <span className="text-[11px] text-muted-foreground" title="Google's reports don't name this search">
+                        Not named
+                      </span>
+                    )}
                   </td>
                 )}
-                <td className="hidden px-3 py-2 sm:table-cell">
+                <td className="hidden px-2 py-2 sm:table-cell">
                   <RankSpark series={row.series} />
                 </td>
-                <td className="hidden max-w-[220px] px-3 py-2 lg:table-cell">
+                <td className="hidden px-2 py-2 lg:table-cell">
                   {first ? (
-                    <span className="flex min-w-0 items-center gap-2">
-                      <AppIcon url={first.iconUrl} className="h-6 w-6 rounded-md" />
-                      <span className="min-w-0 break-words text-xs">{first.id === appId ? 'Your app' : first.name}</span>
+                    // One line in a set width: a squeezed column once stacked the name a letter a line.
+                    <span className="flex w-[112px] min-w-0 items-center gap-2" title={first.id === appId ? 'Your app' : first.name}>
+                      <AppIcon url={first.iconUrl} className="h-6 w-6 shrink-0 rounded-md" />
+                      <span className="min-w-0 truncate text-xs">{first.id === appId ? 'Your app' : first.name}</span>
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground">Waiting</span>
                   )}
                 </td>
                 {followed.length > 0 && (
-                  <td className="hidden px-3 py-2 md:table-cell">
+                  <td className="hidden px-2 py-2 md:table-cell">
                     {!row.standing.latest || checked.length === 0 ? (
                       <span className="text-[11px] text-muted-foreground">Waiting</span>
                     ) : rivals.length === 0 ? (
@@ -1084,7 +1435,43 @@ function KeywordTable({
   );
 }
 
-function fieldWord(field: string): string {
+/**
+ * The mark beside a keyword that is an app's name: that app's icon, yours or
+ * another app's, with the kind in words on hover and for screen readers.
+ * Every keyword has the slot, empty for a general search, so a check that
+ * finds the kind never makes the row taller. The label that wrapped under the
+ * keyword instead pushed the panel below down as the check ended (seventh
+ * audit).
+ */
+function KindMark({ kind, app, term }: { kind: KeywordKind; app: Row['brandApp']; term: string }) {
+  if (kind === 'generic') return <span aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />;
+  const own = kind === 'own-brand';
+  const title = own
+    ? 'Your brand: people search for your app by name with this keyword'
+    : `Another app's brand: people who search this keyword mostly want ${app ? brandName(app.name) : 'that app'}`;
+  return (
+    <span className="mt-0.5 inline-flex h-4 w-4 shrink-0" title={title} data-keyword-kind={kind}>
+      {app?.iconUrl ? (
+        <AppIcon url={app.iconUrl} className="h-4 w-4 rounded-[5px]" />
+      ) : (
+        // The brand's first letter, drawn by CSS so the mark's text is only the words below.
+        <span
+          aria-hidden
+          data-initial={(Array.from(app ? brandName(app.name) : term)[0] ?? '').toUpperCase()}
+          className={cn(
+            'flex h-4 w-4 items-center justify-center rounded-[5px] text-[9px] font-semibold leading-none before:content-[attr(data-initial)]',
+            own ? 'bg-[hsl(var(--growth-series))]/15 text-[hsl(var(--growth-series))]' : 'bg-muted text-muted-foreground'
+          )}
+        />
+      )}
+      <span className="sr-only">{KIND_WORDS[kind]}</span>
+    </span>
+  );
+}
+
+/** A field's name in a sentence: Google Play keeps its title, short and full description in the name, subtitle and description. */
+function fieldWord(field: string, store: GrowthStore = 'appstore'): string {
+  if (store === 'playstore') return field === 'name' ? 'title' : field === 'subtitle' ? 'short description' : 'full description';
   return field === 'name' ? 'name' : field === 'subtitle' ? 'subtitle' : 'keywords';
 }
 
@@ -1101,6 +1488,8 @@ function KeywordDetail({
   pageLocale,
   ownRatings,
   popularityOn,
+  store,
+  onKind,
   onStop,
 }: {
   row: Row;
@@ -1113,6 +1502,8 @@ function KeywordDetail({
   pageLocale: ListingLocale | null;
   ownRatings: number | null;
   popularityOn: boolean;
+  store: GrowthStore;
+  onKind: (kind: KeywordKind | null) => void;
   onStop: () => void;
 }) {
   const view = useGrowthView();
@@ -1162,10 +1553,12 @@ function KeywordDetail({
                 ['ranks', 'Rank over time'],
                 ['popularity', 'Popularity'],
                 ['results', 'Search results'],
+                ['why', 'Why they rank'],
               ]
             : [
                 ['ranks', 'Rank over time'],
                 ['results', 'Search results'],
+                ['why', 'Why they rank'],
               ]
         }
         onChange={setShow}
@@ -1174,11 +1567,32 @@ function KeywordDetail({
         <RankChart row={row} appName={appName} followed={followed} events={view.data.events} />
       ) : show === 'popularity' ? (
         <PopularityChart record={row.popularity} term={row.term} country={country} />
+      ) : show === 'why' ? (
+        <KeywordWhy
+          term={row.term}
+          country={country}
+          store={store}
+          appId={appId}
+          pageLocale={pageLocale}
+          apps={[
+            { id: appId, name: appName, iconUrl: row.search?.top.find((app) => app.id === appId)?.iconUrl ?? null, rank: latest ? latest.rank : undefined, total: latest?.total ?? 0 },
+            ...followed
+              .filter((app) => !!latest && app.id in latest.rivals)
+              .map((app) => ({ id: app.id, name: app.name, iconUrl: app.iconUrl, rank: latest!.rivals[app.id], total: latest!.total })),
+          ]}
+        />
       ) : (
-        <SearchResults row={row} owner={owner} appId={appId} country={country} followed={followed} ownRatings={ownRatings} />
+        <SearchResults row={row} owner={owner} appId={appId} country={country} followed={followed} ownRatings={ownRatings} store={store} />
       )}
 
-      <StorePageBlock row={row} country={country} listing={listing} pageLocale={pageLocale} />
+      {/* Below the chart, so the rank over time stays where it always was; popularity and difficulty are columns of the table too. */}
+      <ScoreTiles
+        scores={{ popularity: row.score, difficulty: row.difficulty, opportunity: row.opportunity, volatility: row.volatility, kind: row.kind, guess: row.guess, kindPicked: row.kindPicked }}
+        store={store}
+        onKind={onKind}
+      />
+
+      <StorePageBlock row={row} country={country} listing={listing} pageLocale={pageLocale} store={store} />
 
       <div className="flex justify-end border-t pt-3">
         <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={onStop} title="Stop tracking this keyword. Growth keeps its past ranks">
@@ -1369,6 +1783,7 @@ function SearchResults({
   country,
   followed,
   ownRatings,
+  store,
 }: {
   row: Row;
   owner: string;
@@ -1376,8 +1791,10 @@ function SearchResults({
   country: string;
   followed: Followed[];
   ownRatings: number | null;
+  store: GrowthStore;
 }) {
   const view = useGrowthView();
+  const play = store === 'playstore';
   const [following, setFollowing] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const search = row.search;
@@ -1396,7 +1813,8 @@ function SearchResults({
     setFollowing(app.id);
     setProblem(null);
     try {
-      const found = await findRivals(app.id, { territory: country });
+      // A Google Play app is found by its link, as on Competitors.
+      const found = await findRivals(play ? playStoreUrl(app.id.slice('play:'.length)) : app.id, { territory: country });
       const candidate = found.candidates[0];
       if (!candidate) throw new Error(found.notice ?? 'That app could not be found');
       const lately = !!rivalList && rivalList.rivals.length > 0 && !isRivalListDue(rivalList);
@@ -1428,7 +1846,11 @@ function SearchResults({
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-xs font-medium">{app.name}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    {app.ratingCount ? `${formatRating(app.rating)} stars, ${formatCount(app.ratingCount)} ${app.ratingCount === 1 ? 'rating' : 'ratings'}` : 'No ratings yet'}
+                    {play
+                      ? [app.rating !== null ? `${formatRating(app.rating)} stars` : '', app.installsLabel ? `${app.installsLabel} installs` : ''].filter(Boolean).join(', ') || 'No ratings yet'
+                      : app.ratingCount
+                        ? `${formatRating(app.rating)} stars, ${formatCount(app.ratingCount)} ${app.ratingCount === 1 ? 'rating' : 'ratings'}`
+                        : 'No ratings yet'}
                   </p>
                 </div>
                 {mine ? (
@@ -1487,7 +1909,19 @@ function SearchResults({
 }
 
 /** Whether the keyword is on the store page shoppers in this country read, and a way to add it to the keywords. */
-function StorePageBlock({ row, country, listing, pageLocale }: { row: Row; country: string; listing: ListingSnapshot | null; pageLocale: ListingLocale | null }) {
+function StorePageBlock({
+  row,
+  country,
+  listing,
+  pageLocale,
+  store,
+}: {
+  row: Row;
+  country: string;
+  listing: ListingSnapshot | null;
+  pageLocale: ListingLocale | null;
+  store: GrowthStore;
+}) {
   const view = useGrowthView();
   const drafts = useListingDrafts(view.app.id);
   const [added, setAdded] = useState<string[] | null>(null);
@@ -1496,15 +1930,36 @@ function StorePageBlock({ row, country, listing, pageLocale }: { row: Row; count
       <div className="space-y-1 border-t pt-3">
         <p className="text-xs font-medium">On your store page</p>
         <p className="text-xs text-muted-foreground">
-          {view.app.id && view.store === 'appstore'
+          {view.app.id
             ? 'Refresh Growth to load your store page, then Growth shows if the keyword is on it.'
-            : 'Add your App Store Connect key under Setup to see your store page here.'}
+            : store === 'playstore'
+              ? 'Add your Google Play key under Setup to see your store page here.'
+              : 'Add your App Store Connect key under Setup to see your store page here.'}
         </p>
       </div>
     );
   }
   const coverage = row.coverage;
   const language = listingLanguageName(pageLocale.locale);
+  if (store === 'playstore') {
+    return (
+      <div className="space-y-2 border-t pt-3" data-testid="growth-keyword-store-page">
+        <p className="text-xs font-medium">On your {language} store page</p>
+        <p className="text-xs text-muted-foreground">
+          {coverage.missing.length === 0
+            ? `In your ${andList(coverage.fields.map((field) => fieldWord(field, store)))}. Google Play finds apps by the words in their title, short description and full description.`
+            : `${quoteList(coverage.missing)} ${coverage.missing.length === 1 ? "isn't" : "aren't"} in your title, short description or full description.`}
+        </p>
+        {coverage.missing.length > 0 && (
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => view.goTo('listing', { locale: pageLocale.locale })}>
+            Open Store page
+          </Button>
+        )}
+        {view.app.id && <CaptionCoverage appId={view.app.id} country={country} term={row.term} locale={pageLocale.locale} store={store} />}
+        <p className="text-[11px] text-muted-foreground">Shoppers in {territoryName(country)} read your {language} store page.</p>
+      </div>
+    );
+  }
   const waiting = collapseChanges(drafts.changes).find((change) => change.locale === pageLocale.locale && change.field === 'keywords');
   const base = waiting?.after ?? pageLocale.keywords;
   const missingNow = waiting ? coverageOf(row.term, { ...pageLocale, keywords: base }).missing : coverage.missing;
@@ -1546,7 +2001,7 @@ function StorePageBlock({ row, country, listing, pageLocale }: { row: Row; count
         <p className="text-xs text-muted-foreground">
           {waiting && coverage.missing.length > 0
             ? 'Your waiting changes on Store page add this keyword.'
-            : `In your ${andList(coverage.fields.map(fieldWord))}. The App Store finds your app by the words in its name, subtitle and keywords.`}
+            : `In your ${andList(coverage.fields.map((field) => fieldWord(field)))}. The App Store finds your app by the words in its name, subtitle and keywords.`}
         </p>
       ) : (
         <div className="space-y-2">
@@ -1568,6 +2023,7 @@ function StorePageBlock({ row, country, listing, pageLocale }: { row: Row; count
           )}
         </div>
       )}
+      {view.app.id && <CaptionCoverage appId={view.app.id} country={country} term={row.term} locale={pageLocale.locale} store={store} />}
       <p className="text-[11px] text-muted-foreground">Shoppers in {territoryName(country)} read your {language} store page.</p>
     </div>
   );
@@ -1586,19 +2042,24 @@ function IdeasPanel({
   appId,
   appName,
   country,
+  store,
   rows,
   listing,
   pageLocale,
   followed,
   ownRatings,
   blocked,
+  searchTerms,
   popularityOn,
   onTrack,
+  tab,
+  onTabChange: setTab,
 }: {
   owner: string;
   appId: string;
   appName: string;
   country: string;
+  store: GrowthStore;
   rows: Row[];
   listing: ListingSnapshot | null;
   pageLocale: ListingLocale | null;
@@ -1606,13 +2067,23 @@ function IdeasPanel({
   /** The app's rating count for a search, by the screen's one rule (ownFor). */
   ownRatings: (search?: KeywordSearch) => number | null;
   blocked: string | null;
+  /** Google Play: the searches that brought visitors, from the reports. */
+  searchTerms: SearchTermMonths | null;
   /** Apple Ads is connected, in the desktop app. */
   popularityOn: boolean;
   onTrack: (term: string, source: KeywordSource) => void;
+  /** The tab shown. The start view opens on A to z, the one tab that needs no keyword tracked. */
+  tab: IdeaTab;
+  onTabChange: (tab: IdeaTab) => void;
 }) {
   const view = useGrowthView();
-  const [tab, setTab] = useState<IdeaTab>('top-apps');
+  const words = STORE_WORDS[store];
+  const reviewPhrases = useReviewPhrases(appId, followed.map((app) => app.id), country, rows.map((row) => row.term));
   const ai = useKeywordIdeas(owner, country);
+  const deep = useDeepSearch(owner, country);
+  // What the box for a look a to z holds: what the user typed, else the last word looked into, else the first keyword.
+  const [typedSeed, setTypedSeed] = useState<string | null>(null);
+  const seed = typedSeed ?? deep.seed ?? rows[0]?.term ?? '';
   const tracked = useMemo(() => new Set(rows.map((row) => row.term)), [rows]);
   // How names are split into words: by the store page language, or the country's main one.
   const locale = pageLocale?.locale ?? listingLanguageFor(country);
@@ -1640,6 +2111,42 @@ function IdeasPanel({
         .slice(0, 12)
         .map((term) => ({ term, why: pageLocale ? 'On your store page' : 'In your app name', source: 'store-page' as const }));
     }
+    if (tab === 'suggestions') {
+      // The longer searches the store offers after each tracked keyword, each once, from the keyword that brought it first.
+      const out: Idea[] = [];
+      const seen = new Set<string>();
+      for (const row of rows) {
+        for (const suggestion of row.reach?.continuations ?? []) {
+          if (tracked.has(suggestion) || seen.has(suggestion)) continue;
+          seen.add(suggestion);
+          out.push({ term: suggestion, why: `${words.The} suggests it after "${row.term}"`, source: 'suggestions' });
+        }
+      }
+      return out.slice(0, 30);
+    }
+    if (tab === 'deep') {
+      return deep.suggestions
+        .filter((entry) => !tracked.has(entry.term))
+        .map((entry) => ({ term: entry.term, why: `${words.The} suggests it for "${entry.typed.trim()}"`, source: 'suggestions' as const }));
+    }
+    if (tab === 'search-terms') {
+      const from = addDays(today(), -92).slice(0, 7).replace('-', '');
+      return (searchTerms ? topSearchTerms(searchTerms, from) : [])
+        .filter((entry) => !tracked.has(entry.term))
+        .slice(0, 30)
+        .map((entry) => ({
+          term: entry.term,
+          why: `${formatCount(entry.acquisitions)} ${entry.acquisitions === 1 ? 'install' : 'installs'} from ${formatCount(entry.visitors)} ${entry.visitors === 1 ? 'visitor' : 'visitors'} in the last 3 months`,
+          source: 'search-terms' as const,
+        }));
+    }
+    if (tab === 'reviews') return reviewPhrases.ideas.map((idea) => ({ term: idea.term, why: idea.why, source: 'reviews' as const }));
+    if (tab === 'seasonal') {
+      return seasonalIdeas(country, today(), { exclude: tracked, limit: 12 }).map((idea) => ({ term: idea.term, why: idea.why, source: 'seasonal' as const }));
+    }
+    if (tab === 'combinations') {
+      return pageLocale ? combinationIdeas(pageLocale, store, tracked).map((idea) => ({ term: idea.term, why: idea.why, source: 'combinations' as const })) : [];
+    }
     if (tab === 'competitors') {
       return nameIdeas(
         followed.map((app) => app.name),
@@ -1650,7 +2157,7 @@ function IdeasPanel({
     }
     // The panel's hint names the AI, so the rows need no reason of their own.
     return ai.terms.filter((term) => !tracked.has(term)).map((term) => ({ term, why: '', source: 'ai' as const }));
-  }, [tab, topNames, locale, tracked, onPage, pageLocale, appName, followed, ai.terms]);
+  }, [tab, topNames, locale, tracked, onPage, pageLocale, appName, followed, ai.terms, deep.suggestions, rows, words.store, words.The, searchTerms, reviewPhrases.ideas, country, store]);
 
   // Searches already made for these ideas, so a checked idea shows its rank.
   // Keyed by `${country}|${term}`: the country can change while a search is
@@ -1662,14 +2169,14 @@ function IdeasPanel({
   useEffect(() => {
     let cancelled = false;
     const wanted = ideaTerms ? ideaTerms.split('\n') : [];
-    void readKeywordSearches([country], wanted).then((found) => {
+    void readKeywordSearches([country], wanted, store).then((found) => {
       if (cancelled) return;
       setChecked((current) => new Map([...current, ...found]));
     });
     return () => {
       cancelled = true;
     };
-  }, [ideaTerms, country]);
+  }, [ideaTerms, country, store]);
 
   const check = async (term: string) => {
     const asked = country;
@@ -1677,11 +2184,11 @@ function IdeasPanel({
     setChecking(key);
     setProblem(null);
     try {
-      const search = await freshSearch(term, asked);
+      const search = await searchFor(store, term, asked);
       setChecked((current) => new Map(current).set(key, search));
     } catch (error) {
       console.error('Checking a keyword idea failed', error);
-      setProblem('The App Store search could not be reached. Check your connection and try again');
+      setProblem(`${words.store} search could not be reached. Check your connection and try again`);
     } finally {
       setChecking((current) => (current === key ? null : current));
     }
@@ -1709,7 +2216,8 @@ function IdeasPanel({
       const mine = search ? ownRatings(search) : null;
       const chance: Chance = search ? chanceOf(rank, competitionOf(search, appId, mine), mine) : 'unknown';
       const record = ideaPopularity.records.get(`${country}|${idea.term}`);
-      return { ...idea, search, rank, chance, record, score: latestPoint(record)?.score ?? null };
+      const popularity = popularityFor({ term: idea.term, search, ads: record, adsConnected: popularityOn });
+      return { ...idea, search, rank, chance, record, popularity, score: popularity?.value ?? null };
     });
     if (!popularityOn) return withFacts;
     if (frozen) {
@@ -1739,8 +2247,9 @@ function IdeasPanel({
     let inARow = 0;
     try {
       for (const [index, term] of todo.entries()) {
+        if (stop.signal.aborted) break;
         try {
-          const search = await freshSearch(term, asked, stop.signal);
+          const search = await searchFor(store, term, asked, stop.signal);
           setChecked((current) => new Map(current).set(`${asked}|${term}`, search));
           inARow = 0;
         } catch (error) {
@@ -1748,7 +2257,7 @@ function IdeasPanel({
           console.error('Checking a keyword idea failed', error);
           inARow += 1;
           if (inARow >= 3) {
-            setProblem('The App Store search could not be reached. Check your connection and try again');
+            setProblem(`${words.store} search could not be reached. Check your connection and try again`);
             break;
           }
         }
@@ -1764,29 +2273,130 @@ function IdeasPanel({
   const hints: Record<IdeaTab, string> = {
     'top-apps': 'Words the top apps for your keywords put in their names',
     'store-page': pageLocale ? "Words on your store page you don't track yet" : "Words in your app's name you don't track yet",
+    suggestions: `Longer searches ${words.the} suggests when people type your keywords`,
+    deep: `What ${words.the} suggests when people type a word and then each letter, a to z`,
+    'search-terms': "Searches that brought people to your store listing, from Google Play's reports",
+    reviews: REVIEW_IDEAS_HINT,
+    seasonal: SEASONAL_IDEAS_HINT,
+    combinations: "Phrases the words on your store page make, which you don't track yet",
     competitors: 'Words the apps you follow put in their names',
     ai: `Ideas from ${view.aiLabel ?? 'the AI'}. Check each idea to see where your app would rank`,
   };
+  const tabs: Array<[IdeaTab, string]> = [
+    ['top-apps', 'Top apps'],
+    ['store-page', 'Your store page'],
+    ['suggestions', `${words.store} suggests`],
+    ['deep', 'A to z'],
+    ...(store === 'playstore' ? [['search-terms', 'Searches that found you'] as [IdeaTab, string]] : []),
+    ['combinations', 'Your words'],
+    ['reviews', 'Reviews'],
+    ['seasonal', 'Seasonal'],
+    ['competitors', 'Competitors'],
+    ['ai', 'AI'],
+  ];
+  const suggestNote = suggestBlocked(store, country);
+  const [reading, setReading] = useState(false);
 
   return (
     <Panel className="space-y-3" data-testid="growth-keyword-ideas">
-      <SectionTitle
-        title="Ideas"
-        hint={hints[tab]}
-        actions={
-          <Toggle
-            label="Ideas from"
-            value={tab}
-            options={[
-              ['top-apps', 'Top apps'],
-              ['store-page', 'Your store page'],
-              ['competitors', 'Competitors'],
-              ['ai', 'AI'],
-            ]}
-            onChange={setTab}
-          />
-        }
-      />
+      <SectionTitle title="Ideas" hint={hints[tab]} />
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ideas from">
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              'rounded-full border px-2.5 py-1 text-xs',
+              tab === id ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'suggestions' && (suggestNote || ideas.length === 0) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {suggestNote ?? (rows.some((row) => row.reach) ? `${words.The} suggests no longer search for your keywords here` : `Growth reads ${words.the}'s suggestions for your keywords once a week`)}
+          {!suggestNote && !rows.some((row) => row.reach) && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs"
+              disabled={reading}
+              onClick={() => {
+                setReading(true);
+                void refreshReaches(owner, { wait: true })
+                  .catch((error) => console.error("Reading the store's suggestions failed", error))
+                  .finally(() => setReading(false));
+              }}
+            >
+              {reading ? <Loader2Icon className="mr-1 h-3 w-3 animate-spin" /> : <SearchIcon className="mr-1 h-3 w-3" />}
+              Read them now
+            </Button>
+          )}
+        </div>
+      )}
+      {tab === 'deep' && (
+        <div className="space-y-2">
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (seed.trim() && !suggestNote) startDeepSearch(owner, store, country, seed);
+            }}
+          >
+            <Input
+              value={seed}
+              onChange={(event) => setTypedSeed(event.target.value)}
+              placeholder="A word, such as photo"
+              aria-label="Word to look into"
+              className="h-8 min-w-[140px] flex-1 text-xs"
+              disabled={deep.running}
+            />
+            {deep.running ? (
+              <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => stopDeepSearch(owner, country)} title="Stop and keep what came back so far">
+                <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
+                Stop
+              </Button>
+            ) : (
+              <Gated reason={suggestNote}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="outline"
+                  className="h-8"
+                  disabled={!seed.trim()}
+                  title={`Type the word into ${words.the}'s search, then the word and each letter, and collect what it suggests`}
+                >
+                  <SearchIcon className="mr-1.5 h-3.5 w-3.5" />
+                  Look a to z
+                </Button>
+              </Gated>
+            )}
+          </form>
+          {deep.running && (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+              <Loader2Icon className="h-3 w-3 animate-spin" />
+              Reading what {words.the} suggests for &quot;{deep.seed}&quot;, {deep.done} of {deep.total}
+            </p>
+          )}
+          {!deep.running && deep.seed && deep.at !== null && (
+            <p className="text-xs text-muted-foreground" data-testid="growth-deep-summary">
+              {words.The} suggests {ideas.length === 0 ? 'no search' : ideas.length === 1 ? '1 search' : `${ideas.length} searches`} you don&apos;t track for &quot;{deep.seed}&quot;
+              {deep.failed > 0
+                ? `. It didn't answer ${deep.failed} of ${deep.total}`
+                : deep.done < deep.total
+                  ? `. Stopped after ${deep.done} of ${deep.total}`
+                  : ''}
+              . Checked {formatAgo(deep.at)}
+            </p>
+          )}
+          {deep.error && <p className="text-xs text-destructive">{deep.error}</p>}
+          {suggestNote && <p className="text-xs text-muted-foreground">{suggestNote}</p>}
+        </div>
+      )}
       {tab === 'ai' && (
         <div className="flex flex-wrap items-center gap-2">
           {ai.running ? (
@@ -1852,7 +2462,7 @@ function IdeasPanel({
                 className="h-7 text-xs"
                 disabled={checking !== null}
                 onClick={() => void checkAll()}
-                title={`Search the App Store in ${territoryName(country)} for the ${unchecked.length} ideas not checked yet`}
+                title={`Search ${words.the} in ${territoryName(country)} for the ${unchecked.length} ideas not checked yet`}
               >
                 <SearchIcon className="mr-1 h-3 w-3" />
                 Check all
@@ -1862,7 +2472,7 @@ function IdeasPanel({
         </div>
       )}
       {ideas.length === 0 ? (
-        <IdeasEmpty tab={tab} hasRanks={rows.some((row) => !!row.search)} onCompetitors={() => view.goTo('competitors')} />
+        tab !== 'suggestions' && <IdeasEmpty tab={tab} hasRanks={rows.some((row) => !!row.search)} onCompetitors={() => view.goTo('competitors')} />
       ) : (
         <ul className="divide-y" aria-label="Keyword ideas">
           {ordered.map((idea) => {
@@ -1873,9 +2483,9 @@ function IdeasPanel({
                   <p className="text-sm font-medium">{idea.term}</p>
                   {idea.why && <p className="text-[11px] text-muted-foreground">{idea.why}</p>}
                 </div>
-                {popularityOn && (
+                {(idea.popularity || (popularityOn && (ideaPopularity.refreshing || !!idea.record))) && (
                   <div className="flex w-[64px] shrink-0 items-center" data-popularity-cell>
-                    <PopularityCell record={idea.record} term={idea.term} country={country} refreshing={ideaPopularity.refreshing} />
+                    <PopularityValue score={idea.popularity} store={store} waiting={ideaPopularity.refreshing} unlisted={!!idea.record && !latestPoint(idea.record)} />
                   </div>
                 )}
                 {search && (
@@ -1906,7 +2516,7 @@ function IdeasPanel({
                       className="h-7 px-2 text-xs"
                       disabled={checking !== null || checkingAll !== null}
                       onClick={() => void check(idea.term)}
-                      title={`Search the App Store for "${idea.term}" in ${territoryName(country)}`}
+                      title={`Search ${words.the} for "${idea.term}" in ${territoryName(country)}`}
                       aria-label={`Check ${idea.term}`}
                     >
                       {checking === `${country}|${idea.term}` ? <Loader2Icon className="mr-1 h-3 w-3 animate-spin" /> : <SearchIcon className="mr-1 h-3 w-3" />}
@@ -1935,6 +2545,14 @@ function IdeasEmpty({ tab, hasRanks, onCompetitors }: { tab: IdeaTab; hasRanks: 
     return <p className="text-xs text-muted-foreground">{hasRanks ? 'No word comes up in the names of more than one top app yet' : 'Ideas show here after Growth checks your keywords'}</p>;
   }
   if (tab === 'store-page') return <p className="text-xs text-muted-foreground">You track every word on your store page already</p>;
+  if (tab === 'reviews') return <p className="text-xs text-muted-foreground">No phrase comes up in more than one review of 3 stars or fewer yet</p>;
+  if (tab === 'seasonal') return <p className="text-xs text-muted-foreground">No event in this country starts in the next 3 weeks</p>;
+  if (tab === 'combinations') return <p className="text-xs text-muted-foreground">Combinations show once Growth has your store page</p>;
+  // The tab's own lines say what to do and what came back.
+  if (tab === 'deep') return null;
+  if (tab === 'search-terms') {
+    return <p className="text-xs text-muted-foreground">Google&apos;s reports name a search only when enough people made it. None is named for your app yet, or you track them all</p>;
+  }
   if (tab === 'competitors') {
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -1955,14 +2573,21 @@ function StartPanel({
   locale,
   appName,
   countryName,
+  store,
   onTrack,
+  countries,
+  onImport,
 }: {
   pageLocale: ListingLocale | null;
   /** The language the app name is split into words by. */
   locale: string;
   appName: string;
   countryName: string;
+  store: GrowthStore;
   onTrack: (input: string[], source: KeywordSource) => void;
+  /** The countries a new list starts with. */
+  countries: string[];
+  onImport: (terms: string[], countries: string[]) => Promise<void>;
 }) {
   const suggested = useMemo(() => (pageLocale ? storePageTerms(pageLocale) : namePhrases(appName, locale)).slice(0, 12), [pageLocale, appName, locale]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(suggested));
@@ -1972,7 +2597,7 @@ function StartPanel({
   return (
     <Panel className="space-y-4" data-testid="growth-keyword-start">
       <div className="space-y-1">
-        <p className="text-sm font-semibold">See where your app shows up in App Store search</p>
+        <p className="text-sm font-semibold">See where your app shows up in {STORE_WORDS[store].store} search</p>
         <p className="text-xs text-muted-foreground">
           Add the words people type to find an app like yours. Growth checks your rank for each word in {countryName} and your other countries every day.
         </p>
@@ -2022,6 +2647,7 @@ function StartPanel({
           <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
           Track
         </Button>
+        <KeywordImport tracked={NO_TERMS} countries={countries} onImport={onImport} />
       </form>
     </Panel>
   );

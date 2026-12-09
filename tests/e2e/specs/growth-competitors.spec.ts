@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '../fixtures/test';
 import { FakeAppStore, playListing, playShot, shotUrl, storeRow, type PlayListing, type StoreRow } from '../helpers/appStore';
-import { TEST_KEY, backToEditor, growthMeta, openGrowth, putGrowthRows, section, viewButton, GROWTH_BUTTON } from '../helpers/growth';
+import { TEST_KEY, backToEditor, growthMeta, holdLockRequest, letLockGo, lockAsked, openGrowth, putGrowthRows, section, stopInAnotherWindow, viewButton, GROWTH_BUTTON } from '../helpers/growth';
 
 // Growth's Competitors: App Store apps the user follows, read with Apple's
 // public lookup, which needs no key, so this section works in the web build
@@ -85,6 +85,33 @@ function unownedList(countries: string[], checkedAt: number) {
       checkedAt,
     },
   };
+}
+
+type HeldGet = { __heldGet: { held: boolean; release(): void } };
+
+/**
+ * Holds the growth database's next read (`get`) of the meta row `key` until
+ * `__heldGet.release()`. Dexie takes the answer in the request's `onsuccess`,
+ * so that handler is called late. `__heldGet.held` turns true once it is held.
+ */
+async function holdNextGet(page: Page, key: string): Promise<void> {
+  await page.evaluate((key) => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const hold = { held: false, release: () => open() };
+    (window as unknown as HeldGet).__heldGet = hold;
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, query: IDBValidKey | IDBKeyRange) {
+      const request = get.call(this, query);
+      if (this.name === 'meta' && query === key && !hold.held) {
+        hold.held = true;
+        let handler: ((this: IDBRequest, event: Event) => unknown) | null = null;
+        Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => handler, set: (value) => (handler = value) });
+        request.addEventListener('success', (event) => void gate.then(() => handler?.call(request, event)));
+      }
+      return request;
+    };
+  }, key);
 }
 
 test.describe('growth competitors', () => {
@@ -432,6 +459,137 @@ test.describe('growth competitors', () => {
     await expect(competitors(page).getByTestId('growth-competitors-trouble')).toHaveCount(0);
   });
 
+  test('Stop while Google Play is read keeps what the App Store answered in that country', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'Google Play pages can be read by the desktop app only');
+    const store = new FakeAppStore(page, isDesktop);
+    await store.install();
+    await store.sell('US', [king()]);
+    await store.showOnPlay('US', [playListing({ packageName: 'com.ludo.king', name: 'Ludo King®', developer: 'Gametion', version: '3.9.0', screenshots: [playShot('king-1')] })]);
+    // The App Store answers at once, and the Google Play page waits.
+    await store.holdPlayPages();
+    // Both apps followed, never checked: opening Competitors checks them.
+    await putGrowthRows(page, {
+      meta: [
+        {
+          key: 'rivals:list:',
+          value: {
+            owner: '',
+            rivals: [
+              { id: String(KING_ID), name: 'Ludo King', developer: 'Gametion', iconUrl: null, addedAt: 1 },
+              { id: 'play:com.ludo.king', name: 'Ludo King®', developer: 'Gametion', iconUrl: null, addedAt: 2 },
+            ],
+            countries: ['US'],
+          },
+        },
+      ],
+    });
+    await app.startBlankProject();
+
+    await openCompetitors(page);
+    const screen = competitors(page);
+    await expect.poll(async () => (await store.playRequests()).length, { timeout: 30_000 }).toBe(1);
+    await screen.getByTitle('Stop checking and keep what came back').click();
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible({ timeout: 10_000 });
+    // The tenth audit: a country was saved only once both stores had answered,
+    // so a Stop on the Google Play page lost the App Store's answer.
+    type Snapshot = { countries: Record<string, { version: string; screenshots: string[] } | null> };
+    const apple = await growthMeta<Snapshot>(page, `rivals:app:${KING_ID}`);
+    expect(apple?.countries.US).toEqual(expect.objectContaining({ version: '10.7.424', screenshots: KING_SHOTS }));
+    expect(await growthMeta(page, 'rivals:app:play:com.ludo.king')).toBeUndefined();
+    await expect(screen.getByTestId('growth-competitor-compare').getByTestId('growth-competitor-row').filter({ hasText: 'Version 10.7.424, Nov 4' })).toHaveCount(1);
+    // The page Google sends after Stop is not saved.
+    await store.releaseLookups();
+    await page.waitForTimeout(1_000);
+    expect(await growthMeta(page, 'rivals:app:play:com.ludo.king')).toBeUndefined();
+  });
+
+  test('after Stop the screen does not check the list again on its own, also when it shows again or after a reload, and Check now still does', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'Google Play pages can be read by the desktop app only');
+    const store = new FakeAppStore(page, isDesktop);
+    await store.install();
+    await store.sell('US', [king()]);
+    await store.showOnPlay('US', [playListing({ packageName: 'com.ludo.king', name: 'Ludo King®', developer: 'Gametion', version: '3.9.0', screenshots: [playShot('king-1')] })]);
+    await store.holdPlayPages();
+    // Both apps followed, never checked, so the list is due: opening Competitors checks it.
+    await putGrowthRows(page, {
+      meta: [
+        {
+          key: 'rivals:list:',
+          value: {
+            owner: '',
+            rivals: [
+              { id: String(KING_ID), name: 'Ludo King', developer: 'Gametion', iconUrl: null, addedAt: 1 },
+              { id: 'play:com.ludo.king', name: 'Ludo King®', developer: 'Gametion', iconUrl: null, addedAt: 2 },
+            ],
+            countries: ['US'],
+          },
+        },
+      ],
+    });
+    await app.startBlankProject();
+
+    await openCompetitors(page);
+    let screen = competitors(page);
+    await expect.poll(async () => (await store.playRequests()).length, { timeout: 30_000 }).toBe(1);
+    await screen.getByTitle('Stop checking and keep what came back').click();
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible({ timeout: 10_000 });
+    // The eleventh audit: saving the App Store's answer reloaded the list,
+    // which was still due, and the screen started the check again at once.
+    // Apple's lookups are spaced 3 seconds apart, so this waits longer.
+    const asked = async () => (await store.requests()).length + (await store.playRequests()).length;
+    const afterStop = await asked();
+    await page.waitForTimeout(5_000);
+    expect(await asked(), 'the check started again after Stop').toBe(afterStop);
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible();
+
+    // Showing the screen again does not start it either.
+    await backToEditor(page);
+    await openCompetitors(page);
+    await page.waitForTimeout(2_000);
+    expect(await asked(), 'the check started again when Competitors showed').toBe(afterStop);
+
+    // Nor does a reload, which forgets what this window knew: the Stop is stored.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await app.waitForBoot();
+    await store.install();
+    await openCompetitors(page);
+    screen = competitors(page);
+    // Check now, or Stop if the check started again.
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true }).or(screen.getByTitle('Stop checking and keep what came back'))).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(4_000);
+    expect(await asked(), 'the check started again after a reload').toBe(0);
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible();
+    expect(await growthMeta(page, 'growth:stopped:rivals:')).toEqual(expect.any(Number));
+
+    // Check now is the user asking, so it checks.
+    await store.releaseLookups();
+    await screen.getByRole('button', { name: 'Check now', exact: true }).click();
+    await expect(screen.getByTestId('growth-competitors-checked')).toContainText('Checked just now', { timeout: 30_000 });
+    expect(await growthMeta(page, 'rivals:app:play:com.ludo.king')).toBeDefined();
+  });
+
+  test('a Stop pressed in another window while Competitors asked to start its check holds that check, with nothing looked up (twelfth audit)', async ({ app, page, isDesktop }) => {
+    const store = new FakeAppStore(page, isDesktop);
+    await store.install();
+    await store.sell('US', [king()]);
+    // Checked 13 hours ago, so the list is due and showing Competitors checks it.
+    await putGrowthRows(page, { meta: [unownedList(['US'], Date.now() - 13 * 3_600_000)] });
+    // The screen's request to start the check waits, as one does that came
+    // just before the user pressed Stop in another window.
+    await holdLockRequest(page, 'osg-growth-rival-check');
+    await app.startBlankProject();
+    await openCompetitors(page);
+    await expect.poll(() => lockAsked(page), { timeout: 30_000 }).toBe(true);
+    await stopInAnotherWindow(page, 'rivals', '');
+    await letLockGo(page);
+    // Apple's lookups are spaced 3 seconds apart, so this waits longer.
+    await page.waitForTimeout(4_000);
+    // The twelfth audit: the screen looked for a Stop before it asked to
+    // start only, and the check went ahead once it could.
+    expect(await store.requests(), 'the check looked apps up after the Stop').toHaveLength(0);
+    await expect(competitors(page).getByRole('button', { name: 'Check now', exact: true })).toBeVisible();
+  });
+
   test('a new screenshot change older than the newest six changes is listed when Competitors opens, so it is not counted as seen unseen', async ({ app, page, isDesktop }) => {
     const store = new FakeAppStore(page, isDesktop);
     const day = 86_400_000;
@@ -473,6 +631,92 @@ test.describe('growth competitors', () => {
     await expect(card.getByRole('img', { name: /now, screenshot/ })).toHaveCount(KING_SHOTS.length);
     await expect(page.getByTestId('growth-badge')).toHaveCount(0);
     await expect(competitors(page).locator('[data-rival-change]')).toHaveCount(7);
+  });
+
+  test('Check now while another window checks says it waits, with Stop, and Stop ends the wait with nothing looked up', async ({ app, page, isDesktop }) => {
+    const store = new FakeAppStore(page, isDesktop);
+    await store.install();
+    await store.sell('us', [you(), king()]);
+    // Checked just now, so opening the screen starts no check of its own.
+    await putGrowthRows(page, { meta: [unownedList(['US'], Date.now())] });
+    await app.startBlankProject();
+    await openCompetitors(page);
+    const screen = competitors(page);
+    const checkNow = screen.getByRole('button', { name: 'Check now', exact: true });
+    const stop = screen.getByRole('button', { name: 'Stop', exact: true });
+    const waiting = screen.getByRole('status').filter({ hasText: 'Waiting for another check to finish' });
+    await expect(checkNow).toBeEnabled({ timeout: 30_000 });
+    type Page9 = { __statusLines: string[]; __releaseCheck(): void };
+    // Every line the screen shows from here on, so a line there for a moment counts too.
+    await page.evaluate(() => {
+      const target = window as unknown as Page9;
+      target.__statusLines = [];
+      const root = document.querySelector('[data-testid="growth-competitors"]')!;
+      new MutationObserver(() => {
+        for (const status of root.querySelectorAll('[role="status"]')) {
+          const text = status.textContent ?? '';
+          if (text && !target.__statusLines.includes(text)) target.__statusLines.push(text);
+        }
+      }).observe(root, { subtree: true, childList: true, characterData: true });
+    });
+    // Another window checking holds the check's lock as long as it runs.
+    await page.evaluate(
+      () =>
+        new Promise<void>((granted) => {
+          void navigator.locks.request('osg-growth-rival-check', () => {
+            const held = new Promise<void>((release) => ((window as unknown as Page9).__releaseCheck = release));
+            granted();
+            return held;
+          });
+        })
+    );
+    const lookedUp = async () => (await store.requests()).filter((url) => url.pathname === '/lookup').length;
+    const before = await lookedUp();
+    await checkNow.click();
+    // The ninth audit: the screen still offered Check now and showed no Stop.
+    await expect(waiting).toBeVisible();
+    await expect(stop).toBeVisible();
+    await expect(checkNow).toHaveCount(0);
+    await stop.click();
+    await expect(checkNow).toBeVisible({ timeout: 5_000 });
+    await expect(waiting).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as Page9).__releaseCheck());
+    await page.waitForTimeout(1_000);
+    expect(await lookedUp()).toBe(before);
+
+    // With nothing else checking, the check starts at once and never says it waits, even for a
+    // moment. Its look-ups wait, so its own count stays up until they are let go.
+    await store.holdLookups();
+    await page.evaluate(() => ((window as unknown as Page9).__statusLines = []));
+    await checkNow.click();
+    await expect(screen.getByRole('status').filter({ hasText: /^Checking \d+ of \d+ countries$/ })).toBeVisible({ timeout: 30_000 });
+    await store.releaseLookups();
+    await expect.poll(lookedUp, { timeout: 30_000 }).toBeGreaterThan(before);
+    await expect(checkNow).toBeVisible({ timeout: 30_000 });
+    const lines = await page.evaluate(() => (window as unknown as Page9).__statusLines);
+    expect(lines.filter((line) => line.startsWith('Waiting')), lines.join(' | ')).toEqual([]);
+
+    // Once the other window's check ends, the screen says this one starts
+    // while it reads the list. The tenth audit: it still said it was waiting.
+    await page.evaluate(
+      () =>
+        new Promise<void>((granted) => {
+          void navigator.locks.request('osg-growth-rival-check', () => {
+            const held = new Promise<void>((release) => ((window as unknown as Page9).__releaseCheck = release));
+            granted();
+            return held;
+          });
+        })
+    );
+    await checkNow.click();
+    await expect(waiting).toBeVisible();
+    await holdNextGet(page, 'rivals:list:');
+    await page.evaluate(() => (window as unknown as Page9).__releaseCheck());
+    await expect.poll(() => page.evaluate(() => (window as unknown as HeldGet).__heldGet.held), { timeout: 10_000 }).toBe(true);
+    await expect(screen.getByRole('status').filter({ hasText: 'Starting the check' })).toBeVisible();
+    await expect(waiting).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as HeldGet).__heldGet.release());
+    await expect(checkNow).toBeVisible({ timeout: 30_000 });
   });
 
   test('the open project shows in the language on screen in the editor', async ({ app, page, isDesktop }) => {

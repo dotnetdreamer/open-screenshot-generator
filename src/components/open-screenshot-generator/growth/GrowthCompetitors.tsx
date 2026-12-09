@@ -15,21 +15,29 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  AwardIcon,
+  CalendarIcon,
   ExternalLinkIcon,
   EyeIcon,
   Loader2Icon,
+  NewspaperIcon,
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
   SquareIcon,
+  TrophyIcon,
   XIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { openExternal } from '@/lib/desktop';
+import { canReadAppStorePages, type AppStorePage } from '@/lib/growth/appStorePage';
+import { CAPTION_READER_VERSION, canReadCaptions } from '@/lib/growth/captions';
+import { captionsOf, presenceCount, presenceIn, type AppCaptions, type ShelfPresence, type ShelfRecord, type StorePageRecord } from '@/lib/growth/rivalPages';
 import { formatDay, normalizeDay } from '@/lib/growth/dates';
 import { formatAgo, formatCount, formatRating } from '@/lib/growth/format';
+import { AppleAnswerUnreadable } from '@/lib/growth/itunes';
 import { byTerritory } from '@/lib/growth/metrics';
 import { ratingSummary } from '@/lib/growth/ratings';
 import { PlayPageUnreadable, canReadGooglePlay } from '@/lib/growth/playPage';
@@ -153,8 +161,35 @@ function changeTitle(change: RivalChange, name: string): string {
       return `${name} changed its icon`;
     case 'price':
       return `${name} changed its price from ${change.before[0] || 'nothing'} to ${change.after[0] || 'nothing'}`;
+    case 'description':
+      return `${name} changed its description`;
+    case 'short-description':
+      return `${name} changed its short description`;
+    case 'subtitle':
+      if (!change.before[0]) return `${name} added a subtitle: "${change.after[0] ?? ''}"`;
+      if (!change.after[0]) return `${name} removed its subtitle`;
+      return `${name} changed its subtitle to "${change.after[0]}"`;
+    case 'event-started':
+      return `${name} started an in-app event: ${change.after[0] ?? ''}`;
+    case 'event-ended':
+      return `${name} ended an in-app event: ${change.before[0] ?? ''}`;
+    case 'featured':
+      return `The App Store featured ${name} in a story: ${storyName(change, name)}`;
+    case 'editors-choice':
+      return change.after[0] === 'true' ? `${name} got the Editors' Choice badge` : `${name} no longer has the Editors' Choice badge`;
+    case 'captions':
+      return `${name} changed the words on its screenshots`;
   }
 }
+
+/** A story's title, or its heading when the title is only the app's name ("GAMES WE LOVE" over "Pokémon GO"). */
+function storyName(change: RivalChange, name: string): string {
+  const title = change.after[0] ?? '';
+  return title === name && change.notes ? change.notes : title;
+}
+
+/** Changes whose before and after are text, shown side by side on request. */
+const TEXT_KINDS = new Set<RivalChange['kind']>(['description', 'short-description', 'captions']);
 
 /** "3 new screenshots, 1 taken out". */
 function setChangeText(change: RivalChange): string {
@@ -174,7 +209,7 @@ function releaseDay(storefront: RivalStorefront): string | null {
 export function GrowthCompetitors() {
   const view = useGrowthView();
   const owner = view.rivalOwner;
-  const { list, snapshots, changes, seen, checking, loaded, unowned } = view.rivals;
+  const { list, snapshots, pages, captions, shelf, changes, seen, checking, loaded, unowned } = view.rivals;
   const rivals = useMemo(() => list?.rivals ?? [], [list]);
   const play = view.store === 'playstore';
   const ownId = list ? ownAppId(list) : isRivalAppId(owner) ? owner : null;
@@ -203,6 +238,17 @@ export function GrowthCompetitors() {
   const [layout, setLayout] = useState<Layout>('search');
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const sideBySide = useRef<HTMLDivElement>(null);
+  // Caption text needs the desktop app's text recognition, which a Mac has.
+  const [captionsReadable, setCaptionsReadable] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current = true;
+    void canReadCaptions().then((value) => {
+      if (current) setCaptionsReadable(value);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   // The country on show stays one of the list's.
   useEffect(() => {
@@ -344,6 +390,20 @@ export function GrowthCompetitors() {
   // A page Growth could not read is an answer, so that store is not one that did not answer.
   const silent = checkedStores.filter((store) => !list?.trouble?.[store]?.unreadable);
   if (lastFailed && silent.length > 0) troubleLines.unshift(`${storesText(silent)} did not answer the last check. Growth tries again in an hour`);
+  const pageTrouble = canReadAppStorePages() ? list?.pageTrouble : undefined;
+  if (pageTrouble) {
+    troubleLines.push(
+      pageTrouble.refused
+        ? "The App Store refused to show its web pages to Growth in the last check, so subtitles, in-app events and stories wait for the next check"
+        : pageTrouble.unreadable
+          ? "Growth could not read some App Store web pages in the last check. Apple may have changed how its pages are built"
+          : `The App Store did not send ${pageTrouble.failed === 1 ? '1 web page' : `${pageTrouble.failed} web pages`} in the last check. Growth asks again at the next check`
+    );
+  }
+  // The App Store apps whose pages say where the user's App Store app is listed.
+  const appleRivals = contenders.filter((entry) => entry.kind === 'rival' && entry.store === 'appstore');
+  const ownApple = !!ownId && storeOf(ownId) === 'appstore';
+  const home = countries[0] ?? 'US';
 
   const compareWith = (change: RivalChange) => {
     const first = change.territories.find((code) => countries.includes(code));
@@ -436,14 +496,25 @@ export function GrowthCompetitors() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
           <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
           <span>
-            Checking {checking.done} of {checking.total} countries
+            {/* A check waiting for another (in another window, or of another app) shows with its Stop (ninth audit), then starting (tenth). */}
+            {checking.waiting
+              ? 'Waiting for another check to finish'
+              : checking.starting
+                ? 'Starting the check'
+                : checking.phase === 'pages'
+                  ? `Reading ${checking.done} of ${checking.total} App Store pages`
+                  : checking.phase === 'captions'
+                    ? `Reading the words on ${checking.done} of ${checking.total} screenshots`
+                    : `Checking ${checking.done} of ${checking.total} countries`}
           </span>
-          <div className="h-1 w-40 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-[hsl(var(--growth-series))] transition-[width]"
-              style={{ width: `${checking.total > 0 ? Math.max(5, Math.round((checking.done / checking.total) * 100)) : 5}%` }}
-            />
-          </div>
+          {!checking.waiting && !checking.starting && (
+            <div className="h-1 w-40 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-[hsl(var(--growth-series))] transition-[width]"
+                style={{ width: `${checking.total > 0 ? Math.max(5, Math.round((checking.done / checking.total) * 100)) : 5}%` }}
+              />
+            </div>
+          )}
         </div>
       ) : (
         list?.checkedAt && (
@@ -493,6 +564,17 @@ export function GrowthCompetitors() {
                   layout={layout}
                   onLayout={setLayout}
                   snapshots={snapshots}
+                  pages={pages}
+                  captions={captions}
+                  captionsNote={
+                    captionsReadable === false
+                      ? 'Reading the words on screenshots needs the desktop app on a Mac'
+                      : captionsReadable && captions.size > 0
+                        ? // Vision reads stylized captions wrong with full confidence
+                          // ("TAKE THE GROWN" for CROWN, measured 2026-12-05).
+                          'Your Mac reads the words under each screenshot from the picture, and can misread fancy lettering'
+                        : null
+                  }
                   ownFallback={play && ownId === owner ? { shots: view.data.live?.screenshotUrls ?? [], rating: ratingSummary(view.data.ratings) } : null}
                   project={projectSet}
                   onUnfollow={(appId) => void unfollowRival(owner, appId)}
@@ -521,6 +603,9 @@ export function GrowthCompetitors() {
               <SectionTitle title="Follow an app" hint={`${findHint}. Up to ${MAX_RIVALS} apps`} />
               {finder}
             </Panel>
+          )}
+          {ownApple && appleRivals.length > 0 && (
+            <RecommendsPanel apps={appleRivals} shelf={shelf} home={home} readable={canReadAppStorePages()} />
           )}
           {!owner && (
             <YourAppPanel
@@ -719,7 +804,11 @@ export function AppFinder({
           if (stop.signal.aborted) return;
           console.error('Searching the App Store failed', error);
           setResults([]);
-          setNotice('The App Store could not be reached. Check your connection and try again');
+          setNotice(
+            error instanceof AppleAnswerUnreadable
+              ? "Growth couldn't read the App Store's answer. Try again later"
+              : 'The App Store could not be reached. Check your connection and try again'
+          );
         })
         .finally(() => {
           if (!stop.signal.aborted) setSearching(false);
@@ -926,6 +1015,13 @@ function ChangeCard({
           <AppIcon url={change.after[0] ?? null} className="h-10 w-10" />
         </div>
       )}
+      {change.kind === 'subtitle' && change.before[0] && change.after[0] && (
+        <p className="mt-1 text-xs text-muted-foreground">Was &quot;{change.before[0]}&quot;</p>
+      )}
+      {(change.kind === 'event-started' || change.kind === 'event-ended' || (change.kind === 'featured' && storyName(change, name) !== change.notes)) && change.notes && (
+        <p className="mt-1 text-xs text-muted-foreground">{change.notes}</p>
+      )}
+      {TEXT_KINDS.has(change.kind) && <TextChange change={change} />}
       {(change.kind === 'version' || change.kind === 'update') && change.notes && (
         <details className="mt-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">
@@ -938,6 +1034,39 @@ function ChangeCard({
   );
 }
 
+/** The words before and after a change of text: a description, or the caption on each screenshot. */
+function TextChange({ change }: { change: RivalChange }) {
+  const captions = change.kind === 'captions';
+  return (
+    <details className="mt-2 text-xs" data-testid="growth-change-text">
+      <summary className="cursor-pointer text-muted-foreground">{captions ? 'Show the words before and after' : 'Show before and after'}</summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            ['Before', change.before],
+            ['Now', change.after],
+          ] as const
+        ).map(([label, texts]) => (
+          <div key={label} className="min-w-0">
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+            {captions ? (
+              <ol className="list-decimal space-y-0.5 pl-4">
+                {texts.map((text, index) => (
+                  <li key={index} className={cn('break-words', !text && 'text-muted-foreground')}>
+                    {text || 'No caption'}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="max-h-60 overflow-y-auto whitespace-pre-line break-words rounded-md border bg-muted/30 p-2">{texts[0] || 'Nothing'}</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function SideBySide({
   contenders,
   country,
@@ -946,6 +1075,9 @@ function SideBySide({
   layout,
   onLayout,
   snapshots,
+  pages,
+  captions,
+  captionsNote,
   ownFallback,
   project,
   onUnfollow,
@@ -957,6 +1089,12 @@ function SideBySide({
   layout: Layout;
   onLayout: (layout: Layout) => void;
   snapshots: Map<string, { countries: Record<string, RivalStorefront | null> }>;
+  /** The App Store web pages read, by App Store app id. */
+  pages: Map<string, StorePageRecord>;
+  /** The caption text read on each app's screenshots. */
+  captions: Map<string, AppCaptions>;
+  /** Why no caption text shows under the screenshots, when this computer cannot read it. */
+  captionsNote: string | null;
   ownFallback: OwnFallback | null;
   project: ProjectSet | null;
   onUnfollow: (appId: string) => void;
@@ -996,6 +1134,10 @@ function SideBySide({
     // Store search shows the first three screenshots, or only the first when it is a wide one.
     const wide = !!shots[0] && isWideShot(shots[0]);
     const visible = layout === 'search' ? shots.slice(0, wide ? 1 : 3) : shots;
+    // The App Store web page read in this country: the subtitle and the badges. Google Play's page has a short description instead.
+    const page = googlePlay ? null : pages.get(entry.id)?.countries[country] ?? null;
+    const subtitle = googlePlay ? storefront?.shortDescription ?? '' : page?.subtitle ?? '';
+    const captionFor = new Map((captionsOf(shots, captions.get(entry.id), CAPTION_READER_VERSION) ?? []).map((item) => [item.url, item.text]));
     rows.push(
       <AppRow
         key={entry.id}
@@ -1004,6 +1146,8 @@ function SideBySide({
         columns={wide ? 1 : 3}
         name={entry.name}
         developer={entry.developer}
+        subtitle={subtitle}
+        badges={page ? <PageBadges page={page} /> : null}
         iconUrl={entry.iconUrl}
         rating={rating}
         ratingCount={ratingCount}
@@ -1032,12 +1176,13 @@ function SideBySide({
         }
       >
         {visible.map((url, index) => (
-          <Shot
-            key={`${index}:${url}`}
-            url={url}
-            alt={`${entry.name}, screenshot ${index + 1}`}
-            className={cn('rounded-md border object-contain', layout === 'search' ? 'h-auto w-full' : 'h-52 w-auto shrink-0')}
-          />
+          <CaptionedShot key={`${index}:${url}`} caption={captionFor.get(url)} layout={layout}>
+            <Shot
+              url={url}
+              alt={`${entry.name}, screenshot ${index + 1}`}
+              className={cn('rounded-md border object-contain', layout === 'search' ? 'h-auto w-full' : 'h-52 w-auto shrink-0')}
+            />
+          </CaptionedShot>
         ))}
       </AppRow>
     );
@@ -1068,6 +1213,67 @@ function SideBySide({
         }
       />
       <div className={cn(layout === 'search' ? 'grid gap-3 sm:grid-cols-2 2xl:grid-cols-3' : 'space-y-3')}>{rows}</div>
+      {captionsNote && <p className="mt-3 text-xs text-muted-foreground">{captionsNote}</p>}
+    </Panel>
+  );
+}
+
+/** Where the user's App Store app shows under You Might Also Like on each followed App Store app's page. */
+function RecommendsPanel({ apps, shelf, home, readable }: { apps: Contender[]; shelf: ShelfRecord | null; home: string; readable: boolean }) {
+  const { listed, read } = presenceCount(shelf, apps.map((entry) => entry.id), home);
+  const status = (presence: ShelfPresence | undefined): { text: string; detail: string | null; listed: boolean } => {
+    if (!presence) return { text: 'Not read yet', detail: null, listed: false };
+    if (presence.size === null) return { text: 'Its page shows no You Might Also Like list', detail: `Read ${formatAgo(presence.readAt)}`, listed: false };
+    if (presence.place !== null) {
+      return {
+        text: `Place ${presence.place} of ${presence.size}`,
+        detail: presence.firstSeen ? `Listed since ${formatDay(new Date(presence.firstSeen).toISOString().slice(0, 10))}` : null,
+        listed: true,
+      };
+    }
+    return {
+      text: 'Not listed',
+      detail: presence.lastSeen ? `Last listed ${formatDay(new Date(presence.lastSeen).toISOString().slice(0, 10))}` : `Read ${formatAgo(presence.readAt)}`,
+      listed: false,
+    };
+  };
+  return (
+    <Panel data-testid="growth-competitor-recommends">
+      <SectionTitle
+        title="Pages that recommend your app"
+        hint={`Whether the App Store lists your app under You Might Also Like on the page of each app you follow, in ${territoryName(home)}`}
+      />
+      {!readable ? (
+        <p className="text-xs text-muted-foreground">The desktop app reads this from the App Store&apos;s web pages</p>
+      ) : (
+        <>
+          <p className="mb-2 text-sm font-medium" data-testid="growth-recommends-summary">
+            {read === 0 ? 'No page read yet' : `On ${listed} of ${read} ${read === 1 ? 'page' : 'pages'} read`}
+          </p>
+          <ul className="space-y-2">
+            {apps.map((entry) => {
+              const line = status(presenceIn(shelf, entry.id, home));
+              return (
+                <li key={entry.id} className="flex items-center gap-2" data-app-name={entry.name}>
+                  <AppIcon url={entry.iconUrl} className="h-7 w-7 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium">{entry.name}</p>
+                    {line.detail && <p className="truncate text-[11px] text-muted-foreground">{line.detail}</p>}
+                  </div>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-1.5 py-0.5 text-[11px]',
+                      line.listed ? 'bg-[hsl(var(--growth-good))]/15 text-[hsl(var(--growth-good))]' : 'bg-muted text-muted-foreground'
+                    )}
+                  >
+                    {line.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </Panel>
   );
 }
@@ -1110,12 +1316,75 @@ function projectRow(project: ProjectSet, layout: Layout, device: Device, deviceN
 
 const ROW_BADGE: Record<ContenderKind, string | null> = { you: 'You', project: 'Not on the store yet', rival: null };
 
+function Pill({ icon: Icon, title, children }: { icon?: React.ComponentType<{ className?: string }>; title?: string; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border bg-background px-1.5 py-0.5 text-[11px] text-foreground/80" title={title}>
+      {Icon && <Icon className="h-3 w-3 text-[hsl(var(--growth-highlight))]" />}
+      {children}
+    </span>
+  );
+}
+
+/** What an App Store web page shows about an app besides its screenshots. */
+function PageBadges({ page }: { page: AppStorePage }) {
+  const stories = page.stories.map((story) => [story.heading, story.title].filter(Boolean).join(': '));
+  if (!page.editorsChoice && !page.chart && page.stories.length === 0 && page.events.length === 0) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1" data-testid="growth-competitor-badges">
+      {page.editorsChoice && (
+        <Pill icon={AwardIcon} title="The App Store's editors chose this app">
+          Editors&apos; Choice
+        </Pill>
+      )}
+      {page.chart && (
+        <Pill icon={TrophyIcon} title={`Its place in the ${page.chart.category} chart, as the App Store page shows it`}>
+          #{page.chart.position} in {page.chart.category}
+        </Pill>
+      )}
+      {page.stories.length > 0 && (
+        <Pill icon={NewspaperIcon} title={stories.join('\n')}>
+          {page.stories.length === 1 ? 'In 1 App Store story' : `In ${page.stories.length} App Store stories`}
+        </Pill>
+      )}
+      {page.events.length > 0 && (
+        <Pill icon={CalendarIcon} title={page.events.map((event) => event.title).join('\n')}>
+          {page.events.length === 1 ? '1 in-app event' : `${page.events.length} in-app events`}
+        </Pill>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A screenshot with the caption text read from it under it, when there is
+ * some. Under All screenshots the text takes the picture's width without
+ * widening it (width 0, at least the whole width).
+ */
+function CaptionedShot({ caption, layout, children }: { caption: string | undefined; layout: Layout; children: React.ReactNode }) {
+  if (!caption) return <>{children}</>;
+  return (
+    <figure className={cn('m-0 flex flex-col', layout === 'search' ? 'w-full' : 'shrink-0')}>
+      {children}
+      <figcaption
+        className="mt-1 line-clamp-3 break-words text-[11px] leading-snug text-muted-foreground"
+        style={layout === 'search' ? undefined : { width: 0, minWidth: '100%' }}
+        title={caption}
+        data-testid="growth-shot-caption"
+      >
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}
+
 function AppRow({
   kind,
   layout,
   columns,
   name,
   developer,
+  subtitle,
+  badges,
   iconUrl,
   rating,
   ratingCount,
@@ -1131,6 +1400,10 @@ function AppRow({
   columns: number;
   name: string;
   developer: string;
+  /** The App Store subtitle, or Google Play's short description. */
+  subtitle?: string;
+  /** What the App Store web page shows about the app: Editors' Choice, its chart place, stories, events. */
+  badges?: React.ReactNode;
   iconUrl: string | null;
   rating: number | null;
   ratingCount: number | null;
@@ -1163,12 +1436,18 @@ function AppRow({
             {badge && <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">{badge}</span>}
           </p>
           {developer && <p className="truncate text-xs text-muted-foreground">{developer}</p>}
+          {subtitle && (
+            <p className="line-clamp-2 text-xs text-foreground/80" data-testid="growth-competitor-subtitle" title={subtitle}>
+              {subtitle}
+            </p>
+          )}
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             {kind !== 'project' && stars}
             {facts.map((fact) => (
               <span key={fact}>{fact}</span>
             ))}
           </p>
+          {badges}
         </div>
         {actions && <div className="flex shrink-0 items-center">{actions}</div>}
       </div>

@@ -408,12 +408,14 @@ export function readPlayReview(appId: string, row: PlayReviewRow): StoreReview |
 /**
  * The written reviews Google Play hands out: those written or changed in the
  * last week, newest first, with the reply to each. Older ones come from the
- * monthly review files instead (playReports.ts).
+ * monthly review files instead (playReports.ts). `onPage` gets each page's
+ * reviews as they come, so a read that is stopped or fails on a later page
+ * can keep the pages before it (twelfth audit).
  */
 export async function fetchPlayReviews(
   credentials: PlayCredentials,
   appId: string,
-  options: { maxPages?: number; signal?: AbortSignal } = {}
+  options: { maxPages?: number; signal?: AbortSignal; onPage?: (reviews: StoreReview[]) => Promise<void> } = {}
 ): Promise<StoreReview[]> {
   const out: StoreReview[] = [];
   let pageToken: string | undefined;
@@ -425,10 +427,13 @@ export async function fetchPlayReviews(
       `${app(credentials)}/reviews?${query.toString()}`,
       { signal: options.signal }
     );
+    const reviews: StoreReview[] = [];
     for (const row of body.reviews ?? []) {
       const review = readPlayReview(appId, row);
-      if (review) out.push(review);
+      if (review) reviews.push(review);
     }
+    out.push(...reviews);
+    await options.onPage?.(reviews);
     pageToken = body.tokenPagination?.nextPageToken;
     if (!pageToken) break;
   }

@@ -8,6 +8,7 @@
 // the user's router or to this computer. In a browser, a site can only be
 // read when it allows other sites to read it (GitHub Pages does).
 
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { isTauri } from '@/lib/desktop';
 import { decodeBody } from './checks';
 
@@ -93,9 +94,6 @@ function headerMap(headers: Headers): Record<string, string> {
   return out;
 }
 
-type TauriFetch = (input: string, init?: RequestInit & { maxRedirections?: number; connectTimeout?: number }) => Promise<Response>;
-let tauriFetch: TauriFetch | null = null;
-
 /**
  * How a request goes out. The desktop app's follows no redirect by itself
  * (`manualRedirects`), so every hop is checked here; a browser's follows them
@@ -106,18 +104,21 @@ export interface Transport {
   manualRedirects: boolean;
 }
 
+/**
+ * The desktop app's, through the app's own fetch (desktopFetch.ts), which
+ * follows Stop until the body has been read. The HTTP plugin's own fetch,
+ * used here before, missed a Stop that came after the answer's headers
+ * reached the app and before the page had them: the page got the answer,
+ * read the whole body however long the site took, and showed the page as
+ * checked (ninth audit).
+ */
 const desktopTransport: Transport = {
   manualRedirects: true,
   async send(url, accept, signal) {
-    if (!tauriFetch) tauriFetch = (await import('@tauri-apps/plugin-http')).fetch as unknown as TauriFetch;
-    return tauriFetch(url, {
-      method: 'GET',
-      headers: { Accept: accept, 'User-Agent': AGENT },
-      maxRedirections: 0,
-      connectTimeout: 10_000,
-      signal,
-      cache: 'no-store',
-    });
+    const doFetch = await bridgeFetch();
+    // maxRedirections and connectTimeout are the plugin's own options, passed through as its fetch takes them.
+    const init = { method: 'GET', headers: { Accept: accept, 'User-Agent': AGENT }, maxRedirections: 0, connectTimeout: 10_000, signal, cache: 'no-store' } as RequestInit;
+    return doFetch(url, init);
   },
 };
 
@@ -143,6 +144,11 @@ export async function fetchUrl(url: string, options: { accept?: string; signal?:
   const redirects: string[] = [];
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    // After a Stop nothing more is asked for, not even the next hop of a
+    // redirect. The listener below hears only a Stop still to come, so
+    // without this a read began after Stop went out anyway and waited out its
+    // 20 seconds (the tenth audit).
+    if (options.signal?.aborted) return { url, finalUrl: current, redirects, status: null, headers: {}, text: null, bytes: 0, problem: 'stopped' };
     const refused = mayFetch(current, transport.manualRedirects);
     if (refused) return { url, finalUrl: current, redirects, status: null, headers: {}, text: null, bytes: 0, problem: refused };
     const controller = new AbortController();
@@ -153,6 +159,10 @@ export async function fetchUrl(url: string, options: { accept?: string; signal?:
       const response = await transport.send(current, accept, controller.signal);
       const headers = headerMap(response.headers);
       if (response.status >= 300 && response.status < 400 && headers.location) {
+        // A redirect's own page is never read. In the desktop app it would
+        // stay open on the HTTP plugin's side until the app quits, so it is
+        // let go here, the same as an error page the growth clients drop.
+        dropBody(response);
         redirects.push(current);
         let next: string;
         try {

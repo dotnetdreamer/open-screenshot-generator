@@ -1,0 +1,323 @@
+{
+ "feed": {
+  "author": {
+   "name": {
+    "label": "iTunes Store"
+   },
+   "uri": {
+    "label": "http://www.apple.com/uk/itunes/"
+   }
+  },
+  "entry": [
+   {
+    "im:name": {
+     "label": "myABL 2.0"
+    },
+    "im:image": [
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e6/78/2d/e6782d25-2d33-e854-ccd7-f8a8549023e2/AppIcon-0-0-1x_U007emarketing-0-8-0-0-0-85-220.png/53x53bb.png",
+      "attributes": {
+       "height": "53"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e6/78/2d/e6782d25-2d33-e854-ccd7-f8a8549023e2/AppIcon-0-0-1x_U007emarketing-0-8-0-0-0-85-220.png/75x75bb.png",
+      "attributes": {
+       "height": "75"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e6/78/2d/e6782d25-2d33-e854-ccd7-f8a8549023e2/AppIcon-0-0-1x_U007emarketing-0-8-0-0-0-85-220.png/100x100bb.png",
+      "attributes": {
+       "height": "100"
+      }
+     }
+    ],
+    "summary": {
+     "label": "Bank your way with myABL\nManage your everyday banking with m"
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0.00",
+      "currency": "PKR"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Application",
+      "label": "Application"
+     }
+    },
+    "rights": {
+     "label": "© Allied Bank Limited"
+    },
+    "title": {
+     "label": "myABL 2.0 - AlliedBank"
+    },
+    "link": [
+     {
+      "attributes": {
+       "rel": "alternate",
+       "type": "text/html",
+       "href": "https://apps.apple.com/pk/app/myabl-2-0/id6761371734?uo=2"
+      }
+     },
+     {
+      "im:duration": {
+       "label": "0"
+      },
+      "attributes": {
+       "title": "Preview",
+       "rel": "enclosure",
+       "type": "image/jpeg",
+       "href": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d2/c2/b4/d2c2b4d1-728f-756f-8074-f51443e6fafc/1290_-_2796_-1_15.png/480x480bb.png",
+       "im:assetType": "preview"
+      }
+     }
+    ],
+    "id": {
+     "label": "https://apps.apple.com/pk/app/myabl-2-0/id6761371734?uo=2",
+     "attributes": {
+      "im:id": "6761371734",
+      "im:bundleId": "com.abl.digitalbanking"
+     }
+    },
+    "im:artist": {
+     "label": "AlliedBank",
+     "attributes": {
+      "href": "https://apps.apple.com/pk/developer/alliedbank/id1259150426?uo=2"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6015",
+      "term": "Finance",
+      "scheme": "https://apps.apple.com/pk/genre/ios-finance/id6015?uo=2",
+      "label": "Finance"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-11-13T00:00:00-07:00",
+     "attributes": {
+      "label": "13 November 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "ChatGPT"
+    },
+    "im:image": [
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a6/8c/a1/a68ca110-de41-87b1-6257-82370719a85f/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/53x53bb.png",
+      "attributes": {
+       "height": "53"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a6/8c/a1/a68ca110-de41-87b1-6257-82370719a85f/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/75x75bb.png",
+      "attributes": {
+       "height": "75"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a6/8c/a1/a68ca110-de41-87b1-6257-82370719a85f/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/100x100bb.png",
+      "attributes": {
+       "height": "100"
+      }
+     }
+    ],
+    "summary": {
+     "label": "Introducing ChatGPT for iOS: OpenAI’s latest advancements at"
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0.00",
+      "currency": "PKR"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Application",
+      "label": "Application"
+     }
+    },
+    "rights": {
+     "label": "© 2026 OpenAI OpCo L.L.C."
+    },
+    "title": {
+     "label": "ChatGPT - OpenAI OpCo, LLC"
+    },
+    "link": [
+     {
+      "attributes": {
+       "rel": "alternate",
+       "type": "text/html",
+       "href": "https://apps.apple.com/pk/app/chatgpt/id6448311069?uo=2"
+      }
+     },
+     {
+      "im:duration": {
+       "label": "0"
+      },
+      "attributes": {
+       "title": "Preview",
+       "rel": "enclosure",
+       "type": "image/jpeg",
+       "href": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5c/db/da/5cdbdafb-604d-26d4-bd2c-4bd965b4328b/1_iPad.jpg/1024x1024bb.jpg",
+       "im:assetType": "preview"
+      }
+     }
+    ],
+    "id": {
+     "label": "https://apps.apple.com/pk/app/chatgpt/id6448311069?uo=2",
+     "attributes": {
+      "im:id": "6448311069",
+      "im:bundleId": "com.openai.chat"
+     }
+    },
+    "im:artist": {
+     "label": "OpenAI OpCo, LLC",
+     "attributes": {
+      "href": "https://apps.apple.com/pk/developer/openai-opco-llc/id1684349733?uo=2"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6007",
+      "term": "Productivity",
+      "scheme": "https://apps.apple.com/pk/genre/ios-productivity/id6007?uo=2",
+      "label": "Productivity"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2023-05-25T00:00:00-07:00",
+     "attributes": {
+      "label": "25 May 2023"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "CapCut: Video & Photo Editor"
+    },
+    "im:image": [
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/00/b0/77/00b07769-a2d1-9d29-488c-4f6523e6528d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/53x53bb.png",
+      "attributes": {
+       "height": "53"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/00/b0/77/00b07769-a2d1-9d29-488c-4f6523e6528d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/75x75bb.png",
+      "attributes": {
+       "height": "75"
+      }
+     },
+     {
+      "label": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/00/b0/77/00b07769-a2d1-9d29-488c-4f6523e6528d/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.png",
+      "attributes": {
+       "height": "100"
+      }
+     }
+    ],
+    "summary": {
+     "label": "CapCut is an all-in-one video editing solution that offers e"
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0.00",
+      "currency": "PKR"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Application",
+      "label": "Application"
+     }
+    },
+    "rights": {
+     "label": "© CapCut"
+    },
+    "title": {
+     "label": "CapCut: Video & Photo Editor - Bytedance Pte. Ltd"
+    },
+    "link": [
+     {
+      "attributes": {
+       "rel": "alternate",
+       "type": "text/html",
+       "href": "https://apps.apple.com/pk/app/capcut-video-photo-editor/id1500855883?uo=2"
+      }
+     },
+     {
+      "im:duration": {
+       "label": "0"
+      },
+      "attributes": {
+       "title": "Preview",
+       "rel": "enclosure",
+       "type": "image/jpeg",
+       "href": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5f/1d/6e/5f1d6eff-7d77-f16e-1015-214dae5767e7/8e75a2dd-7d2e-437a-af9a-74450119792e_img12_92_0_en-US.jpg/1024x1024bb.jpg",
+       "im:assetType": "preview"
+      }
+     }
+    ],
+    "id": {
+     "label": "https://apps.apple.com/pk/app/capcut-video-photo-editor/id1500855883?uo=2",
+     "attributes": {
+      "im:id": "1500855883",
+      "im:bundleId": "com.lemon.lvoverseas"
+     }
+    },
+    "im:artist": {
+     "label": "Bytedance Pte. Ltd",
+     "attributes": {
+      "href": "https://apps.apple.com/pk/developer/bytedance-pte-ltd/id1497663561?uo=2"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6008",
+      "term": "Photo & Video",
+      "scheme": "https://apps.apple.com/pk/genre/ios-photo-video/id6008?uo=2",
+      "label": "Photo & Video"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2020-04-14T00:00:00-07:00",
+     "attributes": {
+      "label": "14 April 2020"
+     }
+    }
+   }
+  ],
+  "updated": {
+   "label": "2026-12-04T10:47:23-07:00"
+  },
+  "rights": {
+   "label": "Copyright 2008 Apple Inc."
+  },
+  "title": {
+   "label": "iTunes Store: Top Free Apps"
+  },
+  "icon": {
+   "label": "http://itunes.apple.com/favicon.ico"
+  },
+  "link": [
+   {
+    "attributes": {
+     "rel": "alternate",
+     "type": "text/html",
+     "href": "https://itunes.apple.com/WebObjects/MZStore.woa/wa/viewTop?cc=pk&id=25129&popId=96"
+    }
+   }
+  ],
+  "id": {
+   "label": "https://itunes.apple.com/pk/rss/topfreeapplications/limit=100/json"
+  }
+ }
+}

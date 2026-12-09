@@ -132,13 +132,28 @@ export function tierOf(score: number): number {
   return Math.min(5, Math.max(1, Math.ceil(score / 20)));
 }
 
-/** The rows of one page, with what makes no sense dropped. */
+/** A page of popularity rows Growth can't read: it says nothing, never "no score". */
+export class PopularityUnreadable extends Error {
+  constructor() {
+    super('Apple Ads sent popularity rows in a shape Growth does not read');
+    this.name = 'PopularityUnreadable';
+  }
+}
+
+/**
+ * The rows of one page. A row with a null score is Apple having no score for
+ * that term, and is left out. Throws PopularityUnreadable for an answer with
+ * no rows list, and for any row without a term, a week or month Growth reads,
+ * or a score that is a number or null: passed over, a row Apple changed would
+ * leave its term with no points, shown as "no score" (the eighth audit's
+ * review).
+ */
 export function readPopularityRows(body: unknown): PopularityRow[] {
   const rows = (body as { result?: { rows?: unknown } })?.result?.rows;
-  if (!Array.isArray(rows)) return [];
+  if (!Array.isArray(rows)) throw new PopularityUnreadable();
   const out: PopularityRow[] = [];
   for (const raw of rows) {
-    if (!raw || typeof raw !== 'object') continue;
+    if (!raw || typeof raw !== 'object') throw new PopularityUnreadable();
     const row = raw as Record<string, unknown>;
     const term = typeof row.searchTerm === 'string' ? normalizeTerm(row.searchTerm) : '';
     // A week comes named by the Sunday after it, and is kept as the Sunday it
@@ -147,7 +162,8 @@ export function readPopularityRows(body: unknown): PopularityRow[] {
     const month = typeof row.month === 'string' ? normalizeDay(/^\d{4}-\d{2}$/.test(row.month) ? `${row.month}-01` : row.month) : null;
     const week = named ? addDays(named, -7) : month;
     const score = scoreOf(row.searchPopularity1to100);
-    if (!term || !week || score === null || score < 0) continue;
+    if (!term || !week || (score === null && row.searchPopularity1to100 !== null)) throw new PopularityUnreadable();
+    if (score === null || score < 0) continue;
     const tier = scoreOf(row.searchPopularity1to5);
     out.push({ term, week, score: Math.min(100, score), tier: tier !== null && tier >= 1 && tier <= 5 ? tier : tierOf(score) });
   }
@@ -196,14 +212,17 @@ export async function fetchPopularity(
       const rows: PopularityRow[] = [];
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const body = await queryPopularityPage(key, account.id, popularityRequest(country, terms, range, page), options.signal);
-        const sent = (body as { result?: { rows?: unknown } } | null)?.result?.rows;
-        // An answer in another shape is not "no score" for every term: it says nothing.
-        if (!Array.isArray(sent)) {
+        let read: PopularityRow[];
+        try {
+          read = readPopularityRows(body);
+        } catch (error) {
+          if (!(error instanceof PopularityUnreadable)) throw error;
+          // An answer in another shape is not "no score" for every term: it says nothing.
           console.error('Apple Ads answered the popularity query in a shape Growth does not read', body);
           throw new AppleAdsError("Apple Ads sent an answer Growth couldn't read. Growth tries again later", 'request');
         }
-        rows.push(...readPopularityRows(body));
-        if (sent.length < PAGE_SIZE) break;
+        rows.push(...read);
+        if ((body as { result: { rows: unknown[] } }).result.rows.length < PAGE_SIZE) break;
       }
       return popularityOf(rows, terms, country, options.at ?? Date.now(), range.granularity === 'MONTHLY' ? 'month' : 'week');
     } catch (error) {

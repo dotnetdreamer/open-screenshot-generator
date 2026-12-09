@@ -67,7 +67,7 @@ import {
   reportMarkdown,
 } from '@/lib/growth/report';
 import { pageCuts, pdfString, writePdf } from '@/lib/growth/reportPdf';
-import { dueForAutoSync, forgetAutoSync, noteAutoSync, resetAutoSync } from '@/lib/growth/autoSync';
+import { autoSyncDueAt, dueForAutoSync, forgetAutoSync, noteAutoSync, resetAutoSync, waitUntil } from '@/lib/growth/autoSync';
 import { rebaseChanges, withoutApplied } from '@/lib/growth/listingDrafts';
 import { analyticsCoverage, instanceDays, readSince, snapshotDue } from '@/lib/growth/sync';
 import { formatPerDay } from '@/lib/growth/format';
@@ -736,6 +736,23 @@ test('an app syncs on its own whenever its numbers are old, and a failed try wai
   // The audit's case: synced once, window reopened hours later in the same session.
   noteAutoSync('b', now);
   assert.equal(dueForAutoSync('b', now, 6, now + 7 * hour), true);
+  resetAutoSync();
+});
+
+test('an app is due when its numbers get old and the hour after its last try is up, whichever is later', () => {
+  resetAutoSync();
+  const now = Date.parse('2026-11-12T12:00:00Z');
+  const hour = 3_600_000;
+  assert.equal(autoSyncDueAt('a', now - 7 * hour, 6), now - hour, 'old for an hour already');
+  assert.equal(autoSyncDueAt('a', now - hour, 6), now + 5 * hour, 'when the numbers get six hours old');
+  assert.equal(autoSyncDueAt('a', null, 0), null, 'switched off');
+  noteAutoSync('a', now);
+  // The time a screen looks again after a Stop in its own window (the fourteenth audit).
+  assert.equal(autoSyncDueAt('a', now - 7 * hour, 6), now + hour);
+  assert.equal(autoSyncDueAt('a', null, 6), now + hour, 'never synced, tried just now');
+  assert.equal(waitUntil(now + hour, now), hour + 1_000, 'a second past the end');
+  assert.equal(waitUntil(now - hour, now), 1_000, 'an end already past: at once');
+  assert.equal(waitUntil(now + 40 * 24 * hour, now), 2_147_483_647, 'never longer than a timer can wait');
   resetAutoSync();
 });
 

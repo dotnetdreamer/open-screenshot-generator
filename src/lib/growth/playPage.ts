@@ -40,13 +40,18 @@
 //   - The ratings per star sit beside the rating ([51][1], one star first),
 //     and each country has its own. Ludo King in the US: 1,628,744 one-star
 //     to 7,278,347 five-star ratings, whose average is the page's 4.13.
+//   - The description is at [72][0][1], as HTML with <br> between lines, and
+//     the short description at [73][0][1], the same text as the page's
+//     <meta name="description">. Measured on 2026-12-04 on Ludo King ("Ludo
+//     King is a board game played between friends and family. A fun dice
+//     game.") and WhatsApp ("Simple. Reliable. Private.").
 //   - Twenty reviews are in another block, the ones Google Play shows first:
 //     some years old (2019 and 2020 for Ludo King), most from the last few
 //     months, in the page's language. Each has its id, the reviewer's name,
 //     the stars, the text, the time, the thumbs up, the developer's reply and
 //     the app version (readPlayReviews).
 
-import { bridgeFetch } from '@/lib/account/transport';
+import { bridgeFetch, dropBody } from '@/lib/account/transport';
 import { isTauri } from '@/lib/desktop';
 import { pause, throwIfAborted } from './http';
 import type { PublicReview } from './publicReviews';
@@ -112,6 +117,8 @@ const FIELD = {
   packageName: [77, 0],
   developer: [68, 0],
   genre: [79, 0, 0, 0],
+  /** The category's id beside its name: "GAME_BOARD" on every language's page, where the name is "Board" or "Brettspiele". */
+  genreId: [79, 0, 0, 2],
   rating: [51, 0, 1],
   /** [null, [printed, one-star count], ... [printed, five-star count]]. */
   stars: [51, 1],
@@ -126,6 +133,9 @@ const FIELD = {
   /** Seconds since 1970. */
   updated: [145, 0, 1, 0],
   whatsNew: [144, 1, 1],
+  /** HTML, with <br> between lines. */
+  description: [72, 0, 1],
+  shortDescription: [73, 0, 1],
 };
 
 const BLOCK = /AF_initDataCallback\(\{key: 'ds:\d+'[\s\S]*?data:([\s\S]*?), sideChannel: \{\}\}\);/g;
@@ -196,6 +206,12 @@ function screenshotsOf(app: unknown[]): string[] | null {
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 
+/** A text field kept only when the page has one: an empty field is a part missing from the page, not a description taken away. */
+function textField<K extends 'description' | 'shortDescription' | 'genreId'>(key: K, value: string): Partial<Record<K, string>> {
+  const clean = value.trim();
+  return clean ? ({ [key]: clean } as Partial<Record<K, string>>) : {};
+}
+
 /** "What's new" comes as HTML with <br> between lines. */
 function plainText(html: string): string {
   return html
@@ -227,6 +243,7 @@ export function readPlayPage(html: string, packageName: string, territory: strin
     name,
     developer: text(at(app, FIELD.developer)),
     genre: text(at(app, FIELD.genre)),
+    ...textField('genreId', text(at(app, FIELD.genreId))),
     // Empty for an app whose page shows none; the day of the last update stands in for it.
     version: text(at(app, FIELD.version)),
     releasedAt: updated ? new Date(updated * 1000).toISOString() : null,
@@ -241,6 +258,8 @@ export function readPlayPage(html: string, packageName: string, territory: strin
     screenshots,
     ipadScreenshots: [],
     storeUrl: playPageUrl(packageName, territory),
+    ...textField('description', plainText(text(at(app, FIELD.description)))),
+    ...textField('shortDescription', plainText(text(at(app, FIELD.shortDescription)))),
     seenAt,
   };
 }
@@ -325,10 +344,14 @@ export async function fetchPlayPage(
   await playTurn(options.signal);
   throwIfAborted(options.signal);
   const doFetch = await bridgeFetch();
-  const response = await doFetch(playPageUrl(packageName, territory), { method: 'GET', cache: 'no-store' });
+  // The signal goes in, so Stop cancels the request and lets go of a page half read (about 1 MB).
+  const response = await doFetch(playPageUrl(packageName, territory), { method: 'GET', cache: 'no-store', signal: options.signal });
   throwIfAborted(options.signal);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Google Play answered HTTP ${response.status}`);
+  if (!response.ok) {
+    dropBody(response);
+    if (response.status === 404) return null;
+    throw new Error(`Google Play answered HTTP ${response.status}`);
+  }
   const html = await response.text();
   return {
     storefront: readPlayPage(html, packageName, territory, options.now ?? Date.now()),

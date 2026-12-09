@@ -23,6 +23,7 @@
 import { useEffect, useState } from 'react';
 import { appleNow, noteAppleClock } from '@/lib/publish/appStoreConnect';
 import { createAppleAdsClientSecret } from '@/lib/publish/jwt';
+import { dropBody } from '@/lib/account/transport';
 import { fetchWithStop, pause, retryAfter } from './http';
 
 const STORAGE_KEY = 'open-screenshot-generator.apple-ads';
@@ -299,18 +300,23 @@ async function apiRequest<T>(path: string, options: { method: 'GET' | 'POST'; bo
       throw new AppleAdsError("Apple Ads couldn't be reached. Check your connection and try again", 'network');
     }
     noteAppleClock(response);
+    // An answer asked again is dropped unread, so its body is let go first
+    // (the eighth audit found a 65 KB rate limit page left open).
     if (response.status === 401 && !renewed) {
       renewed = true;
+      dropBody(response);
       forgetAppleAdsToken(key);
       continue;
     }
     if (response.status === 429 && limited < 2) {
       limited += 1;
+      dropBody(response);
       await pause(retryAfter(response, 5_000 * limited), signal);
       continue;
     }
     if (response.status >= 500 && !retried) {
       retried = true;
+      dropBody(response);
       await pause(2_000, signal);
       continue;
     }
@@ -344,9 +350,16 @@ export async function listAdAccounts(key: AppleAdsKey, signal?: AbortSignal): Pr
   }
   const out: AppleAdsAccount[] = [];
   for (const acl of acls) {
-    const id = acl.adAccount?.id;
+    const id = acl?.adAccount?.id;
     if (id === undefined || id === null || id === '') continue;
     out.push({ id: String(id), name: acl.adAccount?.name?.trim() || `Ad account ${id}`, roles: Array.isArray(acl.roles) ? acl.roles : [] });
+  }
+  // Entries sent, none with an account id: a list Apple changed, never "no
+  // ad account" (the eighth audit's review). One such entry among readable
+  // ones is passed over, since it may be access to something else.
+  if (acls.length > 0 && out.length === 0) {
+    console.error('Apple Ads answered the account list in a shape Growth does not read', body);
+    throw new AppleAdsError("Apple Ads sent an answer Growth couldn't read. Try again later", 'request');
   }
   return out;
 }

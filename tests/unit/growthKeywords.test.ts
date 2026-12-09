@@ -44,12 +44,13 @@ import {
   type KeywordStanding,
 } from '@/lib/growth/keywords';
 import { addDays } from '@/lib/growth/dates';
+import { AppleAnswerUnreadable } from '@/lib/growth/itunes';
 import type { ListingLocale, ListingSnapshot } from '@/lib/growth/types';
 
 const SHOT = (name: string) => `https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e2/${name}.jpg/392x696bb.jpg`;
 
 const LUDO_US = {
-  resultCount: 5,
+  resultCount: 4,
   results: [
     {
       kind: 'software',
@@ -80,7 +81,6 @@ const LUDO_US = {
       screenshotUrls: [SHOT('club-1'), SHOT('club-2')],
     },
     // A row the search can send for something that is not an app is left out.
-    { kind: 'podcast', wrapperType: 'track', trackId: 1, trackName: 'Ludo talk' },
     {
       kind: 'software',
       wrapperType: 'software',
@@ -112,7 +112,7 @@ const LUDO_US = {
   ],
 };
 
-test('a search answer keeps every app in Apple\'s order, the first ones in full, and only apps', () => {
+test('a search answer keeps every app in Apple\'s order, the first ones in full', () => {
   const search = readSearch(LUDO_US, 'ludo', 'US', 42);
   assert.deepEqual(search.ids, ['1198143062', '1267900294', '1419536376', '993090598']);
   assert.equal(search.top.length, 4);
@@ -132,14 +132,29 @@ test('a search answer keeps every app in Apple\'s order, the first ones in full,
   assert.equal(rankIn(search, '6797975644'), null, 'an app the search did not list has no rank');
 
   // An app listed twice counts once, at its first place.
-  const twice = readSearch({ results: [LUDO_US.results[0], LUDO_US.results[1], LUDO_US.results[0]] }, 'ludo', 'US', 1);
+  const twice = readSearch({ resultCount: 3, results: [LUDO_US.results[0], LUDO_US.results[1], LUDO_US.results[0]] }, 'ludo', 'US', 1);
   assert.deepEqual(twice.ids, ['1198143062', '1267900294']);
-  assert.deepEqual(readSearch({}, 'ludo', 'US', 1).ids, [], 'an answer without results lists nothing');
+  // Apple's answer when nothing matched.
+  assert.deepEqual(readSearch({ resultCount: 0, results: [] }, 'ludo', 'US', 1).ids, []);
+});
+
+test('an answer that is not a list of apps is refused, never read as a search that found fewer', () => {
+  // The eighth audit, as on Google Play: a row left out may be an app, which a check would save as not found.
+  const refused = (body: unknown, why: string) => assert.throws(() => readSearch(body, 'ludo', 'US', 1), AppleAnswerUnreadable, why);
+  // What Apple answered for a country it doesn't know (saved on 2026-12-06).
+  refused({ errorMessage: 'Invalid value(s) for key(s): [country]', queryParameters: { output: 'json' } }, 'no list of results');
+  refused({}, 'nothing at all');
+  refused(null, 'not an object');
+  refused({ resultCount: 4, results: LUDO_US.results.slice(0, 3) }, 'fewer rows than the count');
+  refused({ results: LUDO_US.results }, 'no count');
+  refused({ resultCount: 5, results: [...LUDO_US.results.slice(0, 2), { kind: 'podcast', wrapperType: 'track', trackId: 1, trackName: 'Ludo talk' }, ...LUDO_US.results.slice(2)] }, 'a row that is not an app');
+  refused({ resultCount: 4, results: [LUDO_US.results[0], { ...LUDO_US.results[1], trackId: undefined }, ...LUDO_US.results.slice(2)] }, 'a row without its id');
+  refused({ resultCount: 4, results: [LUDO_US.results[0], ['an unfamiliar row'], ...LUDO_US.results.slice(2)] }, 'a row of another shape');
 });
 
 test('only the first ten apps keep their details', () => {
   const rows = Array.from({ length: 14 }, (_, index) => ({ ...LUDO_US.results[0], trackId: 1000 + index }));
-  const search = readSearch({ results: rows }, 'ludo', 'US', 1);
+  const search = readSearch({ resultCount: rows.length, results: rows }, 'ludo', 'US', 1);
   assert.equal(search.ids.length, 14);
   assert.equal(search.top.length, 10);
 });
@@ -187,6 +202,54 @@ test('a refused search is an error, for the check to count', async () => {
     await assert.rejects(() => searchKeyword('ludo', 'US'), /HTTP 403/);
   } finally {
     apple.restore();
+  }
+});
+
+test('a refused search lets go of the page it got, which nothing reads', async () => {
+  // The seventh audit: a 503 of 65 KB stayed open in the desktop app, which reads only 64 KB ahead.
+  let cancelled = false;
+  const root = globalThis as unknown as { window?: unknown };
+  root.window = {
+    fetch: async () =>
+      new Response(new ReadableStream({ pull: (each) => each.enqueue(new Uint8Array(65 * 1024)), cancel: () => void (cancelled = true) }, { highWaterMark: 0 }), { status: 503 }),
+  };
+  try {
+    await assert.rejects(() => searchKeyword('ludo', 'US'), /HTTP 503/);
+    assert.equal(cancelled, true);
+  } finally {
+    delete root.window;
+  }
+});
+
+/** window.fetch that never answers and fails when its signal stops it, as a browser's fetch does. */
+function heldFetch() {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
+  const root = globalThis as unknown as { window?: unknown };
+  root.window = {
+    fetch: (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+      });
+    },
+  };
+  return { calls, restore: () => delete root.window };
+}
+
+test('Stop ends a search Apple has not answered yet', async () => {
+  const held = heldFetch();
+  try {
+    const stop = new AbortController();
+    const search = searchKeyword('ludo', 'US', { signal: stop.signal });
+    // The search waits for its turn at Apple first.
+    const until = Date.now() + 10_000;
+    while (held.calls.length === 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(held.calls.length, 1);
+    assert.equal(held.calls[0].init?.signal, stop.signal);
+    stop.abort();
+    await assert.rejects(search, { name: 'AbortError' });
+  } finally {
+    held.restore();
   }
 });
 
@@ -451,6 +514,19 @@ test('ideas from app names are their words and two word phrases, never across a 
 
 test('the store page\'s own words: each keyword, then the name and subtitle phrases', () => {
   assert.deepEqual(storePageTerms(LOCALE), ['ludo king', 'offline', 'multiplayer', 'photos', 'ludo wala', '3d', 'action', 'dice board game with friends']);
+  // A Google Play short description is sentences, as on Ludo Wala's listing on
+  // 2026-12-05: its parts are too long to be searches, never cut into "... online with".
+  const play = { ...LOCALE, name: 'Ludo Wala: 3D, Online, Offline', subtitle: '3D Ludo board game with Action. Play offline or online with friends/public', keywords: '' };
+  assert.deepEqual(storePageTerms(play), ['ludo wala', '3d', 'online', 'offline', 'public']);
+  assert.deepEqual(storePageTerms({ ...play, subtitle: 'Ludo v2.0 is here. Dice game; board game' }), ['ludo wala', '3d', 'online', 'offline', 'ludo v2.0 is here', 'dice game', 'board game']);
+  // An exclamation or a question in the subtitle is not a search: Ludo King's App Store subtitle on 2026-12-04.
+  const king = { ...LOCALE, name: 'Ludo King', subtitle: 'Recall your childhood!', keywords: '' };
+  assert.deepEqual(storePageTerms(king), ['ludo king']);
+  assert.deepEqual(storePageTerms({ ...king, subtitle: 'Ready to roll? Board game: play now!' }), ['ludo king', 'board game']);
+  // One word before the mark is still a word people search; and a name ending with "?" keeps its phrase.
+  assert.deepEqual(storePageTerms({ ...king, subtitle: 'Ludo! Dice!' }), ['ludo king', 'ludo', 'dice']);
+  assert.deepEqual(storePageTerms({ ...king, name: "Where's My Water?", subtitle: '' }), ["where's my water"]);
+  assert.deepEqual(storePageTerms({ ...king, subtitle: 'Ludo with friends\uff01' }), ['ludo king']);
 });
 
 test('a new list starts in the busiest countries, then the United States, three at most', () => {
@@ -466,7 +542,7 @@ test('the fewest ratings in the top ten, for "within reach"', () => {
   assert.equal(fewestRatingsOnTop({ top: [] }), null);
 });
 
-test('the CSV export has a row per keyword, country and day, newest first, and a formula is kept as text', () => {
+test('the CSV export has a row per keyword, country and day, newest first, one for a keyword not checked yet, and a formula is kept as text', () => {
   const rows = [day('2026-11-14', 12), day('2026-11-15', null), { ...day('2026-11-15', 3), country: 'PK', key: 'pk' }, { ...day('2026-11-15', 1), term: '=cmd', key: 'x' }];
   const csv = keywordsCsv(rowsByCountryAndTerm(rows), ['ludo', '=cmd'], ['US', 'PK']);
   assert.equal(
@@ -477,6 +553,8 @@ test('the CSV export has a row per keyword, country and day, newest first, and a
       'ludo,United States,2026-11-14,12,190',
       'ludo,Pakistan,2026-11-15,3,190',
       "'=cmd,United States,2026-11-15,1,190",
+      // Not checked in Pakistan yet: a row all the same, so the file holds the whole list.
+      "'=cmd,Pakistan,,Not checked yet,",
       '',
     ].join('\r\n')
   );

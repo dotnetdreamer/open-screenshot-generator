@@ -207,6 +207,13 @@ export async function runViaEmbeddedWebview(
   const id = requestId();
 
   return new Promise<string>((resolve, reject) => {
+    // A Stop that came first starts nothing. The listener added below hears
+    // only a Stop that comes later, so the prompt would still go out in the
+    // hidden window (twelfth audit).
+    if (signal?.aborted) {
+      reject(new BridgeError('cancelled', BRIDGE_ERROR_TEXT.cancelled));
+      return;
+    }
     let settled = false;
     let unlisten: (() => void) | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;

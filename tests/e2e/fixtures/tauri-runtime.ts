@@ -105,6 +105,12 @@ export interface TauriHttpRule {
    * to do something while the request is still in flight.
    */
   hold?: boolean;
+  /**
+   * Send the answer's status and headers at once and keep its body until
+   * `releaseHttp()`, to do something while the body is still coming. A
+   * number keeps only that answer's body, counting this rule's answers from 1.
+   */
+  holdBody?: boolean | number;
 }
 
 export const DEFAULT_TAURI_CONFIG: TauriMockConfig = {
@@ -161,6 +167,25 @@ export function tauriInitScript(config: TauriMockConfig): string {
     httpBodies: {},
     /** Answers of rules with \`hold\`, waiting for releaseHttp(). */
     httpHeld: [],
+    /** Held requests the app can still cancel, by resource id, and the URLs of the ones it did. */
+    httpCancels: {},
+    httpCancelled: [],
+    /**
+     * The resource ids open on the Rust side, as the app's tauri-plugin-http
+     * (2.5.9 as patched in src-tauri/vendor) keeps them: a request from fetch
+     * until it is cancelled (a finished one stays), with its abort sender
+     * until fetch_cancel takes it, and an answer's body until it is read to
+     * the end or cancelled.
+     */
+    httpOpen: {},
+    /** Commands that came for an id no longer open, which fail as the real ones do: { cmd, rid }. */
+    httpInvalid: [],
+    /** The resource ids of the bodies held with \`holdBody\` whose read has come and waits. */
+    httpBodiesHeld: [],
+    /** Bodies closed while their read waited: the read ended then, and the connection with it. */
+    httpBodiesCutShort: [],
+    /** Closes for a body that was gone already, which the patched plugin answers with no error. */
+    httpClosedAgain: [],
     /** Send every held answer. Returns how many there were. */
     releaseHttp() {
       const held = state.httpHeld.splice(0);
@@ -198,20 +223,72 @@ export function tauriInitScript(config: TauriMockConfig): string {
         );
       }
       const responseRid = state.httpNext++;
-      state.httpBodies[responseRid] = { bytes, sent: false };
+      const nth = rule ? (rule.answered = (rule.answered || 0) + 1) : 0;
+      state.httpBodies[responseRid] = { bytes, sent: false, held: !!rule && (rule.holdBody === true || rule.holdBody === nth) };
+      state.httpOpen[responseRid] = { kind: 'body' };
       const headers = rule && rule.headers ? rule.headers : { 'content-type': 'application/json' };
       return { status, statusText: String(status), url: request.url, headers: Object.entries(headers), rid: responseRid };
     };
-    if (rule && rule.hold) return new Promise((resolve) => state.httpHeld.push(() => resolve(answer())));
+    if (rule && rule.hold) {
+      return new Promise((resolve, reject) => {
+        state.httpHeld.push(() => {
+          delete state.httpCancels[rid];
+          resolve(answer());
+        });
+        // As tauri-plugin-http does: an AbortSignal's fetch_cancel ends the request in flight, fetch_send fails and the request is closed.
+        state.httpCancels[rid] = () => {
+          state.httpCancelled.push(request.url);
+          delete state.httpOpen[rid];
+          reject('Request cancelled');
+        };
+      });
+    }
     return answer();
+  }
+
+  /** A command for an id that isn't open fails with Tauri's own words. */
+  function httpInvalidId(cmd, rid) {
+    state.httpInvalid.push({ cmd, rid });
+    throw 'The resource id ' + rid + ' is invalid.';
   }
 
   // The plugin reads a body in chunks whose last byte says what the chunk is:
   // 0 for data, 1 for the end of the body.
   function httpReadBody(rid) {
+    if (state.httpOpen[rid]?.kind !== 'body') return httpInvalidId('plugin:http|fetch_read_body', rid);
     const body = state.httpBodies[rid];
+    if (body && body.held) {
+      // A held body's first read waits for releaseHttp(), or until the body
+      // is closed, which ends the read as the patched plugin does.
+      body.held = false;
+      state.httpBodiesHeld.push(rid);
+      return new Promise((resolve, reject) => {
+        const release = () => {
+          body.cutShort = null;
+          try {
+            resolve(httpChunk(rid, body));
+          } catch (error) {
+            reject(error);
+          }
+        };
+        body.cutShort = () => {
+          body.cutShort = null;
+          state.httpHeld.splice(state.httpHeld.indexOf(release), 1);
+          state.httpBodiesCutShort.push(rid);
+          reject('Request canceled');
+        };
+        state.httpHeld.push(release);
+      });
+    }
+    return httpChunk(rid, body);
+  }
+
+  function httpChunk(rid, body) {
     if (!body || body.sent) {
+      // The end of the body closes it, which fails if it was closed already.
+      if (state.httpOpen[rid]?.kind !== 'body') return httpInvalidId('plugin:http|fetch_read_body', rid);
       delete state.httpBodies[rid];
+      delete state.httpOpen[rid];
       return [1];
     }
     body.sent = true;
@@ -719,6 +796,25 @@ export function tauriInitScript(config: TauriMockConfig): string {
         return await new Blob(chunks, { type: 'video/webm' }).arrayBuffer();
       }
 
+      // -- text in pictures (ocr.rs), for Competitors' caption text ----------
+      // Off here, as on any computer but a Mac: a spec turns it on with
+      // responses.abs_ocr_available and gives the lines in responses.abs_ocr_text.
+      case 'abs_ocr_available':
+        return false;
+      case 'abs_ocr_text':
+        return [];
+
+      // -- App Store web pages (store_page.rs), fetched without an Origin ----
+      // Answered from config.http, as the HTTP plugin's requests are, so the
+      // fake store's page rules serve both; the request is recorded with them.
+      case 'abs_app_store_page': {
+        const request = { method: 'GET', url: args.url, headers: {}, body: null, command: 'abs_app_store_page' };
+        state.httpRequests.push(request);
+        const rule = (state.config.http || []).find((candidate) => new RegExp(candidate.match).test('GET ' + args.url));
+        const status = rule ? (rule.status ?? 200) : 404;
+        return { status, body: status === 200 && rule ? rule.body ?? '' : '' };
+      }
+
       // -- the Growth browser (growth_browser.rs) ---------------------------
       case 'abs_growth_browser_open':
         state.growthBrowser.bounds = args.bounds;
@@ -883,15 +979,35 @@ export function tauriInitScript(config: TauriMockConfig): string {
         };
         state.httpRequests.push(request);
         state.httpPending[rid] = request;
+        state.httpOpen[rid] = { kind: 'request', sender: true };
         return rid;
       }
       case 'plugin:http|fetch_send':
         return httpSend(args.rid);
       case 'plugin:http|fetch_read_body':
         return httpReadBody(args.rid);
-      case 'plugin:http|fetch_cancel':
-      case 'plugin:http|fetch_cancel_body':
+      case 'plugin:http|fetch_cancel': {
+        // The request must still be open, and its abort sender is taken: a second cancel fails.
+        const open = state.httpOpen[args.rid];
+        if (open?.kind !== 'request' || !open.sender) return httpInvalidId(cmd, args.rid);
+        open.sender = false;
+        const cancel = state.httpCancels[args.rid];
+        delete state.httpCancels[args.rid];
+        if (cancel) cancel();
         return null;
+      }
+      case 'plugin:http|fetch_cancel_body': {
+        // A body read to its end, or cancelled already, is gone: no error in the patched plugin.
+        if (state.httpOpen[args.rid]?.kind !== 'body') {
+          state.httpClosedAgain.push(args.rid);
+          return null;
+        }
+        const body = state.httpBodies[args.rid];
+        delete state.httpOpen[args.rid];
+        delete state.httpBodies[args.rid];
+        if (body && body.cutShort) body.cutShort();
+        return null;
+      }
 
       default:
         if (cmd.startsWith('plugin:window|') || cmd.startsWith('plugin:webview|')) return null;

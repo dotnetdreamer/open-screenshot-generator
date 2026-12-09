@@ -16,6 +16,7 @@ import {
   parseRatingsReport,
   parseReviewsReport,
   parseStorePerformanceByCountry,
+  parseSearchTerms,
   parseStorePerformanceBySource,
   playReportText,
   playSourceType,
@@ -143,6 +144,36 @@ test('store performance gives page visits and the downloads from them, by countr
   assert.equal(day?.sources['web-referrer']?.pageViews, 20);
   assert.equal(playSourceType('Third-party referrals'), 'web-referrer');
   assert.equal(playSourceType('Other'), 'unavailable');
+});
+
+test('search terms come from Google Play search and Explore rows, never from ads or the placeholders', async () => {
+  const header = ['Date', 'Package name', 'Traffic source', 'Search term', 'UTM source', 'UTM campaign', 'Store listing acquisitions', 'Store listing visitors', 'Store listing conversion rate'];
+  const row = (date: string, source: string, term: string, acquisitions: number, visitors: number) => [date, PACKAGE, source, term, 'No UTM source specified', 'No UTM campaign specified', String(acquisitions), String(visitors), '0.1'];
+  const months = parseSearchTerms(
+    await playReportText(
+      utf16([
+        header,
+        // A search for the app's own name.
+        row('2026-11-01', 'Google Play search', 'Pebble Notes', 9, 30),
+        // Any other search is Explore, as Google files it.
+        row('2026-11-01', 'Google Play explore', 'Notes  App', 4, 20),
+        row('2026-11-02', 'Google Play explore', 'notes app', 1, 5),
+        row('2026-10-31', 'Google Play explore', 'notes app', 2, 7),
+        // Google's placeholders, and the sources that are not a search on the store.
+        row('2026-11-01', 'Google Play explore', 'Other', 50, 2071),
+        row('2026-11-01', 'Google Play explore', 'No search terms specified', 3, 115),
+        row('2026-11-01', 'Ads and referrals', '1234 player games', 20, 126),
+        row('2026-11-01', 'Other', 'Other', 30, 1904),
+      ])
+    )
+  );
+  assert.deepEqual(
+    Object.fromEntries(Array.from(months, ([month, terms]) => [month, Object.fromEntries(terms)])),
+    {
+      '202611': { 'pebble notes': { visitors: 30, acquisitions: 9 }, 'notes app': { visitors: 25, acquisitions: 5 } },
+      '202610': { 'notes app': { visitors: 7, acquisitions: 2 } },
+    }
+  );
 });
 
 test('the newest total average rating wins, and days without ratings are skipped', async () => {
