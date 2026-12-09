@@ -4,6 +4,7 @@ import { test, expect } from '../fixtures/test';
 import { put } from '../fixtures/db';
 import { expectBoardSize } from '../helpers/canvas';
 import type { Editor } from '../helpers/editor';
+import { shownAt } from '../helpers/pixels';
 
 /**
  * The app icon (src/lib/appIcon/, components/.../appIcon/): made from the +
@@ -160,6 +161,33 @@ function troubledIcon() {
   };
 }
 
+/** A blue icon with a white letter in front and nothing else: blue shows only behind the letter. */
+function letterIcon() {
+  return {
+    ...troubledIcon(),
+    id: 'icon-letter',
+    backgroundColor: '#2563EB',
+    elements: [
+      {
+        id: 'letter',
+        type: 'text',
+        name: 'Letter',
+        content: 'P',
+        fontSize: 300,
+        color: '#FFFFFF',
+        fontFamily: 'Arial',
+        fontWeight: '700',
+        textAlign: 'center',
+        lineHeight: 1,
+        position: { x: 362, y: 362 },
+        size: { width: 300, height: 300 },
+        rotation: 0,
+        scale: 1,
+      },
+    ],
+  };
+}
+
 function screenshotBoard() {
   return {
     id: 'shot-1',
@@ -234,6 +262,34 @@ test.describe('App icon', () => {
     await dialog.getByRole('radiogroup', { name: 'Where' }).getByRole('radio', { name: 'Stores' }).click();
     await expect(dialog.getByRole('img', { name: 'Pebble Notes icon in the App Store' })).toBeVisible();
     await expect(dialog.getByRole('img', { name: 'Pebble Notes icon on Google Play' })).toBeVisible();
+  });
+
+  test('the dark, tinted and Android previews show what is behind the front, not white', async ({ app, page }) => {
+    // The previews lay a store screenshot over white, as its export is laid,
+    // but an icon's see-through parts stay see-through: the dark and tinted
+    // looks draw the front alone over the system's own background, and
+    // Android's layer view draws the front over the back. White there hid both.
+    await openStoredProject(app, page, 'icon-looks', [letterIcon(), screenshotBoard()]);
+    await page.getByTestId('app-icon-badge').click();
+    const dialog = iconDialog(page);
+    await expect(dialog.getByRole('heading', { name: 'App icon', exact: true })).toBeVisible();
+    // The checks gain rows once the icon is measured, which moves the looks
+    // below them: a screenshot taken meanwhile caught the panel instead.
+    await expect(check(page, 'dark')).toHaveAttribute('data-level', 'ok', { timeout: 20_000 });
+    await expect(dialog.getByLabel('Checking')).toHaveCount(0);
+
+    // Above the letter, where the front has nothing.
+    const above = (element: Parameters<typeof shownAt>[1]) => shownAt(page, element, 0.5, 0.15);
+    const dark = await above(dialog.getByRole('img', { name: 'Dark icon', exact: true }));
+    expect(Math.max(...dark), `the dark icon shows ${dark.join(', ')}`).toBeLessThan(90);
+    const tinted = await above(dialog.getByRole('img', { name: 'Tinted icon', exact: true }));
+    expect(Math.max(...tinted), `the tinted icon shows ${tinted.join(', ')}`).toBeLessThan(90);
+
+    await dialog.getByRole('radiogroup', { name: 'Where' }).getByRole('radio', { name: 'Android' }).click();
+    await expect(dialog.getByTestId('app-icon-scene')).toHaveAttribute('data-platform', 'android');
+    const layers = await above(dialog.getByTestId('app-icon-android-layers'));
+    const off = Math.max(...[37, 99, 235].map((channel, i) => Math.abs(channel - layers[i])));
+    expect(off, `the Android layers show ${layers.join(', ')}, the back is 37, 99, 235`).toBeLessThanOrEqual(4);
   });
 
   test('a front that fills the icon moves to the background, and a dark one turns white in dark mode', async ({ app, page }) => {

@@ -72,6 +72,11 @@ pub fn run() {
                 return;
             }
             growth_browser::on_page_load(webview, payload.event() == tauri::webview::PageLoadEvent::Started);
+            // The window's own page going away lets go of the downloads it
+            // wanted (the engine's, say). A page inside it isn't the window's.
+            if payload.event() == tauri::webview::PageLoadEvent::Started && webview.label() == webview.window().label() {
+                web_files::window_gone(webview.label());
+            }
             claude_code::on_page_load(webview, payload);
             codex::on_page_load(webview, payload);
             device_capture::on_page_load(webview, payload);
@@ -141,6 +146,10 @@ pub fn run() {
             updater::abs_update_install,
             updater::abs_update_flushed,
             web_files::abs_web_files_missing,
+            web_files::abs_web_files_stop,
+            web_files::abs_web_files_resume,
+            web_files::abs_web_files_release,
+            web_files::abs_web_files_page,
             device_capture::abs_capture_devices,
             cutout::abs_cutout_vision_available,
             cutout::abs_cutout_vision,
@@ -208,6 +217,7 @@ pub fn run() {
                 codex::stop_window_prompts(app, &label);
                 device_capture::stop_window(app, &label);
                 growth_browser::window_closed(app, &label);
+                web_files::window_gone(&label);
             }
             // The editor window's own Destroyed hook usually gets there first;
             // this covers quitting the app outright (Cmd+Q on macOS).

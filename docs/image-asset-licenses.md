@@ -2,6 +2,8 @@
 
 This file is the license record for the assets shipped in
 `public/elements/images/` and surfaced in the app's **Images** palette tab.
+The files under `public/elements/image-thumbs/` are smaller copies of these
+pictures for the Images tab, under the same licenses.
 
 ## 1. Adobe Stock photos (all photo groups)
 

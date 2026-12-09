@@ -1,8 +1,9 @@
-// Template pictures are the pictures under public/data/projects. They come from
-// the web: on the web from the site, and in the desktop app through
-// src-tauri/src/web_files.rs, which downloads one the first time the page asks
-// for it. Until a picture has arrived, the artboard shows a hole where it goes,
-// so this module:
+// Template pictures are the pictures under public/data/projects, and the image
+// library's pictures under public/elements/images work the same way, so this
+// module means both. They come from the web: on the web from the site, and in
+// the desktop app through src-tauri/src/web_files.rs, which downloads one the
+// first time the page asks for it. Until a picture has arrived, the artboard
+// shows a hole where it goes, so this module:
 //
 // - lets a capture wait for every picture on an artboard and name the template
 //   pictures that still haven't loaded (`waitForArtboardPictures`), so an
@@ -22,11 +23,15 @@
 //   launch (`prefetchTemplatePictures`). After an update from a version that
 //   carried every picture, those projects keep working offline once the app
 //   has been opened online.
+// - lets adding a picture wait until it's here (`pictureReadyToAdd`), so a
+//   click, a drop or an agent never adds an empty layer.
 
 import { BASE_PATH, withBasePath } from '@/lib/basePath';
 
 const PICTURE = /\.(png|jpe?g|webp|gif|avif)$/i;
-const PREFIX = '/data/projects/';
+/** Where the pictures that come from the web live: the templates' and the image library's. */
+const PREFIXES = ['/data/projects/', '/elements/images/'];
+const fromTheWeb = (path: string) => PREFIXES.some((prefix) => path.startsWith(prefix));
 /** Added to a picture's address to ask for it again past the browser's memory of the failure. */
 const RETRY_PARAM = 'picture-retry';
 /** How long a capture waits for an artboard's pictures before it gives up on them. */
@@ -51,7 +56,7 @@ export class MissingPicturesError extends Error {
   }
 }
 
-/** The template picture an address points at (`/data/projects/...`), or null. */
+/** The template or library picture an address points at (`/data/projects/...`, `/elements/images/...`), or null. */
 export function templatePicturePath(src: string, pageUrl: string): string | null {
   if (!src) return null;
   let url: URL;
@@ -70,7 +75,7 @@ export function templatePicturePath(src: string, pageUrl: string): string | null
     return null;
   }
   if (BASE_PATH && path.startsWith(`${BASE_PATH}/`)) path = path.slice(BASE_PATH.length);
-  return path.startsWith(PREFIX) && PICTURE.test(path) ? path : null;
+  return fromTheWeb(path) && PICTURE.test(path) ? path : null;
 }
 
 /**
@@ -84,8 +89,8 @@ export function collectTemplatePictures(value: unknown, into: Set<string>): void
   while (stack.length) {
     const item = stack.pop();
     if (typeof item === 'string') {
-      const path = BASE_PATH && item.startsWith(`${BASE_PATH}${PREFIX}`) ? item.slice(BASE_PATH.length) : item;
-      if (path.startsWith(PREFIX) && path.length < 300 && PICTURE.test(path) && !/[?#]/.test(path)) into.add(path);
+      const path = BASE_PATH && PREFIXES.some((prefix) => item.startsWith(`${BASE_PATH}${prefix}`)) ? item.slice(BASE_PATH.length) : item;
+      if (fromTheWeb(path) && path.length < 300 && PICTURE.test(path) && !/[?#]/.test(path)) into.add(path);
     } else if (Array.isArray(item)) {
       for (const entry of item) stack.push(entry);
     } else if (item && typeof item === 'object') {
@@ -362,4 +367,44 @@ export async function prefetchTemplatePictures(paths: Iterable<string>, atOnce =
     }
   };
   await Promise.all(Array.from({ length: Math.min(atOnce, queue.length) }, worker));
+}
+
+/** Whether `src` is a template or library picture, which may have to download before it shows. */
+export function isWebPicture(src: string): boolean {
+  // Outside a page (the MCP tools' tests run in Node), any origin reads a path the same way.
+  const page = typeof window === 'undefined' ? 'http://localhost/' : pageUrl();
+  return templatePicturePath(src.startsWith('/') ? withBasePath(src) : src, page) !== null;
+}
+
+/** How a wait for a picture ended: it's here, it failed, or it was still on its way at the deadline. */
+export type PictureWait = 'ready' | 'failed' | 'waiting';
+
+/**
+ * Waits for a picture about to be added to an artboard. A template or library
+ * picture is loaded first, which downloads it in the desktop app; any other
+ * picture counts as ready at once. With `timeoutMs`, the wait ends at that
+ * deadline with 'waiting' while the download carries on, so a call with a time
+ * limit of its own can answer in time (the MCP tools).
+ */
+export async function waitForPicture(src: string, timeoutMs?: number): Promise<PictureWait> {
+  if (!isWebPicture(src)) return 'ready';
+  const load = loadTemplatePicture(src.startsWith('/') ? withBasePath(src) : src).then(
+    (image): PictureWait => (image ? 'ready' : 'failed'),
+    (): PictureWait => 'failed'
+  );
+  if (timeoutMs === undefined) return load;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<PictureWait>((done) => {
+    timer = setTimeout(() => done('waiting'), timeoutMs);
+  });
+  return Promise.race([load, deadline]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Whether a picture about to be added to an artboard can show, waiting for a
+ * template or library picture to load first, so adding one never leaves an
+ * empty layer; false when it can't be had, offline say.
+ */
+export async function pictureReadyToAdd(src: string): Promise<boolean> {
+  return (await waitForPicture(src)) === 'ready';
 }

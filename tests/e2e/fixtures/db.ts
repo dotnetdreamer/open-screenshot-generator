@@ -163,6 +163,14 @@ export function holdUndoStacks(page: Page, storeName: 'stacks' | 'entries' = 'st
   return holdStore(page, UNDO_DB_NAME, storeName);
 }
 
+/** The database the picture library's rows live in (src/lib/cutout/libraryDb.ts). */
+export const LIBRARY_DB_NAME = 'OpenScreenshotGeneratorLibrary';
+
+/** Hold the picture library's rows, the way holdProjects holds the projects. */
+export function holdLibraryImages(page: Page): Promise<ProjectsHold> {
+  return holdStore(page, LIBRARY_DB_NAME, 'images');
+}
+
 /**
  * Hold one of Growth's stores (src/lib/growth/db.ts), the way holdProjects
  * holds a project store: `meta` parks clearing Apple Ads' popularity reasons,

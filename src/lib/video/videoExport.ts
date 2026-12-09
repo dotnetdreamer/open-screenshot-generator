@@ -25,7 +25,7 @@ import type {
 } from '@/types/artboard';
 import { getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { assetIdFromRef, getMediaAsset, getMediaUrl, isAssetRef } from '@/lib/mediaStore';
-import { artboardBackgroundImageBox, normalizeGradient } from '@/lib/artboardBackground';
+import { ARTBOARD_BACKING, artboardBackgroundImageBox, artboardPaint, normalizeGradient } from '@/lib/artboardBackground';
 import { imageTint } from '@/lib/elementStyle';
 import { withBasePath } from '@/lib/basePath';
 import { loadTemplatePicture } from '@/lib/templatePictures';
@@ -674,13 +674,119 @@ export function drawFitted(
   ctx.restore();
 }
 
+/** A colour the canvas understands, as red, green, blue (0 to 255) and alpha (0 to 1); null for one it doesn't. */
+function canvasColour(ctx: CanvasRenderingContext2D, colour: string): [number, number, number, number] | null {
+  // A colour the canvas can't read leaves fillStyle as it was.
+  for (const before of ['#010203', '#040506']) {
+    ctx.fillStyle = before;
+    ctx.fillStyle = colour;
+    const read = String(ctx.fillStyle);
+    if (read === before) continue;
+    const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(read);
+    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+    const rgba = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(read);
+    return rgba ? [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), rgba[4] === undefined ? 1 : Number(rgba[4])] : null;
+  }
+  return null;
+}
+
+/**
+ * Stops for a canvas gradient from `from` to `to` that comes out as CSS draws
+ * the same gradient on the board and in the PNG. CSS mixes the colours with
+ * their alpha applied first; a canvas mixes them as written, so a red to
+ * `transparent` gradient (black with no alpha) went through dark red in the
+ * video and stayed light in the PNG. Mixed the CSS way at 32 steps, the canvas
+ * comes within a unit of it.
+ */
+function cssGradientStops(ctx: CanvasRenderingContext2D, from: string, to: string): Array<[number, string]> {
+  const a = canvasColour(ctx, from);
+  const b = canvasColour(ctx, to);
+  if (!a || !b) return [[0, from], [1, to]];
+  const steps = 32;
+  const stops: Array<[number, string]> = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const alpha = a[3] + (b[3] - a[3]) * t;
+    const channel = (k: number) => {
+      const mixed = a[k] * a[3] + (b[k] * b[3] - a[k] * a[3]) * t;
+      return alpha > 0 ? Math.round(mixed / alpha) : 0;
+    };
+    stops.push([t, `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${alpha})`]);
+  }
+  return stops;
+}
+
+/**
+ * The board's gradient as the browser paints it on the board and in the PNG,
+ * drawn by its own CSS through an SVG image, once for the whole export. A
+ * canvas gradient mixes colours its own way: with a Display-P3 or OKLCH stop,
+ * which CSS mixes in another colour space, a see-through gradient came out
+ * darker in the video than in the PNG. Null when there's no gradient, or when
+ * the image can't be drawn and read back; the canvas gradient stands in then.
+ */
+async function cssGradientGround(ab: ArtboardState, board: HTMLElement | null): Promise<HTMLCanvasElement | null> {
+  const { backgroundImage } = artboardPaint(ab);
+  if (backgroundImage === 'none') return null;
+  // The board's own values where it's on the page: a stop can be
+  // `currentColor`, the board's text colour, which a gradient drawn on its own
+  // took as black (near the first stop the PNG had 45, 41, 37 and the video
+  // 8, 4, 0), and a custom property resolves only there.
+  const style = board ? getComputedStyle(board) : null;
+  const gradient = style && style.backgroundImage !== 'none' ? style.backgroundImage : backgroundImage;
+  const width = Math.max(1, Math.round(ab.size.width));
+  const height = Math.max(1, Math.round(ab.size.height));
+  const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const colour = style?.color ? `color:${attribute(style.color)};` : '';
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+    `<foreignObject x="0" y="0" width="100%" height="100%">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;height:${height}px;${colour}background-image:${attribute(gradient)}"></div>` +
+    `</foreignObject></svg>`;
+  try {
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(image, 0, 0, width, height);
+    // Throws where the image left the canvas unreadable, which a video frame can't be built from.
+    context.getImageData(0, 0, 1, 1);
+    return canvas;
+  } catch (error) {
+    console.warn("Couldn't draw the board's gradient as CSS does; the video mixes it itself", error);
+    return null;
+  }
+}
+
+/**
+ * A solid board's colour as the board on the page has it, computed: a canvas
+ * takes `currentColor` as black, where the board and its PNG show its text
+ * colour (38, 38, 38 against the video's 0, 0, 0). Null for a gradient, or
+ * with the board not on the page.
+ */
+function solidGround(ab: ArtboardState, board: HTMLElement | null): string | null {
+  if (ab.backgroundType === 'gradient' || !board) return null;
+  return getComputedStyle(board).backgroundColor || null;
+}
+
 function drawArtboardBackground(
   ctx: CanvasRenderingContext2D,
   ab: ArtboardState,
-  backgroundImage: HTMLImageElement | null
+  backgroundImage: HTMLImageElement | null,
+  ground: HTMLCanvasElement | null = null,
+  groundColour: string | null = null
 ) {
   ctx.save();
-  if (ab.backgroundType === 'gradient') {
+  // Under the board's own colour, so a see-through one comes out as the PNG
+  // export and the editor show it rather than over the black frame.
+  ctx.fillStyle = ARTBOARD_BACKING;
+  ctx.fillRect(0, 0, ab.size.width, ab.size.height);
+  if (ground) {
+    ctx.drawImage(ground, 0, 0, ab.size.width, ab.size.height);
+  } else if (ab.backgroundType === 'gradient') {
     // Normalised, so a half-filled gradient paints here exactly as it does on
     // the canvas instead of throwing off the colour stops.
     const { color1, color2, angle } = normalizeGradient(ab.backgroundGradient);
@@ -697,16 +803,16 @@ function drawArtboardBackground(
       cx + Math.cos(rad) * half,
       cy + Math.sin(rad) * half
     );
-    grad.addColorStop(0, color1);
-    grad.addColorStop(1, color2);
+    for (const [offset, colour] of cssGradientStops(ctx, color1, color2)) grad.addColorStop(offset, colour);
     ctx.fillStyle = grad;
+  } else if (groundColour) {
+    ctx.fillStyle = groundColour;
   } else {
     const bg = ab.backgroundColor;
-    ctx.fillStyle = !bg || bg.toLowerCase().includes('var(') || bg.toLowerCase().includes('hsl')
-      ? '#FFFFFF'
-      : bg;
+    ctx.fillStyle = !bg || bg.toLowerCase().includes('var(') ? '#FFFFFF' : bg;
   }
-  ctx.fillRect(0, 0, ab.size.width, ab.size.height);
+  // The gradient drawn as CSS does is the ground already.
+  if (!ground) ctx.fillRect(0, 0, ab.size.width, ab.size.height);
   // The picture goes OVER the ground, exactly as CSS paints background-image
   // over background-color, so a contained fit letterboxes onto the colour
   // instead of onto black. Mirrors ArtboardBackgroundImage: the box is the
@@ -896,6 +1002,8 @@ export async function exportArtboardVideo(
   await new Promise((resolve) => setTimeout(resolve, 100));
   if (root) await primeFontEmbedCSS(root);
   let backgroundImage: HTMLImageElement | null = null;
+  let ground: HTMLCanvasElement | null = null;
+  let groundColour: string | null = null;
   try {
     // Decoded once for the whole export: drawArtboardBackground runs per frame,
     // and an asset:<id> is a Dexie read. Inside the try because the media read
@@ -904,6 +1012,10 @@ export async function exportArtboardVideo(
     // except a template picture that can't load, which stops the export.
     if (!settings.rawRecordingOnly && artboard.backgroundImage) {
       backgroundImage = await loadPosterImage(artboard.backgroundImage);
+    }
+    if (!settings.rawRecordingOnly) {
+      ground = await cssGradientGround(artboard, root);
+      groundColour = solidGround(artboard, root);
     }
     if (settings.rawRecordingOnly) {
       // First recording only, full-bleed. Guideline-2.3.4-safe output.
@@ -1100,7 +1212,7 @@ export async function exportArtboardVideo(
       ctx.fillRect(0, 0, outW, outH);
       ctx.setTransform(coverScale, 0, 0, coverScale, offsetX, offsetY);
 
-      if (!settings.rawRecordingOnly) drawArtboardBackground(ctx, artboard, backgroundImage);
+      if (!settings.rawRecordingOnly) drawArtboardBackground(ctx, artboard, backgroundImage, ground, groundColour);
 
       for (const layer of layers) {
         const slide = layer.slide ?? slideDistance;

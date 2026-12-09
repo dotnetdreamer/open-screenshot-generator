@@ -4,6 +4,7 @@
 
 import { addLibraryImage, isOutOfRoom, nameFromFile, OUT_OF_ROOM, type LibraryImageRow } from './library';
 import { decodePicture, encodeRgba, thumbnailOf } from './picture';
+import type { McpCall } from '@/lib/mcp/call';
 
 /** What the file pickers accept: the formats every engine the app runs in can decode. */
 export const PICTURE_ACCEPT = 'image/png,image/jpeg,image/webp,image/heic,image/heif,image/gif,image/avif,.heic,.heif';
@@ -84,7 +85,8 @@ export async function addPictureFiles(files: File[], options: { cut: boolean }):
 }
 
 /** Adds one picture, from any Blob. */
-export async function addPictureBlob(blob: Blob, name: string, options: { cut: boolean }): Promise<LibraryImageRow> {
+/** `options.call`: an agent's tool call adding it, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
+export async function addPictureBlob(blob: Blob, name: string, options: { cut: boolean; call?: McpCall }): Promise<LibraryImageRow> {
   let picture: Awaited<ReturnType<typeof decodePicture>>;
   let source: Blob;
   let thumb: Blob;
@@ -104,5 +106,6 @@ export async function addPictureBlob(blob: Blob, name: string, options: { cut: b
     height: picture.height,
     thumb: await thumb.arrayBuffer(),
     cut: options.cut,
+    call: options.call,
   });
 }

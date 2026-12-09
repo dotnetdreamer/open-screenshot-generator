@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { architectureProblems, downloadProblems, embeddedProblems } from './checks.mjs';
 
 const USAGE = `Usage: node .claude/skills/mac-app-store-build/build.mjs [options]
 
@@ -298,14 +299,23 @@ if (info.CFBundleShortVersionString !== version || info.CFBundleVersion !== Stri
   fail(`Info.plist says ${info.CFBundleIdentifier} ${info.CFBundleShortVersionString} (${info.CFBundleVersion}).`);
 }
 ok(`Info.plist says ${version} (${build})`);
+// Guideline 2.5.2: the App Store build carries the background remover's engine
+// instead of downloading it (tauri.appstore.conf.json passes --app-store to
+// scripts/desktop-files.mjs). Pictures may still download.
+const downloads = downloadProblems(source);
+if (downloads.problems.length) fail(downloads.problems.join(' '));
+const binary = path.join(appPath, 'Contents', 'MacOS', tauriConf.mainBinaryName ?? 'open-screenshot-generator');
+const archs = run('lipo', ['-archs', binary]).trim().split(/\s+/).filter(Boolean);
+const embedded = embeddedProblems(source, binary, archs);
+if (embedded.length) fail(embedded.join(' '));
+ok(`The app downloads only pictures (${downloads.pictures}), and its binary holds the background remover's engine and that list, for each architecture`);
 // src-tauri/Info.appstore.plist, merged by tauri.appstore.conf.json. Without it
 // App Store Connect holds the build until someone answers the encryption question.
 if (info.ITSAppUsesNonExemptEncryption === false) ok('Info.plist says the app uses no non-exempt encryption');
 else warn('Info.plist does not declare ITSAppUsesNonExemptEncryption, so App Store Connect will ask about encryption for this build');
-const binary = path.join(appPath, 'Contents', 'MacOS', tauriConf.mainBinaryName ?? 'open-screenshot-generator');
-const archs = run('lipo', ['-archs', binary]).trim();
-if (!archs.includes('arm64') || !archs.includes('x86_64')) fail(`The binary only has ${archs}.`);
-ok(`Binary runs on ${archs}`);
+const missingArchs = architectureProblems(archs);
+if (missingArchs.length) fail(missingArchs.join(' '));
+ok(`Binary runs on ${archs.join(' ')}`);
 const unreadable = run('find', [appPath, '!', '-perm', '-o=r']).trim();
 if (unreadable) fail(`These files are not readable by every user, which Apple rejects:\n${unreadable}`);
 const envFiles = run('find', [appPath, '-name', '.env*']).trim();

@@ -21,15 +21,10 @@ import {
 import { decodePicture, encodeMask, encodeRgba, thumbnailOf, type WorkingPicture } from './picture';
 import type { Rect } from './refine';
 import type { CutoutEngine, RenderSettings } from './worker/protocol';
+import { lineOfTurns } from './turns';
 
-let chain: Promise<unknown> = Promise.resolve();
-
-/** Runs `job` once every cut started before it has finished. */
-function inTurn<T>(job: () => Promise<T>): Promise<T> {
-  const run = chain.then(job, job);
-  chain = run.catch(() => undefined);
-  return run;
-}
+/** One cut at a time; a cut waiting for the model's download steps out of line (turns.ts). */
+const inTurn = lineOfTurns();
 
 export interface CutFiles {
   /** The finished picture, PNG. */
@@ -57,12 +52,25 @@ export function cutPictureFile(
     onStep?: (step: CutStep) => void;
   } = {}
 ): Promise<CutFiles> {
-  return inTurn(async () => {
+  return inTurn(async (turn) => {
     const source = await decodePicture(file);
     const key = `cut_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     await openPicture(key, source);
+    // Out of line, the picture leaves the worker, and it's handed over again
+    // once back in line. The worker keeps four pictures, and the cuts that go
+    // meanwhile open theirs: of five photos waiting for the model's download,
+    // the first had gone from it when its turn came ("That picture is no
+    // longer open").
+    const stepOut = async <T>(slow: Promise<T>): Promise<T> => {
+      forgetPicture(key);
+      try {
+        return await turn.stepOut(slow);
+      } finally {
+        await openPicture(key, source);
+      }
+    };
     try {
-      const step = await cutPicture(key, source, { download: options.download, signal: options.signal, onStep: options.onStep });
+      const step = await cutPicture(key, source, { download: options.download, signal: options.signal, onStep: options.onStep, stepOut });
       const settings = { ...DEFAULT_RENDER, ...options.settings };
       const rendered = await renderCutout(key, step.mask, settings);
       const rgba = new Uint8ClampedArray(rendered.rgba);

@@ -649,7 +649,11 @@ export function trimBounds(mask: Uint8Array, width: number, height: number, thre
  * The finished picture: the photo's pixels with the mask as their alpha,
  * cut to `rect`. Along the edge the colours come from `foreground` (see
  * `estimateForeground`) when one is given, and the photo's own colour is kept
- * wherever the mask keeps the pixel whole.
+ * wherever the mask keeps the pixel whole, and wherever the photo was
+ * see-through already. No background was mixed into a pixel the file itself
+ * made see-through, and the estimate took the colour hidden under the clear
+ * parts (black, mostly) for one: a shape at 30 per cent opacity came out up
+ * to 55 levels brighter in a band 11 pixels wide along its edges.
  */
 export function composeCutout(
   rgba: Uint8ClampedArray,
@@ -666,7 +670,7 @@ export function composeCutout(
       const i = srcRow + rect.x + x;
       const o = (dstRow + x) * 4;
       const a = mask[i];
-      if (foreground && a > 0 && a < 253) {
+      if (foreground && a > 0 && a < 253 && rgba[i * 4 + 3] === 255) {
         out[o] = foreground[i * 3];
         out[o + 1] = foreground[i * 3 + 1];
         out[o + 2] = foreground[i * 3 + 2];

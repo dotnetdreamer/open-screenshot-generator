@@ -118,6 +118,15 @@ test('composeCutout: the photo with the mask as alpha, cut to the rectangle', ()
   assert.deepEqual(Array.from(out), [60, 10, 20, 255, 120, 10, 20, 128, 60, 10, 20, 255, 120, 10, 20, 255]);
 });
 
+test('composeCutout: a pixel the picture had see-through already keeps its own colour, foreground or not', () => {
+  // A shape at 30 per cent opacity beside an opaque edge pixel the cut left part way.
+  const rgba = new Uint8ClampedArray([40, 90, 200, 77, 40, 90, 200, 255, 0, 0, 0, 0]);
+  const mask = new Uint8Array([77, 128, 0]);
+  const foreground = new Uint8ClampedArray([133, 255, 255, 60, 120, 230, 9, 9, 9]);
+  const out = composeCutout(rgba, 3, mask, { x: 0, y: 0, width: 3, height: 1 }, foreground);
+  assert.deepEqual(Array.from(out), [40, 90, 200, 77, 60, 120, 230, 128, 0, 0, 0, 0]);
+});
+
 test('estimateForeground: a soft edge loses the old background colour, a whole pixel keeps its own', () => {
   // Red hair over blue, half and half along a soft band, in a picture tall
   // enough to need more than one strip.

@@ -269,7 +269,7 @@ export function AndroidLayers({ board, mask, size = 132, showSafe }: { board: Ar
   const radius = mask === 'circle' ? '50%' : mask === 'rounded' ? '18%' : mask === 'teardrop' ? '50% 50% 16% 50%' : '30%';
   const safe = androidSafeCircle({ width: size, height: size });
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative" style={{ width: size, height: size }} data-testid="app-icon-android-layers">
       <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: radius }}>
         <StaticArtboard artboard={back} scale={scale} />
         <div className="osg-icon-drift absolute inset-0">

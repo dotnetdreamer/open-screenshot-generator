@@ -232,6 +232,15 @@ jobs:
       - run: npm run pack:editor
         working-directory: cli
 
+      # Everything assets.manifest.json leaves to download has to be on the
+      # editor site already, byte for byte, or an `osg` render that needs it
+      # fails. New template pictures and library thumbnails get there with
+      # this commit's deploy (deploy.yml): run this workflow again once that
+      # deploy is done.
+      - name: Check the site serves what the CLI will download
+        working-directory: cli
+        run: node scripts/check-hosted.mjs
+
       # `templates` is the only command that needs no browser and no editor
       # session, so it is the one thing a runner with no Chrome can prove.
       # Reading its output checks three things at once: the build produced a

@@ -8,6 +8,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { db } from '@/database';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 
 /**
  * Prefix that marks an element image source (imageSrc, screenshotSrc,
@@ -36,6 +37,18 @@ export interface MediaAsset {
   height?: number;
   duration?: number; // seconds
   createdAt: Date;
+}
+
+/**
+ * The blob, with the row's type when the blob has none. A blob: URL or a data
+ * URL takes its type from the blob, and an SVG with no type draws nothing (a
+ * PNG still draws: browsers tell it by its bytes). Projects the desktop app
+ * opened from Google Drive were stored with such blobs, because its downloads
+ * came back with no type until desktopFetch.ts kept it. Opening a project
+ * again keeps the rows it has, so they are fixed here, where they are read.
+ */
+export function typedBlob(blob: Blob, mimeType: string | undefined): Blob {
+  return blob.type || !mimeType ? blob : blob.slice(0, blob.size, mimeType);
 }
 
 export interface VideoProbeResult {
@@ -152,9 +165,11 @@ export async function saveAudio(
 }
 
 /** Store a recording and return its media id (plus the probed metadata). */
+/** `call`: an agent's tool call storing it, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
 export async function saveMedia(
   file: Blob,
-  name: string
+  name: string,
+  call?: McpCall
 ): Promise<{ id: string; probe: VideoProbeResult }> {
   const probe = await probeVideoBlob(file);
   const id = `media_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -168,7 +183,7 @@ export async function saveMedia(
     duration: probe.duration,
     createdAt: new Date(),
   };
-  await db.media.put(asset);
+  await writeForCall(call, db, [db.media], () => db.media.put(asset));
   return { id, probe };
 }
 
@@ -185,7 +200,7 @@ export async function getMediaUrl(id: string): Promise<string | null> {
   if (cached) return cached;
   const asset = await db.media.get(id);
   if (!asset) return null;
-  const url = URL.createObjectURL(asset.blob);
+  const url = URL.createObjectURL(typedBlob(asset.blob, asset.mimeType));
   // Another caller may have raced us; keep the first minted URL.
   const winner = urlCache.get(id);
   if (winner) {

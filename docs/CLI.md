@@ -325,6 +325,16 @@ osg call export_png --args '{"artboardId":"a1","scale":0.25,"save":true}'
 | `--args <json>` | Arguments object |
 | `--tools` | List the 49 tools and their input schemas instead of calling one |
 
+`remove_background` cuts a photo with a model it downloads the first time: 98 MB,
+or 123 MB in a browser with WebGPU. Over MCP the tool starts the download and
+answers at once, and the agent calls again. A one-off `osg call` or `osg edit`
+closes its browser when it ends, which would stop the download, so it waits for
+it instead, with its progress on stderr, and then cuts. A GPU that won't load
+the GPU model has the CPU model downloaded next, and that download is waited
+for too (three at most, 20 minutes in all). Each one-off run starts
+with an empty browser and downloads the model again; for more than a photo or
+two, use `osg mcp`, which keeps it for the session.
+
 ### `osg render`
 
 The store PNG run. Renders every board, once per format and once per locale.
@@ -669,13 +679,28 @@ So hydration works like this, in `editor/server.ts` and `editor/assets.ts`:
 5. A miss is fetched from `assetsBaseUrl`, which is exactly the request a browser
    visiting the site makes, then checked against the manifest's sha256, then
    written to the cache with a write-then-rename so a killed run never leaves a
-   half file that would fail its digest forever.
+   half file that would fail its digest forever. An entry with a `url` of its own
+   (the background remover's engine, from its npm package on jsDelivr, pinned to
+   the version the build used) comes from there first, and from `assetsBaseUrl`
+   when that fails or sends other bytes.
 6. A digest mismatch is a hard error. Serving it anyway would render a design
    nobody authored. It means the deployment has moved on from your packaged
    manifest: upgrade the CLI.
 
 Any given file is downloaded **once per machine, ever**, across every CLI version,
 because the cache is keyed by sha256 and not by version.
+
+Only files that never change once shipped are left to download: the template and
+library pictures, their thumbnails, the previews and the 3D devices (AGENTS.md rule
+89), plus the engine from its pinned copy. Everything a deploy can change goes in the
+tarball (`isBuildOutput` in `cli/scripts/pack-editor.mjs`): the files at the top of
+the export, Next's `index.txt` payload among them, the workers the build bundles, and
+`data/ai/`. Left to download, a later deploy would have served other bytes and every
+CLI before it would have refused them. The pack refuses an export missing a library thumbnail
+(`missingThumbnails` in `scripts/library-thumbnails.mjs`), since nothing would list it
+to download. Before publishing, `cli/scripts/check-hosted.mjs` (in the npm workflow)
+fetches every file the manifest leaves to download and fails unless each is served as
+recorded: a new picture has to be deployed to the site first.
 
 ### Where the cache lives
 
@@ -711,6 +736,16 @@ falling back to a face with none of the glyphs.
 
 Google serves a different stylesheet per user agent, so the cache forwards the
 page's own user agent and stores what that browser would actually have received.
+
+Only a stylesheet or a font file is kept (`browser/fontCacheRules.ts`). An error
+goes to the page and is asked for again next time: kept, one 503 for the
+stylesheet was every later run's answer. `osg cache warm --fonts` exits with
+`2` and says why when it caches no faces.
+
+Only the two Google Fonts hosts are held for the cache (everything, with
+`--offline`), through the DevTools Fetch domain with URL patterns. Puppeteer's
+`setRequestInterception` held every request, and the background remover's
+model, which a web worker fetches from Hugging Face, stayed at 0 bytes.
 
 ## Offline
 

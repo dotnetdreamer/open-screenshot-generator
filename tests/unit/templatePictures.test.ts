@@ -18,11 +18,13 @@ test('an address counts as a template picture by its path on this page, whatever
   assert.equal(templatePicturePath('data:image/png;base64,AAAA', PAGE), null);
   assert.equal(templatePicturePath('blob:tauri://localhost/6f1c', PAGE), null);
   assert.equal(templatePicturePath('/data/projects/amoura-dating.json', PAGE), null);
-  assert.equal(templatePicturePath('/elements/images/objects/coin.png', PAGE), null);
+  assert.equal(templatePicturePath('/elements/images/objects/coin.png', PAGE), '/elements/images/objects/coin.png', 'the image library comes from the web too');
+  assert.equal(templatePicturePath('/elements/images/badges/app-store.svg', PAGE), null, 'an SVG badge is carried');
+  assert.equal(templatePicturePath('/elements/image-thumbs/objects/coin.png', PAGE), null, 'the Images tab thumbnails are carried');
   assert.equal(templatePicturePath('', PAGE), null);
 });
 
-test('a saved project names its template pictures, once each, and nothing else', () => {
+test('a saved project names its template and library pictures, once each, and nothing else', () => {
   const project = {
     id: 'p1',
     name: 'Amoura Dating Copy',
@@ -33,6 +35,7 @@ test('a saved project names its template pictures, once each, and nothing else',
           { type: 'image', src: '/data/projects/amoura-dating-as265366403.png', caption: 'see /data/projects/x.png' },
           { type: 'image', src: 'data:image/png;base64,iVBORw0KGgo=' },
           { type: 'image', src: '/elements/images/objects/coin.png' },
+          { type: 'image', src: '/elements/images/badges/app-store.svg' },
           { type: 'device', screenshot: '/data/projects/amoura-dating-screen-1.png' },
           { type: 'text', text: '/data/projects/notes.json' },
           { type: 'image', src: '/data/projects/a.png?x=1' },
@@ -47,6 +50,7 @@ test('a saved project names its template pictures, once each, and nothing else',
     '/data/projects/amoura-dating-as265366403.png',
     '/data/projects/amoura-dating-screen-1.png',
     '/data/projects/previews/amoura-dating.png',
+    '/elements/images/objects/coin.png',
   ]);
 });
 

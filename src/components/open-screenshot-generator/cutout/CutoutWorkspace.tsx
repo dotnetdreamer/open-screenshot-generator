@@ -59,6 +59,7 @@ import {
   detectCutout,
   downloadCutoutModel,
   forgetPicture,
+  recheckCutout,
   openPicture,
   renderCutout,
   shapeMask,
@@ -247,8 +248,19 @@ function ModelCard() {
   const status = useCutoutStatus();
   const { toast } = useToast();
   const model = status.model;
+  // No model for this browser (Apple's WebKit, or no SIMD): what still works, and where photos do.
+  if (!model && status.phase === 'failed' && status.error) {
+    return (
+      <div className="rounded-lg border bg-card p-3" data-testid="cutout-model-card">
+        <p className="text-xs font-medium">Plain backgrounds only</p>
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{status.error}.</p>
+      </div>
+    );
+  }
   if (!model || status.phase === 'unknown' || status.phase === 'ready' || status.phase === 'loading') return null;
-  const size = megabytes(model.bytes);
+  // The model, and in the desktop app its engine when that isn't here yet.
+  const total = status.total > 0 ? status.total : model.bytes;
+  const size = megabytes(total);
   const start = () =>
     downloadCutoutModel()
       .then(() => {
@@ -259,11 +271,11 @@ function ModelCard() {
         toast({ title: "The download didn't finish", description: error instanceof Error ? error.message : 'Try again in a moment.' });
       });
   if (status.phase === 'downloading') {
-    const received = Math.min(status.received, model.bytes);
+    const received = Math.min(status.received, total);
     return (
       <div className="rounded-lg border bg-card p-3" data-testid="cutout-model-card">
         <p className="text-xs font-medium">Downloading</p>
-        <Progress value={(received / model.bytes) * 100} className="mt-2 h-1.5" />
+        <Progress value={(received / total) * 100} className="mt-2 h-1.5" />
         <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
           <span>
             {megabytes(received)} of {size} done
@@ -277,13 +289,11 @@ function ModelCard() {
   }
   return (
     <div className="rounded-lg border bg-card p-3" data-testid="cutout-model-card">
-      <p className="text-xs font-medium">{status.phase === 'failed' ? "The download didn't finish" : status.vision ? 'Get cleaner edges' : 'One download to get started'}</p>
+      <p className="text-xs font-medium">{status.phase === 'failed' ? "The download didn't finish" : 'One download to get started'}</p>
       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
         {status.phase === 'failed' && status.error
           ? status.error
-          : status.vision
-            ? `Your Mac can already remove backgrounds. Download this once (${size}) and hair and small details come out cleaner.`
-            : `Removing backgrounds needs a one-time download (${size}). After that, everything works without internet.`}
+          : `Removing backgrounds needs a one-time download (${size}). After that, everything works without internet.`}
       </p>
       <Button type="button" size="sm" className="mt-2 h-7 w-full gap-1.5 text-xs" onClick={start}>
         <DownloadIcon className="h-3.5 w-3.5" />
@@ -383,7 +393,9 @@ export function CutoutWorkspace({ active, request, flushRef, onPlace, onOpenAcco
 
   useEffect(() => {
     if (!active) return;
-    void detectCutout();
+    // Asked again each time the panel opens: another window may have
+    // downloaded the engine since the first look.
+    void detectCutout().then(() => recheckCutout());
     void drainLibraryQueue();
   }, [active]);
 

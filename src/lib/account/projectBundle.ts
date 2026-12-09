@@ -15,7 +15,7 @@
 //     one file and we avoid pulling in a zip dependency.
 
 import { db } from '@/database';
-import { isAssetRef, assetIdFromRef } from '@/lib/mediaStore';
+import { isAssetRef, assetIdFromRef, typedBlob } from '@/lib/mediaStore';
 import { canOpenAsProject } from '@/lib/projectCanvas';
 import {
   getCustomFontRows,
@@ -210,7 +210,8 @@ export async function serializeProject(
         createdAt: toIso(asset.createdAt),
         size: asset.blob.size,
       },
-      blob: asset.blob,
+      // A form upload, as our cloud's, sends the blob's own type.
+      blob: typedBlob(asset.blob, asset.mimeType),
     });
   }
 
@@ -340,7 +341,9 @@ export async function importBundle(
     if (existing) continue;
     await db.media.put({
       id: item.meta.id,
-      blob: item.blob,
+      // The manifest's type when the download gave the blob none, as the
+      // desktop app's did (typedBlob in mediaStore.ts says why it matters).
+      blob: typedBlob(item.blob, item.meta.mimeType),
       name: item.meta.name,
       mimeType: item.meta.mimeType,
       width: item.meta.width,

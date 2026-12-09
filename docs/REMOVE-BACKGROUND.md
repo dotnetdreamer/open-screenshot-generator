@@ -19,7 +19,13 @@ A logo or a product on a plain color doesn't wait for the download. The app take
 
 ### On a Mac
 
-On macOS 14 or newer, your Mac removes the background in a moment, with nothing to download. Do the one-time download too, and hair and small details come out cleaner a few seconds later.
+The desktop app on a Mac uses your Mac's own cut-out. On macOS 14 or newer it removes the background in a moment, with nothing to download. On older macOS, only plain backgrounds come off. When your Mac finds no person, product or animal in a photo, the app says so and leaves the photo as it was: use **Erase** to remove the background by hand.
+
+The one-time download isn't offered on a Mac. Tried there in December 2026, it made the app run out of memory and close the page, so the app doesn't use it on a Mac, even if you downloaded it before.
+
+### In Safari, and on iPhone and iPad
+
+Only plain backgrounds come off here, like a logo on one color. For photos, use Chrome or Edge on a computer, or the desktop app on a Mac.
 
 ## Fix the edges
 

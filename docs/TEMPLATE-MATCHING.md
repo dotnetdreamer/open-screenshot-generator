@@ -27,7 +27,9 @@ If you type the name of a design, such as *Postbox* or *Endless Podcasts*, the m
 
 - Chrome and Edge, and the desktop app on Windows.
 - It needs a browser that can use your graphics card (WebGPU). Where it can't, nothing downloads and designs are matched by size and colour as before.
-- Not yet in Safari, Firefox, or the desktop app on Mac and Linux. It hasn't been measured there, and it needs a lot of memory while it starts.
+- It needs a lot of memory while it works. The app lets go of the model when you close Quick start or put the app in the background, and loads it again for your next match.
+- Not in Safari or the desktop app on Mac. Tried there in December 2026, the model made the app run out of memory and close the page. Designs are matched by size and colour as before.
+- Not yet in Firefox, on iPad, or in the desktop app on Linux. It hasn't been measured there.
 
 ## Turn it off
 

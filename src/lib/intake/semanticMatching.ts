@@ -22,6 +22,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { withBasePath } from '@/lib/basePath';
+import { ENGINE_BYTES, engineHere, engineKept, onEngineKept } from '@/lib/onnxEngine';
 import { readPreference, subscribePreferences, writePreference } from '@/lib/editorPreferences';
 import { hash32 } from '@/lib/i18n/hash';
 import { TEXT_FILES, VISION_FILES, totalBytes } from './semanticModel';
@@ -123,6 +124,7 @@ const BANK_UNREACHABLE = "The design data for matching didn't load. Check your c
 const MODEL_FAILED = "The model couldn't read this";
 const MODEL_OFFLINE = "The model couldn't start while you're offline";
 const MODEL_STOPPED = 'The model stopped working';
+const ENGINE_MISSING = 'The model needs a one-time download to start. Connect to the internet and try again';
 
 // --- the worker ---------------------------------------------------------------------------
 
@@ -216,16 +218,19 @@ function endWorker(reason: Error = new MatchingCancelled()): void {
 }
 
 /**
- * Stops the model mid-request when the page goes to the background. Ending
- * the worker is the only way to stop a load or a reading already under way
- * (onnxruntime can't be interrupted), and it frees the model's memory too.
+ * Lets go of the model when the page goes to the background, loaded and
+ * waiting for the next match or mid-request: the model holds 1.5 to 3 GB, and
+ * a browser ends a page behind other windows sooner (WebKit at 3 GB plus 1 GB
+ * a page). Ending the worker is the only way to stop a load or a reading
+ * already under way (onnxruntime can't be interrupted).
  * Unlike endWorker, the answers still count: each request runs again, model
- * load included, once the page is back in front (modelStep). A worker with a
- * download in it is left alone; the model runs only once every file is here,
- * so the two are never in it together.
+ * load included, once the page is back in front (modelStep), and the next
+ * match loads the model again. A worker with a download in it is left alone;
+ * the model runs only once every file is here, so the two are never in it
+ * together.
  */
 function interruptModel(): void {
-  if (!worker || job || ![...pending.values()].some((entry) => entry.model)) return;
+  if (!worker || job) return;
   worker.terminate();
   worker = null;
   modelLoaded = false;
@@ -300,6 +305,13 @@ let dataSaverOverride = false;
 let checking: Promise<void> | null = null;
 /** The download in the worker, and whether it is held still. */
 let job: { id: number; held: boolean } | null = null;
+/** Whether the model's files are all on the device, as last looked. */
+let filesComplete = false;
+/**
+ * The engine's download, the model's last part in the desktop app
+ * (src/lib/onnxEngine.ts): this download's want of it, aborted to stop it.
+ */
+let engineJob: AbortController | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let idle: number | null = null;
 let watching = false;
@@ -315,12 +327,15 @@ function saveData(): boolean {
 }
 
 /**
- * Whether the model has been measured in this browser engine. Only Chromium
- * so far (Chrome, Edge, the Windows app's WebView2): loading the model adds
- * 600 to 900 MB to the page's process for a moment (the tokenizer alone is
- * about 350 MB while it is built), and the Mac app's web view was killed at
- * about 500 MB more than usual once (issue #19). WKWebView, Safari, Firefox
- * and WebKitGTK keep ordinary matching until it is measured there;
+ * Whether the model runs in this browser engine: only Chromium (Chrome, Edge,
+ * the Windows app's WebView2). Loading it adds 600 to 900 MB to the page's
+ * process there (the tokenizer alone is about 350 MB while it is built).
+ * Apple's WebKit was let in for a day and measured in the Mac app with its
+ * window in front (December 2026): after the first match, WebKit's optimizing
+ * WebAssembly compiler kept working on onnxruntime's code, after the worker
+ * had ended too, and took the page to 8.5 GB, where WebKit ended it
+ * (`onnxRunsHere` in onnxEngine.ts; docs/TEMPLATE-MATCHING-NOTES.md). Safari,
+ * the Mac app, iPads, Firefox and WebKitGTK keep ordinary matching;
  * ANY_ENGINE_KEY lets it run anyway, to measure it.
  */
 function engineMeasured(): boolean {
@@ -373,7 +388,7 @@ function backOnline(): void {
     retryMatching();
     return;
   }
-  if (status.model === 'failed' && status.error === MODEL_OFFLINE) setStatus({ model: 'idle', error: null });
+  if (status.model === 'failed' && (status.error === MODEL_OFFLINE || status.error === ENGINE_MISSING)) setStatus({ model: 'idle', error: null });
   reconcile();
 }
 
@@ -415,8 +430,18 @@ function check(): Promise<void> {
     setStatus({ bank: 'ok' });
     const state = await storedState(MODEL_FILES);
     stop();
-    if (state.complete) {
+    filesComplete = state.complete;
+    // In the desktop app the model's engine is a download of its own
+    // (src/lib/onnxEngine.ts), and the model is ready only with it.
+    const kept = await engineKept();
+    stop();
+    if (state.complete && kept) {
       setStatus({ phase: 'ready', received: state.received, total: state.total });
+      return;
+    }
+    if (state.complete) {
+      // The GPU took the model when its files downloaded: only the engine is left.
+      setStatus({ phase: userPaused ? 'paused' : 'waiting', received: state.received, total: state.total + ENGINE_BYTES });
       return;
     }
     await whenFree(stop, 'app');
@@ -426,7 +451,7 @@ function check(): Promise<void> {
       setStatus({ phase: 'unsupported', error: UNSUPPORTED });
       return;
     }
-    setStatus({ phase: userPaused ? 'paused' : 'waiting', received: state.received, total: state.total });
+    setStatus({ phase: userPaused ? 'paused' : 'waiting', received: state.received, total: state.total + (kept ? 0 : ENGINE_BYTES) });
   })()
     .catch((error: unknown) => {
       // The app closed or matching was turned off while the check waited:
@@ -525,6 +550,10 @@ function startDownload(): void {
     // Private mode: Settings finds the files while matching is on.
   }
   setStatus({ phase: 'downloading', waitReason: null, error: null });
+  if (filesComplete) {
+    fetchEngine();
+    return;
+  }
   const request = ask<null>({ type: 'download', files: MODEL_FILES, mirror: mirror() }, (message) =>
     setStatus({ received: message.received, total: message.total, waitReason: message.elsewhere ? 'elsewhere' : null })
   );
@@ -533,7 +562,33 @@ function startDownload(): void {
     async () => {
       job = null;
       const state = await storedState(MODEL_FILES);
-      setStatus({ phase: state.complete ? 'ready' : 'waiting', received: state.received, total: state.total, waitReason: null });
+      filesComplete = state.complete;
+      // The engine comes last, in the same go, so a finished download works
+      // offline, by the same rules as the files: paused, or Data Saver on or
+      // offline since, it waits like any download.
+      if (state.complete && enabled()) {
+        const kept = await engineKept();
+        // Matching switched off while that was looked up: nothing more
+        // downloads, and reconcile shows it off.
+        if (!enabled()) {
+          reconcile();
+          return;
+        }
+        if (kept) {
+          setStatus({ phase: 'ready', received: state.received, total: state.total, waitReason: null });
+          reconcile();
+          return;
+        }
+        const why = blocker();
+        if (userPaused || (why !== null && ENDS.has(why))) {
+          setStatus({ phase: userPaused ? 'paused' : 'waiting', received: state.received, total: state.total + ENGINE_BYTES, waitReason: null });
+          reconcile();
+          return;
+        }
+        fetchEngine();
+        return;
+      }
+      setStatus({ phase: 'waiting', received: state.received, total: state.total, waitReason: null });
       reconcile();
     },
     (error: Error) => {
@@ -560,6 +615,57 @@ function stopDownload(): void {
   void ask({ type: 'stop', target: job.id }).promise.catch(() => undefined);
 }
 
+/**
+ * Downloads the engine, the model's last part in the desktop app, once its
+ * files are here. Stopped where the files' download would be (stopEngineJob):
+ * it is one request in the desktop app, so it can't hold still the way they do.
+ */
+function fetchEngine(): void {
+  const want = new AbortController();
+  engineJob = want;
+  setStatus({ phase: 'downloading', waitReason: null, error: null });
+  void (async () => {
+    // Counted in the download, so it doesn't show done with the engine to come.
+    const files = await storedState(MODEL_FILES);
+    if (engineJob === want && !(await engineKept())) setStatus({ received: files.received, total: files.total + ENGINE_BYTES });
+    return engineHere(want.signal);
+  })().then(async (here) => {
+    if (engineJob === want) engineJob = null;
+    if (!enabled()) {
+      // Switched off meanwhile: reconcile shows that.
+    } else if (here) {
+      const state = await storedState(MODEL_FILES);
+      setStatus({ phase: 'ready', received: state.received, total: state.total, waitReason: null });
+    } else if (want.signal.aborted) {
+      // Paused, Data Saver, offline or the app closing: it starts again once that's over.
+      setStatus({ phase: userPaused ? 'paused' : 'waiting', waitReason: null });
+    } else {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      setStatus({ phase: 'failed', error: offline ? "You're offline. Connect to the internet and try again" : "The download didn't work. Try again" });
+    }
+    reconcile();
+  });
+}
+
+// The background remover downloads the same engine: once it's here, a model
+// whose files are all here is ready, with nothing left to ask for.
+onEngineKept(() => {
+  const waitingForEngine = () =>
+    filesComplete && !job && !engineJob && enabled() && (status.phase === 'waiting' || status.phase === 'paused');
+  if (!waitingForEngine()) return;
+  void storedState(MODEL_FILES).then((state) => {
+    if (!state.complete || !waitingForEngine()) return;
+    setStatus({ phase: 'ready', received: state.received, total: state.total, waitReason: null });
+    reconcile();
+  });
+});
+
+function stopEngineJob(): void {
+  const want = engineJob;
+  engineJob = null;
+  want?.abort();
+}
+
 /** Holds the running download still, or lets it carry on. Only a change is sent. */
 function holdJob(held: boolean): void {
   if (!job || job.held === held || !worker) return;
@@ -579,11 +685,12 @@ function reconcile(): void {
     cancelScheduled();
     endWorker();
     job = null;
+    stopEngineJob();
     if (status.phase !== 'off') setStatus({ ...OFF });
     return;
   }
   listenForInput();
-  // In the background the model stops, even mid-request; the download goes on.
+  // In the background the model is let go, loaded or mid-request; the download goes on.
   if (document.visibilityState === 'hidden') interruptModel();
   if (status.phase === 'off') {
     // Once the app is open with its designs loaded, so the design data can be
@@ -593,7 +700,12 @@ function reconcile(): void {
   }
   if (status.phase === 'checking') return;
   const why = blocker();
-  if (job) {
+  if (engineJob) {
+    if (userPaused || (why !== null && ENDS.has(why))) {
+      cancelScheduled();
+      stopEngineJob();
+    }
+  } else if (job) {
     if (userPaused || (why !== null && ENDS.has(why))) {
       cancelScheduled();
       stopDownload();
@@ -685,6 +797,7 @@ export function pauseDownload(): void {
   userPaused = true;
   cancelScheduled();
   if (job) stopDownload();
+  else if (engineJob) stopEngineJob();
   else if (status.phase === 'waiting') setStatus({ phase: 'paused' });
 }
 
@@ -741,6 +854,7 @@ export async function removeMatchingModel(): Promise<void> {
   queryCache.clear();
   shotCache.clear();
   await deleteAllFiles();
+  filesComplete = false;
   setStatus({ ...OFF });
 }
 
@@ -782,10 +896,29 @@ async function ensureModel(generation: number, stop: () => void): Promise<void> 
     await exclusive(generation, async () => {
       await whenFree(stop);
       setStatus({ model: 'loading', error: null });
+      // The desktop app downloads onnxruntime's engine with the model
+      // (fetchEngine). Loading without it would leave the worker failed for
+      // good, so it's looked for first. It isn't downloaded here: that goes
+      // by the download's rules (Data Saver, paused, offline).
+      if (!(await engineKept())) throw new MatchingWorkerError(ENGINE_MISSING, 'engine');
+      // Quick start may have closed, the page gone to the background or
+      // matching been switched off meanwhile, so the load waits for its turn
+      // again, or ends when it's no longer wanted.
+      await whenFree(stop);
       return ask<{ ms: number }>({ type: 'load' }).promise;
     });
   } catch (error) {
     if (!modelLoaded && status.model === 'loading') setStatus({ model: 'idle' });
+    // onnxruntime keeps a failed start for as long as its worker lives, so
+    // the next try gets a new worker. Only the load was in it: the model
+    // loads once every file is here, never beside a download.
+    if (error instanceof MatchingWorkerError && worker && !job) {
+      worker.terminate();
+      worker = null;
+      const left = [...pending.values()];
+      pending.clear();
+      left.forEach((entry) => entry.reject(new MatchingWorkerError(MODEL_STOPPED)));
+    }
     throw error;
   }
   modelLoaded = true;
@@ -960,9 +1093,17 @@ function noteFailure(error: unknown): void {
   if (code === 'no-gpu') {
     endWorker();
     setStatus({ phase: 'unsupported', model: 'idle', error: UNSUPPORTED });
+  } else if (code === 'engine') {
+    // The engine went missing (its copy was cleared): download it again, by
+    // the download's rules.
+    filesComplete = true;
+    setStatus({ phase: userPaused ? 'paused' : 'waiting', model: 'idle', error: null });
+    void storedState(MODEL_FILES).then((state) => setStatus({ received: state.received, total: state.total + ENGINE_BYTES }));
+    reconcile();
   } else if (code === 'missing') {
     // The browser cleared a file, or one no longer passes its check: download it again.
     endWorker();
+    filesComplete = false;
     setStatus({ phase: 'waiting', model: 'idle' });
     void storedState(MODEL_FILES).then((state) => setStatus({ received: state.received, total: state.total }));
     reconcile();

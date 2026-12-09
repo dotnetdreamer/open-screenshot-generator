@@ -25,6 +25,8 @@ const BOARD = { width: 886, height: 1920 };
 const WHITE: Rgb = [255, 255, 255];
 /** Bottom left, clear of every rectangle. */
 const BACKGROUND_POINT = { x: 60, y: 1800 };
+/** Half way across, clear of every rectangle. */
+const MIDDLE_POINT = { x: 443, y: 960 };
 
 type Rgb = [number, number, number];
 
@@ -92,10 +94,10 @@ const SWATCHES: Swatch[] = [
 ];
 
 /** One App Preview board holding the swatches, one second long. */
-function seedProject() {
+function seedProject(name = 'Video Frames', background: string | Record<string, unknown> = '#FFFFFF') {
   return {
-    id: 'proj_video_frames',
-    name: 'Video Frames',
+    id: `proj_${name.toLowerCase().replace(/\W+/g, '_')}`,
+    name,
     // A Date, as the app writes it: the start dialog calls toLocaleString() on it.
     timestamp: new Date('2024-05-04T10:00:00.000Z'),
     projectData: [
@@ -103,7 +105,7 @@ function seedProject() {
         id: 'artboard_video_frames',
         name: 'Frames',
         size: BOARD,
-        backgroundColor: '#FFFFFF',
+        ...(typeof background === 'string' ? { backgroundColor: background } : background),
         zoom: 1,
         position: { x: 50, y: 50 },
         previewDurationSeconds: 1,
@@ -181,42 +183,47 @@ function expectColour(actual: Rgb, expected: Rgb, what: string): void {
   expect(off, `${what}: got rgb(${actual.join(', ')}), wanted rgb(${expected.join(', ')})`).toBeLessThanOrEqual(6);
 }
 
+/** Opens the seeded project, exports its styled video and returns its frames in order. */
+async function exportFrames(page: Page, project: ReturnType<typeof seedProject>): Promise<FramePixels[]> {
+  await recordFramePixels(page, [...SWATCHES.map((swatch) => swatch.at), BACKGROUND_POINT, MIDDLE_POINT]);
+
+  const editor = new Editor(page);
+  await editor.goto();
+  test.skip(
+    !(await page.evaluate(() => typeof VideoEncoder === 'function')),
+    'This engine has no WebCodecs encoder, so it cannot export a video at all.'
+  );
+  await expect(editor.startDialog).toBeVisible();
+  await waitForProjectStore(page);
+  await put(page, 'projects', project);
+
+  await editor.goto('/');
+  await editor.startDialog.getByText(project.name, { exact: true }).click();
+  await expect(editor.startDialog).toBeHidden();
+  for (const swatch of SWATCHES) {
+    await expect(editor.board(0).locator(`[data-element-id="${swatch.id}"]`)).toBeVisible();
+  }
+
+  await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Export App Preview Video' });
+  await expect(dialog).toBeVisible();
+  // With no recording on the board the dialog starts on the styled render,
+  // and the button stays disabled until it has measured the board.
+  await dialog.getByRole('button', { name: 'Export Styled Video' }).click();
+  await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+
+  const frames = await page.evaluate(
+    () => (window as unknown as { __framePixels: FramePixels[] }).__framePixels
+  );
+  // One second at the dialog's 30 fps.
+  expect(frames).toHaveLength(30);
+  return [...frames].sort((a, b) => a.timestamp - b.timestamp);
+}
+
 test.describe('App Preview video export', () => {
   test('every layer lands in the frame where the board has it', async ({ page }) => {
     test.setTimeout(180_000);
-    await recordFramePixels(page, [...SWATCHES.map((swatch) => swatch.at), BACKGROUND_POINT]);
-
-    const editor = new Editor(page);
-    await editor.goto();
-    test.skip(
-      !(await page.evaluate(() => typeof VideoEncoder === 'function')),
-      'This engine has no WebCodecs encoder, so it cannot export a video at all.'
-    );
-    await expect(editor.startDialog).toBeVisible();
-    await waitForProjectStore(page);
-    await put(page, 'projects', seedProject());
-
-    await editor.goto('/');
-    await editor.startDialog.getByText('Video Frames', { exact: true }).click();
-    await expect(editor.startDialog).toBeHidden();
-    for (const swatch of SWATCHES) {
-      await expect(editor.board(0).locator(`[data-element-id="${swatch.id}"]`)).toBeVisible();
-    }
-
-    await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
-    const dialog = page.getByRole('dialog').filter({ hasText: 'Export App Preview Video' });
-    await expect(dialog).toBeVisible();
-    // With no recording on the board the dialog starts on the styled render,
-    // and the button stays disabled until it has measured the board.
-    await dialog.getByRole('button', { name: 'Export Styled Video' }).click();
-    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
-
-    const frames = await page.evaluate(
-      () => (window as unknown as { __framePixels: FramePixels[] }).__framePixels
-    );
-    // One second at the dialog's 30 fps.
-    expect(frames).toHaveLength(30);
-    const ordered = [...frames].sort((a, b) => a.timestamp - b.timestamp);
+    const ordered = await exportFrames(page, seedProject());
     const first = ordered[0];
     const last = ordered[ordered.length - 1];
 
@@ -228,6 +235,63 @@ test.describe('App Preview video export', () => {
     }
     expectColour(last.pixels[SWATCHES.length], WHITE, 'the background');
   });
+
+  test('a see-through background comes out over white, as the PNG export and the editor show it', async ({ page }) => {
+    test.setTimeout(180_000);
+    const ordered = await exportFrames(page, seedProject('See-through Frames', 'rgba(255, 0, 0, 0.3)'));
+    // Red at 30 percent over white. Over the frame's black it was 77, 0, 0.
+    expectColour(ordered[ordered.length - 1].pixels[SWATCHES.length], [255, 178, 178], 'the background');
+  });
+
+  test('a gradient that goes see-through fades to white, as the PNG export and the editor show it', async ({ page }) => {
+    test.setTimeout(180_000);
+    const ordered = await exportFrames(
+      page,
+      seedProject('Fading Frames', { backgroundType: 'gradient', backgroundGradient: { color1: '#ff0000', color2: 'transparent', angle: 90 } })
+    );
+    // Half way across, red at half strength over white.
+    expectColour(ordered[ordered.length - 1].pixels[SWATCHES.length + 1], [255, 128, 128], 'half way across the background');
+  });
+
+  // CSS mixes a gradient with a colour like these in another colour space, so
+  // the frame is checked against the board's own PNG rather than a number.
+  const fade = (colour: string) => ({ backgroundType: 'gradient', backgroundGradient: { color1: colour, color2: 'transparent', angle: 90 } });
+  for (const [label, background, colour] of [
+    ['a Display-P3 gradient that goes see-through', fade('color(display-p3 0.95 0.2 0.45)'), null],
+    ['an OKLCH gradient that goes see-through', fade('oklch(0.65 0.2 25)'), null],
+    // The board's own text colour, which a canvas, or a gradient drawn on its own, takes as black.
+    ['a currentColor gradient that goes see-through', fade('currentColor'), null],
+    ['a solid currentColor background', { backgroundType: 'solid', backgroundColor: 'currentColor' }, null],
+    // Painted white in the PNG and the video alike until December 2026, so it's checked against its colour too.
+    ['a solid hsl() background', { backgroundType: 'solid', backgroundColor: 'hsl(144 75% 40% / 65%)' }, [106, 205, 146] as Rgb],
+  ] as const) {
+    test(`${label} comes out in the video as in the PNG`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.addInitScript(() => {
+        (window as unknown as { __OSG_HEADLESS: boolean }).__OSG_HEADLESS = true;
+      });
+      const ordered = await exportFrames(page, seedProject(`${label.split(' ').slice(1, 3).join(' ')} Frames`, background));
+      const last = ordered[ordered.length - 1];
+      const pngAt = await page.evaluate(async (points) => {
+        const osg = (window as unknown as { __osg: { mcp: (m: unknown) => Promise<{ result: { content: Array<{ type: string; data?: string }> } }> } }).__osg;
+        const answer = await osg.mcp({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'export_png', arguments: { artboardId: 'artboard_video_frames', scale: 1, includeImage: true } } });
+        const data = answer.result.content.find((part) => part.type === 'image')!.data!;
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${data}`;
+        await picture.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = picture.naturalWidth;
+        canvas.height = picture.naturalHeight;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(picture, 0, 0);
+        return points.map((point) => Array.from(context.getImageData(point.x, point.y, 1, 1).data.slice(0, 3)));
+      }, [BACKGROUND_POINT, MIDDLE_POINT]);
+      const [nearFirst, middle] = pngAt as Rgb[];
+      expectColour(last.pixels[SWATCHES.length], nearFirst, `near the first stop, against the PNG's ${nearFirst.join(', ')}`);
+      expectColour(last.pixels[SWATCHES.length + 1], middle, `half way across, against the PNG's ${middle.join(', ')}`);
+      if (colour) expectColour(last.pixels[SWATCHES.length + 1], colour, 'half way across, against the colour itself');
+    });
+  }
 
   test("a batch keeps an earlier video's font warning, and names every font", async ({ page, tauri, isDesktop }) => {
     test.setTimeout(240_000);

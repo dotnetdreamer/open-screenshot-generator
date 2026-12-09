@@ -100,10 +100,15 @@ async function openProject(page: Page, id: string, boards: unknown[] = project()
   await page.addInitScript(() => {
     (window as unknown as { __OSG_HEADLESS: boolean }).__OSG_HEADLESS = true;
   });
-  await new Editor(page).goto();
+  const app = new Editor(page);
+  await app.goto();
   await page.waitForFunction(() => (window as unknown as { __osg?: { ready: boolean } }).__osg?.ready === true);
   await loadProject(page, boards, id);
   await expect(page.locator('[data-element-id="caption"]')).toBeVisible({ timeout: 30_000 });
+  // An empty database opens the start dialog, and the load closes it with a
+  // fade. A click before it has gone lands on the gallery's first card and
+  // opens a copy of that template instead.
+  await expect(app.startDialog).toBeHidden({ timeout: 30_000 });
 }
 
 /**

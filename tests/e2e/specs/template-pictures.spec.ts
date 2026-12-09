@@ -131,8 +131,8 @@ test('coming back online asks again for template pictures that failed', async ({
 });
 
 test('other pictures are waited for but never stop a capture', async ({ page }) => {
-  await openSite(page, new Map([['/elements/images/gone.png', 'fail']]));
-  await addScreen(page, '/elements/images/gone.png');
+  await openSite(page, new Map([['/elements/device-3d/gone.png', 'fail']]));
+  await addScreen(page, '/elements/device-3d/gone.png');
   await addScreen(page, `data:image/png;base64,${PNG.toString('base64')}`);
   expect(await waitForArtboard(page)).toEqual([]);
   expect(await pending(page)).toBe(0);
@@ -254,7 +254,7 @@ test('a lazy picture on an artboard off screen is asked for, not waited on forev
 test('video export refuses a template picture that will not load, and retries it once', async ({ page }) => {
   const answers = new Map<string, Answer>([
     ['/data/projects/back.png', 'fail'],
-    ['/elements/images/gone.png', 'fail'],
+    ['/elements/device-3d/gone.png', 'fail'],
   ]);
   await openSite(page, answers);
   const load = (src: string) =>
@@ -269,7 +269,7 @@ test('video export refuses a template picture that will not load, and retries it
     }, src);
   expect(await load('/data/projects/back.png')).toBe('refused MissingPicturesError');
   // Any other picture that fails degrades as it always did.
-  expect(await load('/elements/images/gone.png')).toBe('null');
+  expect(await load('/elements/device-3d/gone.png')).toBe('null');
   answers.set('/data/projects/back.png', 'ok');
   expect(await load('/data/projects/back.png')).toBe('loaded 1');
 });
@@ -395,3 +395,37 @@ for (const covered of ['no animation frames', 'no animation frames and a failing
     expect(copied).toBe('copied as a picture');
   });
 }
+
+// The image library's pictures come from the web the same way, so a capture
+// names one that hasn't loaded, and adding one waits for it.
+test('a library picture that failed is named by the capture, then loads when the site answers again', async ({ page }) => {
+  const answers = new Map<string, Answer>([['/elements/images/touch/away.png', 'fail']]);
+  await openSite(page, answers);
+  await addScreen(page, '/elements/images/touch/away.png');
+  expect(await waitForArtboard(page)).toEqual(['/elements/images/touch/away.png']);
+  answers.set('/elements/images/touch/away.png', 'ok');
+  expect(await waitForArtboard(page)).toEqual([]);
+  expect(await screen(page)).toEqual({ loaded: true, opacity: '1' });
+});
+
+test('adding a library picture waits until it is here, and says no when it cannot be had', async ({ page }) => {
+  const answers = new Map<string, Answer>([
+    ['/elements/images/touch/late.png', 1200],
+    ['/elements/images/touch/gone.png', 'fail'],
+  ]);
+  await openSite(page, answers);
+  const ready = (src: string) =>
+    page.evaluate(async (src) => {
+      const started = performance.now();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ok = await (window as any).templatePictures.pictureReadyToAdd(src);
+      return { ok, ms: performance.now() - started };
+    }, src);
+  const late = await ready('/elements/images/touch/late.png');
+  expect(late.ok).toBe(true);
+  expect(late.ms).toBeGreaterThan(1000);
+  expect((await ready('/elements/images/touch/gone.png')).ok).toBe(false);
+  // The Images tab's small copies and SVG badges ship with the app: nothing to wait for.
+  expect((await ready('/elements/image-thumbs/touch/gone.png')).ok).toBe(true);
+  expect((await ready('/elements/images/badges/app-store.svg')).ok).toBe(true);
+});

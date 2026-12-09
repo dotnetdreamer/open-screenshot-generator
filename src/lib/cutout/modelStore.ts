@@ -135,6 +135,9 @@ export async function deleteModel(id: CutoutModelId): Promise<void> {
   await done(tx);
 }
 
+/** Why a model whose record says whole can't be read: a piece of it isn't here. */
+export const PIECE_MISSING = 'Part of the download is missing. Download it again';
+
 /** The whole model in one buffer, read from its pieces. */
 export async function readModel(spec: CutoutModelSpec): Promise<Uint8Array> {
   const row = await readRow(spec.id);
@@ -143,11 +146,11 @@ export async function readModel(spec: CutoutModelSpec): Promise<Uint8Array> {
   let offset = 0;
   for (let index = 0; index < row.pieces; index++) {
     const piece = await readPiece(spec.id, index);
-    if (!piece) throw new Error('Part of the download is missing. Download it again');
+    if (!piece) throw new Error(PIECE_MISSING);
     out.set(new Uint8Array(piece), offset);
     offset += piece.byteLength;
   }
-  if (offset !== row.bytes) throw new Error('Part of the download is missing. Download it again');
+  if (offset !== row.bytes) throw new Error(PIECE_MISSING);
   return out;
 }
 

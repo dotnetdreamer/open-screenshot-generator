@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '@/database';
 import { libraryDb } from './libraryDb';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 import { ASSET_REF_PREFIX, notifyMediaChanged, type MediaAsset } from '@/lib/mediaStore';
 import type { Rect } from './refine';
 import type { CutoutEngine, RenderSettings } from './worker/protocol';
@@ -81,7 +82,8 @@ export function nameFromFile(fileName: string): string {
   return (stem || 'Picture').slice(0, 80);
 }
 
-async function putMedia(id: string, blob: Blob, name: string, size?: { width: number; height: number }): Promise<void> {
+/** `call`: an agent's tool call, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
+async function putMedia(id: string, blob: Blob, name: string, size?: { width: number; height: number }, call?: McpCall): Promise<void> {
   const row: MediaAsset = {
     id,
     blob,
@@ -91,7 +93,12 @@ async function putMedia(id: string, blob: Blob, name: string, size?: { width: nu
     height: size?.height,
     createdAt: new Date(),
   };
-  await db.media.put(row);
+  await writeForCall(call, db, [db.media], () => db.media.put(row));
+}
+
+/** Writes a library row, for `call` when an agent's tool call writes it. */
+async function putRow(row: LibraryImageRow, call?: McpCall): Promise<void> {
+  await writeForCall(call, libraryDb, [libraryDb.images], () => libraryDb.images.put(row));
 }
 
 /** Every picture not deleted, newest first. */
@@ -132,6 +139,8 @@ export async function addLibraryImage(input: {
   height: number;
   thumb: ArrayBuffer;
   cut: boolean;
+  /** An agent's tool call adding it (src/lib/mcp/call.ts). */
+  call?: McpCall;
 }): Promise<LibraryImageRow> {
   const now = Date.now();
   const id = newId('img_');
@@ -152,13 +161,13 @@ export async function addLibraryImage(input: {
     updatedAt: now,
   };
   await keepAll(async (written) => {
-    await putMedia(sourceMediaId, input.source, input.name, input);
+    await putMedia(sourceMediaId, input.source, input.name, input, input.call);
     written.push(sourceMediaId);
     if (mediaId) {
-      await putMedia(mediaId, input.source, input.name, input);
+      await putMedia(mediaId, input.source, input.name, input, input.call);
       written.push(mediaId);
     }
-    await libraryDb.images.put(row);
+    await putRow(row, input.call);
   });
   return row;
 }
@@ -200,6 +209,8 @@ export async function addLibraryImageFromMedia(input: {
   placed?: boolean;
   createdAt?: number;
   updatedAt?: number;
+  /** An agent's tool call adding it (src/lib/mcp/call.ts). */
+  call?: McpCall;
 }): Promise<LibraryImageRow> {
   const now = Date.now();
   const sourceMediaId = input.cut ? newId('libsrc_') : undefined;
@@ -231,12 +242,12 @@ export async function addLibraryImageFromMedia(input: {
   await keepAll(async (written) => {
     if (input.cut && sourceMediaId && maskMediaId) {
       const size = { width: input.cut.sourceWidth, height: input.cut.sourceHeight };
-      await putMedia(sourceMediaId, input.cut.source, input.name, size);
+      await putMedia(sourceMediaId, input.cut.source, input.name, size, input.call);
       written.push(sourceMediaId);
-      await putMedia(maskMediaId, input.cut.mask, `${input.name} mask`, size);
+      await putMedia(maskMediaId, input.cut.mask, `${input.name} mask`, size, input.call);
       written.push(maskMediaId);
     }
-    await libraryDb.images.put(row);
+    await putRow(row, input.call);
   });
   return row;
 }
@@ -484,8 +495,8 @@ export async function renameLibraryImage(id: string, name: string): Promise<void
  * artboard, and every MCP tool that hands a ref to an agent, since the agent
  * may place it with add_element and nothing here would know.
  */
-export async function markLibraryImagePlaced(id: string): Promise<void> {
-  await libraryDb.images.update(id, { placed: true });
+export async function markLibraryImagePlaced(id: string, call?: McpCall): Promise<void> {
+  await writeForCall(call, libraryDb, [libraryDb.images], () => libraryDb.images.update(id, { placed: true }));
 }
 
 /**
@@ -494,11 +505,13 @@ export async function markLibraryImagePlaced(id: string): Promise<void> {
  * by id. The row stays, marked, for as long as a backup remembers a deletion,
  * so every account this computer backs up to in that time hears of it.
  */
-export async function deleteLibraryImage(id: string): Promise<void> {
+export async function deleteLibraryImage(id: string, call?: McpCall): Promise<void> {
   // Read and marked in one write, so the files that go are the ones the row
   // names then: an edit another window saved a moment before, or a picture
   // put on an artboard, is what is deleted, and what an artboard shows stays.
-  const row = await libraryDb.transaction('rw', libraryDb.images, async () => {
+  // For an agent's call, that write is the one its time is checked against;
+  // the files that go after it only follow the row.
+  const row = await writeForCall(call, libraryDb, [libraryDb.images], () => libraryDb.transaction('rw', libraryDb.images, async () => {
     const now = await libraryDb.images.get(id);
     if (!now || now.deletedAt) return null;
     await libraryDb.images.put({
@@ -511,7 +524,7 @@ export async function deleteLibraryImage(id: string): Promise<void> {
       deletedAt: Date.now(),
     });
     return now;
-  });
+  }));
   if (!row) return;
   // The row first, then the media: a failure in between leaves a file nobody
   // names, never a row that names a missing file.

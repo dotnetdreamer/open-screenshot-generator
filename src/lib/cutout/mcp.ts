@@ -6,12 +6,15 @@
 
 import { withBasePath } from '@/lib/basePath';
 import { ASSET_REF_PREFIX, assetIdFromRef, getMediaAsset } from '@/lib/mediaStore';
-import { downloadCutoutModel, getCutoutStatus } from './engine';
+import { DOWNLOAD_SILENT, DOWNLOAD_STARTED, stillDownloading } from './agentWords';
+import { cutoutDownloadWanted, getCutoutStatus, startCutoutDownload } from './engine';
+import { megabytes } from './models';
 import { addLibraryImageFromMedia, deleteLibraryImage, getLibraryImage, listLibraryImages, markLibraryImagePlaced, refOf, type LibraryImageRow } from './library';
 import { addPictureBlob } from './add';
 import { cutPictureFile } from './queue';
 import { encodeRgba } from './picture';
 import { db } from '@/database';
+import { writeForCall, type McpCall } from '@/lib/mcp/call';
 
 export interface McpMyImage {
   id: string;
@@ -49,10 +52,14 @@ function summarize(row: LibraryImageRow): McpMyImage {
   };
 }
 
-export async function listMyImagesForMcp(): Promise<McpMyImage[]> {
+/**
+ * `call`: the agent's tool call, which marks nothing once it ran out of time:
+ * the refs never reach the agent then (src/lib/mcp/call.ts).
+ */
+export async function listMyImagesForMcp(call?: McpCall): Promise<McpMyImage[]> {
   const rows = await listLibraryImages();
   // The refs go to an agent, which may place them: see markLibraryImagePlaced.
-  for (const row of rows) if (!row.placed && refOf(row) && (row.state === 'ready' || row.state === 'plain')) await markLibraryImagePlaced(row.id);
+  for (const row of rows) if (!row.placed && refOf(row) && (row.state === 'ready' || row.state === 'plain')) await markLibraryImagePlaced(row.id, call);
   return rows.map(summarize);
 }
 
@@ -72,17 +79,18 @@ export async function pictureFromSource(source: string): Promise<Blob> {
   return response.blob();
 }
 
-export async function saveToMyImagesForMcp(input: { source: string; name?: string }): Promise<McpMyImage> {
+/** `call`: the agent's tool call, which writes nothing once it ran out of time (src/lib/mcp/call.ts). */
+export async function saveToMyImagesForMcp(input: { source: string; name?: string }, call?: McpCall): Promise<McpMyImage> {
   const blob = await pictureFromSource(input.source);
-  const row = await addPictureBlob(blob, input.name?.trim() || 'Picture', { cut: false });
-  await markLibraryImagePlaced(row.id);
+  const row = await addPictureBlob(blob, input.name?.trim() || 'Picture', { cut: false, call });
+  await markLibraryImagePlaced(row.id, call);
   return summarize(row);
 }
 
-export async function deleteMyImageForMcp(id: string): Promise<boolean> {
+export async function deleteMyImageForMcp(id: string, call?: McpCall): Promise<boolean> {
   const row = await getLibraryImage(id);
   if (!row || row.deletedAt) return false;
-  await deleteLibraryImage(id);
+  await deleteLibraryImage(id, call);
   return true;
 }
 
@@ -103,31 +111,59 @@ export async function removeBackgroundForMcp(
   host: {
     findImage: (elementId: string, artboardId?: string) => ElementPicture;
     replaceImage: (target: ElementPicture, ref: string, detail: string) => { artboardId: string; elementId: string };
-  }
+  },
+  call?: McpCall
 ): Promise<McpCutout> {
   const target = input.elementId ? host.findImage(input.elementId, input.artboardId) : null;
   const source = target?.src ?? input.source;
   if (!source) throw new Error('Pass source (a picture) or elementId (an image element)');
   const blob = await pictureFromSource(source);
+  // The picture can take a while to come: a call that ran out of time
+  // meanwhile cuts nothing and starts no download.
+  call?.check();
   // In place the picture keeps its frame, so the subject stays where it was.
   const trim = target ? false : input.trim !== false;
-  const status = getCutoutStatus();
-  const modelHere = status.phase === 'ready';
-  const files = await cutPictureFile(blob, { settings: { trim }, download: !!input.download }).catch((error) => {
+  const cut = () => cutPictureFile(blob, { settings: { trim }, download: !!input.download });
+  const files = await cut().catch(async (error) => {
     const message = error instanceof Error ? error.message : String(error);
     if ((error as { stopped?: boolean })?.stopped) throw error;
-    // A tool call does not wait minutes for a download: it starts it and says
-    // to call again. The panel's button already waited for it.
-    if (modelHere || input.download) throw new Error(message);
+    // A tool call does not wait minutes for a download: when the cut failed
+    // for want of the model (`needsModel`), it starts it and says to call
+    // again. The panel's button already waited for it. Anything else, a file
+    // that isn't a picture or a picture with nothing showing, is the cut's
+    // own word: a damaged PNG had started a 98.5 MB download. `needsModel`
+    // comes from the cut itself, not from the model's state before it: a
+    // model the app called ready is forgotten during the cut when a piece of
+    // it is gone, and that state had the agent told to download it by hand.
+    const needsModel = !!(error as { needsModel?: boolean })?.needsModel;
+    if (input.download || !needsModel) throw new Error(message);
     const currentStatus = getCutoutStatus();
-    if (!currentStatus.model && currentStatus.error) throw new Error(currentStatus.error);
-    void downloadCutoutModel({ automatic: true }).catch(() => undefined);
-    throw new Error('The cut-out model is downloading for the first time. Call remove_background again in a minute or two.');
+    // No model to fetch here (Apple's WebKit, a browser without SIMD): the cut's own word.
+    if (!currentStatus.model) throw new Error(currentStatus.error ?? message);
+    // The model and its engine both here and the cut failed anyway, a model
+    // that wouldn't load say: a download would fetch nothing.
+    if (!(await cutoutDownloadWanted())) throw new Error(message);
+    call?.check();
+    // A download under way isn't waited for (modelReady): how far it got.
+    const running = getCutoutStatus();
+    if (running.phase === 'downloading' && running.total > 0) throw new Error(stillDownloading(megabytes(running.received), megabytes(running.total)));
+    await startCutoutDownload();
+    const started = getCutoutStatus();
+    // Done already, on a fast line: the cut it was wanted for.
+    if (started.phase === 'ready') return cut();
+    // It ended before a byte came, offline say: its own words, not a download said to be coming.
+    if (started.phase !== 'downloading') throw new Error(started.error ?? message);
+    // Under way with nothing yet after 15 seconds: said so, not called coming.
+    throw new Error(started.received > 0 ? DOWNLOAD_STARTED : DOWNLOAD_SILENT);
   });
   const name = input.name?.trim() || target?.name || 'Cut-out';
   let myImageId: string | undefined;
   const mediaId = `asset_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  await db.media.put({ id: mediaId, blob: files.picture, name, mimeType: 'image/png', width: files.width, height: files.height, createdAt: new Date() });
+  // The cut can take a while: an agent's call that ran out of time meanwhile
+  // keeps nothing of it.
+  await writeForCall(call, db, [db.media], () =>
+    db.media.put({ id: mediaId, blob: files.picture, name, mimeType: 'image/png', width: files.width, height: files.height, createdAt: new Date() })
+  );
   const ref = `asset:${mediaId}`;
   if (input.saveToMyImages !== false) {
     const source = await encodeRgba(files.source.rgba, files.source.width, files.source.height, files.source.hasAlpha ? 'image/png' : 'image/jpeg', 0.92);
@@ -148,6 +184,7 @@ export async function removeBackgroundForMcp(
         settings: files.settings,
         rect: files.rect,
       },
+      call,
     }).catch(async (error) => {
       await db.media.delete(mediaId).catch(() => undefined);
       throw error;
@@ -156,9 +193,6 @@ export async function removeBackgroundForMcp(
   }
   const replaced = target ? host.replaceImage(target, ref, name) : undefined;
   const notes: string[] = [];
-  if (!modelHere && files.engine === 'vision') {
-    notes.push("Cut with the Mac's own subject cut-out. For sharper edges on hair and fine detail, the user can download the cut-out model in Remove background.");
-  }
   if (files.engine === 'existing') notes.push('The picture already had a transparent background, so it was kept as it was.');
   return {
     ref,

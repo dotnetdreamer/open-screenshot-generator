@@ -23,13 +23,16 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
-import type { Browser, Page, HTTPRequest } from 'puppeteer-core';
+import type { Browser, Page } from 'puppeteer-core';
 import { findBrowser, browserHint, type FoundBrowser } from './find.js';
+import { worthKeeping } from './fontCacheRules.js';
 import { fontCacheDir, ensureDir } from '../paths.js';
 import { OsgError, EXIT } from '../errors.js';
 import { debug, warn } from '../log.js';
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+/** How long the cache waits for Google before letting the browser ask it itself. */
+const FONT_FETCH_MS = 30_000;
 
 export interface LaunchOptions {
   headed?: boolean;
@@ -95,10 +98,32 @@ interface CachedResponse {
 }
 
 async function installFontCache(page: Page, options: LaunchOptions): Promise<void> {
-  await page.setRequestInterception(true);
-  page.on('request', (request: HTTPRequest) => {
+  // Only the requests the cache answers or refuses are held: the font hosts,
+  // or everything offline. Puppeteer's setRequestInterception held every
+  // request, and the background remover's model, which its worker fetches
+  // from Hugging Face, stayed at 0 bytes in every command (Chrome 142). The
+  // same fetch from the page came through.
+  const client = await page.createCDPSession();
+  const patterns = options.offline ? [{ urlPattern: '*' }] : FONT_HOSTS.map((host) => ({ urlPattern: `https://${host}/*` }));
+  await client.send('Fetch.enable', { patterns });
+  client.on('Fetch.requestPaused', (event) => {
     void (async () => {
-      const url = request.url();
+      const { requestId } = event;
+      const url = event.request.url;
+      const pass = () => client.send('Fetch.continueRequest', { requestId }).catch(() => {});
+      const refuse = () => client.send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => {});
+      const answer = (status: number, contentType: string, body: Buffer) =>
+        client
+          .send('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: status,
+            responseHeaders: [
+              { name: 'Content-Type', value: contentType },
+              { name: 'Access-Control-Allow-Origin', value: '*' },
+            ],
+            body: body.toString('base64'),
+          })
+          .catch(() => {});
       let host = '';
       try {
         host = new URL(url).host;
@@ -111,11 +136,11 @@ async function installFontCache(page: Page, options: LaunchOptions): Promise<voi
           const allowed = options.allowHosts?.some((h) => host === h || host.endsWith(`.${h}`));
           if (!allowed) {
             debug(`offline: blocked ${url}`);
-            await request.abort('failed').catch(() => {});
+            await refuse();
             return;
           }
         }
-        await request.continue().catch(() => {});
+        await pass();
         return;
       }
 
@@ -123,13 +148,10 @@ async function installFontCache(page: Page, options: LaunchOptions): Promise<voi
       if (fs.existsSync(file)) {
         try {
           const cached = JSON.parse(fs.readFileSync(file, 'utf8')) as CachedResponse;
-          await request.respond({
-            status: cached.status,
-            contentType: cached.contentType,
-            body: Buffer.from(cached.bodyBase64, 'base64'),
-            headers: { 'Access-Control-Allow-Origin': '*' },
-          });
-          return;
+          if (worthKeeping(url, cached.status, cached.contentType)) {
+            await answer(cached.status, cached.contentType, Buffer.from(cached.bodyBase64, 'base64'));
+            return;
+          }
         } catch {
           // Corrupt entry: fall through and refetch.
         }
@@ -137,7 +159,7 @@ async function installFontCache(page: Page, options: LaunchOptions): Promise<voi
 
       if (options.offline) {
         debug(`offline: font miss ${url}`);
-        await request.abort('failed').catch(() => {});
+        await refuse();
         return;
       }
 
@@ -146,25 +168,24 @@ async function installFontCache(page: Page, options: LaunchOptions): Promise<voi
         // page's own, so what we cache is what this browser would have got.
         const response = await fetch(url, {
           headers: { 'User-Agent': await page.browser().userAgent() },
+          signal: AbortSignal.timeout(FONT_FETCH_MS),
         });
         const body = Buffer.from(await response.arrayBuffer());
         const contentType = response.headers.get('content-type') ?? 'application/octet-stream';
-        ensureDir(path.dirname(file));
-        const payload: CachedResponse = {
-          status: response.status,
-          contentType,
-          bodyBase64: body.toString('base64'),
-        };
-        fs.writeFileSync(file, JSON.stringify(payload));
-        await request.respond({
-          status: response.status,
-          contentType,
-          body,
-          headers: { 'Access-Control-Allow-Origin': '*' },
-        });
+        // An error goes to the page and isn't kept (fontCacheRules.ts).
+        if (worthKeeping(url, response.status, contentType)) {
+          ensureDir(path.dirname(file));
+          const payload: CachedResponse = {
+            status: response.status,
+            contentType,
+            bodyBase64: body.toString('base64'),
+          };
+          fs.writeFileSync(file, JSON.stringify(payload));
+        }
+        await answer(response.status, contentType, body);
       } catch (error) {
         debug(`font fetch failed ${url}: ${(error as Error).message}`);
-        await request.continue().catch(() => {});
+        await pass();
       }
     })();
   });
