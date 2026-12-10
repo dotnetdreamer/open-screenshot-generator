@@ -23,6 +23,7 @@ import { isScreenshotBoard, screenshotBoards } from '@/lib/creative/specs';
 import { textOutlineReach } from '@/lib/textOutline';
 import { POP_PEAK_SCALE, slideDistanceFor } from '@/lib/video/animation';
 import { devicePerspectiveTransform, isDevice3dStyle } from '@/lib/devicePerspective';
+import { drawsTheSame, sameContent } from '@/lib/projectCanvas';
 
 /** A change to the two span settings of the selected elements; absent keys stay as they are. */
 export interface SpanChange {
@@ -438,6 +439,33 @@ export function stripBoards<T extends Pick<ArtboardState, 'id' | 'creativeAsset'
   const own = boards.find((board) => board.id === boardId);
   if (!own) return [];
   return !isScreenshotBoard(own) ? [own] : screenshotBoards(boards);
+}
+
+/**
+ * What one artboard draws on a canvas of `boards`: the artboard itself, and
+ * the copies of its neighbours' layers that reach into it.
+ */
+export interface BoardDrawing {
+  board: ArtboardState | undefined;
+  spill: BoardSpill;
+}
+
+/** The drawing of artboard `id`. `spill` is computeSpill(boards), when the caller has it already. */
+export function boardDrawing(
+  boards: ArtboardState[],
+  id: string,
+  spill: Map<string, BoardSpill> = computeSpill(boards)
+): BoardDrawing {
+  return { board: boards.find((board) => board.id === id), spill: spillFor(spill, id) };
+}
+
+/**
+ * Whether two drawings of an artboard come out the same: the artboard, wherever
+ * on the canvas it sits (drawsTheSame), and every layer reaching into it from
+ * next door.
+ */
+export function sameDrawing(a: BoardDrawing, b: BoardDrawing): boolean {
+  return drawsTheSame(a.board, b.board) && sameContent(a.spill, b.spill);
 }
 
 /**

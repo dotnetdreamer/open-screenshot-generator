@@ -15,7 +15,15 @@ import { db } from '@/database';
 import { BASE_PATH } from '@/lib/basePath';
 import { ensureUniqueElementIds, normalizeLocalization } from '@/lib/i18n/localization';
 import { migrateVideoDevices } from '@/lib/video/migrateVideoDevices';
-import { importBundle, serializeProject, splitProgress } from '@/lib/account/projectBundle';
+import {
+  collectFontFamilies,
+  collectMediaIds,
+  importBundle,
+  installBundleFiles,
+  serializeProject,
+  splitProgress,
+} from '@/lib/account/projectBundle';
+import { notifyMediaChanged } from '@/lib/mediaStore';
 import { packJson, unpackJson } from '@/lib/compressJson';
 import type {
   BundledFont,
@@ -37,6 +45,7 @@ import {
 } from './links';
 import type { DiscoverSession } from '@/lib/discover/session';
 import {
+  CLOUD_FILE_LIMIT,
   CloudDisabledError,
   CloudRequestError,
   CloudSignInRequiredError,
@@ -118,6 +127,12 @@ export interface SaveToCloudResult {
   /** The cloud's reason for the first of those, as a sentence. Empty when none. */
   refusedReason: string;
   /**
+   * Files the project uses that went nowhere: not on this device, and not in
+   * the copy up there. The copy opens without them until they're added again,
+   * which saving again doesn't do, so they're reported apart from failedAssets.
+   */
+  absentAssets: string[];
+  /**
    * The account the save went to: the one signed in when it began, whoever is
    * signed in by the time it ends.
    */
@@ -177,20 +192,54 @@ async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promi
   const project = await db.projects.get(projectId);
   if (!project) throw new Error('This project is not in your local library yet.');
 
-  const expectUpdated = await assertNoUnexpectedRemote(projectId, accountId, replace ?? null, session);
+  const { expectUpdated, copy } = await assertNoUnexpectedRemote(projectId, accountId, replace ?? null, session);
 
   onProgress?.('Packaging project', 0);
   const bundle = await serializeProject(project, onProgress);
+  const upThere = await filesOnlyUpThere(project, bundle, copy, session);
+  for (const asset of upThere) {
+    const meta = { ...asset.meta, id: asset.assetId };
+    if (asset.kind === 'font') bundle.manifest.fonts = [...(bundle.manifest.fonts ?? []), meta as unknown as BundledFontMeta];
+    else bundle.manifest.media = [...bundle.manifest.media, meta as unknown as BundledMediaMeta];
+  }
+  // An imported font the project uses that it came here without, and that the
+  // copy up there hasn't got under its family either: a copy opened without
+  // it, or a shared project. Its family alone reads like one of the app's own,
+  // so the document lists it, for the next device to say it's missing, and
+  // the box asks for it, so the save says so too.
+  const familiesUpThere = new Set(upThere.filter((asset) => asset.kind === 'font').map(fontFamilyOf));
+  const fontsNowhere = (bundle.missingFonts ?? []).filter(
+    (meta) => !familiesUpThere.has(meta.family.trim().toLowerCase())
+  );
+  if (fontsNowhere.length) bundle.manifest.fonts = [...(bundle.manifest.fonts ?? []), ...fontsNowhere];
 
   onProgress?.('Compressing', 0.4);
   const { blob: doc, encoding } = await packJson(JSON.stringify(bundle.manifest));
 
   // With each file's size, so a save the plan cannot take is refused before the
-  // box deletes the files this one replaces.
+  // box deletes the files this one replaces. The box deletes every file the
+  // list leaves out, so it also names the files the project uses that this
+  // device doesn't have: the ones only up there, and any picture or imported
+  // font the project uses that this device lacks (the box keeps it if it has
+  // it). Those aren't sent, so they add nothing.
   const manifestAssets = [
     ...bundle.media.map((item) => ({ id: item.meta.id, kind: 'media' as const, size: item.blob.size })),
     ...bundle.fonts.map((font) => ({ id: font.meta.id, kind: 'font' as const, size: font.blob.size })),
+    ...upThere.map((asset) => ({ id: asset.assetId, kind: asset.kind, size: 0 })),
+    ...bundle.missingMedia
+      .filter((id) => !upThere.some((asset) => asset.assetId === id))
+      .map((id) => ({ id, kind: 'media' as const, size: 0 })),
+    ...fontsNowhere.map((meta) => ({ id: meta.id, kind: 'font' as const, size: 0 })),
   ];
+  // Refused here before anything is sent. The box refuses a longer list too,
+  // and one from before December 2026 cut it short and deleted the files it
+  // cut, the ones only up there among them (they're listed last).
+  if (manifestAssets.length > CLOUD_FILE_LIMIT) {
+    throw new CloudRequestError(
+      `this project uses ${manifestAssets.length} files, and a cloud copy can hold up to ${CLOUD_FILE_LIMIT}`,
+      413
+    );
+  }
 
   onProgress?.('Saving project', 0.5);
   let saved: CloudSaveResult;
@@ -224,6 +273,7 @@ async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promi
   // project with a 90MB recording costs a few hundred kilobytes.
   const failedAssets: string[] = [];
   const refusedAssets: string[] = [];
+  const absentAssets: string[] = [];
   let refusedReason = '';
   const wanted = saved.missing;
   // Each upload restates `asset_bytes` on the project row and so moves its
@@ -237,8 +287,10 @@ async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promi
         ? bundle.fonts.find((font) => font.meta.id === entry.id)
         : bundle.media.find((item) => item.meta.id === entry.id);
     if (!source) {
-      // Referenced by the document but not in the bundle: the local blob was
-      // cleared while the element kept pointing at it. Nothing to upload.
+      // Used by the document, but not on this device (it didn't download, or
+      // it was cleared), and the box asks for it, so the copy up there hasn't
+      // got it either. Nothing to upload, and the copy is without it.
+      absentAssets.push(entry.id);
       continue;
     }
     onProgress?.(`Uploading file ${index + 1} of ${wanted.length}`, 0.5 + (0.5 * index) / wanted.length);
@@ -268,9 +320,9 @@ async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promi
   }
 
   const stored: CloudProject = { ...saved.project, updated };
-  await putCloudLink(projectId, accountId, stored, failedAssets);
+  await putCloudLink(projectId, accountId, stored, failedAssets, absentAssets);
   onProgress?.('Saved', 1);
-  return { project: stored, failedAssets, refusedAssets, refusedReason, accountId, projectId };
+  return { project: stored, failedAssets, refusedAssets, refusedReason, absentAssets, accountId, projectId };
 }
 
 /**
@@ -289,7 +341,8 @@ async function saveInTurn(projectId: string, options: SaveToCloudOptions): Promi
  *
  * Answers with the copy it found: its `updated`, or `none` when there is no
  * copy. The save sends that along and the box refuses it if its copy has moved
- * since, which closes the gap between this check and the save.
+ * since, which closes the gap between this check and the save. Also answers
+ * with the copy itself, with its list of files when it read one.
  *
  * A check that cannot be made stops the save. The copy it could not see may be
  * exactly the newer one, as when the second page of the list fails and the
@@ -300,8 +353,8 @@ async function assertNoUnexpectedRemote(
   accountId: string,
   replace: CloudProject | null,
   session: DiscoverSession
-): Promise<string> {
-  if (replace) return replace.updated;
+): Promise<{ expectUpdated: string; copy: CloudProject | null }> {
+  if (replace) return { expectUpdated: replace.updated, copy: replace };
 
   const link = await getCloudLink(projectId, accountId);
   if (link) {
@@ -313,7 +366,7 @@ async function assertNoUnexpectedRemote(
     }
     if (remote) {
       if (remote.updated !== link.remoteUpdated) throw new CloudConflictError(remote, projectId, accountId);
-      return remote.updated;
+      return { expectUpdated: remote.updated, copy: remote };
     }
     // The copy the link names was deleted elsewhere, so the link goes. Another
     // device may have saved the project again since, as a new copy under the
@@ -331,7 +384,69 @@ async function assertNoUnexpectedRemote(
   }
   const existing = listed.find((entry) => entry.projectId === projectId);
   if (existing) throw new CloudConflictError(existing, projectId, accountId);
-  return 'none';
+  return { expectUpdated: 'none', copy: null };
+}
+
+/**
+ * The files of the copy up there that the project still uses and this device
+ * doesn't have: a picture or an imported font that didn't download when the
+ * project was opened here, or that went with the browser's data since. The
+ * box deletes every file a save doesn't list, so a save that left these off
+ * would lose them for good while the document still uses them.
+ *
+ * The copy's list of files is what the check before the save read. A copy
+ * named by the conflict prompt comes without one, so it's read here, and only
+ * when something is missing here. A list that can't be read stops the save,
+ * as the check does.
+ */
+async function filesOnlyUpThere(
+  project: Project,
+  bundle: ProjectBundle,
+  copy: CloudProject | null,
+  session: DiscoverSession
+): Promise<CloudAssetSummary[]> {
+  if (!copy) return [];
+  const fontsHere = new Set(bundle.fonts.map((font) => font.meta.family.toLowerCase()));
+  const fontsNotHere = new Set(
+    collectFontFamilies(project.projectData)
+      .map((family) => family.toLowerCase())
+      .filter((family) => !fontsHere.has(family))
+  );
+  // A family with no font here is usually one of the app's own, not an
+  // imported font that went missing, so only the copy's list can tell.
+  if (bundle.missingMedia.length === 0 && fontsNotHere.size === 0) return [];
+  let assets = copy.assets;
+  if (!assets) {
+    try {
+      assets = (await cloudApi.getProject(copy.id, session))?.assets ?? [];
+    } catch (error) {
+      throw uncheckedFiles(error);
+    }
+  }
+  const pictures = new Set(bundle.missingMedia);
+  return assets.filter((asset) => {
+    if (asset.kind === 'font') {
+      const family = fontFamilyOf(asset);
+      return !!family && fontsNotHere.has(family);
+    }
+    return pictures.has(asset.assetId);
+  });
+}
+
+/** The family of a font the box holds, lower case, or '' when its details lack one. */
+function fontFamilyOf(asset: CloudAssetSummary): string {
+  return typeof asset.meta?.family === 'string' ? asset.meta.family.trim().toLowerCase() : '';
+}
+
+/** Why a save stopped when the copy's list of files couldn't be read: as uncheckedCopy. */
+function uncheckedFiles(error: unknown): unknown {
+  if (error instanceof CloudSignInRequiredError || error instanceof CloudDisabledError) return error;
+  if (error instanceof CloudRequestError && error.status === 0) return error;
+  console.error('Could not read which files the cloud copy of this project has', error);
+  return new CloudRequestError(
+    'the cloud could not say which files it has for this project, so nothing was saved',
+    error instanceof CloudRequestError ? error.status : 0
+  );
 }
 
 /**
@@ -359,18 +474,27 @@ interface BundleSource {
   asset(assetId: string): Promise<Blob>;
 }
 
+/** The files of a cloud project that didn't download when it was opened here. */
+export interface LeftBehind {
+  media: BundledMediaMeta[];
+  fonts: BundledFontMeta[];
+}
+
 /**
  * Rebuild a ProjectBundle from a stored document plus whichever blobs are there.
  *
  * A blob that will not load is skipped rather than fatal, matching how the Drive
  * provider and `bundleFromJson` both treat metadata with no payload: the project
- * comes back with that one element blank, which beats refusing to open it.
+ * comes back with that one element blank, which beats refusing to open it. The
+ * ones that didn't download are listed in `notDownloaded`, so the open can say
+ * so, and downloadLeftBehind can fetch them later: they are still up there.
+ * The ones the document uses that aren't up there at all are in `notUpThere`.
  */
 async function fetchBundle(
   summary: CloudProject,
   source: BundleSource,
   onProgress?: ProgressFn
-): Promise<ProjectBundle> {
+): Promise<ProjectBundle & { notDownloaded: LeftBehind; notUpThere: string[] }> {
   onProgress?.('Reading project', 0);
   const manifest = JSON.parse(
     await unpackJson(await source.doc(), summary.docEncoding)
@@ -386,20 +510,57 @@ async function fetchBundle(
   const byId = new Map<string, CloudAssetSummary>();
   for (const entry of summary.assets ?? []) byId.set(entry.assetId, entry);
 
-  const mediaMetas: BundledMediaMeta[] = Array.isArray(manifest.media) ? manifest.media : [];
-  const fontMetas: BundledFontMeta[] = Array.isArray(manifest.fonts) ? manifest.fonts : [];
+  const mediaMetas: BundledMediaMeta[] = Array.isArray(manifest.media) ? [...manifest.media] : [];
+  const fontMetas: BundledFontMeta[] = Array.isArray(manifest.fonts) ? [...manifest.fonts] : [];
+  // What the manifest lacks: an editor from before December 2026 left a file
+  // that this device didn't have off it when it saved, and the box keeps such
+  // a file now (060_projects.pb.js). The box's list has its details, so it
+  // comes down like the rest, as long as the document still uses it.
+  // A file the document uses that isn't up there at all, listed or not, is
+  // counted: its upload failed, or the device that saved didn't have it. The
+  // open says so, since downloading again won't bring it.
+  const notUpThere: string[] = [];
+  const listedMedia = new Set(mediaMetas.map((meta) => meta.id));
+  for (const id of collectMediaIds(manifest.projectData)) {
+    if (listedMedia.has(id)) continue;
+    const entry = byId.get(id);
+    if (entry?.kind !== 'media' || !entry.meta) {
+      notUpThere.push(id);
+      continue;
+    }
+    mediaMetas.push({ ...(entry.meta as unknown as BundledMediaMeta), id });
+    listedMedia.add(id);
+  }
+  const familiesUsed = new Set(collectFontFamilies(manifest.projectData).map((family) => family.toLowerCase()));
+  const listedFonts = new Set(fontMetas.map((meta) => meta.id));
+  const familiesListed = new Set(fontMetas.map((meta) => String(meta.family).toLowerCase()));
+  for (const entry of byId.values()) {
+    const family = typeof entry.meta?.family === 'string' ? entry.meta.family.toLowerCase() : '';
+    if (entry.kind !== 'font' || listedFonts.has(entry.assetId) || !familiesUsed.has(family) || familiesListed.has(family)) continue;
+    fontMetas.push({ ...(entry.meta as unknown as BundledFontMeta), id: entry.assetId });
+    listedFonts.add(entry.assetId);
+    familiesListed.add(family);
+  }
+  manifest.media = mediaMetas;
+  if (fontMetas.length) manifest.fonts = fontMetas;
+
   const total = mediaMetas.length + fontMetas.length;
   let done = 0;
+  const notDownloaded: LeftBehind = { media: [], fonts: [] };
 
   const media: BundledMedia[] = [];
   for (const meta of mediaMetas) {
     done += 1;
     onProgress?.(`Downloading media ${done} of ${total}`, total ? done / total : 1);
-    if (!byId.has(meta.id)) continue; // never finished uploading
+    if (!byId.has(meta.id)) {
+      notUpThere.push(meta.id);
+      continue;
+    }
     try {
       media.push({ meta, blob: await source.asset(meta.id) });
     } catch (error) {
       console.error(`Could not download ${meta.id} from the cloud`, error);
+      notDownloaded.media.push(meta);
     }
   }
 
@@ -407,18 +568,22 @@ async function fetchBundle(
   for (const meta of fontMetas) {
     done += 1;
     onProgress?.(`Downloading fonts`, total ? done / total : 1);
-    if (!byId.has(meta.id)) continue;
+    if (!byId.has(meta.id)) {
+      notUpThere.push(meta.id);
+      continue;
+    }
     try {
       fonts.push({ meta, blob: await source.asset(meta.id) });
     } catch (error) {
       console.error(`Could not download the font ${meta.family}`, error);
+      notDownloaded.fonts.push(meta);
     }
   }
 
   // Empty because nothing local was dropped here: this bundle is being read
-  // back off the wire, and the two `continue`s above are the server's copy
-  // being incomplete rather than this device's. See ProjectBundle.missingMedia.
-  return { manifest, media, fonts, missingMedia: [] };
+  // back off the wire, and notUpThere is the server's copy being incomplete
+  // rather than this device's. See ProjectBundle.missingMedia.
+  return { manifest, media, fonts, missingMedia: [], notDownloaded, notUpThere };
 }
 
 /**
@@ -465,11 +630,22 @@ export interface OpenFromCloudOptions {
   guardRowWrite?: (write: () => Promise<unknown>) => Promise<unknown>;
 }
 
+/** What an open from the cloud brought, and the files it came without. */
+export interface OpenedFromCloud {
+  project: Project;
+  /** Files that are up there but didn't download. */
+  notDownloaded: number;
+  /** Those files, for downloadLeftBehind. */
+  leftBehind: LeftBehind;
+  /** Files the document uses that the copy up there doesn't have. */
+  notUpThere: number;
+}
+
 /** Pull one of the account's own cloud projects into the local library. */
 export async function loadProjectFromCloud(
   recordId: string,
   options: OpenFromCloudOptions = {}
-): Promise<Project> {
+): Promise<OpenedFromCloud> {
   const { onProgress, asCopy, beforeWrite, guardRowWrite } = options;
   // One account for every read, the one the link below is written for.
   const session = cloudApi.session();
@@ -482,16 +658,15 @@ export async function loadProjectFromCloud(
   // Downloading and then writing the blobs to this device are both slow enough
   // to be worth reporting, and splitProgress keeps them on one rising bar.
   const progress = splitProgress(onProgress);
-  const bundle = normalize(
-    await fetchBundle(
-      summary,
-      {
-        doc: () => cloudApi.fetchDoc(recordId, session),
-        asset: (assetId) => cloudApi.fetchAsset(recordId, assetId, session),
-      },
-      progress.download
-    )
+  const fetched = await fetchBundle(
+    summary,
+    {
+      doc: () => cloudApi.fetchDoc(recordId, session),
+      asset: (assetId) => cloudApi.fetchAsset(recordId, assetId, session),
+    },
+    progress.download
   );
+  const bundle = normalize(fetched);
 
   const localId = asCopy ? newLocalProjectId() : summary.projectId;
   const project = await importBundle(bundle, {
@@ -505,8 +680,62 @@ export async function loadProjectFromCloud(
   // A copy is a new project with no cloud row of its own. Only the in-place
   // restore inherits the link, and it inherits the remote's `updated` too, so
   // the next save from this device is not immediately a conflict with itself.
-  if (!asCopy) await putCloudLink(localId, accountId, summary, []);
-  return project;
+  // The files the copy up there doesn't have go on the link too, so a share
+  // link copied from here says the copy is without them.
+  if (!asCopy) await putCloudLink(localId, accountId, summary, [], fetched.notUpThere);
+  return openedWith(project, fetched);
+}
+
+function openedWith(project: Project, fetched: { notDownloaded: LeftBehind; notUpThere: string[] }): OpenedFromCloud {
+  const leftBehind = fetched.notDownloaded;
+  return {
+    project,
+    notDownloaded: leftBehind.media.length + leftBehind.fonts.length,
+    leftBehind,
+    notUpThere: fetched.notUpThere.length,
+  };
+}
+
+/** Where downloadLeftBehind fetches from: one of the account's projects, or a share link. */
+export type LeftBehindSource = { recordId: string } | { slug: string };
+
+/**
+ * Fetch the files an open from the cloud left behind, onto this device.
+ *
+ * Only the files: the project isn't written, so edits made since the open
+ * stay. They land under the ids the document already uses, and the canvas
+ * picks them up (notifyMediaChanged). Returns the ones that still didn't come.
+ */
+export async function downloadLeftBehind(from: LeftBehindSource, left: LeftBehind): Promise<LeftBehind> {
+  let fetchAsset: (assetId: string) => Promise<Blob>;
+  if ('slug' in from) {
+    fetchAsset = (assetId) => cloudApi.fetchSharedAsset(from.slug, assetId);
+  } else {
+    const session = cloudApi.session();
+    if (!session?.viewer?.id) throw new CloudSignInRequiredError();
+    fetchAsset = (assetId) => cloudApi.fetchAsset(from.recordId, assetId, session);
+  }
+  const still: LeftBehind = { media: [], fonts: [] };
+  const media: BundledMedia[] = [];
+  const fonts: BundledFont[] = [];
+  for (const meta of left.media) {
+    try {
+      media.push({ meta, blob: await fetchAsset(meta.id) });
+    } catch (error) {
+      console.error(`Could not download ${meta.id} from the cloud`, error);
+      still.media.push(meta);
+    }
+  }
+  for (const meta of left.fonts) {
+    try {
+      fonts.push({ meta, blob: await fetchAsset(meta.id) });
+    } catch (error) {
+      console.error(`Could not download the font ${meta.family}`, error);
+      still.fonts.push(meta);
+    }
+  }
+  if ((await installBundleFiles(media, fonts)) > 0) notifyMediaChanged();
+  return still;
 }
 
 /**
@@ -519,27 +748,26 @@ export async function loadProjectFromCloud(
 export async function openSharedProject(
   slug: string,
   onProgress?: ProgressFn
-): Promise<Project> {
+): Promise<OpenedFromCloud> {
   const summary = await cloudApi.getShared(slug);
   if (!summary) throw new CloudRequestError('That link is not valid any more.', 404);
 
   const progress = splitProgress(onProgress);
-  const bundle = normalize(
-    await fetchBundle(
-      summary,
-      {
-        doc: () => cloudApi.fetchSharedDoc(slug),
-        asset: (assetId) => cloudApi.fetchSharedAsset(slug, assetId),
-      },
-      progress.download
-    )
+  const fetched = await fetchBundle(
+    summary,
+    {
+      doc: () => cloudApi.fetchSharedDoc(slug),
+      asset: (assetId) => cloudApi.fetchSharedAsset(slug, assetId),
+    },
+    progress.download
   );
 
-  return importBundle(bundle, {
+  const project = await importBundle(normalize(fetched), {
     projectId: newLocalProjectId(),
     name: summary.name,
     onProgress: progress.install,
   });
+  return openedWith(project, fetched);
 }
 
 // ---------------------------------------------------------------------------

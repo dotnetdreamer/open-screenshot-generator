@@ -15,6 +15,10 @@
 //   renderer draws itself, which loads through `loadDrawnPicture` (the 3D
 //   devices draw their screen on a WebGL canvas). Video export loads its
 //   background through `loadTemplatePicture`, which refuses the same way.
+//   A whole artboard's capture also refuses for a picture stored on this
+//   device that's gone or unreadable (`lostPictures`), so an uploaded
+//   screenshot that went with the browser's data doesn't export as an empty
+//   phone either.
 // - asks again for every template picture that failed when the computer comes
 //   back online or the window comes back to the front (`watchForReconnect`),
 //   so the canvas recovers without reloading the editor.
@@ -44,6 +48,10 @@ const DRAWN_SOURCE = 'data-picture-src';
 const DEVICE_3D = 'data-device3d';
 /** Set by a 3D device's renderer on its own element once it has started: ready, or unavailable without WebGL. */
 const RENDERER = 'data-renderer';
+/** Set on a board element whose stored picture or recording is still being read here, or gone (mediaStore.ts StoredPictureState). */
+const STORED = 'data-stored-picture';
+/** Editor chrome on a board, which no capture copies. */
+const CHROME = '[data-export-exclude], [data-interaction-handle]';
 
 /** Thrown by a capture when template pictures on the artboard haven't loaded. */
 export class MissingPicturesError extends Error {
@@ -53,6 +61,37 @@ export class MissingPicturesError extends Error {
     super('Some pictures in this artboard haven\'t loaded yet. Check your internet connection and export again.');
     this.name = 'MissingPicturesError';
     this.paths = paths;
+  }
+}
+
+/** A picture on an artboard that waiting won't bring: gone from this device, or there and unreadable. */
+export interface LostPicture {
+  /** The element it belongs to, or null for the artboard's background. */
+  elementId: string | null;
+  reason: 'gone' | 'unreadable';
+}
+
+/**
+ * Thrown by a capture when a picture stored on this device is gone from it
+ * (the browser's data was cleared, or it didn't download when the project
+ * was opened) or can't be read. Its element would otherwise export as an
+ * empty phone or a placeholder.
+ */
+export class LostPicturesError extends Error {
+  readonly pictures: LostPicture[];
+  readonly reason: LostPicture['reason'];
+
+  constructor(pictures: LostPicture[]) {
+    const one = pictures.length === 1;
+    const reason = pictures.some((picture) => picture.reason === 'gone') ? 'gone' : 'unreadable';
+    super(
+      reason === 'gone'
+        ? `${one ? 'A picture in this artboard is' : 'Some pictures in this artboard are'} no longer on this device. Add ${one ? 'it' : 'them'} again, then export.`
+        : `${one ? "A picture in this artboard can't" : "Some pictures in this artboard can't"} be read. Add ${one ? 'it' : 'them'} again, then export.`
+    );
+    this.name = 'LostPicturesError';
+    this.pictures = pictures;
+    this.reason = reason;
   }
 }
 
@@ -118,6 +157,16 @@ function retryAddress(src: string): string {
   return url.origin === window.location.origin ? `${url.pathname}${url.search}` : url.href;
 }
 
+/** Whether the address is on another site than the page (http or https only). */
+function fromAnotherSite(address: string): boolean {
+  try {
+    const url = new URL(address, pageUrl());
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Starts loading the image's picture again. */
 function askAgain(image: HTMLImageElement): void {
   const src = image.getAttribute('src');
@@ -158,6 +207,10 @@ export function loadDrawnPicture(owner: HTMLElement, src: string, onLoad: (image
       settle = resolve;
     });
     const loading = new window.Image();
+    // WebGL refuses a picture from another site that came without CORS: the
+    // screen draws black while the picture counts as loaded, and a capture
+    // took it. Asked for with CORS, it draws, or it fails and a capture names it.
+    if (fromAnotherSite(address)) loading.crossOrigin = 'anonymous';
     image = loading;
     loading.onload = () => {
       if (stopped || image !== loading) return;
@@ -216,7 +269,7 @@ function notStartedName(device: Element): string {
   return templatePicturePath(picture, pageUrl()) ?? (picture && !picture.startsWith('data:') ? picture : 'a 3D device');
 }
 
-/** How many template pictures under `node` are still loading or failed. */
+/** How many template pictures under `node` are still loading or failed, with the stored ones still being read. */
 export function pendingTemplatePictures(node: ParentNode): number {
   let pending = 0;
   for (const image of Array.from(node.querySelectorAll('img'))) {
@@ -225,7 +278,84 @@ export function pendingTemplatePictures(node: ParentNode): number {
   for (const owner of drawnOwners(node)) {
     if (drawnPath(owner) && owner.getAttribute(DRAWN_STATE) !== 'loaded') pending += 1;
   }
-  return pending + renderersNotStarted(node).length;
+  return pending + renderersNotStarted(node).length + storedBeingRead(node).length;
+}
+
+/**
+ * Whether `node` is a whole artboard (Artboard.tsx's `data-artboard-dom-id`).
+ * Only an artboard's capture refuses for a picture that isn't a template
+ * picture: one from the web that failed, or one this device holds that's
+ * gone or unreadable. A Growth report's sheet, say, draws on without a
+ * store's icon that didn't load.
+ */
+export function isArtboardNode(node: ParentNode): boolean {
+  return typeof Element !== 'undefined' && node instanceof Element && node.hasAttribute('data-artboard-dom-id');
+}
+
+/** Board elements whose stored picture is still being read from this device. */
+function storedBeingRead(root: ParentNode): Element[] {
+  return Array.from(root.querySelectorAll(`[${STORED}="reading"]`));
+}
+
+async function storedPicturesRead(root: ParentNode, until: number): Promise<void> {
+  while (storedBeingRead(root).length && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/** Whether `element` is editor chrome, which no capture copies. */
+function inChrome(element: Element): boolean {
+  return !!element.closest(CHROME);
+}
+
+/** The element on the artboard `node` sits in, or null for the artboard's own background. */
+function elementIdOf(node: Element): string | null {
+  return node.closest('[data-element-id]')?.getAttribute('data-element-id') ?? null;
+}
+
+/**
+ * Whether an <img> that isn't a template picture failed: complete with no
+ * size, and refusing to decode. The decode settles it, since an SVG with no
+ * size of its own loads with no size too.
+ */
+async function failedToShow(image: HTMLImageElement): Promise<boolean> {
+  if (!image.getAttribute('src') || !image.complete || image.naturalWidth > 0) return false;
+  try {
+    await image.decode();
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Whether an address is a picture this device holds (blob:, data:) rather than one fetched from the web. */
+function heldHere(src: string): boolean {
+  return /^(blob|data):/i.test(src.trim());
+}
+
+/**
+ * The pictures under `node` that waiting won't bring, after
+ * waitForArtboardPictures: a stored picture gone from this device, and one
+ * this device holds that failed to load (a damaged or unreadable file). Each
+ * would otherwise export as an empty screen or the element's placeholder.
+ */
+export async function lostPictures(node: ParentNode): Promise<LostPicture[]> {
+  const lost: LostPicture[] = [];
+  for (const element of Array.from(node.querySelectorAll(`[${STORED}="gone"]`))) {
+    if (!inChrome(element)) lost.push({ elementId: elementIdOf(element), reason: 'gone' });
+  }
+  for (const image of Array.from(node.querySelectorAll('img'))) {
+    const src = image.getAttribute('src') ?? '';
+    if (!heldHere(src) || inChrome(image)) continue;
+    if (await failedToShow(image)) lost.push({ elementId: elementIdOf(image), reason: 'unreadable' });
+  }
+  for (const owner of drawnOwners(node)) {
+    const src = owner.getAttribute(DRAWN_SOURCE) ?? '';
+    if (heldHere(src) && owner.isConnected && owner.getAttribute(DRAWN_STATE) === 'failed') {
+      lost.push({ elementId: elementIdOf(owner), reason: 'unreadable' });
+    }
+  }
+  return lost;
 }
 
 /** Asks again for every template picture under `root` that failed. Returns how many. */
@@ -286,13 +416,18 @@ function settled(image: HTMLImageElement, deadline: number): Promise<void> {
 
 /**
  * Waits until every picture on the artboard has loaded or failed, asking again
- * first for template pictures that failed earlier. Returns the template
- * pictures that still aren't showing. A picture shows only after its load
- * event (DeviceFrameElement keeps a phone's screen hidden until then), so a
- * capture taken before this resolves can lose it.
+ * first for template pictures that failed earlier, and until the pictures
+ * stored on this device have been read. Returns the template pictures that
+ * still aren't showing, and on a whole artboard any other picture from the
+ * web too. A picture shows only after its load event (DeviceFrameElement
+ * keeps a phone's screen hidden until then), so a capture taken before this
+ * resolves can lose it. lostPictures then names the stored ones that won't
+ * come.
  */
 export async function waitForArtboardPictures(node: ParentNode, timeoutMs = PICTURE_WAIT_MS): Promise<string[]> {
   const deadline = Date.now() + timeoutMs;
+  // A picture stored on this device has no <img> until it has been read.
+  await storedPicturesRead(node, deadline);
   // An artboard off screen hasn't asked for its lazy pictures yet, and waiting
   // for their load events alone would wait for nothing.
   for (const image of Array.from(node.querySelectorAll('img'))) {
@@ -310,13 +445,27 @@ export async function waitForArtboardPictures(node: ParentNode, timeoutMs = PICT
   // they queued settle too.
   await Promise.resolve();
   const missing = new Set<string>();
+  const artboard = isArtboardNode(node);
   for (const image of images) {
     const path = shows(image);
     if (path && (!image.complete || image.naturalWidth === 0)) missing.add(path);
+    // On an artboard, any other picture from the web too (one this device
+    // holds is lostPictures').
+    const src = image.getAttribute('src') ?? '';
+    if (!artboard || path || !src || heldHere(src) || inChrome(image) || !image.isConnected) continue;
+    if (!image.complete || (await failedToShow(image))) missing.add(src);
   }
   for (const owner of owners) {
+    if (!owner.isConnected || owner.getAttribute(DRAWN_STATE) === 'loaded') continue;
     const path = drawnPath(owner);
-    if (path && owner.isConnected && owner.getAttribute(DRAWN_STATE) !== 'loaded') missing.add(path);
+    if (path) {
+      missing.add(path);
+      continue;
+    }
+    // On an artboard, a picture from the web a renderer draws (a 3D phone's
+    // screen) too, as for an <img> above.
+    const src = owner.getAttribute(DRAWN_SOURCE) ?? '';
+    if (artboard && src && !heldHere(src) && !inChrome(owner)) missing.add(src);
   }
   for (const device of renderersNotStarted(node)) missing.add(notStartedName(device));
   return [...missing];

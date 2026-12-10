@@ -36,7 +36,14 @@ import { ARTBOARD_BACKING } from '@/lib/artboardBackground';
 import { resolveFontEmbedCss } from '@/lib/fontEmbed';
 import { encodeOpaquePngDataUrl } from '@/lib/pngOpaque';
 import { applyPerspectiveWarps, preparePerspectiveWarps } from '@/lib/perspectiveCapture';
-import { MissingPicturesError, templatePicturePath, waitForArtboardPictures } from '@/lib/templatePictures';
+import {
+  LostPicturesError,
+  MissingPicturesError,
+  isArtboardNode,
+  lostPictures,
+  templatePicturePath,
+  waitForArtboardPictures,
+} from '@/lib/templatePictures';
 
 /** Exactly what html-to-image's toSvg returns. Anything else and we bail. */
 const SVG_DATA_URL_PREFIX = 'data:image/svg+xml;charset=utf-8,';
@@ -148,13 +155,24 @@ async function withEmbeddedFonts(node: HTMLElement, options: Options): Promise<O
   }
 }
 
+/** html-to-image's options, plus what the app's own last step needs. */
+export interface CaptureOptions extends Options {
+  /**
+   * An app icon: what is see-through in it stays see-through, as the canvas
+   * shows it, rather than going over ARTBOARD_BACKING. An icon with nothing
+   * see-through is still written without an alpha channel, the way every
+   * capture with a background colour is.
+   */
+  keepSeeThrough?: boolean;
+}
+
 /**
  * Capture `node` as a PNG data URL. Drop-in for html-to-image's `toPng` and
  * the only capture entry point the app should call: PNG export, store upload,
  * Discover share, the MCP export tools and the App Preview sprite pass all go
  * through here so none of them can quietly lose images on macOS again.
  */
-export async function captureNodeToPng(node: HTMLElement, options: Options = {}): Promise<string> {
+export async function captureNodeToPng(node: HTMLElement, options: CaptureOptions = {}): Promise<string> {
   const release = holdVisible(node);
   try {
     return await captureShownNode(node, options);
@@ -192,12 +210,23 @@ function holdVisible(node: HTMLElement): () => void {
   };
 }
 
-async function captureShownNode(node: HTMLElement, options: Options): Promise<string> {
+/** Whether any pixel on the canvas is less than fully opaque. */
+function hasSeeThrough(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): boolean {
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+  return false;
+}
+
+async function captureShownNode(node: HTMLElement, options: CaptureOptions): Promise<string> {
   // A picture still on its way is a hole in the capture (a phone's screen
   // stays hidden until its picture loads), and template pictures can be
   // downloading or out of reach (templatePictures.ts). Wait for every picture
-  // first, and refuse rather than save an artboard with one missing.
+  // first, and refuse rather than save an artboard with one missing. A
+  // picture stored on this device can be gone from it, or unreadable, and its
+  // element then shows an empty state: refused too.
   const missing = await waitForArtboardPictures(node);
+  const lost = isArtboardNode(node) ? await lostPictures(node) : [];
+  if (lost.length) throw new LostPicturesError(lost);
   if (missing.length) throw new MissingPicturesError(missing);
   const capture = await withEmbeddedFonts(node, {
     // The live image can already be on screen when fetching it again for the
@@ -273,6 +302,9 @@ async function captureShownNode(node: HTMLElement, options: Options): Promise<st
   // background comes out the same in every browser, and as the editor and
   // the previews show it.
   if (!options.backgroundColor) return canvas.toDataURL();
+  // An app icon names its colour too, and went over white with the rest: a
+  // see-through icon came out with white corners (keepSeeThrough).
+  if (options.keepSeeThrough && hasSeeThrough(context, canvas)) return canvas.toDataURL();
   context.globalCompositeOperation = 'destination-over';
   context.fillStyle = ARTBOARD_BACKING;
   context.fillRect(0, 0, canvas.width, canvas.height);

@@ -234,3 +234,33 @@ test('a clean run of several images offers to share them, and nothing is said wh
   // A font a file that was never written went without is nobody's concern.
   assert.equal(exportNotice(video({ saved: [], total: 2, families: ['Outfit'] })), null);
 });
+
+test('an artboard with a picture this device no longer has, or cannot read, says to add it again', () => {
+  // A stored picture that's gone won't come back with a connection
+  // (LostPicturesError), so the notice doesn't send people checking theirs.
+  const gone = exportNotice(images({ saved: five, total: 6, missed: [{ name: 'Duel', pictures: false, lost: 'gone' }] }))!;
+  assert.equal(gone.title, '"Duel" wasn\'t exported');
+  assert.equal(gone.description, '5 of 6 images downloaded. Some pictures in "Duel" are no longer on this device. Add the pictures again, then export.');
+  assert.equal(gone.destructive, true);
+  assert.equal(gone.offerShare, false);
+
+  const unreadable = exportNotice(images({ saved: [], total: 1, missed: [{ name: 'Duel', pictures: false, lost: 'unreadable' }] }))!;
+  assert.equal(unreadable.description, 'Some pictures in "Duel" can\'t be read. Add the pictures again, then export.');
+
+  // With a template picture that didn't load as well, both ways out are said.
+  const both = exportNotice(
+    images({
+      saved: five.slice(0, 4),
+      total: 6,
+      missed: [
+        { name: 'Duel', pictures: true },
+        { name: 'Profile', pictures: false, lost: 'gone' },
+      ],
+    })
+  )!;
+  assert.equal(
+    both.description,
+    '4 of 6 images downloaded. Some pictures in "Duel" did not load. Some pictures in "Profile" are no longer on this device. ' +
+      'Add the pictures again, check your connection, then export again.'
+  );
+});

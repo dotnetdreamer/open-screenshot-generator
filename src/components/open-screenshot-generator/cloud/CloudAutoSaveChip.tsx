@@ -84,6 +84,17 @@ function faceFor(status: CloudAutoSaveStatus): ChipFace | null {
         spin: true,
       };
     case 'saved':
+      // Saved, but without files that aren't on this device: saving again
+      // doesn't bring them, adding them again does.
+      if (status.absentAssets) {
+        const one = status.absentAssets === 1;
+        return {
+          icon: CloudAlertIcon,
+          label: `Saved without ${one ? '1 file' : `${status.absentAssets} files`}`,
+          title: `${when ? `In your cloud, saved at ${when}, but` : 'In your cloud, but'} ${one ? "a file this project uses isn't" : `${status.absentAssets} files this project uses aren't`} on this device or in its cloud copy. Add ${one ? 'it' : 'them'} again, then save`,
+          loud: true,
+        };
+      }
       return {
         icon: CloudIcon,
         label: 'Saved',

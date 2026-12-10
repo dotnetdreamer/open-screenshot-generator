@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UploadCloudIcon, ClapperboardIcon } from 'lucide-react';
 import type { VideoElementProps } from '@/types/artboard';
-import { saveMedia, useMediaUrl, VIDEO_ACCEPT } from '@/lib/mediaStore';
+import { saveMedia, storedState, useMediaUrl, VIDEO_ACCEPT } from '@/lib/mediaStore';
 import { useToast } from '@/hooks/use-toast';
 import { withBasePath } from '@/lib/basePath';
 import { useTimelineVideo } from '@/lib/video/useTimelineVideo';
@@ -76,7 +76,8 @@ export function VideoElement({ element, onUpdate, isSelected, artboardId }: Vide
   const triggerFileUpload = () => fileInputRef.current?.click();
 
   return (
-    <div className="w-full h-full relative flex items-center justify-center">
+    // A recording still being read, or gone, is marked for a capture (StoredPictureState).
+    <div className="w-full h-full relative flex items-center justify-center" data-stored-picture={storedState(element.mediaId, mediaUrl)}>
       {src ? (
         <div className="w-full h-full relative">
           <video

@@ -54,7 +54,15 @@ const modules: Promise<Modules> = (async () => {
       name: 'typed-media-db',
       setup(builder) {
         builder.onResolve({ filter: /^@\/database$/ }, () => ({ path: 'database', namespace: 'typed-media' }));
-        builder.onLoad({ filter: /.*/, namespace: 'typed-media' }, () => ({ contents: DATABASE, loader: 'js' }));
+        // The record of fonts a project came without, which these tests don't read.
+        builder.onResolve({ filter: /\/fontsNotHereDb$/ }, () => ({ path: 'fontsNotHereDb', namespace: 'typed-media' }));
+        builder.onLoad({ filter: /.*/, namespace: 'typed-media' }, (args) => ({
+          contents:
+            args.path === 'fontsNotHereDb'
+              ? 'export function fontsNotHereTable() { return { async get() {}, async put() {}, async delete() {} }; }'
+              : DATABASE,
+          loader: 'js',
+        }));
       },
     }],
   });

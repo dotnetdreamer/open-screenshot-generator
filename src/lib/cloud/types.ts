@@ -63,6 +63,14 @@ export interface CloudSaveResult {
   missing: Array<{ id: string; kind: 'media' | 'font' }>;
 }
 
+/**
+ * The most files one cloud copy can hold. The box refuses a save that lists
+ * more (060_projects.pb.js), and the editor refuses it before sending: a box
+ * from before December 2026 cut a longer list short and deleted the files it
+ * cut, the ones this device doesn't have among them.
+ */
+export const CLOUD_FILE_LIMIT = 200;
+
 /** This build has no backend configured. Thrown from every write path. */
 export class CloudDisabledError extends Error {
   constructor() {

@@ -53,6 +53,12 @@ export interface CloudProjectLink {
    */
   pendingAssets: string[];
   /**
+   * Files the project uses that the copy up there doesn't have and this device
+   * couldn't send: they weren't here either. A share link opens without them,
+   * and unlike pendingAssets, saving again from here doesn't bring them.
+   */
+  absentAssets?: string[];
+  /**
    * The room key for editing this project together, once somebody has asked for
    * one. See src/lib/collab/links.ts.
    *
@@ -98,7 +104,8 @@ export async function putCloudLink(
   projectId: string,
   accountId: string,
   project: CloudProject,
-  pendingAssets: string[]
+  pendingAssets: string[],
+  absentAssets: string[] = []
 ): Promise<void> {
   try {
     // The room key is the one field on this row the server knows nothing about,
@@ -115,6 +122,7 @@ export async function putCloudLink(
       visibility: project.visibility,
       shareSlug: project.shareSlug ?? '',
       pendingAssets,
+      absentAssets,
       ...(existing?.collabKey ? { collabKey: existing.collabKey } : {}),
     });
   } catch (error) {

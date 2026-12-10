@@ -8,7 +8,7 @@ import { UploadCloudIcon, ImageIcon } from 'lucide-react';
 import type { ImageElementProps } from '@/types/artboard';
 import { cn } from '@/lib/utils';
 import { withBasePath } from '@/lib/basePath';
-import { useImageSrc } from '@/lib/mediaStore';
+import { useStoredPicture } from '@/lib/mediaStore';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import { imageTint, imageTintFilter } from '@/lib/elementStyle';
 import { ImageTintFilter } from './ImageTintFilter';
@@ -94,8 +94,9 @@ export function ImageElement({ element, onUpdate, isSelected }: ImageElementComp
   const transformStyle = generateTransformStyle();
 
   // asset:<id> references resolve to a cached object URL; plain URLs pass
-  // through. undefined while a reference is still loading from Dexie.
-  const resolvedSrc = useImageSrc(element.imageSrc);
+  // through. undefined while a reference is still loading from Dexie, and when
+  // it's gone: the element carries which for a capture (data-stored-picture).
+  const { src: resolvedSrc, state: pictureState } = useStoredPicture(element.imageSrc);
 
   // A colour over the painted pixels only, so a contained picture's empty bars
   // and a cut-out PNG's transparent ground are left alone. A layer is small
@@ -109,6 +110,7 @@ export function ImageElement({ element, onUpdate, isSelected }: ImageElementComp
       style={{
         perspective: '1000px' // Add perspective for 3D transforms
       }}
+      data-stored-picture={pictureState}
     >
       {resolvedSrc ? (
         <div

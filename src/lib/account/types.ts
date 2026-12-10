@@ -94,6 +94,13 @@ export interface ProjectBundle {
    * carries on with the sweep switched off; an unattended one refuses.
    */
   missingMedia: string[];
+  /**
+   * Imported fonts the project uses that it came to this device without (see
+   * fontsNotHere.ts). Not on the manifest, which lists the fonts the bundle
+   * carries: a cloud save lists them itself, and a copy made with importBundle
+   * remembers them. Only `serializeProject` fills it.
+   */
+  missingFonts?: BundledFontMeta[];
 }
 
 export interface ProjectManifest {

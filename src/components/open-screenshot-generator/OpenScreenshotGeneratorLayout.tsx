@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
 import { captureNodeToPng } from '@/lib/exportRaster';
-import { MissingPicturesError, collectTemplatePictures, isWebPicture, pendingTemplatePictures, pictureReadyToAdd, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
+import { LostPicturesError, MissingPicturesError, collectTemplatePictures, isWebPicture, pendingTemplatePictures, pictureReadyToAdd, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
 import {
   exportNotice,
@@ -348,6 +348,7 @@ import {
   clearSharedSlugFromUrl,
   cloudApi,
   cloudSentence,
+  downloadLeftBehind,
   getCloudLink,
   loadProjectFromCloud,
   openSharedProject,
@@ -360,6 +361,8 @@ import {
   CloudSignInRequiredError,
   type CloudProject,
   type CloudProjectLink,
+  type LeftBehind,
+  type LeftBehindSource,
 } from '@/lib/cloud';
 
 import { Button } from '@/components/ui/button';
@@ -386,6 +389,7 @@ import {
   useAccount,
   type CloudProjectSummary,
 } from '@/lib/account';
+import { forgetFontsNotHere } from '@/lib/account/fontsNotHere';
 // Detachable dock. The panel stack itself is a component now, because it also
 // renders in a window of its own on another monitor (see lib/panels).
 import {
@@ -446,7 +450,7 @@ import {
   type AlignEdge,
   type DistributeAxis,
 } from '@/lib/elementGeometry';
-import { computeSpill, spillFor, type SpanChange } from '@/lib/spanArtboards';
+import { boardDrawing, computeSpill, sameDrawing, spillFor, type BoardDrawing, type SpanChange } from '@/lib/spanArtboards';
 import { LoadStatusBar, type ProjectLoadStep } from './LoadStatusBar';
 import { LocalFontNotice } from './LocalFontNotice';
 import { ProjectLoadOverlay } from './ProjectLoadOverlay';
@@ -590,6 +594,21 @@ interface CanvasLanguage {
 
 const EXPORT_CANVAS_CHANGED =
   'Another project or language came onto the canvas while this was exporting, so it stopped. Send it again once the canvas shows the project you want exported.';
+
+/** A copy an agent export is taking of one board on the canvas (captureArtboardForMcp). */
+interface BoardCopy {
+  id: string;
+  /**
+   * What the canvas showed for the board when the copy began: the board, and
+   * the layers of the boards next to it that reach into it.
+   */
+  drawing: BoardDrawing;
+  /** Set once a commit has drawn the board differently since. */
+  changed: boolean;
+}
+
+/** How many times an agent export copies a board that keeps changing under it before it gives up. */
+const BOARD_COPY_TRIES = 3;
 
 /** Why work the user waited for (a translation, images being read) was not saved. */
 const UNSAVED_RESULT_REASONS: Record<CommitRefusal, string> = {
@@ -2617,6 +2636,7 @@ export function OpenScreenshotGeneratorLayout() {
       // The versions are copies of a project that no longer exists, and so is
       // the undo stack its tab kept.
       await deleteVersionsForProject(projectId);
+      void forgetFontsNotHere(projectId);
       void undoStore.remove(projectId).catch(() => {});
       // And a tab would open nothing.
       projectTabs.forget(projectId);
@@ -3349,6 +3369,22 @@ export function OpenScreenshotGeneratorLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [exportCanvasArtboards, artboards, activeLocale, fontLoads]
   );
+  // The boards on the canvas as of React's last commit, and the copies agent
+  // exports are taking of them. A copy took its size and background from the
+  // board as it was when it began, and the rest from the canvas: a commit
+  // that draws the board differently while the copy runs marks it, so a
+  // picture made half of the edit is never handed back. A layer of the board
+  // next door that reaches into it counts too (spanArtboards).
+  const shownBoardsRef = useRef<ArtboardState[]>(viewArtboards);
+  const boardCopiesRef = useRef(new Set<BoardCopy>());
+  useLayoutEffect(() => {
+    shownBoardsRef.current = viewArtboards;
+    if (boardCopiesRef.current.size === 0) return;
+    const spill = computeSpill(viewArtboards);
+    for (const copy of boardCopiesRef.current) {
+      if (!copy.changed && !sameDrawing(boardDrawing(viewArtboards, copy.id, spill), copy.drawing)) copy.changed = true;
+    }
+  }, [viewArtboards]);
 
   /**
    * PROPERTY edits made on the canvas or in the properties panel. Text and
@@ -6312,7 +6348,7 @@ export function OpenScreenshotGeneratorLayout() {
       const startedAt = Date.now();
       flushProjectSave();
       const saved = await saveProjectToCloud(activeProjectId, { replace });
-      const { project, failedAssets, refusedAssets, refusedReason } = saved;
+      const { project, failedAssets, refusedAssets, refusedReason, absentAssets } = saved;
       setCloudConflict(null);
       // This push covers everything the automatic one was waiting to send, and
       // an overwrite here is also the answer to whatever it was paused on. The
@@ -6340,6 +6376,27 @@ export function OpenScreenshotGeneratorLayout() {
             refusedReason,
             others ? `${others === 1 ? 'One other file' : `${others} other files`} did not upload` : '',
             others ? 'Save again to send the rest' : '',
+            absentAssets.length
+              ? `${absentAssets.length === 1 ? "Another file isn't" : `${absentAssets.length} other files aren't`} on this device or in its cloud copy. Add ${absentAssets.length === 1 ? 'it' : 'them'} again, then save`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('. '),
+          variant: 'destructive',
+        });
+        return true;
+      }
+      // Files that went nowhere: not here, and not in the copy up there. Saving
+      // again doesn't bring them, so this says how they come back.
+      if (absentAssets.length) {
+        const one = absentAssets.length === 1;
+        toast({
+          title: `Saved without ${one ? '1 file' : `${absentAssets.length} files`}`,
+          description: [
+            `"${project.name}" uses ${one ? "a file that isn't" : `${absentAssets.length} files that aren't`} on this device or in its cloud copy. Add ${one ? 'it' : 'them'} again, then save`,
+            failedAssets.length
+              ? `${failedAssets.length === 1 ? 'One other file' : `${failedAssets.length} other files`} did not upload. Save again to send ${failedAssets.length === 1 ? 'it' : 'them'}`
+              : '',
           ]
             .filter(Boolean)
             .join('. '),
@@ -6430,7 +6487,10 @@ export function OpenScreenshotGeneratorLayout() {
         linkNotCopied();
         return;
       }
-      await copyShareUrl(buildShareUrl(existing.shareSlug), existing.pendingAssets?.length ?? 0);
+      await copyShareUrl(
+        buildShareUrl(existing.shareSlug),
+        (existing.pendingAssets?.length ?? 0) + (existing.absentAssets?.length ?? 0)
+      );
       return;
     }
 
@@ -6462,7 +6522,7 @@ export function OpenScreenshotGeneratorLayout() {
         linkNotCopied();
         return;
       }
-      await copyShareUrl(result.url, saved.failedAssets.length);
+      await copyShareUrl(result.url, saved.failedAssets.length + saved.absentAssets.length);
     } catch (error) {
       if (error instanceof CloudConflictError) {
         askAboutCloudCopy(error, 'share');
@@ -6620,7 +6680,7 @@ export function OpenScreenshotGeneratorLayout() {
         }
       }
       if (!opened) {
-        const project = await openSharedProject(invite.slug);
+        const { project } = await openSharedProject(invite.slug);
         opened = await loadProjectFromData(project.projectData, project.name, project.id);
         projectId = project.id;
         if (opened) rememberJoined(invite.slug, project.id);
@@ -6763,6 +6823,66 @@ export function OpenScreenshotGeneratorLayout() {
     });
   };
 
+  /**
+   * The files an open from the cloud came without. The ones that didn't
+   * download are still up there (a save from here keeps them, see
+   * saveProjectToCloud), and a button fetches just those. The ones the copy up
+   * there hasn't got come back only with a save from a device that has them.
+   */
+  const toastOpenedWithout = (from: LeftBehindSource, left: LeftBehind, notUpThere: number, again = false) => {
+    const behind = left.media.length + left.fonts.length;
+    const files = (count: number) => (count === 1 ? '1 file' : `${count} files`);
+    const shared = 'slug' in from;
+    // "It" when the files are missing for one reason, the count when for both.
+    const subject = (count: number) => (behind && notUpThere ? files(count) : count === 1 ? 'It' : 'They');
+    const sentences: string[] = [];
+    if (again) {
+      sentences.push('Check your connection, then try again.');
+    } else {
+      if (behind) {
+        sentences.push(
+          `${subject(behind)} didn't download, and ${behind === 1 ? "it's" : "they're"} still in ${shared ? 'the shared copy' : 'your cloud'}.`
+        );
+      }
+      if (notUpThere) {
+        sentences.push(
+          `${subject(notUpThere)} ${notUpThere === 1 ? "isn't" : "aren't"} in ${shared ? 'the shared copy' : 'your cloud copy'}.`,
+          shared
+            ? 'Ask the person who shared it to save it again.'
+            : `Save the project again from the device that has ${notUpThere === 1 ? 'it' : 'them'}.`
+        );
+      }
+    }
+    toast({
+      title: again
+        ? `${files(behind)} still didn't download`
+        : `${shared ? 'Shared project' : 'Project'} opened without ${files(behind + notUpThere)}`,
+      description: sentences.join(' '),
+      variant: 'destructive',
+      // Longer than the usual 5 seconds, to leave time to read it and for the button.
+      duration: 15_000,
+      action: behind ? (
+        <ToastAction altText="Download the missing files again" onClick={() => void retryLeftBehind(from, left)}>
+          Try again
+        </ToastAction>
+      ) : undefined,
+    });
+  };
+
+  const retryLeftBehind = async (from: LeftBehindSource, left: LeftBehind) => {
+    try {
+      const still = await downloadLeftBehind(from, left);
+      if (still.media.length + still.fonts.length > 0) {
+        toastOpenedWithout(from, still, 0, true);
+        return;
+      }
+      const count = left.media.length + left.fonts.length;
+      toast({ title: count === 1 ? 'Downloaded the missing file' : `Downloaded the ${count} missing files` });
+    } catch (error) {
+      handleCloudError(error, 'Nothing downloaded');
+    }
+  };
+
   /** Pull one of the account's own cloud projects into the editor. */
   const handleOpenCloudProject = async (project: CloudProject, asCopy: boolean) => {
     const claimed: string[] = [];
@@ -6771,7 +6891,7 @@ export function OpenScreenshotGeneratorLayout() {
     try {
       setLoadPhase('project');
       setProjectLoadStatus({ name: project.name, step: 'Reading your project', ratio: 0 });
-      const opened = await loadProjectFromCloud(project.id, {
+      const { project: opened, notDownloaded, notUpThere, leftBehind } = await loadProjectFromCloud(project.id, {
         asCopy,
         onProgress: (step, ratio) => setProjectLoadStatus({ name: project.name, step, ratio }),
         // Restoring over the local copy writes it, so it is claimed first.
@@ -6791,7 +6911,11 @@ export function OpenScreenshotGeneratorLayout() {
       if (success) {
         setIsTemplateSelectorOpen(false);
         await refreshCloudLink();
-        toast({ title: 'Project opened', description: `"${opened.name}" loaded from your cloud.` });
+        if (notDownloaded > 0 || notUpThere > 0) {
+          toastOpenedWithout({ recordId: project.id }, leftBehind, notUpThere);
+        } else {
+          toast({ title: 'Project opened', description: `"${opened.name}" loaded from your cloud.` });
+        }
       } else {
         toast({
           title: 'Could not open',
@@ -6845,17 +6969,21 @@ export function OpenScreenshotGeneratorLayout() {
       setProjectLoadStatus({ step: 'Reading the shared project', ratio: 0 });
       setIsTipsOpen(false);
       try {
-        const opened = await openSharedProject(slug, (step, ratio) =>
+        const { project: opened, notDownloaded, notUpThere, leftBehind } = await openSharedProject(slug, (step, ratio) =>
           setProjectLoadStatus({ step, ratio })
         );
         setProjectLoadStatus({ name: opened.name, step: 'Preparing artboards', ratio: 0.97 });
         const success = await loadProjectFromData(opened.projectData, opened.name, opened.id);
         if (success) {
           setIsTemplateSelectorOpen(false);
-          toast({
-            title: 'Shared project opened',
-            description: `"${opened.name}" is yours to edit now. It is a copy, so nothing you do here reaches whoever sent it.`,
-          });
+          if (notDownloaded > 0 || notUpThere > 0) {
+            toastOpenedWithout({ slug }, leftBehind, notUpThere);
+          } else {
+            toast({
+              title: 'Shared project opened',
+              description: `"${opened.name}" is yours to edit now. It is a copy, so nothing you do here reaches whoever sent it.`,
+            });
+          }
         }
       } catch (error) {
         toast({
@@ -6885,8 +7013,9 @@ export function OpenScreenshotGeneratorLayout() {
   // filter/background/unscale recipe only exists once. Throws when the board
   // is not mounted (nothing off-DOM can be captured): it returned null and
   // toasted, and the store upload went on without the board, saying nothing
-  // once the toast was gone.
-  const captureArtboardDataUrl = async (artboard: ArtboardState): Promise<string> => {
+  // once the toast was gone. An app icon keeps its see-through parts in a
+  // file (keepSeeThrough); a store upload takes none (`forStore`).
+  const captureArtboardDataUrl = async (artboard: ArtboardState, { forStore = false }: { forStore?: boolean } = {}): Promise<string> => {
     const artboardElement = document.querySelector(
       `[data-artboard-dom-id="${artboard.id}"]`
     ) as HTMLElement | null;
@@ -6913,6 +7042,7 @@ export function OpenScreenshotGeneratorLayout() {
       width: artboard.size.width,
       height: artboard.size.height,
       backgroundColor,
+      keepSeeThrough: !forStore && isIconBoard(artboard),
       pixelRatio: 1, // Set to 1 to avoid doubling resolution
       // cacheBust appends a query string to every fetched resource, which
       // breaks blob: object URLs (a busted blob URL is an unregistered one,
@@ -7084,7 +7214,12 @@ export function OpenScreenshotGeneratorLayout() {
         console.error("Error exporting artboard:", artboard.name, error);
         // Whatever this capture went without belongs to no file.
         takeFontsLeftOut();
-        missed.push({ name: artboard.name, ...pass, pictures: error instanceof MissingPicturesError });
+        missed.push({
+          name: artboard.name,
+          ...pass,
+          pictures: error instanceof MissingPicturesError,
+          ...(error instanceof LostPicturesError ? { lost: error.reason } : {}),
+        });
       }
     }
 
@@ -7410,7 +7545,7 @@ export function OpenScreenshotGeneratorLayout() {
         if (!artboardIds.includes(artboard.id)) continue;
         // Throws for a board that is not on the canvas: the upload stops and
         // says so, where it used to go on without the board.
-        const dataUrl = await captureArtboardDataUrl(artboard);
+        const dataUrl = await captureArtboardDataUrl(artboard, { forStore: true });
         const fontsLeftOut = takeFontsLeftOut();
         const orderPrefix = String(index + 1).padStart(orderPadWidth, '0');
         // Stamped with what was actually painted, not with what the caller
@@ -12240,48 +12375,79 @@ const generateRandomProjectName = (): string => {
       stillShowing?: () => void;
     }
   ): Promise<McpExportResult> => {
-    options.stillShowing?.();
-    const node = document.querySelector(`[data-artboard-dom-id="${board.id}"]`) as HTMLElement | null;
-    if (!node) throw new Error('That artboard is not on screen; open the project in the app first.');
     const scale = Math.min(4, Math.max(0.1, options.scale ?? 1));
+    // The board as the canvas shows it, not as the caller last read it: its
+    // size and background go with what the copy takes off the canvas.
+    let shown: ArtboardState | undefined;
+    let dataUrl = '';
+    for (let tries = 1; ; tries += 1) {
+      options.stillShowing?.();
+      const node = document.querySelector(`[data-artboard-dom-id="${board.id}"]`) as HTMLElement | null;
+      const drawing = boardDrawing(shownBoardsRef.current, board.id);
+      shown = drawing.board;
+      if (!node || !shown) throw new Error('That artboard is not on screen; open the project in the app first.');
+      const copy: BoardCopy = { id: board.id, drawing, changed: false };
+      boardCopiesRef.current.add(copy);
+      try {
+        // Unscale via the clone (the `style` option), never the live node: see
+        // captureArtboardDataUrl for the on-screen overlap this used to cause.
+        const { backgroundColor, backgroundImage } = artboardPaint(shown);
+        dataUrl = await captureNodeToPng(node, {
+          width: shown.size.width,
+          height: shown.size.height,
+          backgroundColor,
+          keepSeeThrough: isIconBoard(shown),
+          pixelRatio: scale,
+          // false for the same reason as captureArtboardDataUrl: a cache-busted
+          // blob: object URL 404s, and uploaded images are blob-backed now.
+          cacheBust: false,
+          filter: (n) => {
+            const el = n as HTMLElement;
+            return !(el?.hasAttribute?.('data-export-exclude') || el?.hasAttribute?.('data-interaction-handle'));
+          },
+          style: {
+            transform: 'scale(1)',
+            transformOrigin: 'top left',
+            width: `${shown.size.width}px`,
+            height: `${shown.size.height}px`,
+            backgroundImage,
+          },
+        });
+      } catch (error) {
+        // The agent changes elements by id, so it's told which ones lost their picture.
+        if (error instanceof LostPicturesError) {
+          const where = [...new Set(error.pictures.map((picture) => (picture.elementId ? `element ${picture.elementId}` : 'the artboard background')))];
+          throw new Error(`${error.message} Missing from ${where.join(', ')}.`);
+        }
+        // And which pictures didn't load, by address.
+        if (error instanceof MissingPicturesError && error.paths.length) {
+          throw new Error(`${error.message} Not loaded: ${error.paths.join(', ')}.`);
+        }
+        throw error;
+      } finally {
+        boardCopiesRef.current.delete(copy);
+      }
 
-    // Unscale via the clone (the `style` option), never the live node: see
-    // captureArtboardDataUrl for the on-screen overlap this used to cause.
-    const { backgroundColor, backgroundImage } = artboardPaint(board);
-    const dataUrl = await captureNodeToPng(node, {
-      width: board.size.width,
-      height: board.size.height,
-      backgroundColor,
-      pixelRatio: scale,
-      // false for the same reason as captureArtboardDataUrl: a cache-busted
-      // blob: object URL 404s, and uploaded images are blob-backed now.
-      cacheBust: false,
-      filter: (n) => {
-        const el = n as HTMLElement;
-        return !(el?.hasAttribute?.('data-export-exclude') || el?.hasAttribute?.('data-interaction-handle'));
-      },
-      style: {
-        transform: 'scale(1)',
-        transformOrigin: 'top left',
-        width: `${board.size.width}px`,
-        height: `${board.size.height}px`,
-        backgroundImage,
-      },
-    });
-
-    // A canvas that changed while this captured gave it part of something
-    // else, and so did a board drawn anew: the node copied is no longer it.
-    options.stillShowing?.();
-    if (options.stillShowing && document.querySelector(`[data-artboard-dom-id="${board.id}"]`) !== node) {
-      throw new Error(EXPORT_CANVAS_CHANGED);
+      // A canvas that changed while this captured gave it part of something
+      // else, and so did a board drawn anew: the node copied is no longer it.
+      options.stillShowing?.();
+      if (options.stillShowing && document.querySelector(`[data-artboard-dom-id="${board.id}"]`) !== node) {
+        throw new Error(EXPORT_CANVAS_CHANGED);
+      }
+      // An edit landed while it copied: copied again, as the board is now.
+      if (!copy.changed) break;
+      if (tries >= BOARD_COPY_TRIES) {
+        throw new Error(`"${shown.name}" changed while it was being exported, so it stopped. Send it again once the edits are done.`);
+      }
+      options.call?.check();
     }
     const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
     const size = pngSize(base64);
     const result: McpExportResult = {
       artboardId: board.id,
-      name: board.name,
-      width: size?.width ?? Math.round(board.size.width * scale),
-      height: size?.height ?? Math.round(board.size.height * scale),
+      name: shown.name,
+      width: size?.width ?? Math.round(shown.size.width * scale),
+      height: size?.height ?? Math.round(shown.size.height * scale),
       scale,
       // Decoded byte count of the PNG, so a caller can see what dropping the
       // scale actually saved.
@@ -12295,7 +12461,7 @@ const generateRandomProjectName = (): string => {
       options.call?.check();
       result.path = await invoke<string>('abs_mcp_write_png', {
         directory: options.directory ?? null,
-        fileName: sanitizeFileName(options.fileName?.trim() || board.name).replace(/\s+/g, '_'),
+        fileName: sanitizeFileName(options.fileName?.trim() || shown.name).replace(/\s+/g, '_'),
         dataBase64: base64,
       });
     }

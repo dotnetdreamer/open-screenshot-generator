@@ -23,6 +23,7 @@ import {
   type CustomFontFormat,
 } from '@/services/customFonts';
 import type { Project, ArtboardState } from '@/types/artboard';
+import { fontsNotHere, rememberFontsNotHere } from './fontsNotHere';
 import type {
   BundledFont,
   BundledFontMeta,
@@ -216,9 +217,8 @@ export async function serializeProject(
   }
 
   onProgress?.('Reading fonts', 1);
-  const fonts: BundledFont[] = (
-    await getCustomFontRows(collectFontFamilies(project.projectData))
-  ).map((row) => ({
+  const families = collectFontFamilies(project.projectData);
+  const fonts: BundledFont[] = (await getCustomFontRows(families)).map((row) => ({
     meta: {
       id: row.id,
       family: row.family,
@@ -230,6 +230,13 @@ export async function serializeProject(
     },
     blob: row.blob,
   }));
+  // Imported fonts the text uses that the project came here without. The
+  // family alone reads like one of the app's own, so only the record knows.
+  const missingFonts = await fontsNotHere(
+    project.id,
+    families,
+    fonts.map((font) => font.meta.family)
+  );
 
   const manifest: ProjectManifest = {
     formatVersion: 1,
@@ -243,7 +250,24 @@ export async function serializeProject(
     ...(fonts.length ? { fonts: fonts.map((f) => f.meta) } : {}),
   };
 
-  return { manifest, media, fonts, missingMedia };
+  return { manifest, media, fonts, missingMedia, missingFonts };
+}
+
+/**
+ * The fonts a bundle names and doesn't carry: on its list without a file (the
+ * download failed, or the copy it came from hadn't got it), or ones the project
+ * it was made from came without (`missingFonts`). One per id.
+ */
+function fontsNotCarried(bundle: ProjectBundle): BundledFontMeta[] {
+  const carried = new Set((bundle.fonts ?? []).map((font) => font.meta.id));
+  const named = [...(bundle.manifest.fonts ?? []), ...(bundle.missingFonts ?? [])];
+  const fonts: BundledFontMeta[] = [];
+  for (const meta of named) {
+    if (!meta?.id || carried.has(meta.id)) continue;
+    carried.add(meta.id);
+    fonts.push(meta);
+  }
+  return fonts;
 }
 
 /**
@@ -306,13 +330,47 @@ export async function importBundle(
     options.projectId ?? bundle.manifest.id,
     options.name ?? bundle.manifest.name ?? 'Untitled project'
   );
+  await installBundleFiles(bundle.media, bundle.fonts ?? [], onProgress);
+
+  onProgress?.('Writing the project', 1);
+  const project: Project = {
+    id: options.projectId ?? bundle.manifest.id,
+    name: options.name ?? bundle.manifest.name ?? 'Untitled project',
+    timestamp: new Date(),
+    // Deep copy so the caller's in-memory canvas state never aliases the row.
+    projectData: JSON.parse(JSON.stringify(bundle.manifest.projectData)),
+  };
+  // The fonts the project came here without, kept under its id so a cloud
+  // save can say the copy is without them (fontsNotHere.ts). After the row, so
+  // an open the guard turns down leaves the record as it was.
+  const notCarried = fontsNotCarried(bundle);
+  if (options.writeRow === false) {
+    await rememberFontsNotHere(project.id, notCarried);
+    return project;
+  }
+  const write = () => db.projects.put(project);
+  await (options.guardRowWrite ? options.guardRowWrite(write) : write());
+  await rememberFontsNotHere(project.id, notCarried);
+  return project;
+}
+
+/**
+ * Write a bundle's fonts and pictures to this device, without the project row.
+ * Returns how many pictures went in. A picture already here under the same id
+ * stays as it is, and so does a font family already here (installCustomFont).
+ */
+export async function installBundleFiles(
+  media: BundledMedia[],
+  bundledFonts: BundledFont[],
+  onProgress?: ProgressFn
+): Promise<number> {
   // Writing the blobs is the slow half of opening a remote project: a screen
   // recording is tens of megabytes and every one of them is a separate IndexedDB
   // write. It reports the same way the download half does so the editor can show
   // one bar across both.
-  const bundledFonts = bundle.fonts ?? [];
-  const steps = bundledFonts.length + bundle.media.length;
+  const steps = bundledFonts.length + media.length;
   let done = 0;
+  let written = 0;
 
   for (const font of bundledFonts) {
     onProgress?.('Installing fonts', steps ? done / steps : undefined);
@@ -336,9 +394,9 @@ export async function importBundle(
     }
   }
 
-  for (const [index, item] of bundle.media.entries()) {
+  for (const [index, item] of media.entries()) {
     onProgress?.(
-      `Saving media ${index + 1} of ${bundle.media.length}`,
+      `Saving media ${index + 1} of ${media.length}`,
       steps ? done / steps : undefined
     );
     done += 1;
@@ -358,20 +416,9 @@ export async function importBundle(
       duration: item.meta.duration,
       createdAt: fromIso(item.meta.createdAt),
     });
+    written += 1;
   }
-
-  onProgress?.('Writing the project', 1);
-  const project: Project = {
-    id: options.projectId ?? bundle.manifest.id,
-    name: options.name ?? bundle.manifest.name ?? 'Untitled project',
-    timestamp: new Date(),
-    // Deep copy so the caller's in-memory canvas state never aliases the row.
-    projectData: JSON.parse(JSON.stringify(bundle.manifest.projectData)),
-  };
-  if (options.writeRow === false) return project;
-  const write = () => db.projects.put(project);
-  await (options.guardRowWrite ? options.guardRowWrite(write) : write());
-  return project;
+  return written;
 }
 
 // --- single-file JSON (local export/import) ---------------------------------

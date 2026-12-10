@@ -150,17 +150,35 @@ routerAdd(
     const wantedSize = {};
     let counted = 0;
     for (const entry of wanted) {
-      // Bounded, because the rest of this handler walks the list and
-      // `projectAssets` reads at most 500 rows anyway. A body claiming a
-      // hundred thousand assets is not a project.
-      if (counted >= 200) break;
       const id = openscreengen.clampText(entry && entry.id, 120);
       if (!id || wantedIds[id]) continue;
+      // Bounded, because the rest of this handler walks the list and
+      // `projectAssets` reads at most 500 rows anyway. A longer list is
+      // refused before anything is written, never cut short: the files a cut
+      // list leaves out would be deleted below, and an editor lists the files
+      // it doesn't have last. The editor checks the same limit before it sends
+      // (CLOUD_FILE_LIMIT in src/lib/cloud/types.ts).
+      if (counted >= 200) {
+        return e.json(413, { error: 'this project uses more than 200 files, which is more than a cloud copy can hold' });
+      }
       wantedIds[id] = entry && entry.kind === 'font' ? 'font' : 'media';
       const size = Math.floor(Number(entry && entry.size));
       wantedSize[id] = isFinite(size) && size > 0 ? size : 0;
       counted += 1;
     }
+
+    /*
+     * Whether the list names every file the document uses, including the ones
+     * the saving device doesn't have. An editor from before December 2026
+     * lists only the files the device has, so a file that didn't download when
+     * the project was opened there looks dropped, and deleting it would lose it
+     * for good while the document still uses it. Such a save deletes nothing:
+     * the files it leaves out stay with the project and count towards its
+     * size, until a save from a newer editor drops the ones the document
+     * really stopped using. A newer editor opens a file the document uses but
+     * its list lacks from this box's list of files.
+     */
+    const listsEveryFile = openscreengen.formValue(e, 'lists_every_file') === '1';
 
     const findRow = () => {
       try {
@@ -258,10 +276,10 @@ routerAdd(
         const size = asset.getInt('size') || 0;
         const id = asset.getString('asset_id');
         heldBytes += size;
-        if (wantedIds[id]) {
-          keptBytes += size;
-          heldIds[id] = true;
-        }
+        if (wantedIds[id]) heldIds[id] = true;
+        // Kept: a file on the list, or any file when the list may leave out
+        // files the document still uses.
+        if (wantedIds[id] || !listsEveryFile) keptBytes += size;
       }
     }
     let comingBytes = 0;
@@ -339,7 +357,8 @@ routerAdd(
      *
      * Deleting first, then reporting what is missing, is the order that keeps the
      * quota honest: a project that dropped a 90MB recording and gained an 80MB
-     * one must not have to fit both at once to be saved.
+     * one must not have to fit both at once to be saved. Only a list that names
+     * every file the document uses (`listsEveryFile`) deletes anything.
      */
     const held = openscreengen.projectAssets($app, row.id);
     const have = {};
@@ -349,6 +368,7 @@ routerAdd(
         have[id] = true;
         continue;
       }
+      if (!listsEveryFile) continue;
       try {
         $app.delete(asset);
       } catch (err) {

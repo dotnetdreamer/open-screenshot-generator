@@ -26,6 +26,11 @@ export interface MissedArtboard {
   size?: string;
   /** Its template pictures did not load (MissingPicturesError), rather than some other error. */
   pictures: boolean;
+  /**
+   * A picture stored on this device was gone from it, or unreadable
+   * (LostPicturesError), so adding it again is the way out, not a connection.
+   */
+  lost?: 'gone' | 'unreadable';
 }
 
 export interface ExportRun {
@@ -186,8 +191,16 @@ export function exportNotice(run: ExportRun): ExportNotice | null {
   }
   const lostPictures = missed.filter((entry) => entry.pictures).map(missedName);
   if (lostPictures.length > 0) sentences.push(`Some pictures in ${listed(lostPictures)} did not load.`);
+  // Pictures this device no longer has, or can't read: no connection brings those.
+  const gone = missed.filter((entry) => entry.lost === 'gone').map(missedName);
+  const unreadable = missed.filter((entry) => entry.lost === 'unreadable').map(missedName);
+  if (gone.length > 0) sentences.push(`Some pictures in ${listed(gone)} are no longer on this device.`);
+  if (unreadable.length > 0) sentences.push(`Some pictures in ${listed(unreadable)} can't be read.`);
   if (fonts && title !== fonts) sentences.push(`${fonts}.`);
-  if (fonts || lostPictures.length > 0) sentences.push('Check your connection, then export again.');
+  const addAgain = gone.length + unreadable.length > 0;
+  if (fonts || lostPictures.length > 0) {
+    sentences.push(addAgain ? 'Add the pictures again, check your connection, then export again.' : 'Check your connection, then export again.');
+  } else if (addAgain) sentences.push('Add the pictures again, then export.');
   else if (missed.length > 0 || (ended === 'failed' && !run.failure)) sentences.push('Try the export again.');
 
   const description = sentences.join(' ');

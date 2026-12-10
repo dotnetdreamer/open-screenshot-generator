@@ -10,7 +10,7 @@ import { getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { devicePerspectiveTransform } from '@/lib/devicePerspective';
 import { cn } from '@/lib/utils';
 import { withBasePath } from '@/lib/basePath';
-import { useImageSrc } from '@/lib/mediaStore';
+import { useStoredPicture } from '@/lib/mediaStore';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import { trackScreenshotUploaded } from '@/lib/analytics';
 import { getFlatDeviceChrome, getFlatFrameStyles, renderChassis } from './deviceChrome';
@@ -62,8 +62,10 @@ interface DeviceFrameElementProps {
 
 export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFrameElementProps) {
   // asset:<id> references resolve to a cached object URL over the Dexie blob;
-  // template/public paths pass through untouched. undefined while resolving.
-  const screenshot = useImageSrc(element.screenshotSrc);
+  // template/public paths pass through untouched. undefined while resolving,
+  // and when the picture is gone: `screenshotState` says which, and the device
+  // carries it for a capture (data-stored-picture).
+  const { src: screenshot, state: screenshotState } = useStoredPicture(element.screenshotSrc);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadTarget, setUploadTarget] = useState<'customFrame' | 'screenshot' | null>(null);
   // Add a state to track if high-quality rendering should be used
@@ -350,6 +352,7 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
         // device isn't drawn at all, so a capture waits for it: this marks
         // the device and names the picture it will draw (templatePictures.ts).
         data-device3d={screenshot || ''}
+        data-stored-picture={screenshotState}
       >
         {studioFinish ? (
           <DeviceStudioRenderer
@@ -448,6 +451,7 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
       className="w-full h-full flex items-center justify-center bg-transparent group"
       // See the 3D branch above: inherit the draggable's cursor.
       style={{ cursor: 'inherit', position: 'relative' }}
+      data-stored-picture={screenshotState}
     >
       {/* Apply transform to the outer container */}
       <div

@@ -257,6 +257,10 @@ export const cloudApi = {
     form.set('format_version', String(input.formatVersion));
     form.set('doc_encoding', input.docEncoding);
     form.set('manifest_assets', JSON.stringify(input.manifestAssets));
+    // The list names every file the document uses, those this device doesn't
+    // have too (saveProjectToCloud), so the box may delete the files it leaves
+    // out. It deletes none for an editor that doesn't say so.
+    form.set('lists_every_file', '1');
     if (input.expectUpdated) form.set('expect_updated', input.expectUpdated);
     // A filename is required by the multipart encoding and is never shown:
     // PocketBase renames every upload to its own hashed form on save.

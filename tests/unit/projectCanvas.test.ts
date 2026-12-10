@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canOpenAsProject, canvasStillHolds, sameDocument } from '@/lib/projectCanvas';
+import { canOpenAsProject, canvasStillHolds, drawsTheSame, sameDocument } from '@/lib/projectCanvas';
 import type { ArtboardState } from '@/types/artboard';
 
 test('a render whose canvas holds the open project may write while nothing replaces it', () => {
@@ -62,4 +62,26 @@ test('two documents are the same when they say the same thing, whatever order th
   assert.equal(sameDocument([board], [{ ...fromRoom, elements: [moved] }]), false);
   assert.equal(sameDocument([board], [{ ...fromRoom, elements: [...fromRoom.elements, moved] }]), false);
   assert.equal(sameDocument([board], [fromRoom, fromRoom]), false);
+});
+
+test('a board draws the same wherever it sits, and differently after any other change', () => {
+  // An agent export copies a board off the canvas, and the copy is handed back
+  // only if no commit drew the board differently meanwhile (captureArtboardForMcp).
+  const board = {
+    id: 'ab_1',
+    name: 'One',
+    size: { width: 1290, height: 2796 },
+    position: { x: 0, y: 0 },
+    backgroundColor: '#ffffff',
+    elements: [{ id: 'el_1', type: 'shape', position: { x: 1, y: 2 }, size: { width: 3, height: 4 } }],
+  } as unknown as ArtboardState;
+  assert.equal(drawsTheSame(board, board), true);
+  assert.equal(drawsTheSame(board, { ...board, position: { x: 1400, y: 0 } }), true, 'laid out again on the canvas');
+  assert.equal(drawsTheSame(board, JSON.parse(JSON.stringify(board))), true, 'a copy that says the same');
+  assert.equal(drawsTheSame(board, { ...board, size: { width: 1320, height: 2868 } }), false);
+  assert.equal(drawsTheSame(board, { ...board, backgroundColor: '#000000' }), false);
+  const moved = { ...board.elements[0], position: { x: 9, y: 2 } };
+  assert.equal(drawsTheSame(board, { ...board, elements: [moved] } as unknown as ArtboardState), false);
+  assert.equal(drawsTheSame(board, undefined), false, 'deleted');
+  assert.equal(drawsTheSame(undefined, undefined), true);
 });

@@ -7,16 +7,19 @@ import assert from 'node:assert/strict';
 import {
   NO_SPILL,
   artboardStripOffsets,
+  boardDrawing,
   computeSpill,
   paintLayers,
   paintRect,
   reachedArtboardIds,
+  sameDrawing,
   spanArtboardsByElement,
   spillFor,
   spansArtboards,
   stripPointFromClient,
 } from '@/lib/spanArtboards';
 import { POP_PEAK_SCALE, animationStateAt, slideDistanceFor } from '@/lib/video/animation';
+import { drawsTheSame } from '@/lib/projectCanvas';
 import type {
   ArtboardElement,
   ArtboardState,
@@ -400,4 +403,26 @@ test('a board whose only moving part continues in from a neighbour still has a t
   // A copy that does not move adds nothing.
   const still = [board('a', [rect('r', 330, 140)], 400, 500), board('b', [], 400, 500)];
   assert.equal(artboardTimeline(still[1], spillFor(computeSpill(still), 'b')).hasMotion, false);
+});
+
+test('an artboard draws anew when a layer reaching in from next door changes, and not when only the canvas moves', () => {
+  // What an agent export watches while it copies artboard b (the audit of
+  // 2026-12-10: a change to such a layer didn't count).
+  const crossing = (notchColor: string) => phone('p', 990, { spanArtboards: true, notchColor });
+  const before = [board('a', [crossing('#111111')]), board('b')];
+  const drawnB = boardDrawing(before, 'b');
+  assert.equal(drawnB.spill.front.length, 1, 'the phone reaches into b');
+
+  const recoloured = [board('a', [crossing('#ff0000')]), before[1]];
+  assert.equal(drawsTheSame(recoloured[1], before[1]), true, 'b itself is the same artboard');
+  assert.equal(sameDrawing(boardDrawing(recoloured, 'b'), drawnB), false, 'but it draws the new colour');
+
+  const moved = before.map((ab, i) => ({ ...ab, position: { x: 500 + 2000 * i, y: 300 } }));
+  assert.equal(sameDrawing(boardDrawing(moved, 'b'), drawnB), true, 'the artboards moved on the canvas draw nothing new');
+
+  const stayingOnA = [board('a', [crossing('#111111'), phone('q', 10)]), before[1]];
+  assert.equal(sameDrawing(boardDrawing(stayingOnA, 'b'), drawnB), true, 'a layer that stays on a draws nothing new on b');
+
+  const wider = [before[0], board('b', [], 1400)];
+  assert.equal(sameDrawing(boardDrawing(wider, 'b'), drawnB), false, 'b itself changed');
 });

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UploadCloudIcon, ClapperboardIcon } from 'lucide-react';
 import type { VideoDeviceElementProps as VideoDeviceElementType } from '@/types/artboard';
-import { saveMedia, useMediaUrl, useImageSrc, VIDEO_ACCEPT } from '@/lib/mediaStore';
+import { saveMedia, storedState, useMediaUrl, useStoredPicture, VIDEO_ACCEPT } from '@/lib/mediaStore';
 import { useToast } from '@/hooks/use-toast';
 import { withBasePath } from '@/lib/basePath';
 import { useTimelineVideo } from '@/lib/video/useTimelineVideo';
@@ -40,7 +40,17 @@ export function VideoDeviceElement({ element, onUpdate, isSelected, artboardId }
   const screenVideoSrc = element.mediaId ? mediaUrl ?? undefined : element.videoSrc ? withBasePath(element.videoSrc) : undefined;
   // Template posters are public paths; a migrated project may hold an
   // asset:<id> reference instead — both come out of this as an <img>-able URL.
-  const posterUrl = useImageSrc(element.posterSrc);
+  const { src: posterUrl, state: posterState } = useStoredPicture(element.posterSrc);
+  // The screen shows the recording, or else the poster, or else an empty state.
+  const recordingState = storedState(element.mediaId, mediaUrl);
+  const screenState =
+    recordingState === 'reading'
+      ? recordingState
+      : screenVideoSrc
+        ? undefined
+        : recordingState === 'gone' && !element.posterSrc
+          ? recordingState
+          : posterState;
   useTimelineVideo(
     videoRef,
     {
@@ -104,6 +114,9 @@ export function VideoDeviceElement({ element, onUpdate, isSelected, artboardId }
       // Inherit DraggableElement's cursor so a selected device shows the grab
       // hand it is actually offering, instead of a plain arrow.
       style={{ cursor: 'inherit', position: 'relative' }}
+      // What its screen shows still being read, or gone, for a capture
+      // (StoredPictureState): the recording, or the poster in its place.
+      data-stored-picture={screenState}
     >
       <div
         className="device-container"

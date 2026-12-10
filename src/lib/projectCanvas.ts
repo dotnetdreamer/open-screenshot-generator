@@ -41,6 +41,17 @@ export function canOpenAsProject(projectData: unknown): projectData is ArtboardS
 }
 
 /**
+ * Whether two versions of a board draw the same, wherever on the canvas each
+ * sits: everything but `position` says the same (sameContent). Undefined is
+ * a board that isn't there.
+ */
+export function drawsTheSame(a: ArtboardState | undefined, b: ArtboardState | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return sameContent({ ...a, position: undefined }, { ...b, position: undefined });
+}
+
+/**
  * Whether two values say the same thing, the way sameDocument compares: the
  * order of an object's keys does not count, and a key set to undefined is one
  * left out.

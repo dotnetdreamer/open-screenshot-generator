@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import { artboardBackgroundImageBox } from '@/lib/artboardBackground';
-import { useImageSrc } from '@/lib/mediaStore';
+import { useStoredPicture } from '@/lib/mediaStore';
 import { withBasePath } from '@/lib/basePath';
 import { imageTint } from '@/lib/elementStyle';
 import type { ArtboardState } from '@/types/artboard';
@@ -23,9 +23,11 @@ import type { ArtboardState } from '@/types/artboard';
 export function ArtboardBackgroundImage({ artboard }: { artboard: ArtboardState }) {
   // asset:<id> resolves to the one cached object URL shared by every board of a
   // span; anything else passes through. undefined while it is still loading, and
-  // when the row is gone, so both fall back to the board's ground colour.
-  const resolved = useImageSrc(artboard.backgroundImage);
-  if (!artboard.backgroundImage || !resolved) return null;
+  // when the row is gone, so both fall back to the board's ground colour. Both
+  // are marked, so an export waits for the one and refuses the other.
+  const { src: resolved, state } = useStoredPicture(artboard.backgroundImage);
+  if (!artboard.backgroundImage) return null;
+  if (!resolved) return state ? <span hidden data-stored-picture={state} data-board-background="" /> : null;
 
   const { left, width, height } = artboardBackgroundImageBox(artboard);
   const tint = imageTint(artboard.backgroundImageTintColor, artboard.backgroundImageTintOpacity);

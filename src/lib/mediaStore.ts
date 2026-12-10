@@ -305,8 +305,29 @@ export function useMediaUrl(mediaId: string | undefined): string | null | undefi
  * empty-state placeholder, mirroring how a missing recording renders.
  */
 export function useImageSrc(src: string | undefined): string | undefined {
+  return useStoredPicture(src).src;
+}
+
+/**
+ * Where a stored picture or recording on a board stands, when it isn't on
+ * screen: still being read from this device, or gone from it (the browser's
+ * data was cleared, or it didn't download when the project was opened). A
+ * board element carries this as `data-stored-picture`, so a capture waits
+ * while one is read and refuses one that's gone (templatePictures.ts), where
+ * it used to export the element's empty-state placeholder and say nothing.
+ */
+export type StoredPictureState = 'reading' | 'gone';
+
+/** The state of a media lookup by `useMediaUrl`: undefined while it's read, null once the row is known gone. */
+export function storedState(id: string | undefined, url: string | null | undefined): StoredPictureState | undefined {
+  if (!id) return undefined;
+  return url === undefined ? 'reading' : url === null ? 'gone' : undefined;
+}
+
+/** useImageSrc, and the picture's StoredPictureState. */
+export function useStoredPicture(src: string | undefined): { src: string | undefined; state: StoredPictureState | undefined } {
   const assetId = isAssetRef(src) ? assetIdFromRef(src) : undefined;
   const mediaUrl = useMediaUrl(assetId);
-  if (!assetId) return src;
-  return mediaUrl ?? undefined;
+  if (!assetId) return { src, state: undefined };
+  return { src: mediaUrl ?? undefined, state: storedState(assetId, mediaUrl) };
 }

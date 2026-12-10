@@ -85,6 +85,12 @@ export interface CloudAutoSaveStatus {
   conflict: CloudConflictError | null;
   /** Blobs the last push could not upload. The next one retries exactly these. */
   pendingAssets: number;
+  /**
+   * Files the project uses that the cloud copy is without, and that this
+   * device hasn't got to send (SaveToCloudResult.absentAssets). Retrying
+   * doesn't bring them, so they only change what the chip says.
+   */
+  absentAssets: number;
 }
 
 /**
@@ -100,6 +106,7 @@ export const IDLE_AUTO_SAVE_STATUS: CloudAutoSaveStatus = Object.freeze({
   message: null,
   conflict: null,
   pendingAssets: 0,
+  absentAssets: 0,
 });
 
 export interface CloudAutoSaveConfig {
@@ -139,7 +146,8 @@ type PushReason = 'threshold' | 'manual' | 'hidden';
 export type SavedFiles = Pick<
   SaveToCloudResult,
   'failedAssets' | 'refusedAssets' | 'refusedReason' | 'accountId' | 'projectId'
->;
+> &
+  Partial<Pick<SaveToCloudResult, 'absentAssets'>>;
 
 export interface CloudAutoSaverOptions {
   /**
@@ -381,7 +389,11 @@ export class CloudAutoSaver {
         this.hasCloudCopy = true;
         const savedAt = link.savedAt instanceof Date ? link.savedAt.getTime() : 0;
         this.lastPushAt = savedAt;
-        this.setStatus({ state: this.resolveIdleState('saved'), savedAt: savedAt || null });
+        this.setStatus({
+          state: this.resolveIdleState('saved'),
+          savedAt: savedAt || null,
+          absentAssets: link.absentAssets?.length ?? 0,
+        });
         if (link.pendingAssets?.length) {
           // The last push got the document up and lost some of its files. That
           // is unfinished work, so it counts as dirty and the next push carries
@@ -487,6 +499,7 @@ export class CloudAutoSaver {
    */
   private landed(result: SavedFiles, editedSince: (changedAt: number) => boolean): void {
     const { failedAssets, refusedAssets, refusedReason, accountId, projectId } = result;
+    const absentAssets = result.absentAssets?.length ?? 0;
     // A save keeps the account it began with, so one that ends after a switch
     // went to the account before. It says nothing about this account's copy.
     if (accountId !== this.config.accountId || projectId !== this.config.projectId) return;
@@ -505,6 +518,7 @@ export class CloudAutoSaver {
         message: `${refusedAssets.length === 1 ? 'A file' : `${refusedAssets.length} files`} did not fit. ${refusedReason}`,
         conflict: null,
         pendingAssets: failedAssets.length,
+        absentAssets,
       });
       return;
     }
@@ -526,6 +540,7 @@ export class CloudAutoSaver {
       message: null,
       conflict: null,
       pendingAssets: failedAssets.length,
+      absentAssets,
     });
   }
 
@@ -604,7 +619,8 @@ export class CloudAutoSaver {
       next.savedAt === current.savedAt &&
       next.message === current.message &&
       next.conflict === current.conflict &&
-      next.pendingAssets === current.pendingAssets
+      next.pendingAssets === current.pendingAssets &&
+      next.absentAssets === current.absentAssets
     ) {
       return;
     }
