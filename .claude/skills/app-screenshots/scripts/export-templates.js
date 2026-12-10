@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'kelpwell-glp1', card: 'Kelpwell GLP-1 Tracker', boards: 5 },
   { slug: 'orlume-portraits', card: 'Orlume AI Portraits', boards: 6 },
   { slug: 'larderbee-pantry', card: 'Larderbee Pantry Planner', boards: 6 },
   { slug: 'textferry-sms', card: 'Textferry SMS Forwarding', boards: 6 },

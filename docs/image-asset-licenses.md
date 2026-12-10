@@ -308,6 +308,7 @@ in editable templates, not standalone downloads.
 | larderbee-screen-list.jpg | 555020605 | App screen with a small round head crop of portrait-as555020605 as the profile picture (section 1); its food icons are drawn | larderbee-pantry.json |
 | larderbee-screen-house.jpg | 555020605, 244803340, 187373690, 168466766 | App screen with small round head crops of those portraits beside the household's people (section 1) | larderbee-pantry.json |
 | larderbee-recipe-bowl.jpg | 208931948 | food-drink-as208931948 (section 1) on a grey table drawn in code, with a drawn shadow and light | larderbee-pantry.json |
+| kelpwell-glp1-screen-scan.jpg | 834740214 | Meal scan screen with food-drink-as834740214 (section 1) as the meal, on a pale table drawn in code; the scan corners, nutrient tiles and button are drawn | kelpwell-glp1.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
@@ -577,4 +578,24 @@ pictures, and touch-as522881486-tipped, the deep-tone hand photo with its
 phone cut out, made by `.claude/skills/template-art/scripts/tools/tip-hand.js`
 (section 1). The app (Larderbee), its jar mark, the recipes, the household's
 names, the times, counts and the rating are made up, and no screen or board
+shows a real brand, shop or app.
+
+The otter (mascot-otter-wink, mascot-otter-pen, mascot-otter-pen-half,
+mascot-otter-thumbs, mascot-otter-lean and mascot-otter-drink), its app icon
+(object-otter-app-icon), the injection pen (object-pen-injector) and the two
+medicine vials (object-medicine-vial and object-medicine-vial-blue) are 3D models
+built in code for the Kelpwell template and rendered with Blender's Cycles
+renderer (Blender is GNU GPL; what it renders belongs to whoever made it). The
+otter is an invented character with Blender particle hair for fur. The pen and
+the vials are generic designs with no maker's name, logo or product mark; their
+labels carry only our own words. The code is in
+`.claude/skills/template-art/scripts/blender/otter.py`; mascot-otter-pen-half is
+mascot-otter-pen with its legs faded out by
+`.claude/skills/template-art/scripts/tools/fade-bottom.mjs`. The Kelpwell demo
+screens (`public/data/projects/kelpwell-glp1-screen-*.jpg`) are HTML written for
+this project and set in Inter, and the boards in Fredoka, Poppins and Inter
+Tight (all SIL Open Font License); the meal photo in the scan screen is listed in
+section 4. The app (Kelpwell), its otter mark, the doses, times, amounts and
+goals are made up. The medicines are named by their generic names (semaglutide,
+tirzepatide, dulaglutide, liraglutide), never by a brand, and no screen or board
 shows a real brand, shop or app.

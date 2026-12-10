@@ -144,6 +144,12 @@ interface Reading {
   riding: Map<string, Item>;
   /** Ids of the headline's words that the design set on pills (headlineWordsOnPills). */
   pillWords: Set<string>;
+  /**
+   * A ribbon's id to the ids of its words: a band drawn as a turned rectangle
+   * with words of its own group on it, set as a row. placeBands lays it
+   * behind them.
+   */
+  ribbons: Map<string, string[]>;
 }
 
 const area =(b: Bounds) => Math.max(0, b.width) * Math.max(0, b.height);
@@ -813,6 +819,22 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     settle();
   }
   const inKeptRow = new Set(keptRows.flatMap((row) => [...row.texts, ...row.graphics, ...[...row.attached.values()].flat()]));
+  // A ribbon: a band drawn as a turned rectangle, with words of its own group
+  // on it that are set as a row. Left at its own height down the artboard, it
+  // lost them: Kelpwell's turned band stayed under the headline on an iPad and
+  // hid its last line while its words moved down, and on a Mac its words went
+  // to the text column without it. Only a rectangle: made longer, a burst or a
+  // picture would be pulled out of shape.
+  const ribbons = new Map<string, string[]>();
+  for (const band of bands) {
+    const turnedRectangle =
+      band.el.type === 'shape' && (band.el as ShapeElementProps).shapeType === 'rectangle' && band.el.rotation % 360 !== 0;
+    if (!turnedRectangle || !band.el.groupId) continue;
+    const words = keptRows
+      .flatMap((row) => row.texts)
+      .filter((text) => text.el.groupId === band.el.groupId && coveredBy(text.box, band.box) >= 0.5);
+    if (words.length > 0) ribbons.set(band.el.id, words.map((word) => word.el.id));
+  }
   // Everything else, and whatever sits off the artboard, keeps near the edge
   // or corner it was near. Nothing is lost.
   const decor = items.filter(
@@ -836,6 +858,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     crossing,
     riding,
     pillWords: new Set([...wordsOnPills].map((word) => word.el.id)),
+    ribbons,
   };
 }
 
@@ -931,9 +954,52 @@ interface HeroMap {
 
 const mapY = (hero: HeroMap, y: number) => hero.to.y + (y - hero.from.y) * hero.k;
 
+/**
+ * A ribbon (readBoard) goes behind its words where the layout set them: as
+ * much thicker as their type grew, across the whole new artboard at its own
+ * turn, its middle line as far from theirs as in the design. False when its
+ * words were not set, or it is turned too far to cross the artboard, so it is
+ * placed as any band.
+ */
+function placeRibbon(ctx: Ctx, el: ArtboardElement): boolean {
+  const ids = ctx.r.ribbons.get(el.id);
+  if (!ids) return false;
+  const words = ctx.r.rows.flatMap((row) => row.texts).filter((item) => ids.includes(item.el.id));
+  const patches = words.map((item) => ctx.patches.get(item.el.id));
+  if (words.length === 0 || patches.some((patch) => !patch)) return false;
+  const turn = ((el.rotation || 0) * Math.PI) / 180;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  if (cos < 0.7) return false;
+  const before = union(words.map((item) => item.box));
+  const after = union(words.map((item, i) => boxAfter(item.el, patches[i]!)));
+  const k = patches[0]!.fontScale ?? after.height / Math.max(1, before.height);
+  const box = layoutBox(el);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  // How far the words' middle sat from the ribbon's middle line, across it.
+  const across = -(before.x + before.width / 2 - cx) * sin + (before.y + before.height / 2 - cy) * cos;
+  // Across the new artboard, with the design's overhang past its ends.
+  const overhang = Math.max(0, -box.x) + Math.max(0, box.x + box.width - ctx.r.width);
+  const length = (ctx.W2 + overhang * ctx.sx) / cos;
+  const thickness = box.height * k;
+  const cx2 = ctx.W2 / 2 + (cx - ctx.r.width / 2) * ctx.sx;
+  const wx2 = after.x + after.width / 2;
+  const wy2 = after.y + after.height / 2;
+  const cy2 = wy2 - (across * k + (wx2 - cx2) * sin) / cos;
+  const scale = el.scale || 1;
+  ctx.patches.set(el.id, {
+    position: { x: cx2 - length / 2, y: cy2 - thickness / 2 },
+    size: { width: length / scale, height: thickness / scale },
+    scale,
+  });
+  return true;
+}
+
 function placeBands(ctx: Ctx, hero: HeroMap | null) {
   const { r, H2, sx, sy } = ctx;
   for (const { el } of r.bands) {
+    if (placeRibbon(ctx, el)) continue;
     const box = layoutBox(el);
     const top = box.y;
     const bottom = box.y + box.height;
@@ -1328,9 +1394,14 @@ function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'sourc
   const { r } = ctx;
   if (row.rigid || row.texts.length !== 1 || row.texts.some((item) => item.el.rotation % 360 !== 0)) {
     // Kept as one piece: several texts side by side, a row of pictures, or a
-    // turned text, whose row box is its turned outline.
+    // turned text, whose row box is its turned outline. A ribbon's words
+    // (readBoard) are made smaller to fit the column, as on a banner: at the
+    // type's scale, Kelpwell's ran on under the phone beside the text column.
+    const onRibbon =
+      row.texts.length > 0 && row.texts.every((item) => [...r.ribbons.values()].some((ids) => ids.includes(item.el.id)));
+    const k = onRibbon ? Math.min(ft, column.width / Math.max(1, row.box.width)) : ft;
     const rowLeft = row.box.x;
-    const rowWidth2 = row.box.width * ft;
+    const rowWidth2 = row.box.width * k;
     const anchor = textAnchor(row.box, r.width);
     const left2 =
       alignTo === 'column'
@@ -1338,27 +1409,27 @@ function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'sourc
         : anchor === 'center'
           ? column.x + column.width / 2 - rowWidth2 / 2 + (row.box.x + row.box.width / 2 - r.width / 2) * ctx.sx
           : anchor === 'left'
-            ? column.x + fromEdge(ctx, rowLeft - column.sourceX, ft)
-            : column.x + column.width - fromEdge(ctx, column.sourceX + column.sourceWidth - (row.box.x + row.box.width), ft) - rowWidth2;
+            ? column.x + fromEdge(ctx, rowLeft - column.sourceX, k)
+            : column.x + column.width - fromEdge(ctx, column.sourceX + column.sourceWidth - (row.box.x + row.box.width), k) - rowWidth2;
     const texts: SizedText[] = row.texts.map((item) => {
       const box = layoutBox(item.el);
       return {
         item,
         box: {
-          x: left2 + (box.x - rowLeft) * ft,
-          y: (box.y - row.box.y) * ft,
-          width: box.width * ft,
-          height: box.height * ft,
+          x: left2 + (box.x - rowLeft) * k,
+          y: (box.y - row.box.y) * k,
+          width: box.width * k,
+          height: box.height * k,
         },
-        fontScale: ft,
+        fontScale: k,
       };
     });
     const attached = [...[...row.attached.values()].flat(), ...row.graphics].map((item) => ({
       item,
       patch: (rowTop: number) =>
-        uniformPatch(item.el, ft, { x: rowLeft, y: row.box.y }, { x: left2, y: rowTop }),
+        uniformPatch(item.el, k, { x: rowLeft, y: row.box.y }, { x: left2, y: rowTop }),
     }));
-    return { row, height: row.box.height * ft, texts, attached };
+    return { row, height: row.box.height * k, texts, attached };
   }
 
   const item = row.texts[0];
@@ -2025,12 +2096,22 @@ function followFrame(
  * edge nothing changes: the layouts already keep a frame that changed kind on
  * its side only when the design hung the phone there.
  *
+ * Words of the picture that the design kept above the bottom edge (`drawn`),
+ * and the cards of their group they sit on, come back onto the artboard with
+ * it, though they hang below the base: cards kept as drawn over a frame half
+ * as tall can reach past it (piecesOver). Brought back by the base alone,
+ * Kelpwell's next dose card, under the chart card, still ran 22 px off the
+ * bottom. Only words and their cards: brought back with every layer of the
+ * picture, the MacBook was made a third smaller for a backdrop drawn down to
+ * the bottom edge (Traceberry's rays, Clacksum's grid).
+ *
  * Returns the layers moved, and how much smaller each became.
  */
 function computersOnArtboard(
   read: Reading,
   swapped: SwappedFrames,
-  size: Size
+  size: Size,
+  drawn: ReadonlyMap<string, Bounds>
 ): { moved: Map<string, ArtboardElement>; shrink: Map<string, number> } {
   const moved = new Map<string, ArtboardElement>();
   const shrink = new Map<string, number>();
@@ -2073,7 +2154,28 @@ function computersOnArtboard(
     const top = Math.max(0, box.y);
     const height2 = Math.min(size.height, bottom) - top;
     if (height2 < 1) continue;
-    const k = Math.min(1, height2 / box.height);
+    let k = Math.min(1, height2 / box.height);
+    const words = [...group].filter((member) => now(member)?.type === 'text' && drawn.has(member));
+    const seat = drawn.get(id);
+    for (const member of group) {
+      const was = drawn.get(member);
+      const el = now(member);
+      // Drawn down to the bottom edge, it runs on past it by design.
+      if (!was || !el || was.y + was.height > size.height - 1) continue;
+      // Words, or a card that words of its own group sit on: not a backdrop
+      // bigger than the frame as drawn, nor a band across the artboard.
+      const card =
+        el.type !== 'text' &&
+        !!el.groupId &&
+        was.width < size.width * 0.92 &&
+        (!seat || area(was) <= area(seat)) &&
+        words.some((word) => now(word)?.groupId === el.groupId && coveredBy(drawn.get(word)!, was) >= 0.5);
+      if (el.type !== 'text' && !card) continue;
+      const at = elementVisualBounds(el);
+      // Each layer keeps its place in the picture, measured from the frame's top.
+      const reach = at.y + at.height - box.y;
+      if (at.y + at.height > size.height + 0.5 && reach > 0) k = Math.min(k, (size.height - top) / reach);
+    }
     if (k > 0.999) continue;
     const origin = { x: box.x + (box.width * (1 - k)) / 2, y: top };
     for (const member of group) {
@@ -2304,6 +2406,12 @@ export function planBoard(
   // A rider that was on the artboard in the design and that the swap carried
   // off it (a MacBook wider than the artboard, in the phone's seat) is the
   // frame's. Read as parked off the artboard, Calora's chip cards stayed off.
+  // So is a picture the design showed at least half of and the swap parked off
+  // the artboard: Kelpwell's otter leans in over the phone's top corner from
+  // past the left edge, went with that corner of the MacBook to past the edge,
+  // and was read as showing nothing there and left out of every rebuilt layout,
+  // as were Calora's plant and Dingly's trees. A glow or another shape stays
+  // parked: brought along, Lavish's background glow made the MacBook smaller.
   const carriedOff = new Set<string>();
   const boardBox: Bounds = { x: 0, y: 0, width: board.size.width, height: board.size.height };
   const designed = new Map(board.elements.map((el) => [el.id, el]));
@@ -2313,7 +2421,10 @@ export function planBoard(
       const was = designed.get(id);
       const is = now.get(id);
       if (fittedToFrame.has(id) || !was || !is || !hasCanvasBox(was)) continue;
-      if (coveredBy(elementVisualBounds(was), boardBox) >= 0.9 && coveredBy(elementVisualBounds(is), boardBox) < 0.9) carriedOff.add(id);
+      const shownBefore = coveredBy(elementVisualBounds(was), boardBox);
+      const shownAfter = coveredBy(elementVisualBounds(is), boardBox);
+      // 0.05: what readBoard takes for parked off the artboard.
+      if ((shownBefore >= 0.9 && shownAfter < 0.9) || (was.type === 'image' && shownBefore >= 0.5 && shownAfter < 0.05)) carriedOff.add(id);
     }
   }
   const drawn = new Map(board.elements.filter(hasCanvasBox).map((el) => [el.id, elementVisualBounds(el)]));
@@ -2323,7 +2434,7 @@ export function planBoard(
   // take their new boxes. Read off the smaller boxes, the text beside the
   // devices could be stacked over them, two rows swapped places, and a glow
   // was taken for the picture the board is about.
-  const lifted = computersOnArtboard(pickFrom, swapped, board.size);
+  const lifted = computersOnArtboard(pickFrom, swapped, board.size, drawn);
   let reading = pickFrom;
   if (lifted.moved.size > 0) {
     reading = withFittedHero(pickFrom, lifted.moved);

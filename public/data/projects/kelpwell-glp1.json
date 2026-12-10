@@ -1,0 +1,4793 @@
+{
+  "id": "template_kelpwell_glp1",
+  "name": "Kelpwell GLP-1 Tracker",
+  "description": "App Store & Play Store screenshots for a GLP-1 tracker, weight loss medication, injection reminder, dose log, protein and water tracker or health habit app. Soft lavender boards after a purple first one, heavy rounded Fredoka headlines in deep navy with a softer second line, tilted bands of features in Poppins, and a 3D otter on four of the five boards. Five boards: the app icon and name over a three-line headline, a band of features and the summary phone with its dose card lifted out, the otter winking from the bottom right corner; a column of medicine chips with green checks, staggered and turned, beside the otter holding an injection pen, with a vial in the top left corner and another in the bottom right; a dose reminder over the phone, with the dose level chart, its tooltip and the last and next dose cards lifted out over the treatment screen; a meal scan with the otter leaning in over the phone with a thumbs up, a protein card and a fiber card; and a band of goals over a grid of goal cards with a calorie ring and a health sync card with a button, while the otter drinks from a bottle. The chips, checks, cards, bars, rings, chart, tooltip, bands, reminder and buttons are shapes and text, so their colours and words change in the editor. The otter, the vials and the app icon are pictures from the Images palette (Mascots and 3D objects), and the screens in the phones are pictures: swap them for your own. The medicine names and doses, times and dates, amounts, goals, shares and the chart labels are samples, marked in the layer names, and so are the names and numbers on the screens.",
+  "previewImage": "/data/projects/previews/kelpwell-glp1.jpg",
+  "timestamp": "2026-12-09T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "kelpwell_1",
+      "name": "Your GLP-1 sidekick",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#6C57D6",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kw1_glow_top",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 250,
+            "y": -300
+          },
+          "size": {
+            "width": 706,
+            "height": 520
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 120,
+          "shapeType": "rectangle",
+          "fillColor": "#A898F2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 260
+        },
+        {
+          "id": "kw1_glow_low",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": -200,
+            "y": 1700
+          },
+          "size": {
+            "width": 1606,
+            "height": 1300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.95,
+          "blur": 160,
+          "shapeType": "rectangle",
+          "fillColor": "#C4B0FA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 600
+        },
+        {
+          "id": "kw1_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 372,
+            "y": 53
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 969,
+            "y": 72
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1016,
+            "y": 78
+          },
+          "size": {
+            "width": 6,
+            "height": 6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_4",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 781,
+            "y": 200
+          },
+          "size": {
+            "width": 10,
+            "height": 10
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_5",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 197,
+            "y": 271
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_6",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 978,
+            "y": 319
+          },
+          "size": {
+            "width": 6,
+            "height": 6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_7",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1046,
+            "y": 560
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_8",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 102,
+            "y": 733
+          },
+          "size": {
+            "width": 14,
+            "height": 14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_9",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1130,
+            "y": 985
+          },
+          "size": {
+            "width": 6,
+            "height": 6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_spark_10",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 1139,
+            "y": 1055
+          },
+          "size": {
+            "width": 10,
+            "height": 10
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.85,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 12,
+            "color": "rgba(255,255,255,0.9)"
+          },
+          "groupId": "kw1_sparkles",
+          "groupName": "Sparkles",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw1_band_bg",
+          "type": "shape",
+          "name": "Band",
+          "position": {
+            "x": -80,
+            "y": 766.1
+          },
+          "size": {
+            "width": 1366,
+            "height": 192
+          },
+          "rotation": -3.05,
+          "scale": 1,
+          "groupId": "kw1_band",
+          "groupName": "Feature band",
+          "shapeType": "rectangle",
+          "fillColor": "#9C86F6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#A28BFC",
+            "color2": "#9379F6",
+            "angle": 90
+          }
+        },
+        {
+          "id": "kw1_band_text",
+          "type": "text",
+          "name": "Features",
+          "position": {
+            "x": 28,
+            "y": 808.5
+          },
+          "size": {
+            "width": 1153,
+            "height": 95
+          },
+          "rotation": -3.05,
+          "scale": 1,
+          "groupId": "kw1_band",
+          "groupName": "Feature band",
+          "content": "SHOTS · MEALS · WATER · STEPS",
+          "fontSize": 18.9,
+          "color": "#FFF7FF",
+          "fontFamily": "Poppins",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.5
+        },
+        {
+          "id": "kw1_icon",
+          "type": "image",
+          "name": "App icon (library picture)",
+          "position": {
+            "x": 384,
+            "y": 63
+          },
+          "size": {
+            "width": 96,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw1_head",
+          "groupName": "Headline",
+          "imageSrc": "/elements/images/objects/object-otter-app-icon.png",
+          "objectFit": "contain",
+          "borderRadius": 24
+        },
+        {
+          "id": "kw1_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 502,
+            "y": 54.7
+          },
+          "size": {
+            "width": 374,
+            "height": 108
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw1_head",
+          "groupName": "Headline",
+          "content": "Kelpwell",
+          "fontSize": 24.9,
+          "color": "#FFFFFF",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw1_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 307.5,
+            "y": 143.1
+          },
+          "size": {
+            "width": 547,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 6,
+            "color": "rgba(48,32,140,0.5)"
+          },
+          "groupId": "kw1_head",
+          "groupName": "Headline",
+          "content": "Your",
+          "fontSize": 59.4,
+          "color": "#DCD4FB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.2,
+          "outlineColor": "#FBF8FF",
+          "outlineWidth": 0.9
+        },
+        {
+          "id": "kw1_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 258.5,
+            "y": 317.1
+          },
+          "size": {
+            "width": 707,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 6,
+            "color": "rgba(48,32,140,0.5)"
+          },
+          "groupId": "kw1_head",
+          "groupName": "Headline",
+          "content": "GLP-1",
+          "fontSize": 59.4,
+          "color": "#DCD4FB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 3.6,
+          "outlineColor": "#FBF8FF",
+          "outlineWidth": 0.9
+        },
+        {
+          "id": "kw1_title_3",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 166.5,
+            "y": 492.1
+          },
+          "size": {
+            "width": 874,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 6,
+            "color": "rgba(48,32,140,0.5)"
+          },
+          "groupId": "kw1_head",
+          "groupName": "Headline",
+          "content": "Sidekick",
+          "fontSize": 59.4,
+          "color": "#DCD4FB",
+          "fontFamily": "Fredoka",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.2,
+          "outlineColor": "#FBF8FF",
+          "outlineWidth": 0.9
+        },
+        {
+          "id": "kw1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 61.1,
+            "y": 962.6
+          },
+          "size": {
+            "width": 1045,
+            "height": 2195
+          },
+          "rotation": 3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 80,
+            "color": "rgba(60,40,140,0.22)"
+          },
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kelpwell-glp1-screen-summary.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14104A",
+          "notchColor": "transparent"
+        },
+        {
+          "id": "kw1_dose_bg",
+          "type": "shape",
+          "name": "Dose card",
+          "position": {
+            "x": 42.6,
+            "y": 1258.9
+          },
+          "size": {
+            "width": 1132,
+            "height": 394
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(60,40,140,0.35)"
+          },
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "shapeType": "rectangle",
+          "fillColor": "#483A9C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 60
+        },
+        {
+          "id": "kw1_dose_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 106.9,
+            "y": 1288.1
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "kw1_dose_icon",
+          "type": "shape",
+          "name": "Dose icon",
+          "position": {
+            "x": 127.9,
+            "y": 1309.1
+          },
+          "size": {
+            "width": 78,
+            "height": 78
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "shapeType": "custom-svg",
+          "fillColor": "#4636A0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 8,
+          "customPath": "M50 14V86M18.8 32L81.2 68M18.8 68L81.2 32",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11
+          }
+        },
+        {
+          "id": "kw1_dose_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 262.7,
+            "y": 1312.1
+          },
+          "size": {
+            "width": 600,
+            "height": 67
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "content": "Your dose is due",
+          "fontSize": 15.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.21
+        },
+        {
+          "id": "kw1_dose_med",
+          "type": "text",
+          "name": "Medicine and dose (sample)",
+          "position": {
+            "x": 260.1,
+            "y": 1385.3
+          },
+          "size": {
+            "width": 640,
+            "height": 50
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "content": "Semaglutide 0.5 mg · Weekly",
+          "fontSize": 11.4,
+          "color": "#DCD5FB",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.09
+        },
+        {
+          "id": "kw1_dose_time",
+          "type": "text",
+          "name": "Time (sample)",
+          "position": {
+            "x": 883.7,
+            "y": 1367.2
+          },
+          "size": {
+            "width": 240,
+            "height": 51
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "content": "8:30 PM",
+          "fontSize": 11.7,
+          "color": "#EEEAFE",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "right",
+          "lineHeight": 1,
+          "letterSpacing": 0.51
+        },
+        {
+          "id": "kw1_dose_btn",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 97.7,
+            "y": 1478.8
+          },
+          "size": {
+            "width": 1012,
+            "height": 129
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64.5
+        },
+        {
+          "id": "kw1_dose_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 345.2,
+            "y": 1515.1
+          },
+          "size": {
+            "width": 520,
+            "height": 56
+          },
+          "rotation": 3.2,
+          "scale": 1,
+          "groupId": "kw1_phone",
+          "groupName": "Phone and dose card",
+          "content": "Mark dose as taken",
+          "fontSize": 12.9,
+          "color": "#3F3483",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw1_otter",
+          "type": "image",
+          "name": "Otter (library picture)",
+          "position": {
+            "x": 308.4,
+            "y": 1855.3
+          },
+          "size": {
+            "width": 951.5,
+            "height": 848
+          },
+          "rotation": -2.6,
+          "scale": 1,
+          "groupId": "kw1_otter",
+          "groupName": "Otter",
+          "imageSrc": "/elements/images/mascots/mascot-otter-wink.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#7C66E3",
+        "color2": "#5C48C8",
+        "angle": 90
+      }
+    },
+    {
+      "id": "kelpwell_2",
+      "name": "Fits your GLP-1 plan",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#E5E1FA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kw2_vial_top",
+          "type": "image",
+          "name": "Blue vial (library picture)",
+          "position": {
+            "x": -79.6,
+            "y": -128.5
+          },
+          "size": {
+            "width": 433,
+            "height": 451.8
+          },
+          "rotation": 10.37,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-medicine-vial-blue.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kw2_otter",
+          "type": "image",
+          "name": "Otter (library picture)",
+          "position": {
+            "x": -54,
+            "y": 353.1
+          },
+          "size": {
+            "width": 658.8,
+            "height": 1303.1
+          },
+          "rotation": -0.62,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "imageSrc": "/elements/images/mascots/mascot-otter-pen-half.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "kw2_chip_1_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 410.7,
+            "y": 103.8
+          },
+          "size": {
+            "width": 707,
+            "height": 249
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.14)"
+          },
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw2_chip_1_text",
+          "type": "text",
+          "name": "Medicine (sample)",
+          "position": {
+            "x": 471.9,
+            "y": 174.1
+          },
+          "size": {
+            "width": 520,
+            "height": 115
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "content": "Tirzepatide",
+          "fontSize": 26.4,
+          "color": "#0D0B24",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_chip_1_check_bg",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 963.3,
+            "y": 158.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#20A029",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 19.36
+        },
+        {
+          "id": "kw2_chip_1_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 963.3,
+            "y": 158.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11.440000000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "kw2_chip_2_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 511.3,
+            "y": 448
+          },
+          "size": {
+            "width": 696,
+            "height": 249
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.14)"
+          },
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw2_chip_2_text",
+          "type": "text",
+          "name": "Medicine (sample)",
+          "position": {
+            "x": 573.4,
+            "y": 517.1
+          },
+          "size": {
+            "width": 508,
+            "height": 115
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "content": "Dulaglutide",
+          "fontSize": 26.4,
+          "color": "#0D0B24",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_chip_2_check_bg",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1069.6,
+            "y": 510.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#20A029",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 19.36
+        },
+        {
+          "id": "kw2_chip_2_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 1069.6,
+            "y": 510.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11.440000000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "kw2_chip_3_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 545,
+            "y": 789.5
+          },
+          "size": {
+            "width": 746,
+            "height": 249
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.14)"
+          },
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw2_chip_3_text",
+          "type": "text",
+          "name": "Medicine (sample)",
+          "position": {
+            "x": 608,
+            "y": 856.4
+          },
+          "size": {
+            "width": 557,
+            "height": 115
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "content": "Semaglutide",
+          "fontSize": 26.4,
+          "color": "#0D0B24",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_chip_3_check_bg",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1153,
+            "y": 869.5
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#20A029",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 19.36
+        },
+        {
+          "id": "kw2_chip_3_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 1153,
+            "y": 869.5
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11.440000000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "kw2_chip_4_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 492.4,
+            "y": 1119.3
+          },
+          "size": {
+            "width": 674,
+            "height": 249
+          },
+          "rotation": 4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.14)"
+          },
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw2_chip_4_text",
+          "type": "text",
+          "name": "Medicine (sample)",
+          "position": {
+            "x": 551.5,
+            "y": 1183.9
+          },
+          "size": {
+            "width": 489,
+            "height": 115
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "content": "Liraglutide",
+          "fontSize": 26.4,
+          "color": "#0D0B24",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_chip_4_check_bg",
+          "type": "shape",
+          "name": "Check",
+          "position": {
+            "x": 1012.9,
+            "y": 1215.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#20A029",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 19.36
+        },
+        {
+          "id": "kw2_chip_4_check_tick",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 1012.9,
+            "y": 1215.2
+          },
+          "size": {
+            "width": 88,
+            "height": 88
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11.440000000000001,
+          "customPath": "M27 52 L43 67 L74 35",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 14
+          }
+        },
+        {
+          "id": "kw2_chip_5_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 428.3,
+            "y": 1450.2
+          },
+          "size": {
+            "width": 629.4,
+            "height": 249
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.14)"
+          },
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw2_chip_5_text",
+          "type": "text",
+          "name": "Chip text",
+          "position": {
+            "x": 458.3,
+            "y": 1517.6
+          },
+          "size": {
+            "width": 569.4,
+            "height": 115
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw2_chips",
+          "groupName": "Otter and chips",
+          "content": "...and more",
+          "fontSize": 26.4,
+          "color": "#0D0B24",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 162.5,
+            "y": 1779
+          },
+          "size": {
+            "width": 889,
+            "height": 241
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_head",
+          "groupName": "Headline",
+          "content": "Fits your",
+          "fontSize": 55.5,
+          "color": "#150D45",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.6
+        },
+        {
+          "id": "kw2_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 76.5,
+            "y": 1964
+          },
+          "size": {
+            "width": 1055,
+            "height": 241
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_head",
+          "groupName": "Headline",
+          "content": "GLP-1 plan",
+          "fontSize": 55.5,
+          "color": "#150D45",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.2
+        },
+        {
+          "id": "kw2_sub_1",
+          "type": "text",
+          "name": "Subline",
+          "position": {
+            "x": 223.5,
+            "y": 2216.2
+          },
+          "size": {
+            "width": 759,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_head",
+          "groupName": "Headline",
+          "content": "Pens or pills,",
+          "fontSize": 36,
+          "color": "#5E5682",
+          "fontFamily": "Fredoka",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_sub_2",
+          "type": "text",
+          "name": "Subline",
+          "position": {
+            "x": 206.5,
+            "y": 2352.2
+          },
+          "size": {
+            "width": 787,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw2_head",
+          "groupName": "Headline",
+          "content": "any schedule",
+          "fontSize": 36,
+          "color": "#5E5682",
+          "fontFamily": "Fredoka",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw2_vial",
+          "type": "image",
+          "name": "Vial (library picture)",
+          "position": {
+            "x": 846.2,
+            "y": 2274.3
+          },
+          "size": {
+            "width": 462.6,
+            "height": 548.1
+          },
+          "rotation": -6.65,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-medicine-vial.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EDEBFE",
+        "color2": "#DDD8F7",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kelpwell_3",
+      "name": "Every shot on cue",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#E5E1FA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kw3_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 158.5,
+            "y": 52.4
+          },
+          "size": {
+            "width": 851,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Every shot",
+          "fontSize": 46.5,
+          "color": "#150D45",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 324,
+            "y": 204.4
+          },
+          "size": {
+            "width": 558,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "on cue",
+          "fontSize": 46.5,
+          "color": "#362D5F",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_note_back",
+          "type": "shape",
+          "name": "Reminder behind",
+          "position": {
+            "x": 159,
+            "y": 640
+          },
+          "size": {
+            "width": 888,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "shapeType": "rectangle",
+          "fillColor": "#A79DE6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "kw3_note_bg",
+          "type": "shape",
+          "name": "Reminder card",
+          "position": {
+            "x": 98,
+            "y": 505
+          },
+          "size": {
+            "width": 1008,
+            "height": 226
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 40,
+            "color": "rgba(60,40,140,0.2)"
+          },
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "shapeType": "rectangle",
+          "fillColor": "#7866DC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw3_note_icon",
+          "type": "image",
+          "name": "App icon (library picture)",
+          "position": {
+            "x": 146,
+            "y": 548
+          },
+          "size": {
+            "width": 140,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "imageSrc": "/elements/images/objects/object-otter-app-icon.png",
+          "objectFit": "contain",
+          "borderRadius": 34
+        },
+        {
+          "id": "kw3_note_title",
+          "type": "text",
+          "name": "Reminder title",
+          "position": {
+            "x": 323,
+            "y": 543.8
+          },
+          "size": {
+            "width": 560,
+            "height": 65
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "content": "Shot reminder",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.15
+        },
+        {
+          "id": "kw3_note_text",
+          "type": "text",
+          "name": "Reminder text (sample)",
+          "position": {
+            "x": 324,
+            "y": 620.9
+          },
+          "size": {
+            "width": 700,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "content": "Your 0.5 mg dose is due tonight",
+          "fontSize": 13.7,
+          "color": "#F1EEFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_note_time",
+          "type": "text",
+          "name": "Time",
+          "position": {
+            "x": 896,
+            "y": 544.3
+          },
+          "size": {
+            "width": 160,
+            "height": 65
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_note",
+          "groupName": "Reminder",
+          "content": "now",
+          "fontSize": 15,
+          "color": "#C9C0F6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 80,
+            "y": 837
+          },
+          "size": {
+            "width": 1045,
+            "height": 2195
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 80,
+            "color": "rgba(60,40,140,0.22)"
+          },
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kelpwell-glp1-screen-treatment.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14104A",
+          "notchColor": "transparent"
+        },
+        {
+          "id": "kw3_last_bg",
+          "type": "shape",
+          "name": "Last dose card",
+          "position": {
+            "x": 81,
+            "y": 1910
+          },
+          "size": {
+            "width": 499,
+            "height": 478
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 28,
+            "blur": 110,
+            "color": "rgba(60,40,140,0.2)"
+          },
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "kw3_last_icon",
+          "type": "shape",
+          "name": "Dose icon",
+          "position": {
+            "x": 106,
+            "y": 1949.3
+          },
+          "size": {
+            "width": 55,
+            "height": 55
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#6B57D8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6.5,
+          "customPath": "M50 14V86M18.8 32L81.2 68M18.8 68L81.2 32",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11.8
+          }
+        },
+        {
+          "id": "kw3_last_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 180.1,
+            "y": 1932.3
+          },
+          "size": {
+            "width": 380,
+            "height": 54
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Last dose",
+          "fontSize": 12.3,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.79
+        },
+        {
+          "id": "kw3_last_dose",
+          "type": "text",
+          "name": "Dose (sample)",
+          "position": {
+            "x": 116.7,
+            "y": 2054.1
+          },
+          "size": {
+            "width": 420,
+            "height": 90
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "0.5 mg",
+          "fontSize": 20.6,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.78
+        },
+        {
+          "id": "kw3_last_med",
+          "type": "text",
+          "name": "Medicine (sample)",
+          "position": {
+            "x": 119.5,
+            "y": 2144.3
+          },
+          "size": {
+            "width": 420,
+            "height": 52
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Semaglutide",
+          "fontSize": 11.8,
+          "color": "#8A88A0",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.21
+        },
+        {
+          "id": "kw3_last_time",
+          "type": "text",
+          "name": "Dose time (sample)",
+          "position": {
+            "x": 125,
+            "y": 2214.4
+          },
+          "size": {
+            "width": 440,
+            "height": 39
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Fri, Mar 6 · 8:30 PM",
+          "fontSize": 8.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.67
+        },
+        {
+          "id": "kw3_next_bg",
+          "type": "shape",
+          "name": "Next dose card",
+          "position": {
+            "x": 626,
+            "y": 1954
+          },
+          "size": {
+            "width": 501,
+            "height": 503
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 28,
+            "blur": 110,
+            "color": "rgba(60,40,140,0.2)"
+          },
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "kw3_next_icon",
+          "type": "shape",
+          "name": "Clock icon",
+          "position": {
+            "x": 676.6,
+            "y": 1992.8
+          },
+          "size": {
+            "width": 53,
+            "height": 53
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#6B57D8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6 50 A44 44 0 1 0 94 50 A44 44 0 1 0 6 50 ZM14 50 A36 36 0 1 0 86 50 A36 36 0 1 0 14 50 ZM47 26 H53 V53 H47 ZM47 47 H69 V53 H47 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "kw3_next_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 749.6,
+            "y": 2008.9
+          },
+          "size": {
+            "width": 380,
+            "height": 54
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Next dose",
+          "fontSize": 12.3,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.82
+        },
+        {
+          "id": "kw3_next_time",
+          "type": "text",
+          "name": "Dose time (sample)",
+          "position": {
+            "x": 671.4,
+            "y": 2080
+          },
+          "size": {
+            "width": 440,
+            "height": 39
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Mar 13 · 8:30 PM",
+          "fontSize": 8.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.67
+        },
+        {
+          "id": "kw3_next_ring_track",
+          "type": "shape",
+          "name": "Ring track",
+          "position": {
+            "x": 742.9,
+            "y": 2156.2
+          },
+          "size": {
+            "width": 253,
+            "height": 253
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#ECE8FB",
+          "strokeWidth": 23
+        },
+        {
+          "id": "kw3_next_ring_arc",
+          "type": "shape",
+          "name": "Ring (sample)",
+          "position": {
+            "x": 742.9,
+            "y": 2156.2
+          },
+          "size": {
+            "width": 253,
+            "height": 253
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#7462DC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 23,
+          "customPath": "M50 4.55 A45.45 45.45 0 1 1 7.74 33.27",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9.090909090909092
+          }
+        },
+        {
+          "id": "kw3_next_left",
+          "type": "text",
+          "name": "Time left (sample)",
+          "position": {
+            "x": 762.6,
+            "y": 2251.9
+          },
+          "size": {
+            "width": 220,
+            "height": 74
+          },
+          "rotation": 4.5,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "1d 8h",
+          "fontSize": 17,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.72
+        },
+        {
+          "id": "kw3_chart_bg",
+          "type": "shape",
+          "name": "Dose level card",
+          "position": {
+            "x": 48,
+            "y": 1132
+          },
+          "size": {
+            "width": 1108,
+            "height": 787
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 70,
+            "color": "rgba(60,40,140,0.16)"
+          },
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "kw3_chart_icon",
+          "type": "shape",
+          "name": "Pulse icon",
+          "position": {
+            "x": 100,
+            "y": 1196
+          },
+          "size": {
+            "width": 54,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#6152C4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.6,
+          "customPath": "M6.3 20L17.6 29.3L26.9 5.6L36.8 29.3L48.8 19.4",
+          "specialProps": {
+            "viewBox": "0 0 54 34",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4.6
+          }
+        },
+        {
+          "id": "kw3_chart_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 181,
+            "y": 1173.8
+          },
+          "size": {
+            "width": 500,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Absorption Level",
+          "fontSize": 17.4,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.42
+        },
+        {
+          "id": "kw3_info_ring",
+          "type": "shape",
+          "name": "Info icon",
+          "position": {
+            "x": 659.5,
+            "y": 1191.5
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C4C3CF",
+          "strokeWidth": 3.2
+        },
+        {
+          "id": "kw3_info_stem",
+          "type": "shape",
+          "name": "Info icon",
+          "position": {
+            "x": 679.8,
+            "y": 1208
+          },
+          "size": {
+            "width": 3.4,
+            "height": 15
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#C4C3CF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 1.7
+        },
+        {
+          "id": "kw3_info_dot",
+          "type": "shape",
+          "name": "Info icon",
+          "position": {
+            "x": 679.2,
+            "y": 1200.5
+          },
+          "size": {
+            "width": 4.6,
+            "height": 4.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "circle",
+          "fillColor": "#C4C3CF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw3_seg_bg",
+          "type": "shape",
+          "name": "Range switch",
+          "position": {
+            "x": 838,
+            "y": 1186
+          },
+          "size": {
+            "width": 262,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#F1F0F6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 26
+        },
+        {
+          "id": "kw3_seg_on",
+          "type": "shape",
+          "name": "Range picked",
+          "position": {
+            "x": 846,
+            "y": 1194
+          },
+          "size": {
+            "width": 118,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 2,
+            "blur": 6,
+            "color": "rgba(60,40,140,0.1)"
+          },
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 20
+        },
+        {
+          "id": "kw3_seg_7",
+          "type": "text",
+          "name": "Range",
+          "position": {
+            "x": 853,
+            "y": 1195.1
+          },
+          "size": {
+            "width": 110,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "7d",
+          "fontSize": 11.4,
+          "color": "#6B57D8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_seg_30",
+          "type": "text",
+          "name": "Range",
+          "position": {
+            "x": 983,
+            "y": 1195.1
+          },
+          "size": {
+            "width": 110,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "30d",
+          "fontSize": 11.4,
+          "color": "#6E6C85",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_axis_1",
+          "type": "text",
+          "name": "Axis label (sample)",
+          "position": {
+            "x": 28,
+            "y": 1388.5
+          },
+          "size": {
+            "width": 150,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "0.5 mg",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_axis_2",
+          "type": "text",
+          "name": "Axis label (sample)",
+          "position": {
+            "x": 28,
+            "y": 1503.1
+          },
+          "size": {
+            "width": 150,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "0.4",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_axis_3",
+          "type": "text",
+          "name": "Axis label (sample)",
+          "position": {
+            "x": 28,
+            "y": 1617.7
+          },
+          "size": {
+            "width": 150,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "0.3",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_axis_4",
+          "type": "text",
+          "name": "Axis label (sample)",
+          "position": {
+            "x": 28,
+            "y": 1732.3
+          },
+          "size": {
+            "width": 150,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "0.2",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_grid_1",
+          "type": "shape",
+          "name": "Grid line",
+          "position": {
+            "x": 197,
+            "y": 1409
+          },
+          "size": {
+            "width": 913,
+            "height": 3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(36,32,80,0.07)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw3_grid_2",
+          "type": "shape",
+          "name": "Grid line",
+          "position": {
+            "x": 197,
+            "y": 1525.5
+          },
+          "size": {
+            "width": 913,
+            "height": 3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(36,32,80,0.07)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw3_grid_3",
+          "type": "shape",
+          "name": "Grid line",
+          "position": {
+            "x": 197,
+            "y": 1640
+          },
+          "size": {
+            "width": 913,
+            "height": 3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(36,32,80,0.07)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw3_grid_4",
+          "type": "shape",
+          "name": "Grid line",
+          "position": {
+            "x": 197,
+            "y": 1755.5
+          },
+          "size": {
+            "width": 913,
+            "height": 3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(36,32,80,0.07)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw3_area",
+          "type": "shape",
+          "name": "Chart area",
+          "position": {
+            "x": 186,
+            "y": 1390
+          },
+          "size": {
+            "width": 930,
+            "height": 430
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "rgba(97,82,196,0.1)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12.5 336C16.7 332.5 20.8 329.9 25 325.5C30 320.3 35 315.8 40 306C45 296.2 50 280.7 55 266.5C60 252.3 65 234.8 70 221C75 207.3 80 196.1 85 184C90 171.9 95 160.6 100 148.5C105 136.4 110 122.9 115 111.5C118.3 103.9 121.7 96.2 125 90C129 82.6 133 77.3 137 72C142 65.3 147 59.8 152 55C157 50.2 162 46.5 167 43C172 39.5 177 36.5 182 34C190 30 198 27.6 206 26C214 24.4 222 24.5 230 24.5C234.7 24.5 239.3 25.8 244 27C248 28 252 29.4 256 31C260 32.6 264 34.5 268 36.5C275 39.9 282 43.9 289 48C296 52.1 303 56.4 310 61C328 72.8 346 86.3 364 102C380.7 116.6 397.3 134.7 414 151C430.7 167.3 447.3 185.9 464 200C481.3 214.6 498.7 224.4 516 236.5C527.3 244.4 538.7 252.7 550 260C560 266.4 570 272.3 580 277.9C590 283.5 600 288.7 610 293.6C620 298.5 630 303 640 307.2C650 311.5 660 315.4 670 319.1C680 322.8 690 326.3 700 329.5C710 332.8 720 335.8 730 338.6C740 341.4 750 344 760 346.5C770 349 780 351.3 790 353.4C800 355.6 810 357.5 820 359.4C830 361.3 840 363 850 364.6C860 366.2 870 367.8 880 369.2C892.3 371 904.7 372.5 917 374.1L919 374V421.5H8V336Z",
+          "specialProps": {
+            "viewBox": "0 0 930 430"
+          }
+        },
+        {
+          "id": "kw3_curve",
+          "type": "shape",
+          "name": "Dose curve (sample)",
+          "position": {
+            "x": 186,
+            "y": 1390
+          },
+          "size": {
+            "width": 930,
+            "height": 430
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#6152C4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6.5,
+          "customPath": "M12.5 336C16.7 332.5 20.8 329.9 25 325.5C30 320.3 35 315.8 40 306C45 296.2 50 280.7 55 266.5C60 252.3 65 234.8 70 221C75 207.3 80 196.1 85 184C90 171.9 95 160.6 100 148.5C105 136.4 110 122.9 115 111.5C118.3 103.9 121.7 96.2 125 90C129 82.6 133 77.3 137 72C142 65.3 147 59.8 152 55C157 50.2 162 46.5 167 43C172 39.5 177 36.5 182 34C190 30 198 27.6 206 26C214 24.4 222 24.5 230 24.5C234.7 24.5 239.3 25.8 244 27C248 28 252 29.4 256 31C260 32.6 264 34.5 268 36.5C275 39.9 282 43.9 289 48C296 52.1 303 56.4 310 61C328 72.8 346 86.3 364 102C380.7 116.6 397.3 134.7 414 151C430.7 167.3 447.3 185.9 464 200C481.3 214.6 498.7 224.4 516 236.5C527.3 244.4 538.7 252.7 550 260C560 266.4 570 272.3 580 277.9C590 283.5 600 288.7 610 293.6C620 298.5 630 303 640 307.2C650 311.5 660 315.4 670 319.1C680 322.8 690 326.3 700 329.5C710 332.8 720 335.8 730 338.6C740 341.4 750 344 760 346.5C770 349 780 351.3 790 353.4C800 355.6 810 357.5 820 359.4C830 361.3 840 363 850 364.6C860 366.2 870 367.8 880 369.2C892.3 371 904.7 372.5 917 374.1",
+          "specialProps": {
+            "viewBox": "0 0 930 430",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6.5
+          }
+        },
+        {
+          "id": "kw3_dash",
+          "type": "shape",
+          "name": "Dose line",
+          "position": {
+            "x": 385,
+            "y": 1625
+          },
+          "size": {
+            "width": 4,
+            "height": 190
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#5D5990",
+          "strokeColor": "#17171C",
+          "strokeWidth": 3,
+          "customPath": "M2 0v14M2 25.1v14M2 50.2v14M2 75.3v14M2 100.4v14M2 125.5v14M2 150.6v14M2 175.7v14",
+          "specialProps": {
+            "viewBox": "0 0 4 190",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3
+          }
+        },
+        {
+          "id": "kw3_dot",
+          "type": "shape",
+          "name": "Dose dot",
+          "position": {
+            "x": 362.8,
+            "y": 1386.3
+          },
+          "size": {
+            "width": 47,
+            "height": 47
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#6152C4",
+          "strokeWidth": 7
+        },
+        {
+          "id": "kw3_tip_bg",
+          "type": "shape",
+          "name": "Tooltip",
+          "position": {
+            "x": 321,
+            "y": 1462
+          },
+          "size": {
+            "width": 413,
+            "height": 158
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(60,40,140,0.25)"
+          },
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "rectangle",
+          "fillColor": "#6152C4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "kw3_tip_point",
+          "type": "shape",
+          "name": "Tooltip pointer",
+          "position": {
+            "x": 373.8,
+            "y": 1442
+          },
+          "size": {
+            "width": 27.4,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#6152C4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M0 24L12.4 1.2Q13.7-1.4 15 1.2L27.4 24Z",
+          "specialProps": {
+            "viewBox": "0 0 27.4 24"
+          }
+        },
+        {
+          "id": "kw3_tip_date",
+          "type": "text",
+          "name": "Dose time (sample)",
+          "position": {
+            "x": 329,
+            "y": 1489.8
+          },
+          "size": {
+            "width": 400,
+            "height": 37
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Fri, Mar 6 · 8:30 PM",
+          "fontSize": 8.4,
+          "color": "#DCD6FB",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.9
+        },
+        {
+          "id": "kw3_tip_dose",
+          "type": "text",
+          "name": "Medicine and dose (sample)",
+          "position": {
+            "x": 322.5,
+            "y": 1537.2
+          },
+          "size": {
+            "width": 410,
+            "height": 55
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Semaglutide 0.5 mg",
+          "fontSize": 12.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_1",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 198,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Thu",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_2",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 328.5,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Fri",
+          "fontSize": 9.9,
+          "color": "#6B57D8",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_3",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 459,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Sat",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_4",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 589.5,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Sun",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_5",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 720,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Mon",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_6",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 850.5,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Tue",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw3_day_7",
+          "type": "text",
+          "name": "Day",
+          "position": {
+            "x": 981,
+            "y": 1831.5
+          },
+          "size": {
+            "width": 120,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw3_cards",
+          "groupName": "Chart and dose cards",
+          "content": "Wed",
+          "fontSize": 9.9,
+          "color": "#A3A1B6",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EDEBFE",
+        "color2": "#DDD8F7",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kelpwell_4",
+      "name": "Macros by photo",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#E5E1FA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kw4_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 280.5,
+            "y": 52.4
+          },
+          "size": {
+            "width": 607,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Macros",
+          "fontSize": 46.5,
+          "color": "#150D45",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 244,
+            "y": 204.4
+          },
+          "size": {
+            "width": 718,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "by photo",
+          "fontSize": 46.5,
+          "color": "#362D5F",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 80,
+            "y": 522
+          },
+          "size": {
+            "width": 1045,
+            "height": 2195
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 30,
+            "blur": 80,
+            "color": "rgba(60,40,140,0.22)"
+          },
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/kelpwell-glp1-screen-scan.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#14104A",
+          "notchColor": "transparent"
+        },
+        {
+          "id": "kw4_pro_bg",
+          "type": "shape",
+          "name": "Protein card",
+          "position": {
+            "x": 719.5,
+            "y": 504
+          },
+          "size": {
+            "width": 570,
+            "height": 418.5
+          },
+          "rotation": 6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 60,
+            "color": "rgba(60,40,140,0.18)"
+          },
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 58
+        },
+        {
+          "id": "kw4_pro_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 788.2,
+            "y": 550.4
+          },
+          "size": {
+            "width": 300,
+            "height": 41
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "PROTEIN",
+          "fontSize": 9.4,
+          "color": "#565A58",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.17
+        },
+        {
+          "id": "kw4_pro_amount",
+          "type": "text",
+          "name": "Protein added (sample)",
+          "position": {
+            "x": 777.6,
+            "y": 600.9
+          },
+          "size": {
+            "width": 190,
+            "height": 98
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "+38",
+          "fontSize": 22.6,
+          "color": "#A04E14",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.75
+        },
+        {
+          "id": "kw4_pro_unit",
+          "type": "text",
+          "name": "Unit",
+          "position": {
+            "x": 933.5,
+            "y": 645
+          },
+          "size": {
+            "width": 50,
+            "height": 54
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "g",
+          "fontSize": 12.3,
+          "color": "#525655",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_pro_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 769.6,
+            "y": 748
+          },
+          "size": {
+            "width": 426.4,
+            "height": 27.5
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#EEEEEE",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 13.75
+        },
+        {
+          "id": "kw4_pro_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 769.7,
+            "y": 745.8
+          },
+          "size": {
+            "width": 383.8,
+            "height": 27.5
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FB8A3C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 13.75
+        },
+        {
+          "id": "kw4_pro_of",
+          "type": "text",
+          "name": "Protein today (sample)",
+          "position": {
+            "x": 761.8,
+            "y": 800.1
+          },
+          "size": {
+            "width": 340,
+            "height": 46
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "90 of 100 g",
+          "fontSize": 10.6,
+          "color": "#7A7E7C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_fib_bg",
+          "type": "shape",
+          "name": "Fiber card",
+          "position": {
+            "x": -91,
+            "y": 1705.5
+          },
+          "size": {
+            "width": 569.1,
+            "height": 391.8
+          },
+          "rotation": -6,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 22,
+            "blur": 60,
+            "color": "rgba(60,40,140,0.18)"
+          },
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "kw4_fib_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 10.3,
+            "y": 1758.6
+          },
+          "size": {
+            "width": 260,
+            "height": 41
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "FIBER",
+          "fontSize": 9.5,
+          "color": "#767979",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.81
+        },
+        {
+          "id": "kw4_fib_amount",
+          "type": "text",
+          "name": "Fiber added (sample)",
+          "position": {
+            "x": 18,
+            "y": 1814.7
+          },
+          "size": {
+            "width": 170,
+            "height": 94
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "+14",
+          "fontSize": 21.6,
+          "color": "#106553",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.6
+        },
+        {
+          "id": "kw4_fib_unit",
+          "type": "text",
+          "name": "Unit",
+          "position": {
+            "x": 153.4,
+            "y": 1844.6
+          },
+          "size": {
+            "width": 50,
+            "height": 54
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "g",
+          "fontSize": 12.3,
+          "color": "#59605E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_fib_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 29,
+            "y": 1933.2
+          },
+          "size": {
+            "width": 400.9,
+            "height": 26.6
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#EEEEEE",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 13.3
+        },
+        {
+          "id": "kw4_fib_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 29.1,
+            "y": 1936.6
+          },
+          "size": {
+            "width": 336.8,
+            "height": 26.6
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "shapeType": "rectangle",
+          "fillColor": "#2EC3B5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 13.3
+        },
+        {
+          "id": "kw4_fib_of",
+          "type": "text",
+          "name": "Fiber today (sample)",
+          "position": {
+            "x": 36.3,
+            "y": 1985.7
+          },
+          "size": {
+            "width": 320,
+            "height": 46
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "kw4_phone",
+          "groupName": "Phone and cards",
+          "content": "21 of 25 g",
+          "fontSize": 10.6,
+          "color": "#7A7E7C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw4_otter",
+          "type": "image",
+          "name": "Otter (library picture)",
+          "position": {
+            "x": -291.5,
+            "y": 386.6
+          },
+          "size": {
+            "width": 744.5,
+            "height": 846.1
+          },
+          "rotation": -5.72,
+          "scale": 1,
+          "groupId": "kw4_otter",
+          "groupName": "Otter",
+          "imageSrc": "/elements/images/mascots/mascot-otter-lean.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EDEBFE",
+        "color2": "#DDD8F7",
+        "angle": 180
+      }
+    },
+    {
+      "id": "kelpwell_5",
+      "name": "Smart habits count",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#E5E1FA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "kw5_band_bg",
+          "type": "shape",
+          "name": "Band",
+          "position": {
+            "x": -80,
+            "y": 504.5
+          },
+          "size": {
+            "width": 1366,
+            "height": 203
+          },
+          "rotation": 2.95,
+          "scale": 1,
+          "groupId": "kw5_band",
+          "groupName": "Goal band",
+          "shapeType": "rectangle",
+          "fillColor": "#CDC7F5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw5_band_text",
+          "type": "text",
+          "name": "Goals",
+          "position": {
+            "x": -14.9,
+            "y": 555.9
+          },
+          "size": {
+            "width": 1238,
+            "height": 93
+          },
+          "rotation": 2.95,
+          "scale": 1,
+          "groupId": "kw5_band",
+          "groupName": "Goal band",
+          "content": "WATER · PROTEIN · FIBER · ACTIVITY",
+          "fontSize": 18.6,
+          "color": "#5B509D",
+          "fontFamily": "Poppins",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.14
+        },
+        {
+          "id": "kw5_title_1",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 85.5,
+            "y": 52.4
+          },
+          "size": {
+            "width": 997,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Smart habits",
+          "fontSize": 46.5,
+          "color": "#150D45",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_title_2",
+          "type": "text",
+          "name": "Title",
+          "position": {
+            "x": 351.5,
+            "y": 204.4
+          },
+          "size": {
+            "width": 503,
+            "height": 202
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "count",
+          "fontSize": 46.5,
+          "color": "#362D5F",
+          "fontFamily": "Fredoka",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_cal_bg",
+          "type": "shape",
+          "name": "Calories card",
+          "position": {
+            "x": 40,
+            "y": 778
+          },
+          "size": {
+            "width": 1108,
+            "height": 390
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.13)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "kw5_cal_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 87,
+            "y": 825
+          },
+          "size": {
+            "width": 104,
+            "height": 104
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FDE8EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 31.2
+        },
+        {
+          "id": "kw5_cal_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 111,
+            "y": 849
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#F0506E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C56 18 70 26 76 42 C82 58 76 76 60 86 C64 78 62 68 54 62 C56 72 50 80 42 84 C30 78 24 64 30 52 C24 58 22 66 24 74 C14 62 14 44 24 32 C32 22 44 16 50 4 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_cal_label",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 230,
+            "y": 846.7
+          },
+          "size": {
+            "width": 400,
+            "height": 75
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Calories",
+          "fontSize": 17.1,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.63
+        },
+        {
+          "id": "kw5_cal_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 84,
+            "y": 967.3
+          },
+          "size": {
+            "width": 300,
+            "height": 110
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "1,140",
+          "fontSize": 25.2,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_cal_of",
+          "type": "text",
+          "name": "Goal (sample)",
+          "position": {
+            "x": 295.6,
+            "y": 999.2
+          },
+          "size": {
+            "width": 340,
+            "height": 69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "/ 1,650 cal",
+          "fontSize": 15.9,
+          "color": "#6A687E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_cal_left",
+          "type": "text",
+          "name": "Left today (sample)",
+          "position": {
+            "x": 86,
+            "y": 1085.1
+          },
+          "size": {
+            "width": 420,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "510 remaining",
+          "fontSize": 11.4,
+          "color": "#5E5B72",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.75
+        },
+        {
+          "id": "kw5_cal_ring_track",
+          "type": "shape",
+          "name": "Ring track",
+          "position": {
+            "x": 854,
+            "y": 854
+          },
+          "size": {
+            "width": 236,
+            "height": 236
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#F4F2F8",
+          "strokeWidth": 28
+        },
+        {
+          "id": "kw5_cal_ring_arc",
+          "type": "shape",
+          "name": "Ring (sample)",
+          "position": {
+            "x": 854,
+            "y": 854
+          },
+          "size": {
+            "width": 236,
+            "height": 236
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#F0506E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 28,
+          "customPath": "M50 5.93 A44.07 44.07 0 1 1 9.03 66.22",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 11.864406779661017
+          }
+        },
+        {
+          "id": "kw5_cal_pct",
+          "type": "text",
+          "name": "Share (sample)",
+          "position": {
+            "x": 882,
+            "y": 936.8
+          },
+          "size": {
+            "width": 180,
+            "height": 71
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "69%",
+          "fontSize": 16.2,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_water_bg",
+          "type": "shape",
+          "name": "Water card",
+          "position": {
+            "x": -11,
+            "y": 1151
+          },
+          "size": {
+            "width": 650,
+            "height": 484
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.13)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 57.5
+        },
+        {
+          "id": "kw5_water_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 23.7,
+            "y": 1221.8
+          },
+          "size": {
+            "width": 120,
+            "height": 120
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E6F0FB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 36
+        },
+        {
+          "id": "kw5_water_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 55,
+            "y": 1253.1
+          },
+          "size": {
+            "width": 57.5,
+            "height": 57.5
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#3B82D6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C56 22 84 40 84 62 A34 34 0 0 1 16 62 C16 40 44 22 50 4 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_water_plus_bg",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 448.4,
+            "y": 1179.7
+          },
+          "size": {
+            "width": 125,
+            "height": 125
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "circle",
+          "fillColor": "#F2F1F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw5_water_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 487.2,
+            "y": 1218.5
+          },
+          "size": {
+            "width": 47.5,
+            "height": 47.5
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#16152B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M42 10 H58 V42 H90 V58 H58 V90 H42 V58 H10 V42 H42 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_water_label",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 32.5,
+            "y": 1354
+          },
+          "size": {
+            "width": 558,
+            "height": 67
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Water",
+          "fontSize": 15.4,
+          "color": "#4A4860",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.79
+        },
+        {
+          "id": "kw5_water_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 40.6,
+            "y": 1431.6
+          },
+          "size": {
+            "width": 375,
+            "height": 95
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "1,500",
+          "fontSize": 21.8,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_water_of",
+          "type": "text",
+          "name": "Goal (sample)",
+          "position": {
+            "x": 247,
+            "y": 1438.7
+          },
+          "size": {
+            "width": 400,
+            "height": 63
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "/ 2,500 ml",
+          "fontSize": 14.4,
+          "color": "#6A687E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.56
+        },
+        {
+          "id": "kw5_water_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 49.2,
+            "y": 1537.8
+          },
+          "size": {
+            "width": 558,
+            "height": 17.5
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#ECEAF3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8.75
+        },
+        {
+          "id": "kw5_water_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 49.7,
+            "y": 1548.1
+          },
+          "size": {
+            "width": 334.8,
+            "height": 17.5
+          },
+          "rotation": -5.3,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#3B82D6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8.75
+        },
+        {
+          "id": "kw5_protein_bg",
+          "type": "shape",
+          "name": "Protein card",
+          "position": {
+            "x": 640,
+            "y": 1214
+          },
+          "size": {
+            "width": 560,
+            "height": 399
+          },
+          "rotation": 2,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.13)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 47.38
+        },
+        {
+          "id": "kw5_protein_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 689.9,
+            "y": 1248.8
+          },
+          "size": {
+            "width": 98.9,
+            "height": 98.9
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FDF0E2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 29.663999999999998
+        },
+        {
+          "id": "kw5_protein_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 715.7,
+            "y": 1274.6
+          },
+          "size": {
+            "width": 47.4,
+            "height": 47.4
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#F08A24",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 3c3.6 0 6.5 5.6 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.6 8.4 3 12 3z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "kw5_protein_plus_bg",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 1057.4,
+            "y": 1259.6
+          },
+          "size": {
+            "width": 103,
+            "height": 103
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "circle",
+          "fillColor": "#F2F1F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw5_protein_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 1089.4,
+            "y": 1291.6
+          },
+          "size": {
+            "width": 39.1,
+            "height": 39.1
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#16152B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M42 10 H58 V42 H90 V58 H58 V90 H42 V58 H10 V42 H42 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_protein_label",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 684.2,
+            "y": 1381.1
+          },
+          "size": {
+            "width": 468,
+            "height": 55
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Protein",
+          "fontSize": 12.7,
+          "color": "#4A4860",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.65
+        },
+        {
+          "id": "kw5_protein_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 681.8,
+            "y": 1435.6
+          },
+          "size": {
+            "width": 309,
+            "height": 78
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "64",
+          "fontSize": 17.9,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_protein_of",
+          "type": "text",
+          "name": "Goal (sample)",
+          "position": {
+            "x": 769.9,
+            "y": 1461.5
+          },
+          "size": {
+            "width": 329.6,
+            "height": 52
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "/ 90 g",
+          "fontSize": 11.9,
+          "color": "#6A687E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.46
+        },
+        {
+          "id": "kw5_protein_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 681.6,
+            "y": 1533.2
+          },
+          "size": {
+            "width": 468,
+            "height": 14.4
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#ECEAF3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7.21
+        },
+        {
+          "id": "kw5_protein_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 681.6,
+            "y": 1530.9
+          },
+          "size": {
+            "width": 332.3,
+            "height": 14.4
+          },
+          "rotation": 2,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#F08A24",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7.21
+        },
+        {
+          "id": "kw5_activity_bg",
+          "type": "shape",
+          "name": "Activity card",
+          "position": {
+            "x": 39,
+            "y": 1648
+          },
+          "size": {
+            "width": 538,
+            "height": 387
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.13)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 46
+        },
+        {
+          "id": "kw5_activity_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 85,
+            "y": 1688
+          },
+          "size": {
+            "width": 96,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#EEF6E4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 28.799999999999997
+        },
+        {
+          "id": "kw5_activity_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 110,
+            "y": 1713
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#74B33C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M2.1999999999999993 8.4a4.4 6.6 0 1 0 8.8 0a4.4 6.6 0 1 0 -8.8 0zM3.1999999999999997 19.4a3.4 2.9 0 1 0 6.8 0a3.4 2.9 0 1 0 -6.8 0zM12.999999999999998 10.2a4.4 6.6 0 1 0 8.8 0a4.4 6.6 0 1 0 -8.8 0zM13.999999999999998 21.1a3.4 2.9 0 1 0 6.8 0a3.4 2.9 0 1 0 -6.8 0z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "kw5_activity_plus_bg",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 435,
+            "y": 1686
+          },
+          "size": {
+            "width": 100,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "circle",
+          "fillColor": "#F2F1F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw5_activity_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 466,
+            "y": 1717
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#16152B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M42 10 H58 V42 H90 V58 H58 V90 H42 V58 H10 V42 H42 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_activity_label",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 83,
+            "y": 1810
+          },
+          "size": {
+            "width": 446,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Activity",
+          "fontSize": 12.3,
+          "color": "#4A4860",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.63
+        },
+        {
+          "id": "kw5_activity_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 83,
+            "y": 1865.8
+          },
+          "size": {
+            "width": 300,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "52",
+          "fontSize": 17.4,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_activity_of",
+          "type": "text",
+          "name": "Goal (sample)",
+          "position": {
+            "x": 165.2,
+            "y": 1887.4
+          },
+          "size": {
+            "width": 320,
+            "height": 51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "/ 100 %",
+          "fontSize": 11.5,
+          "color": "#6A687E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.45
+        },
+        {
+          "id": "kw5_activity_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 85,
+            "y": 1958
+          },
+          "size": {
+            "width": 446,
+            "height": 14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#ECEAF3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7
+        },
+        {
+          "id": "kw5_activity_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 85,
+            "y": 1958
+          },
+          "size": {
+            "width": 231.9,
+            "height": 14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#74B33C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7
+        },
+        {
+          "id": "kw5_fiber_bg",
+          "type": "shape",
+          "name": "Fiber card",
+          "position": {
+            "x": 629,
+            "y": 1648
+          },
+          "size": {
+            "width": 519,
+            "height": 387
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.13)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 46
+        },
+        {
+          "id": "kw5_fiber_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 675,
+            "y": 1688
+          },
+          "size": {
+            "width": 96,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#E2F7F3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 28.799999999999997
+        },
+        {
+          "id": "kw5_fiber_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 700,
+            "y": 1713
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#22BFA9",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M5 19c0-8 5-13.5 14-14-.2 9-5.6 14-13 14H5z",
+          "specialProps": {
+            "viewBox": "0 0 24 24"
+          }
+        },
+        {
+          "id": "kw5_fiber_vein",
+          "type": "shape",
+          "name": "Icon line",
+          "position": {
+            "x": 700,
+            "y": 1713
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 3.066666666666667,
+          "customPath": "M6 18c3-4 6-6.6 9.5-8.5",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 1.6
+          }
+        },
+        {
+          "id": "kw5_fiber_plus_bg",
+          "type": "shape",
+          "name": "Add button",
+          "position": {
+            "x": 1006,
+            "y": 1686
+          },
+          "size": {
+            "width": 100,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "circle",
+          "fillColor": "#F2F1F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "kw5_fiber_plus",
+          "type": "shape",
+          "name": "Plus",
+          "position": {
+            "x": 1037,
+            "y": 1717
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#16152B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M42 10 H58 V42 H90 V58 H58 V90 H42 V58 H10 V42 H42 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_fiber_label",
+          "type": "text",
+          "name": "Goal",
+          "position": {
+            "x": 673,
+            "y": 1810
+          },
+          "size": {
+            "width": 427,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Fiber",
+          "fontSize": 12.3,
+          "color": "#4A4860",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.63
+        },
+        {
+          "id": "kw5_fiber_amount",
+          "type": "text",
+          "name": "Amount (sample)",
+          "position": {
+            "x": 673,
+            "y": 1865.8
+          },
+          "size": {
+            "width": 300,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "17",
+          "fontSize": 17.4,
+          "color": "#16152B",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_fiber_of",
+          "type": "text",
+          "name": "Goal (sample)",
+          "position": {
+            "x": 740.2,
+            "y": 1887.4
+          },
+          "size": {
+            "width": 320,
+            "height": 51
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "/ 25 g",
+          "fontSize": 11.5,
+          "color": "#6A687E",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 0.45
+        },
+        {
+          "id": "kw5_fiber_bar_track",
+          "type": "shape",
+          "name": "Bar track",
+          "position": {
+            "x": 675,
+            "y": 1958
+          },
+          "size": {
+            "width": 427,
+            "height": 14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#ECEAF3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7
+        },
+        {
+          "id": "kw5_fiber_bar_fill",
+          "type": "shape",
+          "name": "Bar (sample)",
+          "position": {
+            "x": 675,
+            "y": 1958
+          },
+          "size": {
+            "width": 290.4,
+            "height": 14
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#22BFA9",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 7
+        },
+        {
+          "id": "kw5_sync_bg",
+          "type": "shape",
+          "name": "Health sync card",
+          "position": {
+            "x": 40,
+            "y": 2073
+          },
+          "size": {
+            "width": 1108,
+            "height": 395
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 20,
+            "blur": 50,
+            "color": "rgba(60,40,140,0.2)"
+          },
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#DA3159",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52,
+          "fillGradient": {
+            "color1": "#E33A63",
+            "color2": "#CF2752",
+            "angle": 180
+          }
+        },
+        {
+          "id": "kw5_sync_tile",
+          "type": "shape",
+          "name": "Icon tile",
+          "position": {
+            "x": 95,
+            "y": 2127
+          },
+          "size": {
+            "width": 119,
+            "height": 119
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 30
+        },
+        {
+          "id": "kw5_sync_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 122,
+            "y": 2154
+          },
+          "size": {
+            "width": 66,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#E3355E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 88 C20 65 8 45 8 30 C8 16 19 8 30 8 C40 8 47 14 50 20 C53 14 60 8 70 8 C81 8 92 16 92 30 C92 45 80 65 50 88 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "kw5_sync_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 252,
+            "y": 2129
+          },
+          "size": {
+            "width": 340,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Health sync",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_sync_text",
+          "type": "text",
+          "name": "Card text",
+          "position": {
+            "x": 252,
+            "y": 2202.1
+          },
+          "size": {
+            "width": 260,
+            "height": 50
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Steps, sleep",
+          "fontSize": 11.4,
+          "color": "#FFE3EA",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "kw5_sync_btn",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 95,
+            "y": 2294
+          },
+          "size": {
+            "width": 270,
+            "height": 125
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 62.5
+        },
+        {
+          "id": "kw5_sync_btn_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 105.4,
+            "y": 2324.9
+          },
+          "size": {
+            "width": 250,
+            "height": 67
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "kw5_cards",
+          "groupName": "Goal cards",
+          "content": "Connect",
+          "fontSize": 15.3,
+          "color": "#7E2646",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.21
+        },
+        {
+          "id": "kw5_otter",
+          "type": "image",
+          "name": "Otter (library picture)",
+          "position": {
+            "x": 387.1,
+            "y": 1938.7
+          },
+          "size": {
+            "width": 807.1,
+            "height": 842
+          },
+          "rotation": 0.09,
+          "scale": 1,
+          "groupId": "kw5_otter",
+          "groupName": "Otter",
+          "imageSrc": "/elements/images/mascots/mascot-otter-drink.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#EDEBFE",
+        "color2": "#DDD8F7",
+        "angle": 180
+      }
+    }
+  ]
+}

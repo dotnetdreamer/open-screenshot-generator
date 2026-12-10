@@ -261,6 +261,12 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'mascot-footballer-ready', label: 'Footballer ready', src: '/elements/images/mascots/mascot-footballer-ready.png', defaultSize: { width: 187, height: 430 } },
       { id: 'mascot-footballer-rival', label: 'Rival footballer', src: '/elements/images/mascots/mascot-footballer-rival.png', defaultSize: { width: 207, height: 430 } },
       { id: 'mascot-footballer-rival-wave', label: 'Rival footballer waving', src: '/elements/images/mascots/mascot-footballer-rival-wave.png', defaultSize: { width: 240, height: 430 } },
+      { id: 'mascot-otter-wink', label: 'Otter, winking', src: '/elements/images/mascots/mascot-otter-wink.png', defaultSize: { width: 430, height: 383 } },
+      { id: 'mascot-otter-thumbs', label: 'Otter, thumbs up', src: '/elements/images/mascots/mascot-otter-thumbs.png', defaultSize: { width: 300, height: 430 } },
+      { id: 'mascot-otter-lean', label: 'Otter leaning in, thumbs up', src: '/elements/images/mascots/mascot-otter-lean.png', defaultSize: { width: 378, height: 430 } },
+      { id: 'mascot-otter-pen', label: 'Otter with injection pen', src: '/elements/images/mascots/mascot-otter-pen.png', defaultSize: { width: 216, height: 430 } },
+      { id: 'mascot-otter-pen-half', label: 'Otter with injection pen, fading out', src: '/elements/images/mascots/mascot-otter-pen-half.png', defaultSize: { width: 217, height: 430 } },
+      { id: 'mascot-otter-drink', label: 'Otter drinking water', src: '/elements/images/mascots/mascot-otter-drink.png', defaultSize: { width: 412, height: 430 } },
     ],
   },
   {
@@ -409,6 +415,10 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-skillet', label: 'Black frying pan', src: '/elements/images/objects/object-skillet.png', defaultSize: { width: 232, height: 430 } },
       { id: 'object-skillet-corner', label: 'Black frying pan for a lower left corner', src: '/elements/images/objects/object-skillet-corner.png', defaultSize: { width: 430, height: 103 } },
       { id: 'object-fridge', label: 'Small white fridge', src: '/elements/images/objects/object-fridge.png', defaultSize: { width: 253, height: 430 } },
+      { id: 'object-otter-app-icon', label: 'Otter app icon', src: '/elements/images/objects/object-otter-app-icon.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'object-pen-injector', label: 'Injection pen', src: '/elements/images/objects/object-pen-injector.png', defaultSize: { width: 430, height: 387 } },
+      { id: 'object-medicine-vial', label: 'Medicine vial', src: '/elements/images/objects/object-medicine-vial.png', defaultSize: { width: 363, height: 430 } },
+      { id: 'object-medicine-vial-blue', label: 'Medicine vial, blue', src: '/elements/images/objects/object-medicine-vial-blue.png', defaultSize: { width: 412, height: 430 } },
     ],
   },
   {

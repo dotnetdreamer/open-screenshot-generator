@@ -2089,3 +2089,300 @@ test('a shape that runs onto the next artboard, or a picture beside the words, l
     assert.equal(typeOf(beside, format), typeOf(cameraOverHeadline(null, centred), format), `${format}: a picture beside the words made the type smaller`);
   }
 });
+
+/**
+ * Kelpwell's first artboard, simplified: a band turned 3 degrees across the
+ * artboard with a line of words of its own group on it, between a headline
+ * and a phone.
+ */
+function ribbonBoard(options: { words?: boolean; group?: string; turn?: number; shape?: ShapeElementProps['shapeType'] } = {}): ArtboardState {
+  const turn = options.turn ?? -3;
+  const words: ArtboardElement[] =
+    options.words === false
+      ? []
+      : [{ ...text('words', 'SHOTS · MEALS · WATER · STEPS', 28, 814, 1150, 95, 19), rotation: turn, groupId: options.group ?? 'band' }];
+  return board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#6c57d6' }),
+    text('title', 'Your daily dose tracker', 80, 150, 1046, 520, 60),
+    { ...rect('ribbon', -80, 766, 1366, 192, { fillColor: '#9c86f6', shapeType: options.shape ?? 'rectangle' }), rotation: turn, groupId: 'band' },
+    ...words,
+    phone('phone', 203, 1050, 800, 1740),
+  ]);
+}
+
+test('only a turned band with words of its own group on it is a ribbon', () => {
+  assert.deepEqual([...readBoard(ribbonBoard()).ribbons], [['ribbon', ['words']]]);
+  // Words of another group, no words, a band that stretches as it is drawn,
+  // or a turned shape that would be pulled out of shape made longer.
+  assert.equal(readBoard(ribbonBoard({ group: 'other' })).ribbons.size, 0);
+  assert.equal(readBoard(ribbonBoard({ words: false })).ribbons.size, 0);
+  assert.equal(readBoard(ribbonBoard({ turn: 0 })).ribbons.size, 0);
+  assert.equal(readBoard(ribbonBoard({ shape: 'circle' })).ribbons.size, 0);
+});
+
+test('a ribbon lies behind its words across the whole artboard, on an iPad and beside a Mac', () => {
+  // Left at its height down the artboard, Kelpwell's band hid the headline's
+  // last line on an iPad, and on a Mac its words went to the text column
+  // without it and ran on under the phone.
+  const design = ribbonBoard();
+  const turn = (-3 * Math.PI) / 180;
+  const ipadPlan = planFor(design, 'ipad-pro-13', { measure: fakeMeasure });
+  const macPlan = planFor(design, 'mac', { layout: 'beside', measure: fakeMeasure });
+  assert.ok(ipadPlan && macPlan, 'no plan');
+  assert.equal(macPlan.layout, 'beside');
+  for (const [format, plan] of [['ipad-pro-13', ipadPlan], ['mac', macPlan]] as const) {
+    const out = boardOnDevice(design, plan, design, format, null, fakeMeasure);
+    const ribbon = placed(out, 'ribbon');
+    const words = placed(out, 'words') as TextElementProps;
+    const middle = (el: ArtboardElement) => {
+      const box = boxOf(el);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const r = middle(ribbon);
+    const w = middle(words);
+    // On its middle line, as in the design.
+    const across = -(w.x - r.x) * Math.sin(turn) + (w.y - r.y) * Math.cos(turn);
+    assert.ok(Math.abs(across) < 1, `${format}: the words are ${across.toFixed(1)} px off the ribbon's middle line`);
+    // Across the artboard, at its turn, as much thicker as the words' type grew.
+    assert.equal(ribbon.rotation, -3);
+    assert.ok(Math.abs(r.x - out.size.width / 2) < 1, `${format}: the ribbon's middle is at ${r.x.toFixed(0)}`);
+    assert.ok(ribbon.size.width * ribbon.scale * Math.cos(turn) >= out.size.width, `${format}: the ribbon stops short of an edge`);
+    const k = words.fontSize / 19;
+    assert.ok(Math.abs(ribbon.size.height * ribbon.scale - 192 * k) < 1, `${format}: the ribbon is ${ribbon.size.height.toFixed(0)} thick`);
+    // Clear of the headline over it, where the headline's middle is.
+    const title = boxOf(placed(out, 'title'));
+    const at = title.x + title.width / 2;
+    const top = r.y + (at - r.x) * Math.tan(turn) - (ribbon.size.height * ribbon.scale) / 2 / Math.cos(turn);
+    assert.ok(top >= bottomOf(title) - 1, `${format}: the ribbon reaches ${(bottomOf(title) - top).toFixed(0)} px into the headline`);
+    // And its words clear of the phone.
+    assert.equal(overlaps(boxOf(words), boxOf(placed(out, 'phone'))), 0, `${format}: the words run under the phone`);
+  }
+});
+
+test("Kelpwell's turned bands keep their words on them on an iPad and a Mac", async () => {
+  for (const [n, band, words] of [
+    [1, 'kw1_band_bg', 'kw1_band_text'],
+    [5, 'kw5_band_bg', 'kw5_band_text'],
+  ] as const) {
+    const design = await bundledBoard('kelpwell-glp1', n);
+    assert.deepEqual([...readBoard(design).ribbons], [[band, [words]]]);
+    for (const format of ['ipad-pro-13', 'mac'] as DeviceFormat[]) {
+      const out = onDevice(design, format);
+      const ribbon = placed(out, band);
+      const turn = ((ribbon.rotation || 0) * Math.PI) / 180;
+      const r = boxOf(ribbon);
+      const w = boxOf(placed(out, words));
+      const across =
+        -(w.x + w.width / 2 - (r.x + r.width / 2)) * Math.sin(turn) + (w.y + w.height / 2 - (r.y + r.height / 2)) * Math.cos(turn);
+      // The words sit inside the ribbon's thickness, a quarter of it from its middle at most.
+      assert.ok(Math.abs(across) <= (ribbon.size.height * ribbon.scale) / 4, `board ${n} on ${format}: the words are ${across.toFixed(0)} px off the ribbon's middle`);
+      assert.ok(w.x >= -1 && w.x + w.width <= out.size.width + 1, `board ${n} on ${format}: the words run off the artboard`);
+    }
+  }
+});
+
+/** Share of a box on an artboard of that size. */
+const onArtboard = (b: Bounds, size: { width: number; height: number }) => shownOn(b, { x: 0, y: 0, width: size.width, height: size.height });
+
+/**
+ * Kelpwell's third artboard, simplified: two cards in a group of their own
+ * over a phone that runs off the bottom, the lower one tucked under the upper
+ * one near the phone's foot.
+ */
+function tuckedCards(): ArtboardState {
+  return board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Every shot on cue', 80, 150, 1046, 300, 50),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+    { ...rect('low', 330, 1900, 560, 520, { fillColor: '#ffffff' }), groupId: 'cards' },
+    { ...text('low_words', 'Next dose', 360, 1960, 500, 80, 20), groupId: 'cards' },
+    { ...rect('chart', 230, 1250, 760, 680, { fillColor: '#ffffff' }), groupId: 'cards' },
+    { ...text('chart_words', 'Dose level', 260, 1290, 700, 80, 20), groupId: 'cards' },
+  ]);
+}
+
+test('cards kept as drawn over a phone come back onto the artboard with the MacBook it became', () => {
+  // A MacBook in the phone's place is half as tall, so the two cards, kept as
+  // drawn, reach past its base. Brought back by the base alone, the lower card
+  // ran 129 px off the bottom.
+  const out = onDevice(withOwnShots(tuckedCards(), 'mac', MAC_SHOT), 'mac');
+  const laptop = placed(out, 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.ok(bottomOf(boxOf(laptop)) <= out.size.height + 1, 'the keyboard runs off the bottom');
+  for (const id of ['low', 'low_words', 'chart', 'chart_words']) {
+    const box = boxOf(placed(out, id));
+    assert.ok(bottomOf(box) <= out.size.height + 1, `${id} runs ${Math.round(bottomOf(box) - out.size.height)} px off the bottom`);
+  }
+  // Still as drawn: the lower card under the upper one, its words clear of it.
+  const chart = boxOf(placed(out, 'chart'));
+  assert.ok(boxOf(placed(out, 'low')).y > chart.y, 'the lower card went above the upper one');
+  assert.equal(overlaps(boxOf(placed(out, 'low_words')), chart), 0, "the upper card covers the lower card's words");
+});
+
+/** Kelpwell's fourth artboard, simplified: a picture leaning in over the phone's top corner from past the left edge. */
+function leaningPicture(x: number, width: number, y = 800): ArtboardState {
+  return board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Macros by photo', 80, 120, 1046, 300, 50),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+    {
+      id: 'mascot',
+      type: 'image',
+      imageSrc: '/elements/images/mascots/mascot-otter-lean.png',
+      objectFit: 'contain',
+      position: { x, y },
+      size: { width, height: 600 },
+      rotation: 0,
+      scale: 1,
+    } as ArtboardElement,
+  ]);
+}
+
+test('a picture leaning in over the phone from past the edge stays with the MacBook it became', () => {
+  // The MacBook in the phone's place is wider than the artboard, and the swap
+  // took the picture with the phone's corner to past the left edge. Read as
+  // parked off the artboard there, Kelpwell's otter was left out of every
+  // rebuilt layout on a Mac.
+  const design = leaningPicture(-150, 600);
+  assert.ok(onArtboard(boxOf(placed(design, 'mascot')), design.size) >= 0.7);
+  const source = withOwnShots(design, 'mac', MAC_SHOT);
+  for (const layout of ['auto', 'beside', 'beside-flipped'] as const) {
+    const plan = planFor(source, 'mac', { layout, measure: fakeMeasure });
+    assert.ok(plan && plan.layout !== 'scaled', `${layout}: no rebuilt layout`);
+    const out = boardOnDevice(source, plan, source, 'mac', null, fakeMeasure);
+    const mascot = boxOf(placed(out, 'mascot'));
+    const laptop = boxOf(placed(out, 'phone'));
+    assert.ok(onArtboard(mascot, out.size) >= 0.5, `${layout}: ${Math.round(onArtboard(mascot, out.size) * 100)}% of the picture is on the artboard`);
+    // Over the MacBook's top left corner, as it was over the phone's.
+    assert.ok(overlaps(mascot, laptop) > 0, `${layout}: the picture is off the MacBook`);
+    assert.ok(mascot.y < laptop.y && mascot.x < laptop.x, `${layout}: the picture left the MacBook's top left corner`);
+  }
+  // One the design hung mostly past the edge (a quarter of it on the phone,
+  // under half on the artboard) does not take the MacBook's room: brought
+  // along, it made the MacBook 12% smaller and still showed under a tenth of
+  // itself.
+  const mostlyOff = leaningPicture(-520, 1000, 950);
+  assert.ok(onArtboard(boxOf(placed(mostlyOff, 'mascot')), mostlyOff.size) < 0.5);
+  const without: ArtboardState = { ...mostlyOff, elements: mostlyOff.elements.filter((el) => el.id !== 'mascot') };
+  const laptopWidth = (design: ArtboardState) => boxOf(placed(onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac'), 'phone')).width;
+  assert.ok(Math.abs(laptopWidth(mostlyOff) - laptopWidth(without)) < 1, 'the MacBook was made smaller for a picture the design kept mostly out of view');
+});
+
+/** How wide the MacBook comes out on a Mac with a screenshot of its shape, with the layer and without it. */
+function laptopWidths(design: ArtboardState, layerId: string): [number, number] {
+  const width = (from: ArtboardState) => boxOf(placed(onDevice(withOwnShots(from, 'mac', MAC_SHOT), 'mac'), 'phone')).width;
+  return [width(design), width({ ...design, elements: design.elements.filter((el) => el.id !== layerId) })];
+}
+
+test('a glow leaning in from past the edge is not carried with the MacBook', () => {
+  // Only a picture comes back with the frame. Brought along, Lavish's
+  // background glow made the MacBook smaller for light that barely shows.
+  const design = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Macros by photo', 80, 120, 1046, 300, 50),
+    { ...rect('glow', -150, 800, 600, 600, { fillColor: '#f9a8d4' }), blur: 120 },
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+  ]);
+  const [withGlow, without] = laptopWidths(design, 'glow');
+  assert.ok(Math.abs(withGlow - without) < 1, `the MacBook is ${Math.round(without - withGlow)} px narrower for the glow`);
+});
+
+test('a backdrop drawn down to the bottom edge does not make the MacBook smaller', () => {
+  // Rays, a grid or a band behind the phone run on past the bottom edge by
+  // design. Brought back onto the artboard with the MacBook, Traceberry's rays
+  // and Clacksum's grid made it a third smaller.
+  const design = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Draw anything', 80, 150, 1046, 300, 50),
+    rect('rays', 103, 1500, 1000, IPHONE.height - 1500, { fillColor: '#fde68a' }),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+  ]);
+  const [withRays, without] = laptopWidths(design, 'rays');
+  assert.ok(Math.abs(withRays - without) < 1, `the MacBook is ${Math.round(without - withRays)} px narrower for the rays`);
+});
+
+test('a sheet drawn down to the bottom edge brings back its words, not its own bottom', () => {
+  // The sheet runs on past the edge by design. Its words come back with the
+  // MacBook, which is made no smaller than for the words alone.
+  const design = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Every shot on cue', 80, 150, 1046, 300, 50),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+    { ...rect('sheet', 243, 2150, 720, IPHONE.height - 2150, { fillColor: '#ffffff' }), groupId: 'sheet' },
+    { ...text('sheet_words', 'Next dose', 283, 2200, 640, 80, 20), groupId: 'sheet' },
+  ]);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  assert.ok(bottomOf(boxOf(placed(out, 'sheet_words'))) <= out.size.height + 1, 'the words run off the bottom');
+  const [withSheet, without] = laptopWidths(design, 'sheet');
+  assert.ok(Math.abs(withSheet - without) < 1, `the MacBook is ${Math.round(without - withSheet)} px narrower for the sheet`);
+});
+
+test("a picture over a card's words is not taken for the card", () => {
+  // Repwell's kettlebell, in a group of its own, sits over the weight card's
+  // "Day 1". Taken for a card holding it, it made the MacBook 11% smaller.
+  const design = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Never break the streak', 80, 150, 1046, 300, 50),
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+    {
+      id: 'bell',
+      type: 'image',
+      imageSrc: '/elements/images/mascots/mascot-otter-lean.png',
+      objectFit: 'contain',
+      position: { x: 150, y: 2150 },
+      size: { width: 300, height: 400 },
+      rotation: 0,
+      scale: 1,
+      groupId: 'bell',
+    } as ArtboardElement,
+    { ...rect('card', 300, 1900, 600, 360, { fillColor: '#ffffff' }), groupId: 'card' },
+    { ...text('card_words', 'Day 1', 330, 2190, 120, 50, 20), groupId: 'card' },
+  ]);
+  const [withBell, without] = laptopWidths(design, 'bell');
+  assert.ok(Math.abs(withBell - without) < 1, `the MacBook is ${Math.round(without - withBell)} px narrower for the picture`);
+});
+
+test('words on a panel bigger than the phone come back without the panel', () => {
+  // A panel bigger than the phone is a backdrop, not a card: its words come
+  // back with the MacBook, which is not made smaller to fit the whole panel.
+  const design = board([
+    rect('bg', 0, 0, IPHONE.width, IPHONE.height, { fillColor: '#e0f2fe' }),
+    text('title', 'Every shot on cue', 80, 150, 1046, 300, 50),
+    { ...rect('panel', 60, 950, 1086, 1600, { fillColor: '#ffffff' }), groupId: 'panel' },
+    phone('phone', 203, PHONE_Y, 800, PHONE_H),
+    { ...text('panel_words', 'Track every dose', 283, 2380, 640, 80, 20), groupId: 'panel' },
+  ]);
+  const out = onDevice(withOwnShots(design, 'mac', MAC_SHOT), 'mac');
+  assert.ok(bottomOf(boxOf(placed(out, 'panel_words'))) <= out.size.height + 1, 'the words run off the bottom');
+  assert.ok(bottomOf(boxOf(placed(out, 'panel'))) > out.size.height + 1, 'the MacBook was made smaller to fit the whole panel');
+});
+
+test("Kelpwell's dose cards and leaning otter keep their places when a Mac screenshot is added", async () => {
+  // Board 3: each card moved on its own with the phone's place, and the chart
+  // card came down over both dose cards in every layout (an audit, 10 Dec).
+  const three = await bundledBoard('kelpwell-glp1', 3);
+  // A turned card's words: their box's corner may touch the chart, as drawn.
+  const covered = (out: ArtboardState) => {
+    const chart = boxOf(placed(out, 'kw3_chart_bg'));
+    return ['kw3_last_title', 'kw3_last_dose', 'kw3_next_title', 'kw3_next_time'].filter((id) => {
+      const words = boxOf(placed(out, id));
+      return overlaps(words, chart) > words.width * words.height * 0.02;
+    });
+  };
+  assert.deepEqual(covered(three), []);
+  const source = withOwnShots(three, 'mac', MAC_SHOT);
+  for (const layout of ['auto', 'beside-flipped', 'scaled'] as const) {
+    const plan = planFor(source, 'mac', { layout, measure: fakeMeasure });
+    assert.ok(plan, 'no plan');
+    const out = boardOnDevice(source, plan, source, 'mac', null, fakeMeasure);
+    assert.deepEqual(covered(out), [], `${layout}: the chart card covers the dose cards' words`);
+    for (const id of ['kw3_chart_bg', 'kw3_last_bg', 'kw3_next_bg']) {
+      const box = boxOf(placed(out, id));
+      assert.ok(bottomOf(box) <= out.size.height + 1, `${layout}: ${id} runs ${Math.round(bottomOf(box) - out.size.height)} px off the bottom`);
+    }
+  }
+  // Board 4: the otter leaning in over the phone's corner was left out.
+  const four = withOwnShots(await bundledBoard('kelpwell-glp1', 4), 'mac', MAC_SHOT);
+  const out = onDevice(four, 'mac');
+  assert.ok(onArtboard(boxOf(placed(out, 'kw4_otter')), out.size) >= 0.5, 'the otter is off the artboard');
+});

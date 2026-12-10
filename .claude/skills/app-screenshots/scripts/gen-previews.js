@@ -31,7 +31,7 @@ const MAX_SCREENS = 8;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
-  'orlume-portraits', 'larderbee-pantry', 'textferry-sms', 'jetpeek-flights', 'tickrow-tasks', 'stepjam-clubs', 'medlark-study', 'popsleeve-covers', 'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
+  'kelpwell-glp1', 'orlume-portraits', 'larderbee-pantry', 'textferry-sms', 'jetpeek-flights', 'tickrow-tasks', 'stepjam-clubs', 'medlark-study', 'popsleeve-covers', 'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
   'clacksum-calculator', 'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
   'repwell-fitness', 'peakready-training', 'dingly-reminders',
   'ringnote-calls', 'plumfolio-invest', 'echoline-recorder', 'lulu-wingwoman', 'hushwave-sleep', 'loopmate-gigs',
