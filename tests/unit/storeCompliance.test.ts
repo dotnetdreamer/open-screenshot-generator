@@ -53,7 +53,7 @@ import {
   ruleProblem,
   ruleTitle,
 } from '@/lib/storeCompliance/plain';
-import { daysUntil, deadlineCountdown, deadlinesByDay, extractsFor, fromToday, monthsUntil, searchRules, termsOf } from '@/lib/storeCompliance/search';
+import { daysUntil, deadlineCountdown, deadlineStore, deadlinesByDay, extractsFor, fromToday, monthsUntil, searchRules, termsOf } from '@/lib/storeCompliance/search';
 import { BRANCH_HEAD_URL, RULES_REPO, isCorePath, isGuidePath } from '@/lib/storeCompliance/source';
 import { memoryRulesStore } from '@/lib/storeCompliance/store';
 import { dayOf, readinessChecks, readinessFileText, readRecord, summarize } from '@/lib/storeCompliance/readiness';
@@ -960,6 +960,17 @@ test('deadlines: coming up soonest first, the rest newest first, and days counte
   assert.equal(daysUntil('2026-11-10', '2026-11-17'), -7);
 });
 
+test('deadlines: a store is read from the jurisdiction, or from a store policy named first in the law', () => {
+  const at = (jurisdiction: string, law: string) => deadlineStore({ ...parseDeadlines(JSON.stringify(DEADLINES))[0], jurisdiction, law });
+  assert.equal(at('Google Play (Global)', 'Target API level'), 'google');
+  assert.equal(at('Apple (Global)', 'Xcode 26 SDK'), 'apple');
+  // KR-PLAY-OUTSIDE-PAYMENT-2026 (playbook 2.5.7) and EU-DMA-UNIFIED-TERMS-2026.
+  assert.equal(at('South Korea', 'Google Play service fees and expanded billing choice, South Korea rollout'), 'google');
+  assert.equal(at('European Union (EU)', 'Apple EU business terms update. Core Technology Commission'), 'apple');
+  assert.equal(at('United States (Texas)', 'App Store Accountability Act (SB 2420)'), null, 'a state law covers both stores');
+  assert.equal(at('South Korea', 'Personal Information Protection Act, naming Apple and Google'), null, 'a store named later says nothing');
+});
+
 // --- what the AI gets, and what of its answer is kept ------------------------------
 
 function library() {
@@ -1396,6 +1407,10 @@ test('checklist: a box that names one store first is only for that store', () =>
   assert.equal(storeOfItem('Google Play. A screen that explains a permission lets the user decline.'), 'google');
   assert.equal(storeOfItem('China mainland App Store. On App Compliance, an Account Holder answers.'), 'apple');
   assert.equal(storeOfItem('**Android.** Every foreground service declares its type.'), 'google');
+  // The country boxes of playbook 2.5.7 add a store or a date after a comma.
+  assert.equal(storeOfItem('South Korea, Apple. a Korea-only binary with an approved payment provider.'), 'apple');
+  assert.equal(storeOfItem('South Korea on Google Play, from 31 December 2026. Linking users out is on the schedule.'), 'google');
+  assert.equal(storeOfItem('South Korea, from 31 December 2026. A local rule.'), undefined, 'a country and a date name no store');
   assert.equal(storeOfItem('Biometric. written consent before capture.'), undefined, 'a label that names no store');
   assert.equal(storeOfItem('Health app. the HIPAA gate.'), undefined);
   assert.equal(storeOfItem('Apple and Google. Both stores.'), undefined, 'both stores is neither');

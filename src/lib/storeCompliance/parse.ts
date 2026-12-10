@@ -283,13 +283,16 @@ function storeOfTitle(title: string): ShipStore | null {
 }
 
 /**
- * A box about one store only names the store first, as a label of a word or
- * four ending in a full stop: "Apple. A custom screen...", "Google Play. A
- * screen...", "China mainland App Store. On App Compliance...". A label that
- * names no store, like "Biometric." or "Health app.", says nothing about one.
+ * A box about one store only names the store first, as a label of up to five
+ * words ending in a full stop: "Apple. A custom screen...", "Google Play. A
+ * screen...", "China mainland App Store. On App Compliance...". A comma can
+ * add a few words, a store or a date, as the country boxes write it since
+ * playbook 2.5.7: "South Korea, Apple. ...", "South Korea on Google Play,
+ * from 31 December 2026. ...". A label that names no store, like
+ * "Biometric." or "Health app.", says nothing about one.
  */
 export function storeOfItem(text: string): ShipStore | undefined {
-  const label = /^(?:\*\*)?([A-Z][\w-]*(?: [\w-]+){0,3})\.(?:\*\*)?\s/.exec(text.trim())?.[1];
+  const label = /^(?:\*\*)?([A-Z][\w-]*(?: [\w-]+){0,4}(?:, [\w-]+(?: [\w-]+){0,3})?)\.(?:\*\*)?\s/.exec(text.trim())?.[1];
   return (label && storeOfTitle(label)) || undefined;
 }
 

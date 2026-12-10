@@ -97,11 +97,20 @@ export function ruleForStores(store: RuleStore, stores: ShipStore[]): boolean {
   return stores.includes(store);
 }
 
-/** Where a deadline applies, read from its jurisdiction: one store, or a law for both. */
+/**
+ * Where a deadline applies, read from its jurisdiction: one store, or a law
+ * for both. A store's own policy for one country or region has the place as
+ * its jurisdiction and names the store first in its law instead: "Google Play
+ * service fees ..., South Korea rollout", "Apple EU business terms update".
+ * "App Store" there doesn't count, since state laws named "App Store
+ * Accountability Act" cover both stores.
+ */
 export function deadlineStore(deadline: Deadline): ShipStore | null {
   const where = deadline.jurisdiction.toLowerCase();
   if (/apple|app store|ios/.test(where)) return 'apple';
   if (/google|android|play/.test(where)) return 'google';
+  if (/^apple\b/i.test(deadline.law)) return 'apple';
+  if (/^(?:google|android)\b/i.test(deadline.law)) return 'google';
   return null;
 }
 
