@@ -25,7 +25,7 @@ export const INTAKE_MAX = 20;
 const IMAGE_TYPES = /^image\/(png|jpeg|jpg|webp|gif|bmp|avif|heic|heif)$/i;
 const IMAGE_EXTENSION = /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i;
 
-function looksLikeImage(file: File): boolean {
+export function looksLikeImage(file: File): boolean {
   return IMAGE_TYPES.test(file.type) || (!file.type && IMAGE_EXTENSION.test(file.name));
 }
 
@@ -48,12 +48,12 @@ export function naturalSort(files: File[]): File[] {
  * so its absence is not an error: the caller falls back to dataTransfer.files,
  * which holds the loose files either way.
  */
-async function readEntry(entry: FileSystemEntry, depth: number): Promise<File[]> {
+async function readEntry(entry: FileSystemEntry, depth: number, keep: KeepDroppedFile): Promise<File[]> {
   if (depth > 4) return [];
   if (entry.isFile) {
     return new Promise<File[]>((resolve) => {
       (entry as FileSystemFileEntry).file(
-        (file) => resolve([file]),
+        (file) => resolve(keep(file, depth > 0) ? [file] : []),
         () => resolve([])
       );
     });
@@ -75,16 +75,23 @@ async function readEntry(entry: FileSystemEntry, depth: number): Promise<File[]>
     entries.push(...batch);
     if (entries.length > 500) break;
   }
-  const nested = await Promise.all(entries.map((child) => readEntry(child, depth + 1)));
+  const nested = await Promise.all(entries.map((child) => readEntry(child, depth + 1, keep)));
   return nested.flat();
 }
 
+/** Which files of a drop to keep. `inFolder` is true for a file found inside a dropped folder. */
+export type KeepDroppedFile = (file: File, inFolder: boolean) => boolean;
+
 /**
- * Every image in a drop, folders included, in a sensible order.
+ * Every image in a drop, folders included, in a sensible order. `keep` picks
+ * other files instead (the editor's drop takes fonts, videos and more).
  * macOS writes a `.DS_Store` into every folder it has ever opened; those and
  * other dot files are dropped rather than shown as failed reads.
  */
-export async function collectDroppedFiles(dataTransfer: DataTransfer): Promise<File[]> {
+export async function collectDroppedFiles(
+  dataTransfer: DataTransfer,
+  keep: KeepDroppedFile = looksLikeImage
+): Promise<File[]> {
   const items = Array.from(dataTransfer.items ?? []);
   const entries = items
     .filter((item) => item.kind === 'file')
@@ -92,10 +99,10 @@ export async function collectDroppedFiles(dataTransfer: DataTransfer): Promise<F
     .filter((entry): entry is FileSystemEntry => !!entry);
 
   const collected = entries.length > 0
-    ? (await Promise.all(entries.map((entry) => readEntry(entry, 0)))).flat()
-    : Array.from(dataTransfer.files ?? []);
+    ? (await Promise.all(entries.map((entry) => readEntry(entry, 0, keep)))).flat()
+    : Array.from(dataTransfer.files ?? []).filter((file) => keep(file, false));
 
-  return naturalSort(collected.filter((file) => !file.name.startsWith('.') && looksLikeImage(file)));
+  return naturalSort(collected.filter((file) => !file.name.startsWith('.')));
 }
 
 /**

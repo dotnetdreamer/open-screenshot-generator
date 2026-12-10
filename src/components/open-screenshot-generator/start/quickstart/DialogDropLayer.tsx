@@ -2,12 +2,21 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { UploadCloud } from 'lucide-react';
-import { collectDroppedFiles } from '@/lib/intake/intakeFiles';
+import { collectDroppedFiles, looksLikeImage } from '@/lib/intake/intakeFiles';
+import { dropHasProjectFile, matchesAccept, PROJECT_FILE_ACCEPT } from '@/lib/intake/editorDrop';
 
 interface DialogDropLayerProps {
   /** Off on the agent screen, which runs its own intake. */
   active: boolean;
   onFiles: (files: File[]) => void;
+  /**
+   * A drop with project files in it, and the other files that came with
+   * them. The first one that is a project opens in place of the rest. A .json
+   * that is not one opens nothing, and the screenshots still go to `onFiles`.
+   * A .json inside a dropped folder does not count: a simulator's export
+   * folder holds a metadata .json beside its screenshots.
+   */
+  onProjectFiles?: (projects: File[], others: File[]) => void;
   children: React.ReactNode;
 }
 
@@ -19,7 +28,7 @@ interface DialogDropLayerProps {
  * their screenshots onto it should not have to notice a card first, go back,
  * and start again: the drop is the intent, and it is unambiguous.
  */
-export function DialogDropLayer({ active, onFiles, children }: DialogDropLayerProps) {
+export function DialogDropLayer({ active, onFiles, onProjectFiles, children }: DialogDropLayerProps) {
   const [dragging, setDragging] = useState(false);
   // Counted, not toggled. Dragging over a child fires dragleave on the parent,
   // so a boolean flickers the overlay off every time the pointer crosses a card.
@@ -60,8 +69,17 @@ export function DialogDropLayer({ active, onFiles, children }: DialogDropLayerPr
         reset();
         // Read the transfer synchronously. The items list is neutered at the
         // end of the event turn, so awaiting first loses a dropped folder.
-        void collectDroppedFiles(event.dataTransfer).then((files) => {
-          if (files.length > 0) onFiles(files);
+        // With a project file in the drop, every loose file is kept, so the
+        // toast for the opened project can name each one left out.
+        const withProject = !!onProjectFiles && dropHasProjectFile(event.dataTransfer);
+        const isProject = (file: File) => withProject && matchesAccept(file, PROJECT_FILE_ACCEPT);
+        void collectDroppedFiles(
+          event.dataTransfer,
+          (file, inFolder) => looksLikeImage(file) || (withProject && !inFolder)
+        ).then((files) => {
+          const projects = files.filter(isProject);
+          if (projects.length > 0) onProjectFiles?.(projects, files.filter((file) => !isProject(file)));
+          else if (files.length > 0) onFiles(files);
         });
       }}
     >

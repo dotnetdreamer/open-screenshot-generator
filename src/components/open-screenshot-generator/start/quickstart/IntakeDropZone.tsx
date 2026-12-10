@@ -11,6 +11,7 @@ import {
   normalizePickedFiles,
   INTAKE_MAX,
 } from '@/lib/intake/intakeFiles';
+import { dropHasProjectFile } from '@/lib/intake/editorDrop';
 
 interface IntakeDropZoneProps {
   onFiles: (files: File[]) => void;
@@ -80,15 +81,19 @@ export function IntakeDropZone({
 
   const handleDrop = useCallback(
     async (event: React.DragEvent) => {
-      event.preventDefault();
-      // stopPropagation is not optional here. This zone renders INSIDE the
-      // dialog-wide drop layer, which handles the same bubbling event, so
-      // without it one drop is ingested twice: once here and once through the
-      // layer, both starting from the same pre-drop set, and five screenshots
-      // arrive as ten.
-      event.stopPropagation();
       depth.current = 0;
       setDragging(false);
+      // A project file is for the dialog-wide drop layer this zone sits in,
+      // which opens it. Read here, it was skipped as not a picture, and the
+      // drop did nothing. The layer takes the screenshots too when the file
+      // turns out not to be a project, so they arrive the same way.
+      if (dropHasProjectFile(event.dataTransfer)) return;
+      event.preventDefault();
+      // stopPropagation is not optional here. That layer handles the same
+      // bubbling event, so without it one drop is ingested twice: once here
+      // and once through the layer, both starting from the same pre-drop set,
+      // and five screenshots arrive as ten.
+      event.stopPropagation();
       const files = await collectDroppedFiles(event.dataTransfer);
       if (files.length > 0) onFiles(files);
     },

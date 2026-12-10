@@ -29,12 +29,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { AUDIO_ACCEPT, saveAudio, saveMedia, useImageSrc, useMediaUrl } from '@/lib/mediaStore';
+import { AUDIO_ACCEPT, saveAudio, saveMedia, useImageSrc, useMediaUrl, VIDEO_ACCEPT } from '@/lib/mediaStore';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import { DEFAULT_GRADIENT, normalizeGradient } from '@/lib/artboardBackground';
 import { withBasePath } from '@/lib/basePath';
 import { fitTextBox } from '@/lib/textFit';
-import { VIDEO_ACCEPT } from './elements/VideoElement';
 import { soundLayerName } from '@/lib/video/audio';
 import { uploadKeepsAudio, useRecordingHasSound } from '@/lib/video/recordingAudio';
 import { useToast } from '@/hooks/use-toast';

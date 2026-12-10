@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { dropElementOverrides } from '@/lib/i18n/localization';
 import { collectDroppedFiles } from '@/lib/intake/intakeFiles';
+import { keepEditorDrop } from '@/lib/intake/editorDrop';
 import { PREVIEW_SCENE_DRAG_TYPE } from '@/lib/previewScenes';
 import { CREATIVE_LOOK_DRAG_TYPE, decodeCreativeLookChoice, type CreativeLookChoice } from '@/lib/creative/paletteDrag';
 import { useEditorPreference } from '@/lib/editorPreferences';
@@ -179,7 +180,8 @@ interface CanvasAreaProps {
    */
   onAddCreativeLook?: (choice: CreativeLookChoice, afterArtboardId?: string | null) => void;
   /**
-   * Image files dragged onto the canvas from the desktop. Answered before any
+   * Files dragged onto the canvas from the desktop: pictures, videos, sounds,
+   * fonts or a project file (keepEditorDrop picks them). Answered before any
    * palette drag type is read, because an OS file drag carries none of them.
    * Mouse only by nature: an OS file drag has no touch equivalent, which is why
    * the toolbar button and the start dialog exist alongside it. Called at the
@@ -188,7 +190,7 @@ interface CanvasAreaProps {
    * (canvasDropTargetAt). So the handler can note everything else the drop is
    * for, such as the project on the canvas, before anything can change.
    */
-  onDropImageFiles?: (files: Promise<File[]>, target: CanvasDropTarget) => void;
+  onDropFiles?: (files: Promise<File[]>, target: CanvasDropTarget) => void;
   activeArtboardId: string | null;
   setActiveArtboardId: (id: string | null) => void;
   selectedElementIdOnActiveArtboard: string | null;
@@ -243,7 +245,7 @@ export function CanvasArea({
     onAddElementToArtboard,
     onAddPreviewScene,
     onAddCreativeLook,
-    onDropImageFiles,
+    onDropFiles,
     activeArtboardId,
     setActiveArtboardId,
     selectedElementIdOnActiveArtboard,
@@ -768,7 +770,9 @@ export function CanvasArea({
     // Files from the desktop, answered first: an OS drag carries no palette
     // drag type at all, so every read below would come back empty and the drop
     // would silently do nothing.
-    if (onDropImageFiles && e.dataTransfer.types.includes('Files')) {
+    if (onDropFiles && e.dataTransfer.types.includes('Files')) {
+      // Kept from the editor's own drop handler, which would add the same
+      // files to the selected artboard a second time.
       e.stopPropagation();
       // collectDroppedFiles, not dataTransfer.files: a dropped FOLDER has no
       // entry in `files` at all, so reading that list means dragging a
@@ -779,7 +783,7 @@ export function CanvasArea({
       // were read, a scroll in the meantime had put another artboard under the
       // same point, and the picture landed in that artboard's frame.
       const target = canvasDropTargetAt(e.clientX, e.clientY);
-      onDropImageFiles(collectDroppedFiles(e.dataTransfer), target);
+      onDropFiles(collectDroppedFiles(e.dataTransfer, keepEditorDrop), target);
       return;
     }
 
@@ -829,7 +833,7 @@ export function CanvasArea({
     e.preventDefault();
     // Say what will happen. Without this the cursor shows the browser's default
     // "no drop" over a canvas that does in fact accept the file.
-    if (onDropImageFiles && e.dataTransfer.types.includes('Files')) {
+    if (onDropFiles && e.dataTransfer.types.includes('Files')) {
       e.dataTransfer.dropEffect = 'copy';
     }
   };
