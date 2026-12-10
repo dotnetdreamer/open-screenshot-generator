@@ -24,7 +24,7 @@ import type {
   VideoDeviceElementProps,
 } from '@/types/artboard';
 import { getDeviceDescriptor } from '@/lib/deviceRegistry';
-import { assetIdFromRef, getMediaAsset, getMediaUrl, isAssetRef } from '@/lib/mediaStore';
+import { assetIdFromRef, getMediaAsset, getMediaUrl, isAssetRef, settleDuration } from '@/lib/mediaStore';
 import { ARTBOARD_BACKING, artboardBackgroundImageBox, artboardPaint, normalizeGradient } from '@/lib/artboardBackground';
 import { imageTint } from '@/lib/elementStyle';
 import { withBasePath } from '@/lib/basePath';
@@ -584,9 +584,12 @@ async function loadVideoSource(
     video.onloadedmetadata = () => resolve();
     video.onerror = () => reject(new Error('A recording failed to load for export.'));
   });
-  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+  // A browser's own recording does not say how long it is (settleDuration).
+  // Taken as 0, every frame of the export showed its first picture.
+  const duration = await settleDuration(video);
   const start = Math.max(0, trimStart ?? 0);
-  const stop = Math.min(duration || Infinity, trimEnd ?? duration);
+  // A length still unknown plays on to the end of the export.
+  const stop = Math.min(duration || Infinity, trimEnd ?? (duration || Infinity));
   return { video, trimStart: start, trimEnd: Math.max(start, stop) };
 }
 

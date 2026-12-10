@@ -292,6 +292,13 @@ export async function importBundle(
      * project another window has open. Throw to stop.
      */
     guardRowWrite?: (write: () => Promise<unknown>) => Promise<unknown>;
+    /**
+     * False stores no project row, only the fonts and media. Import project
+     * passes it: the editor's open stores the project once it has read the
+     * artboards (openProjectData), so a file that cannot open leaves nothing
+     * in Recent projects.
+     */
+    writeRow?: boolean;
   } = {}
 ): Promise<Project> {
   const { onProgress } = options;
@@ -361,6 +368,7 @@ export async function importBundle(
     // Deep copy so the caller's in-memory canvas state never aliases the row.
     projectData: JSON.parse(JSON.stringify(bundle.manifest.projectData)),
   };
+  if (options.writeRow === false) return project;
   const write = () => db.projects.put(project);
   await (options.guardRowWrite ? options.guardRowWrite(write) : write());
   return project;
@@ -420,24 +428,84 @@ export async function bundleToJson(
 }
 
 /**
+ * Why parsed JSON is not a project file at all, or null when it is shaped like
+ * one. bundleFromJson refuses such a file with this message. A drop of several
+ * files names it and goes on with the rest.
+ */
+export function notAProjectFile(parsed: unknown): string | null {
+  if (!parsed || typeof parsed !== 'object') {
+    return 'This file is not an Open Screenshot Generator project.';
+  }
+  if (!Array.isArray((parsed as { projectData?: unknown }).projectData)) {
+    return 'This file is missing its artboard data.';
+  }
+  return null;
+}
+
+/**
+ * Why an artboard of the project cannot open, or null when every one can.
+ * The open reads each artboard's size and its list of layers, and stopped at
+ * an artboard without them, a file with one artboard's layers cut out say.
+ */
+function damagedArtboard(projectData: unknown[]): string | null {
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  const index = projectData.findIndex(
+    (board) =>
+      !isRecord(board) || !isRecord(board.size) || !Array.isArray(board.elements) || !board.elements.every(isRecord)
+  );
+  if (index === -1) return null;
+  const board = projectData[index];
+  const name = isRecord(board) && typeof board.name === 'string' ? board.name.trim() : '';
+  return `${name ? `The artboard "${name}"` : 'An artboard'} in this file is damaged. Export the project again, then import the new file.`;
+}
+
+/**
+ * A .json file's text as a project: its bundle, or why it is none.
+ * `notProject` is true for a file that is not a project file at all (some
+ * other JSON, or no JSON), and false for a project file that cannot be opened.
+ */
+export function readProjectFile(
+  text: string
+): { bundle: ProjectBundle } | { notProject: boolean; reason: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    // JSON.parse's own message names a token and a position, which helps
+    // nobody holding the file.
+    return { notProject: true, reason: 'It is not a project file exported from Open Screenshot Generator.' };
+  }
+  const notProject = notAProjectFile(parsed);
+  if (notProject) return { notProject: true, reason: notProject };
+  try {
+    return { bundle: bundleFromJson(parsed) };
+  } catch (error) {
+    return {
+      notProject: false,
+      reason: error instanceof Error ? error.message : 'Part of it could not be read.',
+    };
+  }
+}
+
+/**
  * Parse an exported file back into a bundle.
  * Accepts every older shape, so files people already have on disk keep
  * importing: the pre-bundle export (`{ id, timestamp, projectData }`, no
  * media), and the pre-font one (media but no `fonts`/`fontData`).
  */
 export function bundleFromJson(parsed: unknown): ProjectBundle {
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('This file is not a Open Screenshot Generator project.');
-  }
+  const notProject = notAProjectFile(parsed);
+  if (notProject) throw new Error(notProject);
   const file = parsed as Partial<InlineBundleFile> & { projectData?: unknown };
-  if (!Array.isArray(file.projectData)) {
-    throw new Error('This file is missing its artboard data.');
-  }
-  // The editor opens no project without an artboard (canOpenAsProject), and
-  // the import writes its row before it opens one, so the check is here.
+  // The editor opens no project without an artboard (canOpenAsProject), or
+  // with one it cannot read (damagedArtboard). Checked here, such a file is
+  // turned down before anything of it is stored.
   if (!canOpenAsProject(file.projectData)) {
     throw new Error('This file has no artboards, so there is nothing to import.');
   }
+  const damaged = damagedArtboard(file.projectData);
+  if (damaged) throw new Error(damaged);
 
   const metas = Array.isArray(file.media) ? file.media : [];
   const media: BundledMedia[] = [];

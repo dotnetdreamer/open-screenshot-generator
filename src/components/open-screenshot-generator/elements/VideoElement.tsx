@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UploadCloudIcon, ClapperboardIcon } from 'lucide-react';
 import type { VideoElementProps } from '@/types/artboard';
-import { saveMedia, useMediaUrl } from '@/lib/mediaStore';
+import { saveMedia, useMediaUrl, VIDEO_ACCEPT } from '@/lib/mediaStore';
 import { useToast } from '@/hooks/use-toast';
 import { withBasePath } from '@/lib/basePath';
 import { useTimelineVideo } from '@/lib/video/useTimelineVideo';
@@ -18,10 +18,6 @@ interface VideoElementComponentProps {
   /** Board this recording sits on, so it can follow its timeline. */
   artboardId?: string;
 }
-
-// Accepted recording containers. MOV is what iPhones produce; the browser
-// plays it as long as the codec is H.264/HEVC-in-MP4-compatible.
-export const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm';
 
 export function VideoElement({ element, onUpdate, isSelected, artboardId }: VideoElementComponentProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);

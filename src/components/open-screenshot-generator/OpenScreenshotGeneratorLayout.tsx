@@ -12,14 +12,29 @@ import {
 } from '@/lib/exportNotice';
 import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
-import { loadCustomFontFamilies, loadCustomFonts, useCustomFonts } from '@/services/customFonts';
+import { importFontFile, loadCustomFontFamilies, loadCustomFonts, useCustomFonts } from '@/services/customFonts';
 import { isTauri, sanitizeFileName, saveBlobToDisk, saveBlobToPath, saveDataUrlToDisk, saveDataUrlToPath, pickExportDirectory, openExternal, fetchWebviewCrashInfo } from '@/lib/desktop';
 import { boardFileToken } from '@/lib/fileNames';
 import { analyzeArtboardForVideo, analyzeArtboardsForVideo, exportArtboardVideo, type ArtboardVideoInfo } from '@/lib/video/videoExport';
 import { isAppPreviewBoard } from '@/lib/video/content';
 import { getPlayback, stopPlayback } from '@/lib/video/playback';
-import { AUDIO_ACCEPT, saveAudio } from '@/lib/mediaStore';
+import { AUDIO_ACCEPT, probeVideoBlob, saveAudio, saveMedia } from '@/lib/mediaStore';
 import { soundLayerName } from '@/lib/video/audio';
+import { uploadKeepsAudio } from '@/lib/video/recordingAudio';
+import { collectDroppedFiles, looksLikeImage } from '@/lib/intake/intakeFiles';
+import {
+  PROJECT_FILE_ACCEPT,
+  droppedFileKind,
+  dropToast,
+  keepEditorDrop,
+  projectDropNote,
+  projectNotOpenedToast,
+  videoLayerSize,
+  type DropReport,
+  type DroppedFileKind,
+  type ProjectDropRest,
+  type ProjectFileFailure,
+} from '@/lib/intake/editorDrop';
 import { migrateVideoDevices } from '@/lib/video/migrateVideoDevices';
 import { externalizeInlineMedia } from '@/lib/externalizeInlineMedia';
 import {
@@ -349,20 +364,21 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronDownIcon, ChevronLeftIcon, CompassIcon, CopyIcon, ExternalLinkIcon, HandIcon, InfoIcon, Loader2Icon, MonitorIcon, MoreHorizontalIcon, MousePointerIcon, PanelRightCloseIcon, PanelRightOpenIcon, PictureInPicture2Icon, RedoIcon, SearchIcon, SettingsIcon, SlidersHorizontalIcon, UndoIcon, UserIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronLeftIcon, CompassIcon, CopyIcon, ExternalLinkIcon, HandIcon, InfoIcon, Loader2Icon, MonitorIcon, MoreHorizontalIcon, MousePointerIcon, PanelRightCloseIcon, PanelRightOpenIcon, PictureInPicture2Icon, RedoIcon, SearchIcon, SettingsIcon, SlidersHorizontalIcon, UndoIcon, UploadCloudIcon, UserIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { AccountDialog } from './account/AccountDialog';
 import { AccountSyncChip } from './account/AccountSyncChip';
 import { SaveToAccountDialog } from './account/SaveToAccountDialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   AccountAuthError,
-  bundleFromJson,
   bundleToJson,
   collectFontFamilies,
   findAccountProject,
   importBundle,
   loadProjectFromAccount,
   newCloudProjectId,
+  notAProjectFile,
+  readProjectFile,
   saveProjectToAccount,
   setAccountLinkAutoSync,
   serializeProject,
@@ -4696,17 +4712,31 @@ export function OpenScreenshotGeneratorLayout() {
    * one) rather than silently doing nothing.
    */
   /**
-   * Screenshots dragged from the desktop straight onto the canvas.
+   * Files dragged from the desktop onto the editor: onto the canvas, or
+   * anywhere else on the editor's screen.
    *
-   * The in-editor door to the same idea as the start dialog: the files land in
-   * the device frames this project already has. The frame under the pointer
-   * comes first, whatever it shows, so dropping on a frame replaces its
-   * screenshot; then the free frames in reading order, a watch face taking
-   * only a watch screenshot. Each frame keeps the new picture's size. Anything
-   * left over becomes an image element where it was dropped.
+   * Each kind goes where its own button puts it (lib/intake/editorDrop.ts). A
+   * project file opens the way Import project opens it (importProjectFiles),
+   * and nothing else of that drop is added, because the project on the canvas
+   * is about to be replaced. A .json that is not a project is left out, and
+   * the rest goes in. A font joins the font list, as the font picker's import
+   * does. Pictures, videos and sounds become part of the project, and a video
+   * file with no picture in it goes in as a sound.
    *
-   * Deliberately NOT a useCallback: it is only ever called from an inline arrow
-   * on CanvasArea, so a stable identity buys nothing, and a dependency array
+   * Screenshots are the in-editor door to the same idea as the start dialog:
+   * they land in the device frames this project already has. The frame under
+   * the pointer comes first, whatever it shows, so dropping on a frame
+   * replaces its screenshot; then the free frames in reading order, a watch
+   * face taking only a watch screenshot. Each frame keeps the new picture's
+   * size. A picture left over, and every SVG, becomes an image layer. A video
+   * becomes a video layer the shape of its picture that keeps its sound, as a
+   * video uploaded onto a new layer does. A sound becomes a sound layer, at
+   * the playhead when that artboard is the one previewing, as the palette adds
+   * one. The layers go on the artboard under the pointer; for a drop off the
+   * canvas, `target` names the selected artboard instead.
+   *
+   * Deliberately NOT a useCallback: it is only ever called from inline arrows
+   * (CanvasArea's drop and the editor's), so a stable identity buys nothing, and a dependency array
    * here froze a stale `currentProjectName` into the closure. Dropping a file
    * right after renaming a project then wrote the OLD name back into the Dexie
    * row and broadcast it to every peer in a live session.
@@ -4729,9 +4759,10 @@ export function OpenScreenshotGeneratorLayout() {
    * - A frame that a later drop has filled, in that language, keeps that drop's
    *   picture. A slow first drop on a frame replaced the quicker second one.
    *
-   * Three things here are load-bearing. Every file is stored once through
-   * saveImageBlobAsset and referenced as `asset:<id>`, never inlined as base64,
-   * or every undo snapshot and autosave carries the megabytes (issue #19). The
+   * Three things here are load-bearing. Every file is stored once (a picture
+   * through saveImageBlobAsset and referenced as `asset:<id>`, a video or a
+   * sound in the media table by its id), never inlined as base64, or every
+   * undo snapshot and autosave carries the megabytes (issue #19). The
    * whole next artboards array is built first and committed with ONE
    * handleArtboardsUpdate call, because committing per file would turn a folder
    * of twenty into twenty deep copies and twenty undo entries. And a predefined
@@ -4743,7 +4774,7 @@ export function OpenScreenshotGeneratorLayout() {
   // the number of the drop that last put a picture in it.
   const canvasDropCountRef = useRef(0);
   const canvasDropFilledRef = useRef(new Map<string, number>());
-  const handleCanvasImageDrop = async (listing: Promise<File[]>, target: CanvasDropTarget) => {
+  const handleDroppedFiles = async (listing: Promise<File[]>, target: CanvasDropTarget) => {
     const serial = canvasSerialRef.current;
     // The language the drop is made in: one added to the project and on
     // screen, or null for the base one. Everything below uses this one value:
@@ -4753,41 +4784,111 @@ export function OpenScreenshotGeneratorLayout() {
     const language = shown && getProjectLocales(artboardsRef.current).some((entry) => entry.code === shown) ? shown : null;
     const autoDetach = !!language && localeEditScopeRef.current === 'local';
     const dropNumber = ++canvasDropCountRef.current;
+    // Where the preview's playhead was, for a sound.
+    const playback = getPlayback();
     const files = await listing.catch(() => [] as File[]);
-    if (files.length === 0 || artboardsRef.current.length === 0) return;
-    {
-      const stored = await Promise.all(
-        files.map(async (file) => {
-          try {
-            const asset = await saveImageBlobAsset(file, { name: file.name });
-            return { ref: asset.ref, width: asset.width ?? 0, height: asset.height ?? 0 };
-          } catch {
-            return null;
-          }
-        })
-      );
-      const pictures = stored.filter(
-        (picture): picture is { ref: string; width: number; height: number } => !!picture
-      );
-      if (pictures.length === 0) {
-        toast({ title: "Those images could not be read", variant: "destructive" });
-        return;
+    if (files.length === 0) return;
+
+    const byKind = new Map<DroppedFileKind, File[]>();
+    const unsupported: string[] = [];
+    for (const file of files) {
+      const kind = droppedFileKind(file);
+      if (kind) byKind.set(kind, [...(byKind.get(kind) ?? []), file]);
+      else unsupported.push(file.name);
+    }
+    const ofKind = (kind: DroppedFileKind) => byKind.get(kind) ?? [];
+    const unreadable: { name: string; reason?: string }[] = [];
+    const reasonOf = (error: unknown) => (error instanceof Error ? error.message : undefined);
+
+    // One project is on the canvas at a time, so the first project file that
+    // opens takes the place of the whole drop. A .json that is not one, a
+    // simulator's metadata.json say, or a project that cannot open, is named
+    // in the toast, and the rest goes in.
+    const jsons = ofKind('project');
+    if (jsons.length > 0) {
+      const outcome = await importProjectFiles(jsons, files.filter((file) => !jsons.includes(file)));
+      if (outcome.found) return;
+      for (const failure of outcome.failed) {
+        if (failure.notProject) unsupported.push(failure.name);
+        else unreadable.push({ name: failure.name, reason: failure.reason });
       }
+    }
+
+    // One at a time: two imports at once could both take the same free family name.
+    const fonts: string[] = [];
+    for (const file of ofKind('font')) {
+      try {
+        fonts.push((await importFontFile(file)).family);
+      } catch (error) {
+        unreadable.push({ name: file.name, reason: reasonOf(error) });
+      }
+    }
+
+    const savePicture = async (file: File) => {
+      const asset = await saveImageBlobAsset(file, { name: file.name });
+      return { ref: asset.ref, width: asset.width ?? 0, height: asset.height ?? 0 };
+    };
+    // A .webm can hold sound alone, a voice recording say, and the system
+    // still calls it a video. With no picture it goes in as a sound. As a
+    // video layer it showed nothing. It is stored typed as sound, or an agent
+    // listing the recordings (list_recordings) found it among them.
+    const saveRecording = async (file: File) => {
+      const { width, height } = await probeVideoBlob(file);
+      if (width > 0 && height > 0) return { video: await saveMedia(file, file.name) };
+      const type = file.type === 'video/webm' || file.type === 'video/mp4' ? file.type.replace('video/', 'audio/') : file.type;
+      return { sound: await saveAudio(new File([file], file.name, { type }), file.name) };
+    };
+    const [pictureResults, vectorResults, videoResults, soundResults] = await Promise.all([
+      Promise.allSettled(ofKind('image').map(savePicture)),
+      Promise.allSettled(ofKind('vector').map(savePicture)),
+      Promise.allSettled(ofKind('video').map(saveRecording)),
+      Promise.allSettled(ofKind('sound').map((file) => saveAudio(file, file.name))),
+    ]);
+    // What was stored, each with its file, and what could not be, by name.
+    const stored = <T,>(kind: DroppedFileKind, results: PromiseSettledResult<T>[]) => {
+      const kept: { file: File; value: T }[] = [];
+      results.forEach((result, index) => {
+        const file = ofKind(kind)[index];
+        if (result.status === 'fulfilled') kept.push({ file, value: result.value });
+        else unreadable.push({ name: file.name, reason: reasonOf(result.reason) });
+      });
+      return kept;
+    };
+    const pictures = stored('image', pictureResults).map((entry) => entry.value);
+    const vectors = stored('vector', vectorResults).map((entry) => entry.value.ref);
+    const recordings = stored('video', videoResults);
+    const videos = recordings.flatMap(({ file, value }) => (value.video ? [{ file, value: value.video }] : []));
+    const sounds = [
+      ...stored('sound', soundResults),
+      ...recordings.flatMap(({ file, value }) => (value.sound ? [{ file, value: value.sound }] : [])),
+    ];
+    const report: DropReport = { framed: 0, images: 0, videos: 0, sounds: 0, artboardName: '', fonts, unreadable, unsupported };
+    if (pictures.length + vectors.length + videos.length + sounds.length === 0) {
+      toast(dropToast(report));
+      return;
+    }
+    {
+      // The titles a drop of pictures alone has always had.
+      const notPlaced = videos.length + sounds.length === 0 ? 'The screenshots were not placed' : 'The files were not added';
       // Another document went on the canvas while the files were read: another
       // project, or this one opened again. The drop was for the one before.
       if (canvasSerialRef.current !== serial) {
-        toast({ title: 'The screenshots were not placed', description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
+        toast({ title: notPlaced, description: UNSAVED_RESULT_REASONS.opening, variant: 'destructive' });
         return;
       }
       // The document as it is now that the files are read, and as the language
       // the drop was made in shows it.
       const artboards = artboardsRef.current;
+      if (artboards.length === 0) {
+        toast(dropToast(report));
+        return;
+      }
       // That language was taken out of the project meanwhile. Projected in a
       // language it no longer has, the board is the base one, and the drop
       // replaced the English screenshot.
-      if (language && !getProjectLocales(artboards).some((entry) => entry.code === language)) {
+      if (pictures.length > 0 && language && !getProjectLocales(artboards).some((entry) => entry.code === language)) {
         toast({
-          title: 'The screenshots were not placed',
+          title: notPlaced,
           description: `${localeName(language)} was removed from the project while they were read.`,
           variant: 'destructive',
         });
@@ -4819,21 +4920,30 @@ export function OpenScreenshotGeneratorLayout() {
       // The frame under the pointer takes a picture whatever it shows, the
       // user's own screenshot included: dropping on a frame is how its
       // screenshot is replaced. Every other frame is filled only while it is
-      // empty or shows the template's demo screen.
+      // empty or shows the template's demo screen, the ones on the artboard
+      // the files were dropped on (or, off the canvas, the selected one)
+      // first, then the rest of the project in reading order.
       let pointed: DeviceFrameElementProps | null = null;
-      const empty: DeviceFrameElementProps[] = [];
-      const placeholders: DeviceFrameElementProps[] = [];
+      const freeFrames = () => ({ empty: [] as DeviceFrameElementProps[], placeholders: [] as DeviceFrameElementProps[] });
+      const free = { here: freeFrames(), elsewhere: freeFrames() };
       for (const board of view) {
+        const frames = board.id === target.artboardId ? free.here : free.elsewhere;
         for (const element of board.elements) {
           if (element.type !== 'device') continue;
           const device = element as DeviceFrameElementProps;
           if (device.id === pointedId) pointed = device;
           else if (!isPlaceholder(device.screenshotSrc)) continue;
-          else if (!device.screenshotSrc) empty.push(device);
-          else placeholders.push(device);
+          else if (!device.screenshotSrc) frames.empty.push(device);
+          else frames.placeholders.push(device);
         }
       }
-      const order = [...(pointed ? [pointed] : []), ...empty, ...placeholders];
+      const order = [
+        ...(pointed ? [pointed] : []),
+        ...free.here.empty,
+        ...free.here.placeholders,
+        ...free.elsewhere.empty,
+        ...free.elsewhere.placeholders,
+      ];
       // Each picture takes the first free frame of its own kind: a watch face
       // takes a watch screenshot only, and every other frame takes the rest.
       const assignment = new Map<string, (typeof pictures)[number]>();
@@ -4887,16 +4997,20 @@ export function OpenScreenshotGeneratorLayout() {
       // returns the view itself in the base language).
       const next = [...(filled > 0 ? unprojectArtboards(artboards, language, nextView, { autoDetach }) : artboards)];
 
-      // Anything with no frame to go in becomes a plain image element on the
-      // board under the pointer, which is what dropping a picture on a canvas
-      // usually means.
+      // A picture with no frame to go in, and every SVG, becomes a plain image
+      // element on the board under the pointer, which is what dropping a
+      // picture on a canvas usually means. Videos and sounds join it there.
       //
       // Built into the SAME array rather than through handleAddElementToArtboard,
       // which commits once per element: a folder of twenty would be twenty
       // commits and twenty undo entries, each a deep copy of the project.
       // One array, one commit, one undo entry.
+      const images = [...leftover, ...vectors];
       let placedImages = 0;
-      if (leftover.length > 0) {
+      let placedVideos = 0;
+      let placedSounds = 0;
+      let artboardName = '';
+      if (images.length + videos.length + sounds.length > 0) {
         // The artboard under the pointer, or, if it was deleted meanwhile, the active one.
         const boardIndex =
           [target.artboardId, activeArtboardIdRef.current, next[0]?.id]
@@ -4904,9 +5018,11 @@ export function OpenScreenshotGeneratorLayout() {
             .find((index) => index >= 0) ?? -1;
         if (boardIndex >= 0) {
           const board = next[boardIndex];
+          artboardName = board.name;
           const stamp = Date.now();
-          const added: ArtboardElement[] = leftover.map((ref, index) => ({
-            id: `el_${stamp}_${index}_${Math.random().toString(36).slice(2, 7)}`,
+          const newId = (index: number) => `el_${stamp}_${index}_${Math.random().toString(36).slice(2, 7)}`;
+          const imageLayers: ArtboardElement[] = images.map((ref, index) => ({
+            id: newId(index),
             type: 'image',
             name: 'Image',
             // Staggered, so a batch does not stack into one pile.
@@ -4925,36 +5041,153 @@ export function OpenScreenshotGeneratorLayout() {
             // element added from the palette does.
             spanArtboards: true,
           } as ArtboardElement));
-          next[boardIndex] = { ...board, elements: [...board.elements, ...added] };
-          placedImages = added.length;
+          const videoLayers: ArtboardElement[] = videos.map(({ file, value: { id, probe } }, i) => {
+            const index = images.length + i;
+            const size = videoLayerSize(probe, board.size);
+            return {
+              id: newId(index),
+              type: 'video',
+              name: file.name.replace(/\.[^.]+$/, '').trim() || 'Video',
+              position: {
+                x: Math.max(0, (board.size.width - size.width) / 2 + index * 40),
+                y: Math.max(0, (board.size.height - size.height) / 2 + index * 40),
+              },
+              size,
+              rotation: 0,
+              scale: 1,
+              // What a video uploaded onto a new layer stores (VideoElement).
+              mediaId: id,
+              naturalVideoWidth: probe.width,
+              naturalVideoHeight: probe.height,
+              durationSeconds: probe.duration,
+              keepAudio: uploadKeepsAudio({}),
+              objectFit: 'cover',
+              opacity: 1,
+              borderRadius: 0,
+              spanArtboards: true,
+            } as ArtboardElement;
+          });
+          // At the playhead when this board is previewing, from the start
+          // otherwise, as the palette's Sound tile adds one.
+          const at = playback.artboardId === board.id ? playback.time : 0;
+          const soundLayers: ArtboardElement[] = sounds.map(({ file, value: { id, duration } }, i) => ({
+            id: newId(images.length + videos.length + i),
+            type: 'audio',
+            name: soundLayerName(file.name),
+            // Nothing is drawn, so there is no box to place or to carry
+            // across an edge.
+            position: { x: 0, y: 0 },
+            size: { width: 0, height: 0 },
+            rotation: 0,
+            scale: 1,
+            mediaId: id,
+            durationSeconds: duration,
+            ...(at > 0 ? { startTime: at } : {}),
+          } as ArtboardElement));
+          next[boardIndex] = { ...board, elements: [...board.elements, ...imageLayers, ...videoLayers, ...soundLayers] };
+          placedImages = imageLayers.length;
+          placedVideos = videoLayers.length;
+          placedSounds = soundLayers.length;
         }
       }
+      const outcome: DropReport = {
+        ...report,
+        framed: filled,
+        images: placedImages,
+        videos: placedVideos,
+        sounds: placedSounds,
+        // Quoted: an artboard's name is often a whole headline.
+        artboardName: artboardName ? `"${artboardName}"` : 'the artboard',
+      };
 
       // Every picture was for a frame a later drop has filled since.
-      if (filled === 0 && placedImages === 0) return;
-      const total = filled + placedImages;
+      const layers = placedImages + placedVideos + placedSounds;
+      if (filled === 0 && layers === 0) {
+        if (fonts.length + unreadable.length + unsupported.length > 0) toast(dropToast(outcome));
+        return;
+      }
+      const total = filled + layers;
       const landed = handleArtboardsUpdateRef.current(
         next,
         namedChange(
-          total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`,
+          placedVideos + placedSounds === 0
+            ? total === 1 ? 'Drop in a screenshot' : `Drop in ${total} screenshots`
+            : total === 1 ? (placedVideos ? 'Drop in a video' : 'Drop in a sound') : `Drop in ${total} files`,
           'add'
         )
       );
       if (!landed) {
-        toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : 'The images were not added');
+        toastUnsavedResult(filled > 0 ? 'The screenshots were not placed' : placedVideos + placedSounds === 0 ? 'The images were not added' : notPlaced);
         return;
       }
       for (const id of assignment.keys()) canvasDropFilledRef.current.set(filledKey(id), dropNumber);
 
-      toast({
-        title: filled > 0 ? "Screenshots placed" : "Images added",
-        description:
-          filled > 0
-            ? `${filled} into device frames${placedImages > 0 ? `, ${placedImages} added as images` : ''}`
-            : `${placedImages} added to the canvas`,
-      });
+      toast(dropToast(outcome));
     }
   };
+
+  /**
+   * Files dragged over the editor from the desktop, anywhere on its screen.
+   * The canvas takes a drop itself, where it lands, and keeps it from reaching
+   * here. A drop on the palette, a panel or the toolbar goes to the selected
+   * artboard. A dialog in front takes none.
+   *
+   * The outline shows while files are over the editor. `dragover` keeps firing
+   * for as long as they are, so the outline goes a moment after it stops. A
+   * count of enter and leave events would drift when the pointer crosses into
+   * a dialog's portal or leaves the window fast, and leave the outline on.
+   */
+  const [filesOverEditor, setFilesOverEditor] = useState(false);
+  const filesOverEditorRef = useRef(false);
+  const filesOverTimerRef = useRef<number | null>(null);
+  const endFileDrag = useCallback(() => {
+    if (filesOverTimerRef.current !== null) window.clearTimeout(filesOverTimerRef.current);
+    filesOverTimerRef.current = null;
+    if (!filesOverEditorRef.current) return;
+    filesOverEditorRef.current = false;
+    setFilesOverEditor(false);
+  }, []);
+  const takesFileDrag = (event: React.DragEvent) =>
+    activity === 'editor' && event.dataTransfer.types.includes('Files') && !isDialogInFront();
+  const handleEditorFileDrag = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!takesFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!filesOverEditorRef.current) {
+      filesOverEditorRef.current = true;
+      setFilesOverEditor(true);
+    }
+    if (filesOverTimerRef.current !== null) window.clearTimeout(filesOverTimerRef.current);
+    filesOverTimerRef.current = window.setTimeout(endFileDrag, 300);
+  };
+  const handleEditorFileDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!takesFileDrag(event)) return;
+    event.preventDefault();
+    // Listed now: the transfer is emptied once this event ends.
+    void handleDroppedFiles(collectDroppedFiles(event.dataTransfer, keepEditorDrop), {
+      elementIds: [],
+      artboardId: activeArtboardIdRef.current,
+    });
+  };
+
+  // A file let go where nothing takes it would open in place of the editor, in
+  // the browser and in the desktop app's webview alike (its own file drop is
+  // off in tauri.conf.json, so these events are the page's). Over a dialog, the
+  // activity bar or another view, such a drop does nothing instead.
+  useEffect(() => {
+    const refuse = (event: DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      if (event.type === 'dragover') event.dataTransfer.dropEffect = 'none';
+    };
+    window.addEventListener('dragover', refuse);
+    window.addEventListener('drop', refuse);
+    return () => {
+      window.removeEventListener('dragover', refuse);
+      window.removeEventListener('drop', refuse);
+      if (filesOverTimerRef.current !== null) window.clearTimeout(filesOverTimerRef.current);
+    };
+  }, []);
 
   const handlePaletteDropElement = useCallback((
     type: ElementType,
@@ -10880,7 +11113,22 @@ export function OpenScreenshotGeneratorLayout() {
   };
 
   /**
-   * Import project from JSON.
+   * Open the first project file of `jsons` as a new project. Import project's
+   * picker, and project files dropped on the editor or on the start dialog,
+   * all come here.
+   *
+   * Each file is tried in turn until one opens. A .json that is something
+   * else, a simulator's metadata.json say, stops nothing, and neither does a
+   * project that cannot open. When none opens, `found` is false, the files
+   * come back in `failed` for the caller to report, and the rest of a drop
+   * goes in without them. Once one opens, that is all the drop does, and the
+   * toast that says so names every other file and what to do about it
+   * (projectDropNote). It used to tell the user to drop a PDF again.
+   *
+   * Nothing is kept of a project that does not open. The project is stored by
+   * the open, once it has read the artboards: stored first by importBundle, a
+   * file with an artboard it could not read stayed in Recent projects, and
+   * would not open from there either.
    *
    * Reported step by step, the same way opening from an account or the cloud is
    * (handleOpenFromAccount): an exported file carries its screen recordings and
@@ -10888,88 +11136,123 @@ export function OpenScreenshotGeneratorLayout() {
    * them into IndexedDB is a wait of the same order as a download. Without the
    * bar and the overlay the canvas sits on the outgoing project saying nothing.
    */
-  const handleImportProjectFromJSON = () => {
-    // Create a hidden file input element
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.json';
-    fileInput.style.display = 'none';
-    
-    fileInput.onchange = async (event) => {
-      const file = (event.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-
-      // The file names the project until the manifest can.
-      const fileName = file.name.replace(/\.json$/i, '');
-      setLoadPhase('project');
-      setProjectLoadStatus({ name: fileName, step: 'Reading the file', ratio: 0 });
-      try {
-        const fileContent = await file.text();
+  const importProjectFiles = async (
+    jsons: File[],
+    others: File[] = []
+  ): Promise<{ found: true } | { found: false; failed: ProjectFileFailure[] }> => {
+    const failed: ProjectFileFailure[] = [];
+    setLoadPhase('project');
+    try {
+      for (const [index, file] of jsons.entries()) {
+        // The file names the project until the manifest can.
+        const fileName = file.name.replace(/\.json$/i, '');
+        setProjectLoadStatus({ name: fileName, step: 'Reading the file', ratio: 0 });
+        let text: string;
+        try {
+          text = await file.text();
+        } catch (error) {
+          console.error('Error reading a project file:', error);
+          failed.push({ name: file.name, notProject: false, reason: 'Check that the file is still there, then try again.' });
+          continue;
+        }
         setProjectLoadStatus({ name: fileName, step: 'Restoring media and fonts', ratio: 0.25 });
         // Two frames, so that step is on screen before the parse and the base64
         // decode take the main thread for as long as the file is large.
         await new Promise((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(resolve))
         );
-        // bundleFromJson validates the shape and restores any bundled media and
-        // fonts. It still accepts files written before either travelled with
-        // the JSON, so older exports keep importing.
-        const bundle = bundleFromJson(JSON.parse(fileContent));
+        // readProjectFile validates the shape and restores any bundled media
+        // and fonts. It still accepts files written before either travelled
+        // with the JSON, so older exports keep importing.
+        const read = readProjectFile(text);
+        if (!('bundle' in read)) {
+          failed.push({ name: file.name, ...read });
+          continue;
+        }
+        const { bundle } = read;
 
-        const importedName = bundle.manifest.name || `Imported ${bundle.manifest.id}`;
-        // importBundle counts its fonts and media from 0 to 1 of its own; the
-        // read and the decode already spent the first third of the bar, and the
-        // last slice belongs to building the artboards, so the bar only ever
-        // moves forward. Same split the account loader uses.
-        const install = splitProgress(
-          (step, ratio) => setProjectLoadStatus({ name: importedName, step, ratio }),
-          { downloadTo: 0.3, installTo: 0.95 }
-        ).install;
-        const imported = await importBundle(bundle, {
-          // A fresh id keeps an import from overwriting the project it came from.
-          projectId: `imported_${Date.now()}`,
-          name: importedName,
-          onProgress: install,
-        });
+        // The rest of the drop, for the toast. A .json after this one is read
+        // only to tell a project from some other file; its media stay encoded.
+        const rest: ProjectDropRest = { addable: [], projects: [], unreadable: [], unsupported: [] };
+        for (const other of others) (droppedFileKind(other) ? rest.addable : rest.unsupported).push(other.name);
+        for (const failure of failed) (failure.notProject ? rest.unsupported : rest.unreadable).push(failure.name);
+        for (const later of jsons.slice(index + 1)) {
+          const isProject = await later
+            .text()
+            .then((laterText) => notAProjectFile(JSON.parse(laterText)) === null)
+            .catch(() => false);
+          (isProject ? rest.projects : rest.unsupported).push(later.name);
+        }
+        const note = projectDropNote(rest);
 
-        setProjectLoadStatus({ name: imported.name, step: 'Preparing artboards', ratio: 0.97 });
-        const success = await loadProjectFromData(
-          imported.projectData,
-          imported.name,
-          imported.id
-        );
-
-        if (success) {
-          toast({
-            title: "Project Imported",
-            description: `Project "${importedName}" has been imported successfully.`,
-            variant: "default",
+        try {
+          const importedName = bundle.manifest.name || `Imported ${bundle.manifest.id}`;
+          // importBundle counts its fonts and media from 0 to 1 of its own; the
+          // read and the decode already spent the first third of the bar, and the
+          // last slice belongs to building the artboards, so the bar only ever
+          // moves forward. Same split the account loader uses.
+          const install = splitProgress(
+            (step, ratio) => setProjectLoadStatus({ name: importedName, step, ratio }),
+            { downloadTo: 0.3, installTo: 0.95 }
+          ).install;
+          const imported = await importBundle(bundle, {
+            // A fresh id keeps an import from overwriting the project it came from.
+            projectId: `imported_${Date.now()}`,
+            name: importedName,
+            onProgress: install,
+            // The open below stores it.
+            writeRow: false,
           });
-        } else {
-          toast({
-            title: "Import Failed",
-            description: "There was an error loading the imported project.",
-            variant: "destructive",
+
+          setProjectLoadStatus({ name: imported.name, step: 'Preparing artboards', ratio: 0.97 });
+          if (await loadProjectFromData(imported.projectData, imported.name, imported.id)) {
+            toast({ title: 'Project imported', description: `"${importedName}" is open.${note ? ` ${note}` : ''}` });
+            return { found: true };
+          }
+          failed.push({ name: file.name, notProject: false, reason: 'Try importing the file again.' });
+        } catch (error) {
+          console.error('Error importing project:', error);
+          failed.push({
+            name: file.name,
+            notProject: false,
+            reason: error instanceof Error ? error.message : 'Try importing the file again.',
           });
         }
-
-      } catch (error) {
-        console.error("Error importing project:", error);
-        toast({
-          title: "Import Failed",
-          description: error instanceof Error ? error.message : "There was an error reading or parsing the JSON file.",
-          variant: "destructive",
-        });
-      } finally {
-        setLoadPhase('idle');
-        setProjectLoadStatus(null);
       }
-    };
+      return { found: false, failed };
+    } finally {
+      setLoadPhase('idle');
+      setProjectLoadStatus(null);
+    }
+  };
 
-    // Append to body, click, and remove
+  /** Import project: the same import, from a picked file. */
+  const handleImportProjectFromJSON = () => {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = PROJECT_FILE_ACCEPT;
+    fileInput.style.display = 'none';
+    fileInput.onchange = (event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      void importProjectFiles([file]).then((outcome) => {
+        if (!outcome.found) toast(projectNotOpenedToast(outcome.failed));
+      });
+    };
     document.body.appendChild(fileInput);
     fileInput.click();
     document.body.removeChild(fileInput);
+  };
+
+  /**
+   * Screenshots dropped on the start dialog. They stay on the graphics screen
+   * if that is where the drop landed; bouncing to the screenshot deck would
+   * throw away the format and colour the user had already chosen.
+   */
+  const takeStartDialogFiles = (files: File[]) => {
+    const target = dialogView === 'graphics' ? 'graphics' : 'quickstart';
+    setPendingIntakeFiles({ files, token: Date.now(), target });
+    if (target === 'quickstart') setDialogView('quickstart');
   };
 
   // Function to generate random project names
@@ -11163,13 +11446,17 @@ const generateRandomProjectName = (): string => {
                 own intake. */}
             <DialogDropLayer
               active={dialogView !== 'agent'}
-              onFiles={(files) => {
-                // Stay on the graphics screen if that is where the drop landed;
-                // bouncing to the screenshot deck would throw away the format
-                // and colour the user had already chosen.
-                const target = dialogView === 'graphics' ? 'graphics' : 'quickstart';
-                setPendingIntakeFiles({ files, token: Date.now(), target });
-                if (target === 'quickstart') setDialogView('quickstart');
+              onFiles={takeStartDialogFiles}
+              // Opens as Import project does, and that closes this dialog. With
+              // no project among them, the screenshots go in as they would have
+              // without the .json.
+              onProjectFiles={(projects, others) => {
+                void importProjectFiles(projects, others).then((outcome) => {
+                  if (outcome.found) return;
+                  toast(projectNotOpenedToast(outcome.failed));
+                  const screenshots = others.filter(looksLikeImage);
+                  if (screenshots.length > 0) takeStartDialogFiles(screenshots);
+                });
               }}
             >
             {dialogView === 'agent' || dialogView === 'quickstart' || dialogView === 'graphics' ? (
@@ -13379,7 +13666,15 @@ const generateRandomProjectName = (): string => {
           inside shrinks to the window's height as it did as the page's own
           flex item; as a block it grew to its content, and the canvas lost
           its scroll area to the page. */}
-      <div ref={editorViewRef} className={cn('flex min-w-0 flex-1 flex-col', BAR_INSET.paddingLeft, activity !== 'editor' && 'invisible')}>
+      <div
+        ref={editorViewRef}
+        className={cn('flex min-w-0 flex-1 flex-col', BAR_INSET.paddingLeft, activity !== 'editor' && 'invisible')}
+        onDragEnter={handleEditorFileDrag}
+        onDragOver={handleEditorFileDrag}
+        onDrop={handleEditorFileDrop}
+        // In the capture phase: the canvas keeps its own drop from bubbling here.
+        onDropCapture={endFileDrag}
+      >
       <SidebarProvider defaultOpen>
         <Sidebar side="left" collapsible="icon" variant="sidebar" className={cn('border-r', BAR_INSET.left)}>
           <SidebarHeader className="border-b">
@@ -13656,7 +13951,7 @@ const generateRandomProjectName = (): string => {
                 onAddElementToArtboard={handleAddElementToArtboard}
                 onAddPreviewScene={handleAddPreviewScene}
                 onAddCreativeLook={handleAddCreativeLook}
-                onDropImageFiles={(listing, target) => void handleCanvasImageDrop(listing, target)}
+                onDropFiles={(listing, target) => void handleDroppedFiles(listing, target)}
                 activeArtboardId={activeArtboardId}
                 setActiveArtboardId={handleArtboardSelection}
                 selectedElementIdOnActiveArtboard={selectedElementIdOnActiveArtboard}
@@ -14592,6 +14887,25 @@ const generateRandomProjectName = (): string => {
           </Dialog>
         </SidebarInset>
       </SidebarProvider>
+      {/* Files over the editor: an outline round it and a line saying where
+          they go. Click-through, so the canvas under it still takes the drop
+          where it lands. */}
+      {filesOverEditor && (
+        <div
+          data-file-drop-hint
+          className={cn('pointer-events-none fixed inset-0 z-50 rounded-md border-2 border-dashed border-primary/70', BAR_INSET.left)}
+        >
+          <div className="absolute left-1/2 top-4 flex w-max max-w-[min(36rem,calc(100%-2rem))] -translate-x-1/2 items-center gap-3 rounded-lg border bg-background px-4 py-2.5 shadow-lg">
+            <UploadCloudIcon className="h-5 w-5 shrink-0 text-primary" />
+            <div>
+              <p className="text-sm font-medium">Drop files to add them</p>
+              <p className="text-xs text-muted-foreground">
+                Pictures, videos and sounds go on the artboard. Fonts go in the font list. A project file opens.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
       {growthMounted && (
         <div className={cn('fixed inset-0 z-30', BAR_INSET.left, activity !== 'growth' && 'hidden')}>

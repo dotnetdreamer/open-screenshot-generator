@@ -89,6 +89,38 @@ export function subscribeMedia(listener: () => void): () => void {
   };
 }
 
+/**
+ * How long a loaded recording or sound runs, in seconds, or 0 when the
+ * browser cannot tell.
+ *
+ * A recording made in a browser (MediaRecorder) does not write its length
+ * into the file, and the element says Infinity until it has read to the end.
+ * Sent far past the end, it reads there and learns the length. Taken as 0, a
+ * sound had no place on the timeline (audioClipRange) and never played, and a
+ * video had a 0.1 second clip and exported as one still picture.
+ *
+ * Leaves the element at its end. A file that never says, or fails on the way,
+ * comes back as 0, after five seconds at most.
+ */
+export function settleDuration(media: HTMLMediaElement): Promise<number> {
+  if (Number.isFinite(media.duration)) return Promise.resolve(media.duration);
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.clearTimeout(timer);
+      media.removeEventListener('durationchange', settled);
+      media.removeEventListener('error', finish);
+      resolve(Number.isFinite(media.duration) ? media.duration : 0);
+    };
+    const settled = () => {
+      if (Number.isFinite(media.duration)) finish();
+    };
+    const timer = window.setTimeout(finish, 5000);
+    media.addEventListener('durationchange', settled);
+    media.addEventListener('error', finish);
+    media.currentTime = Number.MAX_SAFE_INTEGER;
+  });
+}
+
 /** Read a video blob's dimensions and duration via a throwaway <video>. */
 export function probeVideoBlob(blob: Blob): Promise<VideoProbeResult> {
   return new Promise((resolve, reject) => {
@@ -97,18 +129,21 @@ export function probeVideoBlob(blob: Blob): Promise<VideoProbeResult> {
     video.preload = 'metadata';
     video.muted = true;
     const cleanup = () => {
+      video.onloadedmetadata = null;
+      video.onerror = null;
       video.removeAttribute('src');
       video.load();
       URL.revokeObjectURL(url);
     };
     video.onloadedmetadata = () => {
-      const result = {
-        width: video.videoWidth,
-        height: video.videoHeight,
-        duration: Number.isFinite(video.duration) ? video.duration : 0,
-      };
-      cleanup();
-      resolve(result);
+      // Read: from here an error only costs the length (settleDuration).
+      video.onerror = null;
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      void settleDuration(video).then((duration) => {
+        cleanup();
+        resolve({ width, height, duration });
+      });
     };
     video.onerror = () => {
       cleanup();
@@ -117,6 +152,12 @@ export function probeVideoBlob(blob: Blob): Promise<VideoProbeResult> {
     video.src = url;
   });
 }
+
+/**
+ * Accepted recording containers. MOV is what iPhones produce; the browser
+ * plays it as long as the codec is H.264/HEVC-in-MP4-compatible.
+ */
+export const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm';
 
 /** Accepted sound files. WAV, MP3, AAC/M4A and OGG decode in every engine we ship. */
 export const AUDIO_ACCEPT = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg';
@@ -128,14 +169,19 @@ export function probeAudioBlob(blob: Blob): Promise<number> {
     const audio = document.createElement('audio');
     audio.preload = 'metadata';
     const cleanup = () => {
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
       audio.removeAttribute('src');
       audio.load();
       URL.revokeObjectURL(url);
     };
     audio.onloadedmetadata = () => {
-      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-      cleanup();
-      resolve(duration);
+      // Read: from here an error only costs the length (settleDuration).
+      audio.onerror = null;
+      void settleDuration(audio).then((duration) => {
+        cleanup();
+        resolve(duration);
+      });
     };
     audio.onerror = () => {
       cleanup();

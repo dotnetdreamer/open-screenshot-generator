@@ -5,14 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UploadCloudIcon, ClapperboardIcon } from 'lucide-react';
 import type { VideoDeviceElementProps as VideoDeviceElementType } from '@/types/artboard';
-import { saveMedia, useMediaUrl, useImageSrc } from '@/lib/mediaStore';
+import { saveMedia, useMediaUrl, useImageSrc, VIDEO_ACCEPT } from '@/lib/mediaStore';
 import { useToast } from '@/hooks/use-toast';
 import { withBasePath } from '@/lib/basePath';
 import { useTimelineVideo } from '@/lib/video/useTimelineVideo';
 import { RECORDING_FAILURE_MESSAGE, useRecordingFailure } from '@/lib/video/useRecordingFailure';
 import { uploadKeepsAudio } from '@/lib/video/recordingAudio';
 import { getFlatDeviceChrome, getFlatFrameStyles, renderChassis } from './deviceChrome';
-import { VIDEO_ACCEPT } from './VideoElement';
 
 interface VideoDeviceElementComponentProps {
   element: VideoDeviceElementType;

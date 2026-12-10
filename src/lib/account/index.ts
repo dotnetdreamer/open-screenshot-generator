@@ -423,6 +423,8 @@ export {
   splitProgress,
   bundleToJson,
   bundleFromJson,
+  notAProjectFile,
+  readProjectFile,
   collectFontFamilies,
   formatBytes,
   mediaBytes,
