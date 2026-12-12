@@ -1,0 +1,2627 @@
+{
+  "id": "template_daisynap_screen_time",
+  "name": "Daisynap Screen Time",
+  "description": "App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bright blue boards with rounded Nunito headlines that set one word in Gochi Hand lettering, and big phones. Five boards: a napping phone mascot in a daisy meadow with app icons floating round a phone and two rating badges, a blocked app with a blue 3D hand making a peace sign, a fan of rule cards under a blue hand holding a star wand with a short review, a photo proof screen with a time reward badge and a to-do note, and a time-out timer with frosted unlock chips. The badges, chips, rule cards, reward badges, the note and the review are shapes and text, so their colours and words change in the editor. The mascot, the hands, the meadow, the app icons and the padlock are pictures in the Images palette (Mascots and 3D objects), and the screens in the phones and the rule card pictures are pictures: swap them for your own. The rating, ratings count, badge claim, rule times, rewards, the to-do list, the review and its name are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/daisynap-screen-time.jpg",
+  "timestamp": "2026-12-12T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "daisynap_1",
+      "name": "Put down your phone",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0A70F8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dn1_rate_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 150,
+            "y": 140
+          },
+          "size": {
+            "width": 64,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "dn1_rate_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 376,
+            "y": 140
+          },
+          "size": {
+            "width": 64,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "dn1_rate",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 195,
+            "y": 150
+          },
+          "size": {
+            "width": 200,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "content": "4.8",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn1_rate_star_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 225,
+            "y": 232
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "dn1_rate_star_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 254,
+            "y": 232
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "dn1_rate_star_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 283,
+            "y": 232
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "dn1_rate_star_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 312,
+            "y": 232
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "dn1_rate_star_5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 341,
+            "y": 232
+          },
+          "size": {
+            "width": 24,
+            "height": 24
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "dn1_rate_note",
+          "type": "text",
+          "name": "Ratings count (sample)",
+          "position": {
+            "x": 195,
+            "y": 260
+          },
+          "size": {
+            "width": 200,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "content": "12K ratings",
+          "fontSize": 7.2,
+          "color": "rgba(255,255,255,0.8)",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn1_love_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 530,
+            "y": 140
+          },
+          "size": {
+            "width": 64,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "dn1_love_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 1046,
+            "y": 140
+          },
+          "size": {
+            "width": 64,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "dn1_love",
+          "type": "text",
+          "name": "Badge title (sample)",
+          "position": {
+            "x": 590,
+            "y": 160
+          },
+          "size": {
+            "width": 460,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "content": "Loved by 1M+",
+          "fontSize": 17.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn1_love_note",
+          "type": "text",
+          "name": "Badge text",
+          "position": {
+            "x": 600,
+            "y": 238
+          },
+          "size": {
+            "width": 440,
+            "height": 36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_badges",
+          "groupName": "Badges",
+          "content": "people who nap more",
+          "fontSize": 7.8,
+          "color": "rgba(255,255,255,0.8)",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn1_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 234.7,
+            "y": 418.9
+          },
+          "size": {
+            "width": 339.5,
+            "height": 263
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_head",
+          "groupName": "Headline",
+          "content": "Put",
+          "fontSize": 52.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.31
+        },
+        {
+          "id": "dn1_l1_2",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 558.9,
+            "y": 454.1
+          },
+          "size": {
+            "width": 472.4,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_head",
+          "groupName": "Headline",
+          "content": "down",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn1_l2_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 156.6,
+            "y": 598.9
+          },
+          "size": {
+            "width": 952.7,
+            "height": 263
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn1_head",
+          "groupName": "Headline",
+          "content": "your phone",
+          "fontSize": 52.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.31
+        },
+        {
+          "id": "dn1_icon_globe",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 120,
+            "y": 980
+          },
+          "size": {
+            "width": 190,
+            "height": 189.4
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-globe.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_icon_gallery",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 352,
+            "y": 1040
+          },
+          "size": {
+            "width": 170,
+            "height": 169.5
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-gallery.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_icon_heart",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 890,
+            "y": 880
+          },
+          "size": {
+            "width": 190,
+            "height": 211.2
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-heart.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_icon_hash",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 1100,
+            "y": 950
+          },
+          "size": {
+            "width": 160,
+            "height": 167.2
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-hash.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 150,
+            "y": 1150
+          },
+          "size": {
+            "width": 1000,
+            "height": 2100
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(4,30,110,0.3)"
+          },
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/daisynap-screen-goal.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B1F2A"
+        },
+        {
+          "id": "dn1_icon_questions",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 940,
+            "y": 1110
+          },
+          "size": {
+            "width": 210,
+            "height": 216
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-questions.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_icon_lens",
+          "type": "image",
+          "name": "App icon (3D picture)",
+          "position": {
+            "x": 190,
+            "y": 1210
+          },
+          "size": {
+            "width": 170,
+            "height": 176.4
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "dn1_phone",
+          "groupName": "Phone and app icons",
+          "imageSrc": "/elements/images/objects/object-app-lens.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn1_meadow",
+          "type": "image",
+          "name": "Meadow (3D picture)",
+          "position": {
+            "x": -1206,
+            "y": 2170
+          },
+          "size": {
+            "width": 3618,
+            "height": 1245
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/objects/object-daisy-meadow.png",
+          "objectFit": "cover"
+        },
+        {
+          "id": "dn1_mascot_shadow",
+          "type": "shape",
+          "name": "Mascot shadow",
+          "position": {
+            "x": 420,
+            "y": 2330
+          },
+          "size": {
+            "width": 400,
+            "height": 230
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 30,
+          "shapeType": "circle",
+          "fillColor": "rgba(20,80,10,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "dn1_mascot",
+          "type": "image",
+          "name": "Mascot (3D picture)",
+          "position": {
+            "x": 392,
+            "y": 2120
+          },
+          "size": {
+            "width": 440,
+            "height": 466.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-phone-nap.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#0B88FF",
+        "color2": "#0358F2",
+        "angle": 180
+      }
+    },
+    {
+      "id": "daisynap_2",
+      "name": "Mute apps that eat up your day",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0A70F8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dn2_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 103,
+            "y": 161.6
+          },
+          "size": {
+            "width": 1000,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "One-tap blocks",
+          "fontSize": 16.8,
+          "color": "rgba(255,255,255,0.72)",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn2_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 275.6,
+            "y": 272.4
+          },
+          "size": {
+            "width": 346.2,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "Mute",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn2_l1_2",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 591.8,
+            "y": 250.1
+          },
+          "size": {
+            "width": 398.6,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "apps",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn2_l2_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 297.9,
+            "y": 411.4
+          },
+          "size": {
+            "width": 670.2,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "that eat up",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn2_l3_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 319.1,
+            "y": 550.4
+          },
+          "size": {
+            "width": 309.5,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "your",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn2_l3_2",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 598.6,
+            "y": 528.1
+          },
+          "size": {
+            "width": 348.3,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "content": "day",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn2_underline",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 380,
+            "y": 738
+          },
+          "size": {
+            "width": 460,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "rgba(255,255,255,0.9)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M2 14 C30 6 62 4 96 9 M84 4 L97 9 L88 16",
+          "specialProps": {
+            "viewBox": "0 0 100 20",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3
+          }
+        },
+        {
+          "id": "dn2_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 98,
+            "y": 930
+          },
+          "size": {
+            "width": 1010,
+            "height": 1520
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(4,30,110,0.3)"
+          },
+          "groupId": "dn2_phone",
+          "groupName": "Phone and hand",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/daisynap-screen-blocked.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 1860,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B1F2A"
+        },
+        {
+          "id": "dn2_hand",
+          "type": "image",
+          "name": "Peace sign hand (3D picture)",
+          "position": {
+            "x": 850,
+            "y": 1880
+          },
+          "size": {
+            "width": 420,
+            "height": 644.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_phone",
+          "groupName": "Phone and hand",
+          "imageSrc": "/elements/images/objects/object-glove-peace.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn2_motion",
+          "type": "shape",
+          "name": "Motion lines",
+          "position": {
+            "x": 800,
+            "y": 1940
+          },
+          "size": {
+            "width": 110,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_phone",
+          "groupName": "Phone and hand",
+          "shapeType": "custom-svg",
+          "fillColor": "rgba(255,255,255,0.85)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 9,
+          "customPath": "M30 6 C14 22 10 44 18 64 M52 24 C42 36 40 52 46 66",
+          "specialProps": {
+            "viewBox": "0 0 70 72",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#0B88FF",
+        "color2": "#0358F2",
+        "angle": 180
+      }
+    },
+    {
+      "id": "daisynap_3",
+      "name": "Build your own rules or use ours",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0A70F8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dn3_label",
+          "type": "text",
+          "name": "Label (sample)",
+          "position": {
+            "x": 103,
+            "y": 157.6
+          },
+          "size": {
+            "width": 1000,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "content": "50+ ready-made rules",
+          "fontSize": 16.8,
+          "color": "rgba(255,255,255,0.72)",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 318.5,
+            "y": 278.4
+          },
+          "size": {
+            "width": 629,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "content": "Build your",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn3_l2_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 176.7,
+            "y": 398.1
+          },
+          "size": {
+            "width": 757.6,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "content": "own rules",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn3_l2_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 909.3,
+            "y": 420.4
+          },
+          "size": {
+            "width": 180,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "content": "or",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn3_l3_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 308.9,
+            "y": 536.1
+          },
+          "size": {
+            "width": 648.2,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "content": "use ours",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn3_ring",
+          "type": "shape",
+          "name": "Hand-drawn ring",
+          "position": {
+            "x": 236,
+            "y": 566
+          },
+          "size": {
+            "width": 740,
+            "height": 176
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "rgba(255,255,255,0.9)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M14 52 C6 26 52 8 104 8 C160 8 196 22 194 42 C192 62 150 78 96 78 C44 78 8 66 10 48 C12 36 30 26 58 20",
+          "specialProps": {
+            "viewBox": "0 0 200 86",
+            "strokeOnly": true,
+            "baseStrokeWidth": 3
+          }
+        },
+        {
+          "id": "dn3_card4_pic",
+          "type": "image",
+          "name": "Card picture",
+          "position": {
+            "x": 440,
+            "y": 1930
+          },
+          "size": {
+            "width": 780,
+            "height": 300
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "imageSrc": "/data/projects/daisynap-card-rainbow.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46,
+          "opacity": 0.55
+        },
+        {
+          "id": "dn3_card4_glass",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 440,
+            "y": 1930
+          },
+          "size": {
+            "width": 780,
+            "height": 300
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 46,
+          "opacity": 0.55
+        },
+        {
+          "id": "dn3_card4_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": 478.4,
+            "y": 2040.7
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M5 7h14M5 12h14M5 17h9",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.6
+          },
+          "opacity": 0.55
+        },
+        {
+          "id": "dn3_card4_when",
+          "type": "text",
+          "name": "Rule time (sample)",
+          "position": {
+            "x": 534.9,
+            "y": 1980.9
+          },
+          "size": {
+            "width": 640,
+            "height": 64
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "15 min",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "opacity": 0.55
+        },
+        {
+          "id": "dn3_card4_name",
+          "type": "text",
+          "name": "Rule name",
+          "position": {
+            "x": 489.1,
+            "y": 2080.2
+          },
+          "size": {
+            "width": 700,
+            "height": 100
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "Scroll stop",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "opacity": 0.55
+        },
+        {
+          "id": "dn3_card3_pic",
+          "type": "image",
+          "name": "Card picture",
+          "position": {
+            "x": -70,
+            "y": 1680
+          },
+          "size": {
+            "width": 780,
+            "height": 320
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "imageSrc": "/data/projects/daisynap-card-paint.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card3_glass",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": -70,
+            "y": 1680
+          },
+          "size": {
+            "width": 780,
+            "height": 320
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card3_icon",
+          "type": "shape",
+          "name": "Icon",
+          "position": {
+            "x": -15.4,
+            "y": 1711.8
+          },
+          "size": {
+            "width": 44,
+            "height": 44
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 5,
+          "customPath": "M5 7h14M5 12h14M5 17h9",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.6
+          }
+        },
+        {
+          "id": "dn3_card3_when",
+          "type": "text",
+          "name": "Rule time (sample)",
+          "position": {
+            "x": 41.9,
+            "y": 1745.4
+          },
+          "size": {
+            "width": 640,
+            "height": 64
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "5 habits",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_card3_name",
+          "type": "text",
+          "name": "Rule name",
+          "position": {
+            "x": -34.6,
+            "y": 1844.2
+          },
+          "size": {
+            "width": 700,
+            "height": 100
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "Morning reset",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_card2_pic",
+          "type": "image",
+          "name": "Card picture",
+          "position": {
+            "x": 240,
+            "y": 1320
+          },
+          "size": {
+            "width": 760,
+            "height": 330
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "imageSrc": "/data/projects/daisynap-card-neon.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card2_glass",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 240,
+            "y": 1320
+          },
+          "size": {
+            "width": 760,
+            "height": 330
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card2_lock_body",
+          "type": "shape",
+          "name": "Lock",
+          "position": {
+            "x": 288.2,
+            "y": 1449.5
+          },
+          "size": {
+            "width": 26.7,
+            "height": 20.2
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 5.06
+        },
+        {
+          "id": "dn3_card2_lock_hasp",
+          "type": "shape",
+          "name": "Lock",
+          "position": {
+            "x": 277.6,
+            "y": 1429.4
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.6,
+          "customPath": "M8.3 10.6V8a3.7 3.7 0 0 1 7.4 0v2.6",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.4
+          }
+        },
+        {
+          "id": "dn3_card2_when",
+          "type": "text",
+          "name": "Rule time (sample)",
+          "position": {
+            "x": 335.3,
+            "y": 1380.1
+          },
+          "size": {
+            "width": 620,
+            "height": 64
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "2h",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_card2_name",
+          "type": "text",
+          "name": "Rule name",
+          "position": {
+            "x": 288.8,
+            "y": 1490.4
+          },
+          "size": {
+            "width": 680,
+            "height": 100
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "Focus block",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_card1_pic",
+          "type": "image",
+          "name": "Card picture",
+          "position": {
+            "x": 190,
+            "y": 930
+          },
+          "size": {
+            "width": 820,
+            "height": 380
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "imageSrc": "/data/projects/daisynap-card-night.jpg",
+          "objectFit": "cover",
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card1_glass",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 190,
+            "y": 930
+          },
+          "size": {
+            "width": 820,
+            "height": 380
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.12)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 46
+        },
+        {
+          "id": "dn3_card1_lock_body",
+          "type": "shape",
+          "name": "Lock",
+          "position": {
+            "x": 243.7,
+            "y": 1035.4
+          },
+          "size": {
+            "width": 26.7,
+            "height": 20.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 5.06
+        },
+        {
+          "id": "dn3_card1_lock_hasp",
+          "type": "shape",
+          "name": "Lock",
+          "position": {
+            "x": 234,
+            "y": 1015.2
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.6,
+          "customPath": "M8.3 10.6V8a3.7 3.7 0 0 1 7.4 0v2.6",
+          "specialProps": {
+            "viewBox": "0 0 24 24",
+            "strokeOnly": true,
+            "baseStrokeWidth": 2.4
+          }
+        },
+        {
+          "id": "dn3_card1_when",
+          "type": "text",
+          "name": "Rule time (sample)",
+          "position": {
+            "x": 294,
+            "y": 1008.2
+          },
+          "size": {
+            "width": 680,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "10 PM - 7 AM",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_card1_name",
+          "type": "text",
+          "name": "Rule name",
+          "position": {
+            "x": 232,
+            "y": 1134.6
+          },
+          "size": {
+            "width": 740,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "content": "Lights out",
+          "fontSize": 21,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_wand",
+          "type": "image",
+          "name": "Hand with a star wand (3D picture)",
+          "position": {
+            "x": 590,
+            "y": 800
+          },
+          "size": {
+            "width": 660,
+            "height": 245.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_cards",
+          "groupName": "Rule cards",
+          "imageSrc": "/elements/images/objects/object-glove-wand.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn3_quote",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 83,
+            "y": 2252
+          },
+          "size": {
+            "width": 1040,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_quote",
+          "groupName": "Review",
+          "content": "“I read before bed now instead\nof scrolling. Love it!”",
+          "fontSize": 16.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.25
+        },
+        {
+          "id": "dn3_avatar",
+          "type": "shape",
+          "name": "Avatar",
+          "position": {
+            "x": 470,
+            "y": 2452
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_quote",
+          "groupName": "Review",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.25)",
+          "strokeColor": "rgba(255,255,255,0.6)",
+          "strokeWidth": 2
+        },
+        {
+          "id": "dn3_avatar_initials",
+          "type": "text",
+          "name": "Initials (sample)",
+          "position": {
+            "x": 470,
+            "y": 2464
+          },
+          "size": {
+            "width": 64,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_quote",
+          "groupName": "Review",
+          "content": "RT",
+          "fontSize": 7.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn3_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 548,
+            "y": 2462
+          },
+          "size": {
+            "width": 300,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn3_quote",
+          "groupName": "Review",
+          "content": "Rosa T.",
+          "fontSize": 10.2,
+          "color": "rgba(255,255,255,0.85)",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#0B88FF",
+        "color2": "#0358F2",
+        "angle": 180
+      }
+    },
+    {
+      "id": "daisynap_4",
+      "name": "Earn more phone time with habits",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0A70F8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dn4_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 103,
+            "y": 157.6
+          },
+          "size": {
+            "width": 1000,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn4_head",
+          "groupName": "Headline",
+          "content": "Habits",
+          "fontSize": 16.8,
+          "color": "rgba(255,255,255,0.72)",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn4_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 317.3,
+            "y": 266.4
+          },
+          "size": {
+            "width": 631.4,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn4_head",
+          "groupName": "Headline",
+          "content": "Earn more",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn4_l2_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 236,
+            "y": 381.1
+          },
+          "size": {
+            "width": 507.8,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn4_head",
+          "groupName": "Headline",
+          "content": "phone",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn4_l2_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 718.9,
+            "y": 403.4
+          },
+          "size": {
+            "width": 311.1,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn4_head",
+          "groupName": "Headline",
+          "content": "time",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn4_l3_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 178.8,
+            "y": 519.1
+          },
+          "size": {
+            "width": 908.3,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn4_head",
+          "groupName": "Headline",
+          "content": "with habits",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn4_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 70,
+            "y": 800
+          },
+          "size": {
+            "width": 1060,
+            "height": 2226
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(4,30,110,0.3)"
+          },
+          "groupId": "dn4_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/daisynap-screen-proof.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B1F2A"
+        },
+        {
+          "id": "dn4_reward_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 40,
+            "y": 1350
+          },
+          "size": {
+            "width": 720,
+            "height": 210
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "dn4_reward",
+          "groupName": "Reward badge",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(43,212,111,0.42)",
+          "strokeColor": "rgba(190,255,190,0.75)",
+          "strokeWidth": 4,
+          "borderRadius": 105
+        },
+        {
+          "id": "dn4_reward_check",
+          "type": "image",
+          "name": "Check (3D picture)",
+          "position": {
+            "x": 15.3,
+            "y": 1354.2
+          },
+          "size": {
+            "width": 230,
+            "height": 267.3
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "dn4_reward",
+          "groupName": "Reward badge",
+          "imageSrc": "/elements/images/objects/object-check.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "dn4_reward_text",
+          "type": "text",
+          "name": "Reward (sample)",
+          "position": {
+            "x": 247.9,
+            "y": 1360.9
+          },
+          "size": {
+            "width": 500,
+            "height": 180
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "dn4_reward",
+          "groupName": "Reward badge",
+          "content": "+10 min",
+          "fontSize": 36,
+          "color": "#D8FFC2",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn4_bonus_bg",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 830,
+            "y": 2080
+          },
+          "size": {
+            "width": 340,
+            "height": 120
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.8,
+          "groupId": "dn4_reward",
+          "groupName": "Reward badge",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(43,212,111,0.42)",
+          "strokeColor": "rgba(190,255,190,0.7)",
+          "strokeWidth": 3,
+          "borderRadius": 60
+        },
+        {
+          "id": "dn4_bonus_text",
+          "type": "text",
+          "name": "Reward (sample)",
+          "position": {
+            "x": 830,
+            "y": 2094
+          },
+          "size": {
+            "width": 340,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.8,
+          "groupId": "dn4_reward",
+          "groupName": "Reward badge",
+          "content": "+25 min",
+          "fontSize": 19.2,
+          "color": "#D8FFC2",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn4_note_paper",
+          "type": "shape",
+          "name": "Note paper",
+          "position": {
+            "x": 560,
+            "y": 2150
+          },
+          "size": {
+            "width": 700,
+            "height": 640
+          },
+          "rotation": 8,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(4,30,110,0.3)"
+          },
+          "groupId": "dn4_note",
+          "groupName": "To-do note",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF7E3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 18
+        },
+        {
+          "id": "dn4_note_title",
+          "type": "text",
+          "name": "Note title",
+          "position": {
+            "x": 644.2,
+            "y": 2174.4
+          },
+          "size": {
+            "width": 400,
+            "height": 90
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "dn4_note",
+          "groupName": "To-do note",
+          "content": "Today",
+          "fontSize": 19.2,
+          "color": "#3B3F4A",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn4_note_list",
+          "type": "text",
+          "name": "To-do list (sample)",
+          "position": {
+            "x": 616.9,
+            "y": 2290.6
+          },
+          "size": {
+            "width": 600,
+            "height": 290
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "dn4_note",
+          "groupName": "To-do note",
+          "content": "- Morning jog\n- Read 20 pages\n- Water the plants\n- Call grandma",
+          "fontSize": 15,
+          "color": "#4A4F5C",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1.28
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#0B88FF",
+        "color2": "#0358F2",
+        "angle": 180
+      }
+    },
+    {
+      "id": "daisynap_5",
+      "name": "Make it harder to give in",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#0A70F8",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "dn5_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 103,
+            "y": 157.6
+          },
+          "size": {
+            "width": 1000,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_head",
+          "groupName": "Headline",
+          "content": "Tough unlocks",
+          "fontSize": 16.8,
+          "color": "rgba(255,255,255,0.72)",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 399.3,
+            "y": 272.4
+          },
+          "size": {
+            "width": 467.4,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_head",
+          "groupName": "Headline",
+          "content": "Make it",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn5_l2_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 270,
+            "y": 389.1
+          },
+          "size": {
+            "width": 572.6,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_head",
+          "groupName": "Headline",
+          "content": "harder",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn5_l2_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 817.6,
+            "y": 411.4
+          },
+          "size": {
+            "width": 178.4,
+            "height": 183
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_head",
+          "groupName": "Headline",
+          "content": "to",
+          "fontSize": 36.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.91
+        },
+        {
+          "id": "dn5_l3_1",
+          "type": "text",
+          "name": "Headline, hand lettered",
+          "position": {
+            "x": 363.3,
+            "y": 528.1
+          },
+          "size": {
+            "width": 539.4,
+            "height": 248
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_head",
+          "groupName": "Headline",
+          "content": "give in",
+          "fontSize": 49.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Gochi Hand",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": 1.49,
+          "outlineColor": "#FFFFFF",
+          "outlineWidth": 1.2
+        },
+        {
+          "id": "dn5_phone",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 70,
+            "y": 950
+          },
+          "size": {
+            "width": 1060,
+            "height": 2226
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 90,
+            "color": "rgba(4,30,110,0.3)"
+          },
+          "groupId": "dn5_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/daisynap-screen-timer.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#1B1F2A"
+        },
+        {
+          "id": "dn5_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 0,
+            "y": 1880
+          },
+          "size": {
+            "width": 1206,
+            "height": 480
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_fade",
+          "groupName": "Fade",
+          "shapeType": "rectangle",
+          "fillColor": "#0860F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(8,96,244,0)",
+            "color2": "#0860F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "dn5_fade_end",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 0,
+            "y": 2359
+          },
+          "size": {
+            "width": 1206,
+            "height": 263
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_fade",
+          "groupName": "Fade",
+          "shapeType": "rectangle",
+          "fillColor": "#0860F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "dn5_chip_retype_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 330,
+            "y": 2060
+          },
+          "size": {
+            "width": 640,
+            "height": 128
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.2)",
+          "strokeColor": "rgba(255,255,255,0.55)",
+          "strokeWidth": 3,
+          "borderRadius": 64
+        },
+        {
+          "id": "dn5_chip_retype_icon_bg",
+          "type": "shape",
+          "name": "Chip icon",
+          "position": {
+            "x": 356,
+            "y": 2086
+          },
+          "size": {
+            "width": 76,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.9)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 22
+        },
+        {
+          "id": "dn5_chip_retype_icon",
+          "type": "text",
+          "name": "Chip icon",
+          "position": {
+            "x": 356,
+            "y": 2100
+          },
+          "size": {
+            "width": 76,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "Aa",
+          "fontSize": 10.2,
+          "color": "#1E6CF0",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_chip_retype_text",
+          "type": "text",
+          "name": "Unlock way",
+          "position": {
+            "x": 452,
+            "y": 2092
+          },
+          "size": {
+            "width": 500,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "Retype a phrase",
+          "fontSize": 14.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_chip_pin_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 20,
+            "y": 2240
+          },
+          "size": {
+            "width": 560,
+            "height": 128
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.2)",
+          "strokeColor": "rgba(255,255,255,0.55)",
+          "strokeWidth": 3,
+          "borderRadius": 64
+        },
+        {
+          "id": "dn5_chip_pin_icon_bg",
+          "type": "shape",
+          "name": "Chip icon",
+          "position": {
+            "x": 46,
+            "y": 2266
+          },
+          "size": {
+            "width": 76,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.9)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 22
+        },
+        {
+          "id": "dn5_chip_pin_icon",
+          "type": "text",
+          "name": "Chip icon",
+          "position": {
+            "x": 46,
+            "y": 2280
+          },
+          "size": {
+            "width": 76,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "123",
+          "fontSize": 7.8,
+          "color": "#1E6CF0",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_chip_pin_text",
+          "type": "text",
+          "name": "Unlock way",
+          "position": {
+            "x": 142,
+            "y": 2272
+          },
+          "size": {
+            "width": 420,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "Enter a PIN",
+          "fontSize": 14.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_chip_ai_bg",
+          "type": "shape",
+          "name": "Chip",
+          "position": {
+            "x": 610,
+            "y": 2240
+          },
+          "size": {
+            "width": 420,
+            "height": 128
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.2)",
+          "strokeColor": "rgba(255,255,255,0.55)",
+          "strokeWidth": 3,
+          "borderRadius": 64
+        },
+        {
+          "id": "dn5_chip_ai_icon_bg",
+          "type": "shape",
+          "name": "Chip icon",
+          "position": {
+            "x": 636,
+            "y": 2266
+          },
+          "size": {
+            "width": 76,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.9)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 22
+        },
+        {
+          "id": "dn5_chip_ai_icon",
+          "type": "text",
+          "name": "Chip icon",
+          "position": {
+            "x": 636,
+            "y": 2280
+          },
+          "size": {
+            "width": 76,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "AI",
+          "fontSize": 10.2,
+          "color": "#1E6CF0",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_chip_ai_text",
+          "type": "text",
+          "name": "Unlock way",
+          "position": {
+            "x": 732,
+            "y": 2272
+          },
+          "size": {
+            "width": 280,
+            "height": 68
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "Ask AI",
+          "fontSize": 14.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "dn5_more",
+          "type": "text",
+          "name": "And more",
+          "position": {
+            "x": 303,
+            "y": 2448
+          },
+          "size": {
+            "width": 600,
+            "height": 80
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn5_chips",
+          "groupName": "Unlock chips",
+          "content": "And more",
+          "fontSize": 16.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#0B88FF",
+        "color2": "#0358F2",
+        "angle": 180
+      }
+    }
+  ]
+}

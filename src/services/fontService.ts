@@ -87,6 +87,10 @@ export const GOOGLE_FONTS: AppFont[] = [
   { family: 'Inter Tight', variants: ['400', '500', '600', '700', '800', '900'], category: 'sans-serif', fallback: 'sans-serif', script: 'latin' },
   // Monospaced digits with a slashed zero, for timers and stopwatches.
   { family: 'Roboto Mono', variants: ['300', '400', '500', '700'], category: 'monospace', fallback: 'monospace', script: 'latin' },
+  // Soft rounded letters, for friendly bold headlines.
+  { family: 'Nunito', variants: ['400', '600', '700', '800', '900'], category: 'sans-serif', fallback: 'sans-serif', script: 'latin' },
+  // A thick marker hand, for one word in a headline set by hand.
+  { family: 'Gochi Hand', category: 'handwriting', fallback: 'cursive', script: 'latin' },
 
   // Arabic fonts
   { family: 'Noto Sans Arabic', variants: ['100', '200', '300', '400', '500', '600', '700', '800', '900'], category: 'sans-serif', fallback: 'sans-serif', script: 'arabic' },

@@ -267,6 +267,7 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'mascot-otter-pen', label: 'Otter with injection pen', src: '/elements/images/mascots/mascot-otter-pen.png', defaultSize: { width: 216, height: 430 } },
       { id: 'mascot-otter-pen-half', label: 'Otter with injection pen, fading out', src: '/elements/images/mascots/mascot-otter-pen-half.png', defaultSize: { width: 217, height: 430 } },
       { id: 'mascot-otter-drink', label: 'Otter drinking water', src: '/elements/images/mascots/mascot-otter-drink.png', defaultSize: { width: 412, height: 430 } },
+      { id: 'mascot-phone-nap', label: 'Phone taking a nap', src: '/elements/images/mascots/mascot-phone-nap.png', defaultSize: { width: 405, height: 430 } },
     ],
   },
   {
@@ -419,6 +420,9 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-pen-injector', label: 'Injection pen', src: '/elements/images/objects/object-pen-injector.png', defaultSize: { width: 430, height: 387 } },
       { id: 'object-medicine-vial', label: 'Medicine vial', src: '/elements/images/objects/object-medicine-vial.png', defaultSize: { width: 363, height: 430 } },
       { id: 'object-medicine-vial-blue', label: 'Medicine vial, blue', src: '/elements/images/objects/object-medicine-vial-blue.png', defaultSize: { width: 412, height: 430 } },
+      { id: 'object-glove-peace', label: 'Peace sign hand, blue', src: '/elements/images/objects/object-glove-peace.png', defaultSize: { width: 280, height: 430 } },
+      { id: 'object-glove-wand', label: 'Hand with a star wand', src: '/elements/images/objects/object-glove-wand.png', defaultSize: { width: 430, height: 160 } },
+      { id: 'object-daisy-meadow', label: 'Daisy meadow', src: '/elements/images/objects/object-daisy-meadow.png', defaultSize: { width: 430, height: 148 } },
     ],
   },
   {

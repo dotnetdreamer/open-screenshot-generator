@@ -309,6 +309,7 @@ in editable templates, not standalone downloads.
 | larderbee-screen-house.jpg | 555020605, 244803340, 187373690, 168466766 | App screen with small round head crops of those portraits beside the household's people (section 1) | larderbee-pantry.json |
 | larderbee-recipe-bowl.jpg | 208931948 | food-drink-as208931948 (section 1) on a grey table drawn in code, with a drawn shadow and light | larderbee-pantry.json |
 | kelpwell-glp1-screen-scan.jpg | 834740214 | Meal scan screen with food-drink-as834740214 (section 1) as the meal, on a pale table drawn in code; the scan corners, nutrient tiles and button are drawn | kelpwell-glp1.json |
+| daisynap-screen-proof.jpg | 133944415 | App screen with portrait-as133944415 over a drawn, out-of-focus park (section 1) | daisynap-screen-time.json |
 
 The `fg-screens/*.png` skeleton screens in that folder are original in-house
 artwork (generated placeholders), not licensed stock. So are parsnap-course.png,
@@ -317,6 +318,7 @@ askadeck-backdrop-sofa.png, askadeck-backdrop-pizza.png and
 tenpost-backdrop-park.png, drawn settings with no photo in them: where a person
 stood, the setting is filled in from its own colours either side. So is
 larderbee-kitchen.jpg, a kitchen drawn in soft shapes and blurred.
+
 
 ## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
@@ -599,3 +601,18 @@ section 4. The app (Kelpwell), its otter mark, the doses, times, amounts and
 goals are made up. The medicines are named by their generic names (semaglutide,
 tirzepatide, dulaglutide, liraglutide), never by a brand, and no screen or board
 shows a real brand, shop or app.
+
+The napping phone (mascot-phone-nap), the two blue hands (object-glove-peace,
+and object-glove-wand holding a star wand) and the daisy meadow
+(object-daisy-meadow) are 3D models built in code for the Daisynap template and
+rendered with three.js (MIT License); the code is in
+`.claude/skills/template-art/scripts/art3d/hands.js` and `nap.js`. The phone is
+an invented character, and the meadow's grass and flowers are generated shapes
+with no photo in them. The Daisynap demo screens and rule card pictures
+(`public/data/projects/daisynap-*.jpg`) are HTML written for this project and set
+in Nunito, and the boards in Nunito and Gochi Hand (both SIL Open Font License).
+The blocked app on its screen is the invented heart app icon from 3D objects with
+the library's padlock, and the photo in the proof screen is listed in section 4.
+The app (Daisynap), the badge claims, the rules, times, rewards, the to-do list
+and the review are made up, and no screen or board shows a real brand, shop or
+app.

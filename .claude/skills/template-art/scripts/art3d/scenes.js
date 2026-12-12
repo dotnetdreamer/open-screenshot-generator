@@ -16,6 +16,8 @@
 //   vintagecamera  Orlume's chrome rangefinder camera, see camera.js for its options
 //   carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, skillet, minifridge
 //           Larderbee's food and kitchen props, see pantry.js for their options
+//   peacehand, wandhand  Daisynap's cartoon hands, see hands.js for their options
+//   phonenap, meadow  Daisynap's napping phone and its daisy meadow, see nap.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -27,6 +29,8 @@ import { airliner, earthnight, nightglobe } from './flight.js';
 import { appforward, checkshield } from './forward.js';
 import { vintagecamera } from './camera.js';
 import { carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, skillet, minifridge } from './pantry.js';
+import { peacehand, wandhand } from './hands.js';
+import { phonenap, meadow } from './nap.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -481,6 +485,10 @@ const SCENES = {
   skillet,
   minifridge,
   icecream,
+  peacehand,
+  wandhand,
+  phonenap,
+  meadow,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
     s.rotation.set(deg(12), deg(-24), deg(-6));

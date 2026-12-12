@@ -75,12 +75,22 @@ async function fadeEdges(buf, left, right) {
       const params = Object.fromEntries(rest.split(',').filter(Boolean).map((kv) => kv.split('=')));
       const file = params.file || [scene, ...Object.entries(params).map(([k, v]) => `${k}-${v}`)].join('-');
       const query = new URLSearchParams({ scene, size: String(size), ...params });
-      await page.goto(`${origin}/stage.html?${query}`);
-      await page.waitForFunction(() => window.__done, null, { timeout: 120000 });
-      const done = await page.evaluate(() => window.__done);
-      if (done !== 'ok') throw new Error(`${scene}: ${done}`);
-      const dataUrl = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'));
-      let img = sharp(Buffer.from(dataUrl.split(',')[1], 'base64'))
+      // On a Mac the first frame of a run sometimes comes back wholly transparent (the GPU
+      // process is still starting), so a blank canvas is drawn again, up to three times.
+      let shot;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        await page.goto(`${origin}/stage.html?${query}`);
+        await page.waitForFunction(() => window.__done, null, { timeout: 120000 });
+        const done = await page.evaluate(() => window.__done);
+        if (done !== 'ok') throw new Error(`${scene}: ${done}`);
+        const dataUrl = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'));
+        shot = Buffer.from(dataUrl.split(',')[1], 'base64');
+        const { channels } = await sharp(shot).stats();
+        if (channels[3] && channels[3].max > 0) break;
+        if (attempt === 3) throw new Error(`${scene}: the canvas stayed blank`);
+        console.log(`${scene}: blank frame, drawing it again`);
+      }
+      let img = sharp(shot)
         .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 6 })
         .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } });
       let buf = await img.png().toBuffer();
