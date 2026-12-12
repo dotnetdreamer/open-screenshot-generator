@@ -1,7 +1,7 @@
 {
   "id": "template_daisynap_screen_time",
   "name": "Daisynap Screen Time",
-  "description": "App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bright blue boards with rounded Nunito headlines that set one word in Gochi Hand lettering, and big phones. Five boards: a napping phone mascot in a daisy meadow with app icons floating round a phone and two rating badges, a blocked app with a blue 3D hand making a peace sign, a fan of rule cards under a blue hand holding a star wand with a short review, a photo proof screen with a time reward badge and a to-do note, and a time-out timer with frosted unlock chips. The badges, chips, rule cards, reward badges, the note and the review are shapes and text, so their colours and words change in the editor. The mascot, the hands, the meadow, the app icons and the padlock are pictures in the Images palette (Mascots and 3D objects), and the screens in the phones and the rule card pictures are pictures: swap them for your own. The rating, ratings count, badge claim, rule times, rewards, the to-do list, the review and its name are samples, marked in the layer names.",
+  "description": "App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bright blue boards with rounded Nunito headlines that set one word in Gochi Hand lettering, and big phones. Five boards: a napping phone mascot in a daisy meadow with app icons floating round a phone and two rating badges, a blocked app on a phone cut off under its button, with a blue 3D hand making a peace sign, a fan of rule cards under a blue hand holding a star wand with a short review, a photo proof screen with a time reward badge and a to-do note, and a time-out timer with frosted unlock chips. The badges, chips, the Back home button, rule cards, reward badges, the note and the review are shapes and text, so their colours and words change in the editor. The mascot, the hands, the meadow, the app icons and the padlock are pictures in the Images palette (Mascots and 3D objects), and the screens in the phones and the rule card pictures are pictures: swap them for your own. The rating, ratings count, badge claim, rule times, rewards, the to-do list, the review and its name are samples, marked in the layer names.",
   "previewImage": "/data/projects/previews/daisynap-screen-time.jpg",
   "timestamp": "2026-12-12T00:00:00.000Z",
   "projectData": [
@@ -827,27 +827,27 @@
           "type": "device",
           "name": "Phone",
           "position": {
-            "x": 98,
-            "y": 930
+            "x": 88,
+            "y": 923
           },
           "size": {
-            "width": 1010,
-            "height": 1520
+            "width": 1044,
+            "height": 2193
           },
           "rotation": 0,
           "scale": 1,
           "shadow": {
             "x": 0,
-            "y": 40,
-            "blur": 90,
+            "y": 10,
+            "blur": 34,
             "color": "rgba(4,30,110,0.3)"
           },
           "groupId": "dn2_phone",
           "groupName": "Phone and hand",
           "deviceType": "iphone-17-pro-max",
-          "screenshotSrc": "/data/projects/daisynap-screen-blocked.jpg",
+          "screenshotSrc": "/data/projects/daisynap-screen-blocked-full.jpg",
           "naturalScreenshotWidth": 1206,
-          "naturalScreenshotHeight": 1860,
+          "naturalScreenshotHeight": 2622,
           "screenshotObjectFit": "cover",
           "screenshotRect": {
             "left": 0,
@@ -858,22 +858,94 @@
           "frameColor": "#1B1F2A"
         },
         {
+          "id": "dn2_ground",
+          "type": "shape",
+          "name": "Ground",
+          "position": {
+            "x": 0,
+            "y": 2410
+          },
+          "size": {
+            "width": 1206,
+            "height": 212
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_ground",
+          "groupName": "Ground",
+          "shapeType": "rectangle",
+          "fillColor": "#0358F2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#045CF3",
+            "color2": "#0358F2",
+            "angle": 180
+          }
+        },
+        {
+          "id": "dn2_button_bg",
+          "type": "shape",
+          "name": "Button",
+          "position": {
+            "x": 100,
+            "y": 2258
+          },
+          "size": {
+            "width": 1024,
+            "height": 188
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_button",
+          "groupName": "Button",
+          "shapeType": "rectangle",
+          "fillColor": "#1B1D24",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 56
+        },
+        {
+          "id": "dn2_button_text",
+          "type": "text",
+          "name": "Button text",
+          "position": {
+            "x": 212,
+            "y": 2315.6
+          },
+          "size": {
+            "width": 800,
+            "height": 76
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_button",
+          "groupName": "Button",
+          "content": "Back home",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
           "id": "dn2_hand",
           "type": "image",
           "name": "Peace sign hand (3D picture)",
           "position": {
-            "x": 850,
-            "y": 1880
+            "x": 835,
+            "y": 1945
           },
           "size": {
-            "width": 420,
-            "height": 644.3
+            "width": 384,
+            "height": 583.4
           },
           "rotation": 0,
           "scale": 1,
           "groupId": "dn2_phone",
           "groupName": "Phone and hand",
-          "imageSrc": "/elements/images/objects/object-glove-peace.png",
+          "imageSrc": "/elements/images/objects/object-glove-peace-from-right.png",
           "objectFit": "contain"
         },
         {
@@ -881,19 +953,19 @@
           "type": "shape",
           "name": "Motion lines",
           "position": {
-            "x": 800,
-            "y": 1940
+            "x": 806,
+            "y": 2052
           },
           "size": {
-            "width": 110,
-            "height": 120
+            "width": 90,
+            "height": 118
           },
           "rotation": 0,
           "scale": 1,
           "groupId": "dn2_phone",
           "groupName": "Phone and hand",
           "shapeType": "custom-svg",
-          "fillColor": "rgba(255,255,255,0.85)",
+          "fillColor": "#4A90FF",
           "strokeColor": "#17171C",
           "strokeWidth": 9,
           "customPath": "M30 6 C14 22 10 44 18 64 M52 24 C42 36 40 52 46 66",
@@ -901,6 +973,32 @@
             "viewBox": "0 0 70 72",
             "strokeOnly": true,
             "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "dn2_ground_front",
+          "type": "shape",
+          "name": "Ground",
+          "position": {
+            "x": 0,
+            "y": 2447
+          },
+          "size": {
+            "width": 1206,
+            "height": 175
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "dn2_ground",
+          "groupName": "Ground",
+          "shapeType": "rectangle",
+          "fillColor": "#0358F2",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#045BF3",
+            "color2": "#0358F2",
+            "angle": 180
           }
         }
       ],

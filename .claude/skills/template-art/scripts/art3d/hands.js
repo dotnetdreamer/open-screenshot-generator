@@ -1,7 +1,8 @@
 // Daisynap's cartoon hands, modelled in code with three.js: chubby glossy hands with no outline,
 // cut off at the wrist.
 //   peacehand  two fingers up in a V, the other two folded under the thumb
-//              (color= the skin, turn=, tilt=, angle=)
+//              (color= the skin, turn=, tilt=, angle=, bend= the wrist in degrees, arm= its length,
+//              mirror=1 for the other hand)
 //   wandhand   a fist round a thin wand with a puffy star on its far end
 //              (color=, star= the star's colour, stick= the wand's, turn=, tilt=, angle=, reach= the wand's length)
 // Colours are hex, with or without the #.
@@ -27,16 +28,23 @@ function digit(points, r, material, tipScale = 1) {
   return g;
 }
 
-// The palm and the wrist under it.
-function palmAndWrist(material) {
+// The palm and the wrist under it. bend turns the wrist at the heel (positive toward +x) and len
+// is its length; at 0 and 0.7 it hangs straight down, as the first renders had it.
+function palmAndWrist(material, bend = 0, len = 0.7) {
   const g = new THREE.Group();
   const palm = new THREE.Mesh(new RoundedBoxGeometry(1.36, 1.3, 0.74, 12, 0.36), material);
   const heel = new THREE.Mesh(new THREE.SphereGeometry(0.66, 48, 32), material);
   heel.scale.set(1.02, 0.6, 0.6);
   heel.position.set(0, -0.5, 0.02);
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.52, 0.7, 48, 1, false), material);
-  wrist.position.set(0.02, -0.98, -0.02);
-  g.add(palm, heel, wrist);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.52, len, 48, 1, false), material);
+  const joint = new THREE.Group();
+  joint.position.set(0.02, -0.63, -0.02);
+  wrist.position.set(0, -len / 2, 0);
+  joint.add(wrist);
+  joint.rotation.z = deg(bend);
+  // a bent wrist would show the cylinder's rim at the heel: a ball fills the joint
+  if (bend) joint.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 48, 32), material));
+  g.add(palm, heel, joint);
   return g;
 }
 
@@ -44,7 +52,7 @@ function palmAndWrist(material) {
 export function peacehand(p) {
   const m = skin(hex(p.color, '#0A84FF'));
   const g = new THREE.Group();
-  g.add(palmAndWrist(m));
+  g.add(palmAndWrist(m, Number(p.bend ?? 0), Number(p.arm ?? 0.7)));
   // index and middle fingers up in a V, thick and a little bent back at the tip
   g.add(digit([[-0.36, 0.46, 0.04], [-0.46, 0.95, 0.06], [-0.56, 1.42, 0.02]], 0.235, m, 1.0));
   g.add(digit([[0.04, 0.5, 0.04], [0.09, 1.02, 0.06], [0.15, 1.52, 0.02]], 0.245, m, 1.0));
@@ -54,7 +62,12 @@ export function peacehand(p) {
   // the thumb over them
   g.add(digit([[-0.6, -0.2, 0.18], [-0.32, 0.12, 0.56], [0.14, 0.3, 0.72]], 0.235, m, 1.04));
   g.rotation.set(deg(Number(p.tilt ?? -8)), deg(Number(p.turn ?? -18)), deg(Number(p.angle ?? 18)));
-  return g;
+  if (!Number(p.mirror)) return g;
+  // The other hand: the posed hand mirrored, under the same lights, so its shine stays top left.
+  const other = new THREE.Group();
+  other.add(g);
+  other.scale.x = -1;
+  return other;
 }
 
 // ---------------------------------------------------------------- fist holding a star wand

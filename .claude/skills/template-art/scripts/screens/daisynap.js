@@ -54,27 +54,31 @@ ${homeIndicator('#FFFFFF')}`)),
 
 // ------------------------------------------------------------- 2 a blocked app (board 2)
 SCREENS.blocked = {
-  out: OUT('screen-blocked'),
-  // board 2's phone is shorter than a screenshot, so this screen is shot at that phone's shape
-  size: { w: 402, h: 620 },
+  // Board 2 shows only the top of this screen: a strip of the board's blue hides the phone below
+  // its button, and the button is a layer of the board over that cut, so it has none here. The
+  // short screen the first version shipped (daisynap-screen-blocked.jpg) stays as it was, for
+  // projects made from it (AGENTS.md rule 89).
+  out: OUT('screen-blocked-full'),
   html: () => {
     const tiles = [];
-    for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) tiles.push(`<div style="width:74px;height:74px;border-radius:${(r + c) % 3 ? 20 : 37}px;background:hsl(${(r * 53 + c * 97) % 360},45%,${22 + ((r + c) % 3) * 6}%)"></div>`);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 4; c++) tiles.push(`<div style="width:74px;height:74px;border-radius:${(r + c) % 3 ? 20 : 37}px;background:hsl(${(r * 53 + c * 97) % 360},45%,${22 + ((r + c) % 3) * 6}%)"></div>`);
     return withFonts(page(CSS + `
-body{background:#07090F;height:620px}
+body{background:#07090F}
 .feed{position:absolute;left:16px;right:16px;top:86px;display:grid;grid-template-columns:repeat(4,74px);justify-content:space-between;row-gap:22px;filter:blur(13px);opacity:.75}
-.glow{position:absolute;left:101px;top:128px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,110,150,.55),rgba(255,140,60,.18) 55%,transparent 72%);filter:blur(10px)}
-.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,9,15,.35),rgba(7,9,15,.7) 60%,rgba(7,9,15,.92))}
+.glow{position:absolute;left:101px;top:126px;width:194px;height:194px;border-radius:50%;background:radial-gradient(circle,rgba(255,110,150,.55),rgba(255,140,60,.18) 55%,transparent 72%);filter:blur(10px)}
+.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,9,15,.35),rgba(7,9,15,.7) 40%,rgba(7,9,15,.92) 62%)}
+.blue{position:absolute;left:-60px;top:430px;width:560px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(24,72,214,.5),rgba(24,72,214,.16) 60%,transparent);filter:blur(16px)}
 `, `
 <div class="feed">${tiles.join('')}</div>
 <div class="veil"></div>
+<div class="blue"></div>
 ${statusBar('#FFFFFF')}
 <div class="glow"></div>
-<img src="${img('elements/images/objects/object-app-heart.png')}" style="position:absolute;left:131px;top:150px;width:140px">
-<img src="${img('elements/images/objects/object-padlock.png')}" style="position:absolute;left:226px;top:226px;width:62px;transform:rotate(8deg)">
-<div style="position:absolute;top:338px;left:0;right:0;text-align:center;font-size:25px;font-weight:900;letter-spacing:-.3px">This app is blocked</div>
-<div style="position:absolute;top:380px;left:80px;right:80px;text-align:center;font-size:16px;font-weight:700;line-height:1.4;color:#9AA3B8">Take a breath. It opens again at 6 PM.</div>
-<div style="position:absolute;left:20px;right:20px;top:548px;height:56px;border-radius:28px;background:#1C202B;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800">Go back</div>`));
+<img src="${img('elements/images/objects/object-app-heart.png')}" style="position:absolute;left:130px;top:148px;width:135px">
+<img src="${img('elements/images/objects/object-padlock.png')}" style="position:absolute;left:222px;top:221px;width:60px;transform:rotate(8deg)">
+<div style="position:absolute;top:334px;left:0;right:0;text-align:center;font-size:28.5px;line-height:1;font-weight:900;letter-spacing:-.3px">This app is blocked</div>
+<div style="position:absolute;top:383.5px;left:20px;right:20px;text-align:center;font-size:17.5px;font-weight:700;line-height:30.6px;color:#9AA3B8">Take a breath. It opens<br>again at 6 PM.</div>
+${homeIndicator('#FFFFFF')}`));
   },
 };
 

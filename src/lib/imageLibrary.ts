@@ -421,6 +421,7 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-medicine-vial', label: 'Medicine vial', src: '/elements/images/objects/object-medicine-vial.png', defaultSize: { width: 363, height: 430 } },
       { id: 'object-medicine-vial-blue', label: 'Medicine vial, blue', src: '/elements/images/objects/object-medicine-vial-blue.png', defaultSize: { width: 412, height: 430 } },
       { id: 'object-glove-peace', label: 'Peace sign hand, blue', src: '/elements/images/objects/object-glove-peace.png', defaultSize: { width: 280, height: 430 } },
+      { id: 'object-glove-peace-from-right', label: 'Peace sign hand, blue, arm from the right', src: '/elements/images/objects/object-glove-peace-from-right.png', defaultSize: { width: 283, height: 430 } },
       { id: 'object-glove-wand', label: 'Hand with a star wand', src: '/elements/images/objects/object-glove-wand.png', defaultSize: { width: 430, height: 160 } },
       { id: 'object-daisy-meadow', label: 'Daisy meadow', src: '/elements/images/objects/object-daisy-meadow.png', defaultSize: { width: 430, height: 148 } },
     ],

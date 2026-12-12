@@ -1,12 +1,12 @@
-VERIFICATION-TOKEN: abs-86a2d233
+VERIFICATION-TOKEN: abs-eb8ae6c2
 Open Screenshot Generator template catalog. Templates are t<n>; within each, device slots are d<k> and text slots are x<k>, numbered across the whole template. Refer to templates and slots ONLY by these refs.
 
 t0 | Daisynap Screen Time | category:screenshots | 5 artboards, 4 device slots | App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bri...
   artboard 0 "Put down your phone" devices[d0:iphone-17-pro-max] texts[x0:"4.8", x1:"12K ratings", x2:"Loved by 1M+", x3:"people who nap more", x4:"Put", x5:"down", x6:"your phone"]
-  artboard 1 "Mute apps that eat up your day" devices[d1:iphone-17-pro-max] texts[x7:"One-tap blocks", x8:"Mute", x9:"apps", x10:"that eat up", x11:"your", x12:"day"]
-  artboard 2 "Build your own rules or use ours" devices[] texts[x13:"50+ ready-made rules", x14:"Build your", x15:"own rules", x16:"or", x17:"use ours", x18:"15 min", x19:"Scroll stop", x20:"5 habits", x21:"Morning reset", x22:"2h", x23:"Focus block", x24:"10 PM - 7 AM", x25:"Lights out", x26:"“I read before bed now instead of scrolling...", x27:"RT", x28:"Rosa T."]
-  artboard 3 "Earn more phone time with habits" devices[d2:iphone-17-pro-max] texts[x29:"Habits", x30:"Earn more", x31:"phone", x32:"time", x33:"with habits", x34:"+10 min", x35:"+25 min", x36:"Today", x37:"- Morning jog - Read 20 pages - Water the p..."]
-  artboard 4 "Make it harder to give in" devices[d3:iphone-17-pro-max] texts[x38:"Tough unlocks", x39:"Make it", x40:"harder", x41:"to", x42:"give in", x43:"Aa", x44:"Retype a phrase", x45:"123", x46:"Enter a PIN", x47:"AI", x48:"Ask AI", x49:"And more"]
+  artboard 1 "Mute apps that eat up your day" devices[d1:iphone-17-pro-max] texts[x7:"One-tap blocks", x8:"Mute", x9:"apps", x10:"that eat up", x11:"your", x12:"day", x13:"Back home"]
+  artboard 2 "Build your own rules or use ours" devices[] texts[x14:"50+ ready-made rules", x15:"Build your", x16:"own rules", x17:"or", x18:"use ours", x19:"15 min", x20:"Scroll stop", x21:"5 habits", x22:"Morning reset", x23:"2h", x24:"Focus block", x25:"10 PM - 7 AM", x26:"Lights out", x27:"“I read before bed now instead of scrolling...", x28:"RT", x29:"Rosa T."]
+  artboard 3 "Earn more phone time with habits" devices[d2:iphone-17-pro-max] texts[x30:"Habits", x31:"Earn more", x32:"phone", x33:"time", x34:"with habits", x35:"+10 min", x36:"+25 min", x37:"Today", x38:"- Morning jog - Read 20 pages - Water the p..."]
+  artboard 4 "Make it harder to give in" devices[d3:iphone-17-pro-max] texts[x39:"Tough unlocks", x40:"Make it", x41:"harder", x42:"to", x43:"give in", x44:"Aa", x45:"Retype a phrase", x46:"123", x47:"Enter a PIN", x48:"AI", x49:"Ask AI", x50:"And more"]
 t1 | Kelpwell GLP-1 Tracker | category:screenshots | 5 artboards, 3 device slots | App Store & Play Store screenshots for a GLP-1 tracker, weight loss medication, injection reminder, dose log,...
   artboard 0 "Your GLP-1 sidekick" devices[d0:iphone-17-pro-max] texts[x0:"SHOTS · MEALS · WATER · STEPS", x1:"Kelpwell", x2:"Your", x3:"GLP-1", x4:"Sidekick", x5:"Your dose is due", x6:"Semaglutide 0.5 mg · Weekly", x7:"8:30 PM", x8:"Mark dose as taken"]
   artboard 1 "Fits your GLP-1 plan" devices[] texts[x9:"Tirzepatide", x10:"Dulaglutide", x11:"Semaglutide", x12:"Liraglutide", x13:"...and more", x14:"Fits your", x15:"GLP-1 plan", x16:"Pens or pills,", x17:"any schedule"]

@@ -602,8 +602,9 @@ goals are made up. The medicines are named by their generic names (semaglutide,
 tirzepatide, dulaglutide, liraglutide), never by a brand, and no screen or board
 shows a real brand, shop or app.
 
-The napping phone (mascot-phone-nap), the two blue hands (object-glove-peace,
-and object-glove-wand holding a star wand) and the daisy meadow
+The napping phone (mascot-phone-nap), the blue hands (object-glove-peace and
+object-glove-peace-from-right, the same model mirrored with a longer wrist, and
+object-glove-wand holding a star wand) and the daisy meadow
 (object-daisy-meadow) are 3D models built in code for the Daisynap template and
 rendered with three.js (MIT License); the code is in
 `.claude/skills/template-art/scripts/art3d/hands.js` and `nap.js`. The phone is

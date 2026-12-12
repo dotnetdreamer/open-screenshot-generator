@@ -51,9 +51,8 @@ const headLine = (id, g, segs, base, cx = 603) => {
 };
 const label = (id, g, content, base = 222, name = 'Label') => text({ id, name, content, font: SANS, weight: 800, size: 56, lh: 1, color: 'rgba(255,255,255,0.72)', align: 'center', x: 103, y: base - MID_TO_BASE[SANS] * 56 - 42, w: 1000, h: 84, group: g });
 
-// A phone whose screen keeps the 1206 x 2622 shape, unless h shortens it: then the screenshot keeps
-// its top and the frame ends higher, as the reference's second board shows.
-const phone = (id, x, y, w, src, g, extra = {}) => device({ id, name: 'Phone', x, y, w, h: extra.h || phoneH(w), src, frameColor: FRAME, shadow: SH(0.3, 40, 90), group: g, rot: extra.rot || 0, extra: extra.device });
+// A phone whose screen keeps the 1206 x 2622 shape.
+const phone = (id, x, y, w, src, g, extra = {}) => device({ id, name: 'Phone', x, y, w, h: phoneH(w), src, frameColor: FRAME, shadow: extra.shadow || SH(0.3, 40, 90), group: g, rot: extra.rot || 0 });
 
 // ------------------------------------------------------------- small shapes
 const LOCK = 'M5 10.5h14v10.5H5z M8.3 10.5V8a3.7 3.7 0 0 1 7.4 0v2.5';
@@ -101,9 +100,21 @@ const b1 = board({
 });
 
 // =========================================================== board 2: mute apps that eat up your day
-// The phone is shorter than a screenshot, as in the reference: its frame ends above the board's
-// foot and the screenshot keeps its top. The blue hand makes a peace sign over its lower corner.
+// As in the reference, only the top of a full-size phone shows: a strip of the board's own blue
+// covers it from the cut down (its gradient carries on the board's), and the button sits over the
+// cut, its lower half on the blue. The strip is a band across the board, so on other sizes its
+// top keeps to the same place on the phone. The blue hand rises at the corner, its peace sign over
+// the button's end, and a second strip from the button's foot hides its forearm; its box stays
+// inside the right edge, so iPads still centre the phone.
 const g2h = group('dn2_head', 'Headline'), g2p = group('dn2_phone', 'Phone and hand');
+const g2g = group('dn2_ground', 'Ground'), g2b = group('dn2_button', 'Button');
+const CUT2 = 2410;
+// The board's gradient at a height, so the strip under the cut matches the board behind it.
+const bgAt = (y) => {
+  const t = y / 2622, hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const [a, b] = [hex(BLUE_BG.color1), hex(BLUE_BG.color2)];
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
+};
 const b2 = board({
   id: 'daisynap_2', name: 'Mute apps that eat up your day', bg: BLUE, gradient: BLUE_BG,
   elements: [
@@ -112,9 +123,15 @@ const b2 = board({
     ...headLine('dn2_l2', g2h, [[SANS, 'that eat up', S_HEAD]], 543),
     ...headLine('dn2_l3', g2h, [[SANS, 'your', S_HEAD], [HAND, 'day', S_HAND]], 682),
     vec({ id: 'dn2_underline', name: 'Underline', path: 'M2 14 C30 6 62 4 96 9 M84 4 L97 9 L88 16', viewBox: '0 0 100 20', strokeOnly: true, baseStroke: 3, sw: 7, fill: 'rgba(255,255,255,0.9)', x: 380, y: 738, w: 460, h: 40, group: g2h }),
-    phone('dn2_phone', 98, 930, 1010, screen('blocked'), g2p, { h: 1520, device: { naturalScreenshotWidth: 1206, naturalScreenshotHeight: 1860 } }),
-    art({ id: 'dn2_hand', name: 'Peace sign hand (3D picture)', src: obj('glove-peace'), x: 850, y: 1880, w: 420, group: g2p }),
-    vec({ id: 'dn2_motion', name: 'Motion lines', path: 'M30 6 C14 22 10 44 18 64 M52 24 C42 36 40 52 46 66', viewBox: '0 0 70 72', strokeOnly: true, baseStroke: 5, sw: 9, fill: 'rgba(255,255,255,0.85)', x: 800, y: 1940, w: 110, h: 120, group: g2p }),
+    // a tight shadow: a wide soft one would stop at the cut and show a step there
+    phone('dn2_phone', 88, 923, 1044, screen('blocked-full'), g2p, { shadow: SH(0.3, 10, 34) }),
+    rect({ id: 'dn2_ground', name: 'Ground', x: 0, y: CUT2, w: 1206, h: 2622 - CUT2, fill: bgAt(2622), gradient: { color1: bgAt(CUT2), color2: bgAt(2622), angle: 180 }, group: g2g }),
+    rect({ id: 'dn2_button_bg', name: 'Button', x: 100, y: 2258, w: 1024, h: 188, radius: 56, fill: '#1B1D24', group: g2b }),
+    text({ id: 'dn2_button_text', name: 'Button text', content: 'Back home', font: SANS, weight: 800, size: 50, lh: 1, color: WHITE, align: 'center', x: 212, y: 2370 - MID_TO_BASE[SANS] * 50 - 38, w: 800, h: 76, group: g2b }),
+    art({ id: 'dn2_hand', name: 'Peace sign hand (3D picture)', src: obj('glove-peace-from-right'), x: 835, y: 1945, w: 384, group: g2p }),
+    vec({ id: 'dn2_motion', name: 'Motion lines', path: 'M30 6 C14 22 10 44 18 64 M52 24 C42 36 40 52 46 66', viewBox: '0 0 70 72', strokeOnly: true, baseStroke: 5, sw: 9, fill: '#4A90FF', x: 806, y: 2052, w: 90, h: 118, group: g2p }),
+    // the forearm goes into the ground at the corner: a second strip over it from the button's foot
+    rect({ id: 'dn2_ground_front', name: 'Ground', x: 0, y: 2447, w: 1206, h: 2622 - 2447, fill: bgAt(2622), gradient: { color1: bgAt(2447), color2: bgAt(2622), angle: 180 }, group: g2g }),
   ],
 });
 
@@ -212,7 +229,7 @@ const b5 = board({
 writeTemplate('daisynap-screen-time', {
   id: 'template_daisynap_screen_time',
   name: 'Daisynap Screen Time',
-  description: 'App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bright blue boards with rounded Nunito headlines that set one word in Gochi Hand lettering, and big phones. Five boards: a napping phone mascot in a daisy meadow with app icons floating round a phone and two rating badges, a blocked app with a blue 3D hand making a peace sign, a fan of rule cards under a blue hand holding a star wand with a short review, a photo proof screen with a time reward badge and a to-do note, and a time-out timer with frosted unlock chips. The badges, chips, rule cards, reward badges, the note and the review are shapes and text, so their colours and words change in the editor. The mascot, the hands, the meadow, the app icons and the padlock are pictures in the Images palette (Mascots and 3D objects), and the screens in the phones and the rule card pictures are pictures: swap them for your own. The rating, ratings count, badge claim, rule times, rewards, the to-do list, the review and its name are samples, marked in the layer names.',
+  description: 'App Store & Play Store screenshots for a screen time, app blocker, focus, digital wellbeing or habit app. Bright blue boards with rounded Nunito headlines that set one word in Gochi Hand lettering, and big phones. Five boards: a napping phone mascot in a daisy meadow with app icons floating round a phone and two rating badges, a blocked app on a phone cut off under its button, with a blue 3D hand making a peace sign, a fan of rule cards under a blue hand holding a star wand with a short review, a photo proof screen with a time reward badge and a to-do note, and a time-out timer with frosted unlock chips. The badges, chips, the Back home button, rule cards, reward badges, the note and the review are shapes and text, so their colours and words change in the editor. The mascot, the hands, the meadow, the app icons and the padlock are pictures in the Images palette (Mascots and 3D objects), and the screens in the phones and the rule card pictures are pictures: swap them for your own. The rating, ratings count, badge claim, rule times, rewards, the to-do list, the review and its name are samples, marked in the layer names.',
   previewImage: '/data/projects/previews/daisynap-screen-time.jpg',
   timestamp: '2026-12-12T00:00:00.000Z',
   projectData: [b1, b2, b3, b4, b5],
