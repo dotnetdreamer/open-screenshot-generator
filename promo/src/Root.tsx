@@ -1,4 +1,5 @@
 import React from "react";
+import { PrismCompositions } from "./prism/Compositions";
 import { Composition } from "remotion";
 import {
   FAST_DURATION,
@@ -33,6 +34,7 @@ const RackComposition: React.FC = () => (
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <PrismCompositions />
       <Composition
         id="PromoLaunch"
         component={PromoLaunch}

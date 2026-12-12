@@ -1,6 +1,49 @@
 # Open Screenshot Generator promo video
 
-A product promo built with [Remotion](https://www.remotion.dev/), three.js and GSAP. Three cuts from the same scenes:
+## Prism
+
+The promo follows Juniper, a sample habit tracker, from its first screenshot to its first reviews. Both cuts run for 64 seconds at 60 fps. The portrait cut has its own camera framing, line breaks and artwork for social feeds.
+
+| Composition | Video | Artwork |
+| --- | --- | --- |
+| `Prism` | [1920 × 1080](out/open-screenshot-generator-prism.mp4) | [Landscape cover](out/open-screenshot-generator-prism-cover.png) |
+| `PrismMobile` | [1080 × 1920](out/open-screenshot-generator-prism-mobile.mp4) | [Portrait cover](out/open-screenshot-generator-prism-mobile-cover.png) |
+
+Run these commands from `promo/` after installing the dependencies.
+
+```sh
+npm run studio
+npm run render:prism
+npm run render:prism -- PrismMobile
+npm run render:prism -- --covers
+npm run music:prism
+npm run render:prism -- --audio-only
+```
+
+The first render command builds both cuts and covers. The next two build only the vertical cut or only the covers. Studio and both exports use `public/prism/score.m4a`. The last command replaces the soundtrack in existing MP4s without re-encoding either stream.
+
+The soundtrack comes from the same clip as the Longcord promo. The 64 second edit keeps the intro, pitch, 127 BPM tempo and ending. Six 90 ms crossfades join matching beats in the middle. To rebuild the soundtrack, `npm run music:prism` reads `xTn6r94StZG-rmxx.mp4` from Downloads. You can also run `npm run music:prism -- /path/to/Longcord.mp4`. The original clip is only needed to rebuild the music.
+
+Check that you have permission to publish the supplied music. To switch to the alternate synthesized score, run `npm run music:prism:synth`. After changing music, run `npm run render:prism -- --audio-only` to update both videos.
+
+| Seconds | On screen |
+| --- | --- |
+| 0 to 10 | Capture, template matching, fonts, layers and color |
+| 10 to 20 | 3D Studio, panoramas, cutouts, languages and preview videos |
+| 20 to 30 | AI, CLI, MCP, live editing, versions, cloud saves and app icons |
+| 30 to 42 | Device layouts, export, launch graphics, store checks, upload, websites and SEO |
+| 42 to 56 | Growth, conversion, keywords, competitors, reviews, replies and community designs |
+| 56 to 64 | Templates, free exports, desktop platforms and the web editor |
+
+Edit the timing in `src/prism/Prism.tsx`, the device and template animations in `design.tsx`, and the editor closeups in `shots.tsx`. The two covers are Remotion stills. The separate render entry in `src/prism/index.tsx` uses local fonts. Their licenses are in `public/prism/OFL.txt`.
+
+The film uses real editor captures with sample projects and simulated store results. The prompt, terminal, cursors and highlights are animated for the film. The six new captures in `public/prism/` come from the icon, device layout, store compliance, SEO, Today and keyword views. The otter is from the editor's element library. The other artwork comes from the existing Juniper, feature, template and rack assets.
+
+Capture, uploads, private store data and review management use the desktop app. Local template matching runs in supported browsers or on Windows. The [project checklist](../README.md#feature-checklist-web-vs-desktop) covers the platform differences.
+
+## Other promos
+
+These cuts use [Remotion](https://www.remotion.dev/), three.js and GSAP.
 
 - `Promo` — the full 52-second cut (`out/open-screenshot-generator-promo.mp4`), 1920x1080
 - `PromoFast` — a tighter 36-second cut (`out/open-screenshot-generator-promo-fast.mp4`), 1920x1080
