@@ -1677,6 +1677,59 @@ test('a layout pick is kept per artboard and device, and clearing it leaves noth
   assert.equal(cleared[0].deviceSets, undefined);
 });
 
+function macTemplateBoard(): ArtboardState {
+  const source = board([text('title', 'Daily wins', 353, 200, 500, 150, 24), phone('phone', 403, 600, 400, 800)]);
+  const templateLayout = {
+    title: { x: 100, y: 600, width: 1000, height: 300 },
+    phone: { x: 1200, y: 200, width: 1200, height: 1100 },
+  };
+  return withBoardSet([source], source.id, 'mac', () => ({ templateLayout }))[0];
+}
+
+test('a template layout applies only to its device and returns after clearing a layout pick', () => {
+  const source = macTemplateBoard();
+  assert.equal(planFor(source, 'mac')?.layout, 'template');
+  assert.notEqual(planFor(source, 'ipad-pro-13')?.layout, 'template');
+  assert.equal(planFor(source, 'mac', { layout: 'stacked' })?.layout, 'stacked');
+  const picked = withBoardSet([source], source.id, 'mac', (set) => ({ ...set, layout: 'scaled' }));
+  assert.equal(planFor(picked[0], 'mac')?.layout, 'scaled');
+  const [reset] = withBoardSet(picked, source.id, 'mac', (set) => ({ ...set, layout: undefined }));
+  assert.equal(planFor(reset, 'mac')?.layout, 'template');
+  assert.deepEqual(boxOf(placed(onDevice(reset, 'mac'), 'phone')), { x: 1525, y: 200, width: 550, height: 1100 });
+});
+
+test('a template centres the phone and its MacBook replacement in the same box', () => {
+  const source = macTemplateBoard();
+  const added = withOwnShot(source, 'mac', 2560, 1600);
+  const laptop = placed(onDevice(added, 'mac'), 'phone') as DeviceFrameElementProps;
+  assert.equal(laptop.deviceType, 'macbook');
+  assert.equal(laptop.screenshotSrc, 'asset:own');
+  const box = boxOf(laptop);
+  assert.ok(Math.abs(box.x - 1200) < 1 && Math.abs(box.width - 1200) < 1);
+  assert.ok(Math.abs(box.height - 1200 / getDeviceDescriptor('macbook').nativeAspect) < 1);
+  assert.ok(Math.abs(box.y + box.height / 2 - 750) < 1);
+
+  const [removed] = withBoardSet([added], added.id, 'mac', (set) => withScreen(set, 'phone', null, null));
+  assert.deepEqual(removed.deviceSets?.mac?.templateLayout, source.deviceSets?.mac?.templateLayout);
+  assert.deepEqual(placed(onDevice(removed, 'mac'), 'phone'), placed(onDevice(source, 'mac'), 'phone'));
+});
+
+test('the template scales the headline and fits a longer translation into the same box', () => {
+  const source: ArtboardState = {
+    ...macTemplateBoard(),
+    localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+    localized: { 'de-DE': { title: { content: 'Jeden Tag ein Erfolg' } } },
+  };
+  const title = placed(onDevice(source, 'mac'), 'title') as TextElementProps;
+  assert.deepEqual(boxOf(title), source.deviceSets?.mac?.templateLayout?.title);
+  assert.equal(title.fontSize, 48);
+  const [translated] = boardsOnDevice([source], projectArtboards([source], 'de-DE'), 'mac', 'de-DE', { measure: fakeMeasure });
+  const german = placed(translated, 'title') as TextElementProps;
+  assert.equal(german.content, 'Jeden Tag ein Erfolg');
+  assert.deepEqual(boxOf(german), boxOf(title));
+  assert.ok(german.fontSize < title.fontSize && fakeMeasure(german) <= german.size.height + 1);
+});
+
 test("another language's screenshot waits for the main language's, and goes with it", () => {
   const shot = { screenshotSrc: 'asset:asset_de', naturalScreenshotWidth: 2064, naturalScreenshotHeight: 2752 };
   assert.deepEqual(withScreen({}, 'phone', 'de-DE', shot), {}, 'nothing for German before the main language has one');
@@ -1809,18 +1862,21 @@ test('with its own screenshot in every frame, every bundled template keeps its t
   assert.deepEqual(wrong, []);
 });
 
-test('a duplicated or moved artboard keeps its device screenshots on its frames', async () => {
+test('a duplicated or moved artboard keeps device screenshots and template boxes on their elements', async () => {
   const { remapOverrideIds } = await import('@/lib/i18n/localization');
   const { remapDeviceSets } = await import('@/lib/tabs/transfer');
-  const source = withBoardSet([headlineAndPhone()], 'b1', 'ipad-pro-13', (set) =>
+  const source = withBoardSet([macTemplateBoard()], 'b1', 'ipad-pro-13', (set) =>
     withScreen({ ...set, layout: 'stacked' }, 'phone', null, { screenshotSrc: 'asset:asset_ipad' })
   )[0];
+  const boxes = source.deviceSets!.mac!.templateLayout!;
   const duplicated = remapOverrideIds(source, { phone: 'phone-copy', title: 'title-copy' });
   assert.equal(duplicated.deviceSets?.['ipad-pro-13']?.screens?.['phone-copy']?.screenshotSrc, 'asset:asset_ipad');
   assert.equal(duplicated.deviceSets?.['ipad-pro-13']?.layout, 'stacked');
+  assert.deepEqual(duplicated.deviceSets?.mac?.templateLayout, { 'phone-copy': boxes.phone, 'title-copy': boxes.title });
   // A move mints every id afresh, so a screenshot whose frame is not there goes.
   const moved = remapDeviceSets(source.deviceSets, new Map([['phone', 'moved-phone']]));
   assert.deepEqual(Object.keys(moved?.['ipad-pro-13']?.screens ?? {}), ['moved-phone']);
+  assert.deepEqual(moved?.mac?.templateLayout, { 'moved-phone': boxes.phone });
   assert.equal(remapDeviceSets(source.deviceSets, new Map())?.['ipad-pro-13']?.screens, undefined);
 });
 

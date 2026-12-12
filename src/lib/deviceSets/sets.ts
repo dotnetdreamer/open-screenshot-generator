@@ -187,6 +187,7 @@ export function planFor(
   return planBoard(base, target.preset.artboard, options.layout ?? chosenLayout(base, format), {
     measure: options.measure,
     frames: framesOn(base, target),
+    templateLayout: boardSetOf(base, format).templateLayout,
   });
 }
 
@@ -303,7 +304,7 @@ export function withBoardSet(
   return boards.map((board) => {
     if (board.id !== boardId) return board;
     const next = change({ ...boardSetOf(board, format) });
-    const empty = !next.layout && (!next.screens || Object.keys(next.screens).length === 0);
+    const empty = !next.layout && !next.templateLayout && (!next.screens || Object.keys(next.screens).length === 0);
     const sets = { ...(board.deviceSets ?? {}) };
     if (empty) delete sets[format];
     else sets[format] = next;

@@ -52,6 +52,7 @@ const LIVE_3D_BUDGET = 6;
 const MAX_CARD_WIDTH = 560;
 
 const LAYOUT_NAMES: Record<DeviceLayout, string> = {
+  template: 'Template layout',
   stacked: 'Like your design',
   beside: 'Text on the left',
   'beside-flipped': 'Text on the right',
@@ -765,9 +766,11 @@ function LayoutPicker({
     [board.base, board.shown, picked, used, target.id]
   );
   const options = useMemo(() => {
-    if (sameShape(board.base.size, size)) return [];
+    const templateLayout = board.base.deviceSets?.[target.id]?.templateLayout;
+    if (!templateLayout && sameShape(board.base.size, size)) return [];
     const offered = layoutsFor(board.base, size);
-    return (['stacked', 'beside', 'beside-flipped', 'scaled'] as DeviceLayout[])
+    if (templateLayout) offered.unshift('template');
+    return (['template', 'stacked', 'beside', 'beside-flipped', 'scaled'] as DeviceLayout[])
       .filter((layout) => offered.includes(layout))
       .map((layout) => {
         const plan = planFor(board.base, target.id, { layout, measure: measureText });
@@ -777,7 +780,7 @@ function LayoutPicker({
         const list = neighbors.map((neighbor, at) => (at === index ? shown : neighbor));
         return {
           layout,
-          fits: layout === 'scaled' || (!!plan && !plan.fellBack),
+          fits: plan?.layout === layout,
           shown,
           spill: spillFor(computeSpill(list), shown.id),
         };

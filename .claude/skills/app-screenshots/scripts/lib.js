@@ -302,9 +302,12 @@ async function exportArtboards(page, downloadDir, expectedCount, timeoutMs = 180
       btn.click();
     });
   } else {
-    for (const id of extraFormats) {
-      await page.evaluate((id) => document.getElementById(id)?.click(), id);
-    }
+    // The dialog can preselect an extra iPhone size. A gallery strip needs one file per artboard.
+    await page.evaluate((wanted) => {
+      for (const box of document.querySelectorAll('[role="dialog"] button[id^="gen-"]:enabled')) {
+        if ((box.getAttribute('aria-checked') === 'true') !== wanted.includes(box.id)) box.click();
+      }
+    }, extraFormats);
     await page.evaluate(() => {
       const btn = [...document.querySelectorAll('[role="dialog"] button')].find(
         (b) => (b.textContent || '').trim() === 'Export'

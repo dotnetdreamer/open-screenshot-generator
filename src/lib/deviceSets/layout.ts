@@ -48,6 +48,7 @@
 import type {
   ArtboardElement,
   ArtboardState,
+  BoardDeviceSet,
   DeviceFrameElementProps,
   DeviceSetLayout,
   DeviceType,
@@ -1806,6 +1807,25 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
   return false;
 }
 
+/** Keep the template's composition, fitting a replacement frame or picture
+ * inside its box. New layers without a box follow the scaled artboard. */
+function layoutTemplate(board: ArtboardState, target: Size, boxes: NonNullable<BoardDeviceSet['templateLayout']>) {
+  let patches: Map<string, ElementPatch> | undefined;
+  for (const el of board.elements) {
+    const box = boxes[el.id];
+    if (!box || !hasCanvasBox(el) || ![box.x, box.y, box.width, box.height].every(Number.isFinite)) continue;
+    const from = layoutBox(el);
+    if (box.width <= 0 || box.height <= 0 || from.width <= 0 || from.height <= 0) continue;
+    const scale = Math.min(box.width / from.width, box.height / from.height);
+    patches ??= layoutScaled(board, target);
+    patches.set(el.id, uniformPatch(el, scale,
+      { x: from.x + from.width / 2, y: from.y + from.height / 2 },
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    ));
+  }
+  return patches;
+}
+
 /** convertArtboardsToFormat's scaling: one factor, centred. */
 function layoutScaled(board: ArtboardState, target: Size): Map<string, ElementPatch> {
   const scaled = scaleElementsToCanvas(board.elements, board.size, target);
@@ -2395,7 +2415,7 @@ export function planBoard(
   board: ArtboardState,
   target: Size,
   layout: DeviceLayout | 'auto',
-  options: { measure?: TextMeasure | null; frames?: Map<string, DeviceType> } = {}
+  options: { measure?: TextMeasure | null; frames?: Map<string, DeviceType>; templateLayout?: BoardDeviceSet['templateLayout'] } = {}
 ): BoardPlan {
   const swapped = swapFrames(board, options.frames);
   const { frames, fittedToFrame, leftOut, reshaped } = swapped;
@@ -2448,7 +2468,8 @@ export function planBoard(
     );
   }
   const swappedBoard: ArtboardState = elements === board.elements ? board : { ...board, elements };
-  const chosen = layout === 'auto' ? pickLayout(pickFrom, target) : layout;
+  const automatic = layout === 'auto' || layout === 'template';
+  const chosen = automatic ? pickLayout(pickFrom, target) : layout;
   const sx = target.width / board.size.width;
   const sy = target.height / board.size.height;
   const ft = Math.sqrt(sx * sy);
@@ -2481,13 +2502,21 @@ export function planBoard(
   // guess first, then every other rebuilt layout, and only when none of them
   // fits is the artboard shrunk to fit.
   const tries: DeviceLayout[] =
-    layout === 'auto'
+    automatic
       ? [chosen, ...(['stacked', 'beside', 'beside-flipped'] as DeviceLayout[]).filter((other) => other !== chosen)]
       : [chosen];
+  if (automatic && options.templateLayout) tries.unshift('template');
   const canSide = !!reading.heroBox && reading.rows.length > 0;
   let used: DeviceLayout = 'scaled';
   for (const attempt of tries) {
     if (attempt === 'scaled') break;
+    if (attempt === 'template') {
+      const patches = options.templateLayout && layoutTemplate(swappedBoard, target, options.templateLayout);
+      if (!patches) continue;
+      ctx.patches = patches;
+      used = attempt;
+      break;
+    }
     if ((attempt === 'beside' || attempt === 'beside-flipped') && !canSide) continue;
     ctx.patches = new Map();
     const placed =

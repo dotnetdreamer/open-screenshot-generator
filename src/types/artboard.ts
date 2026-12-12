@@ -738,7 +738,7 @@ export interface ArtboardState {
 }
 
 /** The ways a board can be laid out again for another device. See src/lib/deviceSets/layout.ts. */
-export type DeviceSetLayout = 'stacked' | 'beside' | 'beside-flipped' | 'scaled';
+export type DeviceSetLayout = 'template' | 'stacked' | 'beside' | 'beside-flipped' | 'scaled';
 
 /** A screenshot a frame shows on one device only, such as an iPad screenshot for the iPad set. */
 export interface DeviceSetShot {
@@ -757,6 +757,8 @@ export interface DeviceSetScreen extends DeviceSetShot {
 export interface BoardDeviceSet {
   /** Unset is the layout picked for the board automatically. */
   layout?: DeviceSetLayout;
+  /** The template's boxes for this device, by element id, in target pixels before rotation. */
+  templateLayout?: Record<string, Point & Size>;
   /** Screenshots for this device only, by device element id. */
   screens?: Record<string, DeviceSetScreen>;
 }

@@ -465,23 +465,28 @@ export function placeElements(
   };
 }
 
-/** A board's choices for other devices, with each screenshot moved to its frame's new id. */
+/** A board's choices for other devices, with screenshots and template boxes keyed by the new ids. */
 export function remapDeviceSets(
   sets: ArtboardState['deviceSets'],
   ids: ReadonlyMap<string, string>
 ): ArtboardState['deviceSets'] {
   if (!sets) return undefined;
+  const remap = <T>(entries: Record<string, T> | undefined) => {
+    if (!entries) return undefined;
+    const moved: Record<string, T> = {};
+    for (const [elementId, value] of Object.entries(entries)) {
+      const id = ids.get(elementId);
+      if (id && value) moved[id] = value;
+    }
+    return Object.keys(moved).length > 0 ? moved : undefined;
+  };
   const out: NonNullable<ArtboardState['deviceSets']> = {};
   for (const [format, set] of Object.entries(sets) as Array<[keyof NonNullable<ArtboardState['deviceSets']>, NonNullable<ArtboardState['deviceSets']>[keyof NonNullable<ArtboardState['deviceSets']>]]>) {
     if (!set) continue;
-    const screens: NonNullable<typeof set.screens> = {};
-    for (const [elementId, screen] of Object.entries(set.screens ?? {})) {
-      const id = ids.get(elementId);
-      if (id && screen) screens[id] = screen;
-    }
-    const next = { ...set, screens: Object.keys(screens).length > 0 ? screens : undefined };
+    const next = { ...set, screens: remap(set.screens), templateLayout: remap(set.templateLayout) };
     if (!next.screens) delete next.screens;
-    if (next.layout || next.screens) out[format] = next;
+    if (!next.templateLayout) delete next.templateLayout;
+    if (next.layout || next.screens || next.templateLayout) out[format] = next;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

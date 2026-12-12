@@ -343,24 +343,28 @@ export function dropElementOverrides(board: ArtboardState, elementIds: string[])
 }
 
 /**
- * Follows an element id change into every locale's override map, and into the
- * screenshots added for other devices (`deviceSets`), which are keyed by
- * element id too.
+ * Follows an element id change into every locale's override map and each
+ * device's screenshots and template layout, all keyed by element id.
  */
 export function remapOverrideIds(board: ArtboardState, idMap: Record<string, string>): ArtboardState {
   if (Object.keys(idMap).length === 0) return board;
+  const remap = <T>(entries: Record<string, T>) => {
+    let changed = false;
+    const next: Record<string, T> = {};
+    for (const [elementId, value] of Object.entries(entries)) {
+      const mapped = idMap[elementId];
+      if (mapped) changed = true;
+      next[mapped || elementId] = value;
+    }
+    return changed ? next : entries;
+  };
   let result = board;
   if (board.localized) {
     let changed = false;
     const localized: Record<string, Record<string, ElementLocaleOverride>> = {};
     for (const [locale, map] of Object.entries(board.localized)) {
-      const next: Record<string, ElementLocaleOverride> = {};
-      for (const [elementId, override] of Object.entries(map)) {
-        const mapped = idMap[elementId];
-        if (mapped) changed = true;
-        next[mapped || elementId] = override;
-      }
-      localized[locale] = next;
+      localized[locale] = remap(map);
+      if (localized[locale] !== map) changed = true;
     }
     if (changed) result = { ...result, localized };
   }
@@ -369,17 +373,14 @@ export function remapOverrideIds(board: ArtboardState, idMap: Record<string, str
     const deviceSets: NonNullable<ArtboardState['deviceSets']> = {};
     for (const [format, set] of Object.entries(board.deviceSets) as Array<[keyof typeof deviceSets, (typeof deviceSets)[keyof typeof deviceSets]]>) {
       if (!set) continue;
-      if (!set.screens) {
+      const screens = set.screens && remap(set.screens);
+      const templateLayout = set.templateLayout && remap(set.templateLayout);
+      if (screens !== set.screens || templateLayout !== set.templateLayout) {
+        deviceSets[format] = { ...set, ...(screens && { screens }), ...(templateLayout && { templateLayout }) };
+        changed = true;
+      } else {
         deviceSets[format] = set;
-        continue;
       }
-      const screens: NonNullable<typeof set.screens> = {};
-      for (const [elementId, screen] of Object.entries(set.screens)) {
-        const mapped = idMap[elementId];
-        if (mapped) changed = true;
-        screens[mapped || elementId] = screen;
-      }
-      deviceSets[format] = { ...set, screens };
     }
     if (changed) result = { ...result, deviceSets };
   }

@@ -1,0 +1,5502 @@
+{
+  "id": "template_verbivy-language",
+  "name": "Verbivy Language Tutor",
+  "description": "App Store & Play Store screenshots for a language learning app. Six artboards show a speaking tutor, instant feedback, vocabulary, daily practice and progress. One angled iPhone spans the first three artboards. Edit the headlines, badges, speech bubbles, topic labels, reviews and progress curve. Replace the four phone screens with your own screenshots. The green V mascots, tutor, flag balls, book, clock, trophy and emoji are pictures you can swap or reuse from the Images palette. The student count, rating, conversation and reviews are samples.",
+  "previewImage": "/data/projects/previews/verbivy-language.jpg",
+  "timestamp": "2026-12-12T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "verbivy_1",
+      "name": "Speak without the pressure",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_1",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi1_line_0",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 93,
+            "y": 80
+          },
+          "size": {
+            "width": 605,
+            "height": 296
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_1",
+          "groupName": "Headline",
+          "content": "Speak",
+          "fontSize": 61.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.98,
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi1_line_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 92,
+            "y": 293.4
+          },
+          "size": {
+            "width": 1070,
+            "height": 277
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_1",
+          "groupName": "Headline",
+          "content": "without the",
+          "fontSize": 57.3,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.35,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi1_line_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 91,
+            "y": 488
+          },
+          "size": {
+            "width": 840,
+            "height": 296
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_1",
+          "groupName": "Headline",
+          "content": "Pressure",
+          "fontSize": 61.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.95,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_students_left",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 102,
+            "y": 826
+          },
+          "size": {
+            "width": 113.4,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_students",
+          "groupName": "Loved by (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_students_right",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 502.6,
+            "y": 826
+          },
+          "size": {
+            "width": 113.4,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_students",
+          "groupName": "Loved by (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_students_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 203,
+            "y": 828.8
+          },
+          "size": {
+            "width": 312,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_students",
+          "groupName": "Loved by (sample)",
+          "content": "Loved by",
+          "fontSize": 12,
+          "color": "#969696",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        },
+        {
+          "id": "vi_students_value",
+          "type": "text",
+          "name": "Value (sample)",
+          "position": {
+            "x": 215,
+            "y": 872.8
+          },
+          "size": {
+            "width": 288,
+            "height": 141
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_students",
+          "groupName": "Loved by (sample)",
+          "content": "100K",
+          "fontSize": 29.1,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_students_unit",
+          "type": "text",
+          "name": "Unit (sample)",
+          "position": {
+            "x": 203,
+            "y": 988.8
+          },
+          "size": {
+            "width": 312,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_students",
+          "groupName": "Loved by (sample)",
+          "content": "students",
+          "fontSize": 12,
+          "color": "#969696",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        },
+        {
+          "id": "vi_rating_left",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 667,
+            "y": 826
+          },
+          "size": {
+            "width": 113.4,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_rating_right",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 1067.6,
+            "y": 826
+          },
+          "size": {
+            "width": 113.4,
+            "height": 214
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_rating",
+          "groupName": "Rating (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_rating_label",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 768,
+            "y": 828.8
+          },
+          "size": {
+            "width": 312,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_rating",
+          "groupName": "Rating (sample)",
+          "content": "Rating",
+          "fontSize": 12,
+          "color": "#969696",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        },
+        {
+          "id": "vi_rating_value",
+          "type": "text",
+          "name": "Value (sample)",
+          "position": {
+            "x": 780,
+            "y": 872.8
+          },
+          "size": {
+            "width": 288,
+            "height": 141
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_rating",
+          "groupName": "Rating (sample)",
+          "content": "4.7",
+          "fontSize": 29.1,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.3,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_rating_unit",
+          "type": "text",
+          "name": "Unit (sample)",
+          "position": {
+            "x": 768,
+            "y": 988.8
+          },
+          "size": {
+            "width": 312,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_rating",
+          "groupName": "Rating (sample)",
+          "content": "out of 5",
+          "fontSize": 12,
+          "color": "#969696",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        },
+        {
+          "id": "vi_germany",
+          "type": "image",
+          "name": "Germany flag ball",
+          "position": {
+            "x": 717,
+            "y": 182
+          },
+          "size": {
+            "width": 168,
+            "height": 168
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.31,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 7,
+          "imageSrc": "/elements/images/objects/object-flag-germany.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_france_far",
+          "type": "image",
+          "name": "France flag ball",
+          "position": {
+            "x": 985,
+            "y": 581
+          },
+          "size": {
+            "width": 234,
+            "height": 234
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.09,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 22,
+          "groupId": "vi_france_motion",
+          "groupName": "France flag ball and motion blur",
+          "imageSrc": "/elements/images/objects/object-flag-france.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_france_near",
+          "type": "image",
+          "name": "France flag ball",
+          "position": {
+            "x": 945,
+            "y": 529
+          },
+          "size": {
+            "width": 234,
+            "height": 234
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 12,
+          "groupId": "vi_france_motion",
+          "groupName": "France flag ball and motion blur",
+          "imageSrc": "/elements/images/objects/object-flag-france.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_france",
+          "type": "image",
+          "name": "France flag ball",
+          "position": {
+            "x": 902,
+            "y": 486
+          },
+          "size": {
+            "width": 234,
+            "height": 234
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.78,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 2.5,
+          "groupId": "vi_france_motion",
+          "groupName": "France flag ball and motion blur",
+          "imageSrc": "/elements/images/objects/object-flag-france.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_mascot",
+          "type": "image",
+          "name": "Green V with folded arms",
+          "position": {
+            "x": 136,
+            "y": 1118
+          },
+          "size": {
+            "width": 1160,
+            "height": 1770
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/mascots/mascot-green-v.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_spain",
+          "type": "image",
+          "name": "Spain flag ball",
+          "position": {
+            "x": 23,
+            "y": 1946.5
+          },
+          "size": {
+            "width": 325,
+            "height": 325
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.91,
+          "shadow": {
+            "x": 18,
+            "y": 0,
+            "blur": 40,
+            "color": "rgba(182,51,30,.38)"
+          },
+          "blur": 2,
+          "imageSrc": "/elements/images/objects/object-flag-spain.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_portugal",
+          "type": "image",
+          "name": "Portugal flag ball",
+          "position": {
+            "x": 1068.5,
+            "y": 1423.5
+          },
+          "size": {
+            "width": 331,
+            "height": 331
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.94,
+          "shadow": {
+            "x": -43,
+            "y": 3,
+            "blur": 39,
+            "color": "rgba(54,36,25,.38)"
+          },
+          "blur": 2.5,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-flag-portugal.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_japan",
+          "type": "image",
+          "name": "Japan flag ball",
+          "position": {
+            "x": 991,
+            "y": 2509
+          },
+          "size": {
+            "width": 364,
+            "height": 364
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.96,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 10,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-flag-japan.png",
+          "objectFit": "contain"
+        }
+      ],
+      "deviceSets": {
+        "mac": {
+          "templateLayout": {
+            "vi_rays_1": {
+              "x": -474.5000000000002,
+              "y": -954.5000000000001,
+              "width": 3509.0000000000005,
+              "height": 3509.0000000000005
+            },
+            "vi1_line_0": {
+              "x": 148.12,
+              "y": 242,
+              "width": 641.3000000000001,
+              "height": 313.76
+            },
+            "vi1_line_1": {
+              "x": 147.06,
+              "y": 468.204,
+              "width": 1134.2,
+              "height": 293.62
+            },
+            "vi1_line_2": {
+              "x": 146,
+              "y": 674.48,
+              "width": 890.4000000000001,
+              "height": 313.76
+            },
+            "vi_students_left": {
+              "x": 157.66,
+              "y": 1032.76,
+              "width": 120.20400000000001,
+              "height": 226.84
+            },
+            "vi_students_right": {
+              "x": 582.296,
+              "y": 1032.76,
+              "width": 120.20400000000001,
+              "height": 226.84
+            },
+            "vi_students_label": {
+              "x": 264.72,
+              "y": 1035.728,
+              "width": 330.72,
+              "height": 61.480000000000004
+            },
+            "vi_students_value": {
+              "x": 277.44,
+              "y": 1082.368,
+              "width": 305.28000000000003,
+              "height": 149.46
+            },
+            "vi_students_unit": {
+              "x": 264.72,
+              "y": 1205.328,
+              "width": 330.72,
+              "height": 61.480000000000004
+            },
+            "vi_rating_left": {
+              "x": 756.56,
+              "y": 1032.76,
+              "width": 120.20400000000001,
+              "height": 226.84
+            },
+            "vi_rating_right": {
+              "x": 1181.196,
+              "y": 1032.76,
+              "width": 120.20400000000001,
+              "height": 226.84
+            },
+            "vi_rating_label": {
+              "x": 863.62,
+              "y": 1035.728,
+              "width": 330.72,
+              "height": 61.480000000000004
+            },
+            "vi_rating_value": {
+              "x": 876.34,
+              "y": 1082.368,
+              "width": 305.28000000000003,
+              "height": 149.46
+            },
+            "vi_rating_unit": {
+              "x": 863.62,
+              "y": 1205.328,
+              "width": 330.72,
+              "height": 61.480000000000004
+            },
+            "vi_germany": {
+              "x": 822.68,
+              "y": 331.67999999999995,
+              "width": 164.64,
+              "height": 164.64
+            },
+            "vi_france_far": {
+              "x": 1100.8400000000001,
+              "y": 786.3000000000001,
+              "width": 212.94,
+              "height": 212.94
+            },
+            "vi_france_near": {
+              "x": 1064.44,
+              "y": 738.98,
+              "width": 212.94,
+              "height": 212.94
+            },
+            "vi_france": {
+              "x": 1025.31,
+              "y": 699.85,
+              "width": 212.94,
+              "height": 212.94
+            },
+            "vi_mascot": {
+              "x": 1410,
+              "y": 80,
+              "width": 945.4,
+              "height": 1442.55
+            },
+            "vi_spain": {
+              "x": 1308.41,
+              "y": 790.875,
+              "width": 302.25,
+              "height": 302.25
+            },
+            "vi_portugal": {
+              "x": 2151.12,
+              "y": 314.1199999999999,
+              "width": 317.76,
+              "height": 317.76
+            },
+            "vi_japan": {
+              "x": 2079.84,
+              "y": 1194.8400000000001,
+              "width": 320.32,
+              "height": 320.32
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "verbivy_2",
+      "name": "Choose a tutor",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_2",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi2_line_0",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 91,
+            "y": 80
+          },
+          "size": {
+            "width": 734,
+            "height": 296
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_2",
+          "groupName": "Headline",
+          "content": "Choose",
+          "fontSize": 61.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.75,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi2_line_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 94,
+            "y": 290.5
+          },
+          "size": {
+            "width": 1080,
+            "height": 283
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_2",
+          "groupName": "Headline",
+          "content": "your tutor’s",
+          "fontSize": 58.5,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.54,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi2_line_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 91,
+            "y": 494.5
+          },
+          "size": {
+            "width": 1058,
+            "height": 283
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_2",
+          "groupName": "Headline",
+          "content": "personality",
+          "fontSize": 58.5,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.2,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_calm_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": -38,
+            "y": 750
+          },
+          "size": {
+            "width": 590,
+            "height": 242
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E3F6FB"
+          },
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "shapeType": "rectangle",
+          "fillColor": "#E3F6FB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 121,
+          "fillGradient": {
+            "color1": "#E3F6FB",
+            "color2": "#E3F6FB00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_calm_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 187.4,
+            "y": 757
+          },
+          "size": {
+            "width": 369.8,
+            "height": 147
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E3F6FB"
+          },
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "content": "Calm",
+          "fontSize": 30.3,
+          "color": "#22B0D5",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        },
+        {
+          "id": "vi_calm_icon",
+          "type": "shape",
+          "name": "Symbol",
+          "position": {
+            "x": 32.9,
+            "y": 857.9
+          },
+          "size": {
+            "width": 155.8,
+            "height": 155.8
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "shapeType": "custom-svg",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M9 20 H75 A3 3 0 0 1 78 23 V23 A3 3 0 0 1 75 26 H9 A3 3 0 0 1 6 23 V23 A3 3 0 0 1 9 20 Z M8 31 H76 V37 C99 28 101 61 74 64 L68 65 Q64 72 56 76 Q64 78 64 85 H20 Q20 78 29 76 Q9 68 8 31 Z M75 44 Q74 51 71 58 C91 55 90 38 75 44 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "vi_calm_dot_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 34,
+            "y": 791.4
+          },
+          "size": {
+            "width": 28.1,
+            "height": 28.1
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 0.25,
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_calm_dot_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 64.7,
+            "y": 819.3
+          },
+          "size": {
+            "width": 19.8,
+            "height": 19.8
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 0.37,
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_calm_dot_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 55.7,
+            "y": 852.6
+          },
+          "size": {
+            "width": 13.6,
+            "height": 13.6
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 0.49,
+          "blur": 1,
+          "groupId": "vi_calm",
+          "groupName": "Calm",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_natural_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 455,
+            "y": 754
+          },
+          "size": {
+            "width": 520,
+            "height": 177
+          },
+          "rotation": -9,
+          "scale": 1,
+          "opacity": 0.75,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E9F0FF"
+          },
+          "blur": 5,
+          "groupId": "vi_natural",
+          "groupName": "Natural",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F0FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 88.5,
+          "fillGradient": {
+            "color1": "#E9F0FF",
+            "color2": "#E9F0FF00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_natural_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 624,
+            "y": 779.2
+          },
+          "size": {
+            "width": 358.9,
+            "height": 101
+          },
+          "rotation": -9,
+          "scale": 1,
+          "opacity": 0.75,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E9F0FF"
+          },
+          "blur": 5,
+          "groupId": "vi_natural",
+          "groupName": "Natural",
+          "content": "Natural",
+          "fontSize": 20.7,
+          "color": "#5384EA",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "vi_natural_back",
+          "type": "shape",
+          "name": "Chat bubble",
+          "position": {
+            "x": 494.4,
+            "y": 825.1
+          },
+          "size": {
+            "width": 84.3,
+            "height": 84.3
+          },
+          "rotation": -9,
+          "scale": 1,
+          "opacity": 0.75,
+          "blur": 5,
+          "groupId": "vi_natural",
+          "groupName": "Natural",
+          "shapeType": "custom-svg",
+          "fillColor": "#5384EA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 20 Q12 12 20 12 H80 Q88 12 88 20 V60 Q88 68 80 68 H46 L28 88 L32 68 H20 Q12 68 12 60 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi_natural_icon",
+          "type": "shape",
+          "name": "Reply",
+          "position": {
+            "x": 529.2,
+            "y": 833.2
+          },
+          "size": {
+            "width": 77.3,
+            "height": 77.3
+          },
+          "rotation": -9,
+          "scale": 1,
+          "opacity": 0.75,
+          "blur": 5,
+          "groupId": "vi_natural",
+          "groupName": "Natural",
+          "shapeType": "custom-svg",
+          "fillColor": "#5384EA",
+          "strokeColor": "#E9F0FF",
+          "strokeWidth": 5,
+          "customPath": "M12 20 Q12 12 20 12 H80 Q88 12 88 20 V60 Q88 68 80 68 H46 L28 88 L32 68 H20 Q12 68 12 60 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi_blunt_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 750,
+            "y": 822
+          },
+          "size": {
+            "width": 512,
+            "height": 214
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E5F8EC"
+          },
+          "blur": 3,
+          "groupId": "vi_blunt",
+          "groupName": "Blunt",
+          "shapeType": "rectangle",
+          "fillColor": "#E5F8EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 107,
+          "fillGradient": {
+            "color1": "#E5F8EC",
+            "color2": "#E5F8EC00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_blunt_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 949.4,
+            "y": 829.9
+          },
+          "size": {
+            "width": 317.3,
+            "height": 127
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E5F8EC"
+          },
+          "blur": 3,
+          "groupId": "vi_blunt",
+          "groupName": "Blunt",
+          "content": "Blunt",
+          "fontSize": 26.1,
+          "color": "#40B979",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.75
+        },
+        {
+          "id": "vi_blunt_icon",
+          "type": "shape",
+          "name": "Symbol",
+          "position": {
+            "x": 812.4,
+            "y": 915.7
+          },
+          "size": {
+            "width": 137.8,
+            "height": 137.8
+          },
+          "rotation": -20,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_blunt",
+          "groupName": "Blunt",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7.57988,
+          "customPath": "M32 29 A36 36 0 1 1 18 51 M39 40 A25 25 0 1 1 29 57 M47 49 A14 14 0 1 1 41 61 M53 56 L11 22 M23 32 L20 19 M23 32 L10 32 M31 38 L27 23 M31 38 L17 39 M45 13 L45 5 M60 15 L65 6 M33 17 L27 10",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 5
+          }
+        },
+        {
+          "id": "vi_mean_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 55,
+            "y": 992
+          },
+          "size": {
+            "width": 760,
+            "height": 311
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#EBE7FF"
+          },
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "rectangle",
+          "fillColor": "#EBE7FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 155.5,
+          "fillGradient": {
+            "color1": "#EBE7FF",
+            "color2": "#EBE7FF00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_mean_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 351.5,
+            "y": 1030.2
+          },
+          "size": {
+            "width": 477,
+            "height": 183
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#EBE7FF"
+          },
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "content": "Mean",
+          "fontSize": 37.8,
+          "color": "#7A61F4",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.3
+        },
+        {
+          "id": "vi_mean_icon",
+          "type": "shape",
+          "name": "Symbol",
+          "position": {
+            "x": 155.8,
+            "y": 1115.7
+          },
+          "size": {
+            "width": 156.7,
+            "height": 156.7
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "custom-svg",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C37 12 13 38 13 61 A37 35 0 0 0 87 61 C87 41 65 13 50 4 Z M50 56 Q31 89 50 89 Q69 89 50 56 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "vi_mean_dot_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 139.2,
+            "y": 1178.7
+          },
+          "size": {
+            "width": 24.9,
+            "height": 24.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 142.3,
+            "y": 1086.1
+          },
+          "size": {
+            "width": 31.1,
+            "height": 31.1
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 207.7,
+            "y": 1093.1
+          },
+          "size": {
+            "width": 21.1,
+            "height": 21.1
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_3",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 223.4,
+            "y": 1026.6
+          },
+          "size": {
+            "width": 54.1,
+            "height": 54.1
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_4",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 178.1,
+            "y": 1063
+          },
+          "size": {
+            "width": 11.2,
+            "height": 11.2
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_5",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 154.1,
+            "y": 1145.5
+          },
+          "size": {
+            "width": 12.4,
+            "height": 12.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_6",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 301.6,
+            "y": 1155
+          },
+          "size": {
+            "width": 11.2,
+            "height": 11.2
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_mean_dot_7",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 316.2,
+            "y": 1176.3
+          },
+          "size": {
+            "width": 8.1,
+            "height": 8.1
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_mean",
+          "groupName": "Mean",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_playful_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": -183,
+            "y": 1340
+          },
+          "size": {
+            "width": 820,
+            "height": 315
+          },
+          "rotation": 20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#FFF3D6"
+          },
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3D6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 157.5,
+          "fillGradient": {
+            "color1": "#FFF3D6",
+            "color2": "#FFF3D600",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_playful_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 109.4,
+            "y": 1466.1
+          },
+          "size": {
+            "width": 533.3,
+            "height": 174
+          },
+          "rotation": 20,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#FFF3D6"
+          },
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "content": "Playful",
+          "fontSize": 36,
+          "color": "#F6A30C",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.2
+        },
+        {
+          "id": "vi_playful_icon",
+          "type": "shape",
+          "name": "Symbol",
+          "position": {
+            "x": -98.8,
+            "y": 1329.6
+          },
+          "size": {
+            "width": 202.9,
+            "height": 202.9
+          },
+          "rotation": 20,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "custom-svg",
+          "fillColor": "#F6A30C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M42 21 A8 8 0 1 0 58 21 A8 8 0 1 0 42 21 Z M39 37 L46 24 H54 L61 37 Z M36 43 H64 L70 54 H30 Z M27 60 H73 L80 73 H20 Z M17 79 H83 L89 91 H11 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi_playful_piece_0",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 24.9,
+            "y": 1290.2
+          },
+          "size": {
+            "width": 14.2,
+            "height": 33.1
+          },
+          "rotation": 32,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "rectangle",
+          "fillColor": "#F6A30C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_playful_piece_1",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 62.3,
+            "y": 1323.5
+          },
+          "size": {
+            "width": 14.2,
+            "height": 18.9
+          },
+          "rotation": 47,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "rectangle",
+          "fillColor": "#4184F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_playful_piece_2",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 92.1,
+            "y": 1398
+          },
+          "size": {
+            "width": 14.2,
+            "height": 18.9
+          },
+          "rotation": -28,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "rectangle",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_playful_piece_3",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 64.7,
+            "y": 1475.6
+          },
+          "size": {
+            "width": 14.2,
+            "height": 33.1
+          },
+          "rotation": 38,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 3,
+          "groupId": "vi_playful",
+          "groupName": "Playful",
+          "shapeType": "rectangle",
+          "fillColor": "#ED5883",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_phone_chat",
+          "type": "device",
+          "name": "iPhone 16 Pro",
+          "position": {
+            "x": -414.7,
+            "y": 931.9
+          },
+          "size": {
+            "width": 2377.2,
+            "height": 2095.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "spanArtboards": true,
+          "spanBehind": true,
+          "deviceType": "iphone-16-pro",
+          "screenshotSrc": "/data/projects/verbivy-screen-chat.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "styleType": "3d-studio",
+          "rotation3d": {
+            "yaw": -32.73,
+            "pitch": -21.75,
+            "roll": -46.92
+          },
+          "lens3d": 6,
+          "finish3d": "white-titanium",
+          "light3d": {
+            "azimuth": 78,
+            "elevation": 22,
+            "intensity": 0.86
+          }
+        },
+        {
+          "id": "vi_tutor_light",
+          "type": "shape",
+          "name": "Green glow",
+          "position": {
+            "x": 506.5,
+            "y": 1010.5
+          },
+          "size": {
+            "width": 675,
+            "height": 675
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.38,
+          "blur": 121,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "#31D36C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_tutor_wave_0",
+          "type": "shape",
+          "name": "Sound wave",
+          "position": {
+            "x": 564,
+            "y": 1068
+          },
+          "size": {
+            "width": 560,
+            "height": 560
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "transparent",
+          "strokeColor": "#4DBB79",
+          "strokeWidth": 10
+        },
+        {
+          "id": "vi_tutor_wave_1",
+          "type": "shape",
+          "name": "Sound wave",
+          "position": {
+            "x": 492,
+            "y": 996
+          },
+          "size": {
+            "width": 704,
+            "height": 704
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.25,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "transparent",
+          "strokeColor": "#4DBB79",
+          "strokeWidth": 6
+        },
+        {
+          "id": "vi_tutor_wave_2",
+          "type": "shape",
+          "name": "Sound wave",
+          "position": {
+            "x": 411,
+            "y": 915
+          },
+          "size": {
+            "width": 866,
+            "height": 866
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.18,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "transparent",
+          "strokeColor": "#4DBB79",
+          "strokeWidth": 4
+        },
+        {
+          "id": "vi_tutor_wave_3",
+          "type": "shape",
+          "name": "Sound wave",
+          "position": {
+            "x": 329,
+            "y": 833
+          },
+          "size": {
+            "width": 1030,
+            "height": 1030
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.1,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "transparent",
+          "strokeColor": "#4DBB79",
+          "strokeWidth": 3
+        },
+        {
+          "id": "vi_tutor_ring",
+          "type": "shape",
+          "name": "White rim",
+          "position": {
+            "x": 635.5,
+            "y": 1139.5
+          },
+          "size": {
+            "width": 417,
+            "height": 417
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 11,
+            "blur": 6,
+            "color": "rgba(89,40,65,.25)"
+          },
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_tutor_back",
+          "type": "shape",
+          "name": "Portrait background",
+          "position": {
+            "x": 660,
+            "y": 1164
+          },
+          "size": {
+            "width": 368,
+            "height": 368
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -2,
+            "blur": 6,
+            "color": "rgba(17,55,32,.18)"
+          },
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "#57C18C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_tutor_halo",
+          "type": "shape",
+          "name": "Portrait light",
+          "position": {
+            "x": 726.5,
+            "y": 1230.5
+          },
+          "size": {
+            "width": 235,
+            "height": 235
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 38,
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "shapeType": "circle",
+          "fillColor": "#E8F7DF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_tutor_face",
+          "type": "image",
+          "name": "Tutor giving a thumbs up",
+          "position": {
+            "x": 654,
+            "y": 1045
+          },
+          "size": {
+            "width": 400,
+            "height": 520
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 20,
+            "color": "rgba(56,17,29,.26)"
+          },
+          "groupId": "vi_tutor",
+          "groupName": "Tutor and sound waves",
+          "imageSrc": "/elements/images/cartoon/cartoon-language-tutor.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_cheer",
+          "type": "image",
+          "name": "Cheering green V",
+          "position": {
+            "x": 1024,
+            "y": 1416
+          },
+          "size": {
+            "width": 268,
+            "height": 236
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 3,
+            "blur": 18,
+            "color": "rgba(25,101,43,.18)"
+          },
+          "blur": 0.8,
+          "imageSrc": "/elements/images/mascots/mascot-green-v-cheer.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_thought_0",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 1204,
+            "y": 1246
+          },
+          "size": {
+            "width": 82,
+            "height": 82
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_thoughts",
+          "groupName": "Tutor hint bubbles",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#AB99FE",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_thought_1",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 1129,
+            "y": 1298
+          },
+          "size": {
+            "width": 47,
+            "height": 47
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_thoughts",
+          "groupName": "Tutor hint bubbles",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#AB99FE",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_russia",
+          "type": "image",
+          "name": "Russia flag ball",
+          "position": {
+            "x": 1192,
+            "y": 394
+          },
+          "size": {
+            "width": 184,
+            "height": 184
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.59,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 8,
+          "spanArtboards": true,
+          "imageSrc": "/elements/images/objects/object-flag-russia.png",
+          "objectFit": "contain"
+        }
+      ],
+      "deviceSets": {
+        "mac": {
+          "templateLayout": {
+            "vi_rays_2": {
+              "x": -474.5000000000002,
+              "y": -954.5000000000001,
+              "width": 3509.0000000000005,
+              "height": 3509.0000000000005
+            },
+            "vi2_line_0": {
+              "x": 146,
+              "y": 170,
+              "width": 734,
+              "height": 296
+            },
+            "vi2_line_1": {
+              "x": 149,
+              "y": 380.5,
+              "width": 1080,
+              "height": 283
+            },
+            "vi2_line_2": {
+              "x": 146,
+              "y": 584.5,
+              "width": 1058,
+              "height": 283
+            },
+            "vi_calm_pill": {
+              "x": 105.15,
+              "y": 899.57,
+              "width": 489.7,
+              "height": 200.85999999999999
+            },
+            "vi_calm_name": {
+              "x": 292.23199999999997,
+              "y": 905.38,
+              "width": 306.93399999999997,
+              "height": 122.00999999999999
+            },
+            "vi_calm_icon": {
+              "x": 163.99699999999999,
+              "y": 989.127,
+              "width": 129.314,
+              "height": 129.314
+            },
+            "vi_calm_dot_0": {
+              "x": 164.91,
+              "y": 933.932,
+              "width": 23.323,
+              "height": 23.323
+            },
+            "vi_calm_dot_1": {
+              "x": 190.391,
+              "y": 957.0889999999999,
+              "width": 16.434,
+              "height": 16.434
+            },
+            "vi_calm_dot_2": {
+              "x": 182.921,
+              "y": 984.7280000000001,
+              "width": 11.287999999999998,
+              "height": 11.287999999999998
+            },
+            "vi_natural_pill": {
+              "x": 555.8,
+              "y": 849.0400000000001,
+              "width": 478.40000000000003,
+              "height": 162.84
+            },
+            "vi_natural_name": {
+              "x": 711.28,
+              "y": 872.224,
+              "width": 330.188,
+              "height": 92.92
+            },
+            "vi_natural_back": {
+              "x": 592.048,
+              "y": 914.4520000000001,
+              "width": 77.556,
+              "height": 77.556
+            },
+            "vi_natural_icon": {
+              "x": 624.0640000000001,
+              "y": 921.9040000000001,
+              "width": 71.116,
+              "height": 71.116
+            },
+            "vi_blunt_pill": {
+              "x": 841.5200000000001,
+              "y": 996.19,
+              "width": 424.96,
+              "height": 177.62
+            },
+            "vi_blunt_name": {
+              "x": 1007.022,
+              "y": 1002.747,
+              "width": 263.359,
+              "height": 105.41
+            },
+            "vi_blunt_icon": {
+              "x": 893.312,
+              "y": 1073.961,
+              "width": 114.37400000000001,
+              "height": 114.37400000000001
+            },
+            "vi_mean_pill": {
+              "x": 151.79999999999995,
+              "y": 1175.5500000000002,
+              "width": 600.4,
+              "height": 245.69
+            },
+            "vi_mean_name": {
+              "x": 386.03499999999997,
+              "y": 1205.728,
+              "width": 376.83000000000004,
+              "height": 144.57
+            },
+            "vi_mean_icon": {
+              "x": 231.43199999999996,
+              "y": 1273.2730000000001,
+              "width": 123.79299999999999,
+              "height": 123.79299999999999
+            },
+            "vi_mean_dot_0": {
+              "x": 218.31799999999996,
+              "y": 1323.0430000000001,
+              "width": 19.671,
+              "height": 19.671
+            },
+            "vi_mean_dot_1": {
+              "x": 220.767,
+              "y": 1249.8890000000001,
+              "width": 24.569000000000003,
+              "height": 24.569000000000003
+            },
+            "vi_mean_dot_2": {
+              "x": 272.433,
+              "y": 1255.4189999999999,
+              "width": 16.669,
+              "height": 16.669
+            },
+            "vi_mean_dot_3": {
+              "x": 284.836,
+              "y": 1202.884,
+              "width": 42.739000000000004,
+              "height": 42.739000000000004
+            },
+            "vi_mean_dot_4": {
+              "x": 249.04899999999998,
+              "y": 1231.6399999999999,
+              "width": 8.847999999999999,
+              "height": 8.847999999999999
+            },
+            "vi_mean_dot_5": {
+              "x": 230.08899999999997,
+              "y": 1296.815,
+              "width": 9.796000000000001,
+              "height": 9.796000000000001
+            },
+            "vi_mean_dot_6": {
+              "x": 346.61400000000003,
+              "y": 1304.3200000000002,
+              "width": 8.847999999999999,
+              "height": 8.847999999999999
+            },
+            "vi_mean_dot_7": {
+              "x": 358.14799999999997,
+              "y": 1321.147,
+              "width": 6.399,
+              "height": 6.399
+            },
+            "vi_playful_pill": {
+              "x": 677.6999999999999,
+              "y": 1249.6599999999999,
+              "width": 598.6,
+              "height": 229.95
+            },
+            "vi_playful_name": {
+              "x": 891.1519999999999,
+              "y": 1341.713,
+              "width": 389.30899999999997,
+              "height": 127.02
+            },
+            "vi_playful_icon": {
+              "x": 739.1659999999999,
+              "y": 1242.068,
+              "width": 148.117,
+              "height": 148.117
+            },
+            "vi_playful_piece_0": {
+              "x": 829.467,
+              "y": 1213.306,
+              "width": 10.366,
+              "height": 24.163
+            },
+            "vi_playful_piece_1": {
+              "x": 856.769,
+              "y": 1237.615,
+              "width": 10.366,
+              "height": 13.796999999999999
+            },
+            "vi_playful_piece_2": {
+              "x": 878.5229999999999,
+              "y": 1292,
+              "width": 10.366,
+              "height": 13.796999999999999
+            },
+            "vi_playful_piece_3": {
+              "x": 858.521,
+              "y": 1348.648,
+              "width": 10.366,
+              "height": 24.163
+            },
+            "vi_phone_chat": {
+              "x": 1210,
+              "y": 400,
+              "width": 1283.6879999999999,
+              "height": 1131.624
+            },
+            "vi_tutor_light": {
+              "x": 1381,
+              "y": 61,
+              "width": 648,
+              "height": 648
+            },
+            "vi_tutor_wave_0": {
+              "x": 1436.1999999999998,
+              "y": 116.20000000000005,
+              "width": 537.6,
+              "height": 537.6
+            },
+            "vi_tutor_wave_1": {
+              "x": 1367.08,
+              "y": 47.08000000000004,
+              "width": 675.8399999999999,
+              "height": 675.8399999999999
+            },
+            "vi_tutor_wave_2": {
+              "x": 1289.32,
+              "y": -30.67999999999995,
+              "width": 831.36,
+              "height": 831.36
+            },
+            "vi_tutor_wave_3": {
+              "x": 1210.6,
+              "y": -109.39999999999998,
+              "width": 988.8,
+              "height": 988.8
+            },
+            "vi_tutor_ring": {
+              "x": 1504.84,
+              "y": 184.84000000000015,
+              "width": 400.32,
+              "height": 400.32
+            },
+            "vi_tutor_back": {
+              "x": 1528.3600000000001,
+              "y": 208.36000000000013,
+              "width": 353.28,
+              "height": 353.28
+            },
+            "vi_tutor_halo": {
+              "x": 1592.1999999999998,
+              "y": 272.20000000000005,
+              "width": 225.6,
+              "height": 225.6
+            },
+            "vi_tutor_face": {
+              "x": 1522.6,
+              "y": 94.12,
+              "width": 384,
+              "height": 499.2
+            },
+            "vi_cheer": {
+              "x": 2026,
+              "y": 277,
+              "width": 268,
+              "height": 236
+            },
+            "vi_thought_0": {
+              "x": 1976.5600000000002,
+              "y": 228,
+              "width": 70.52,
+              "height": 70.52
+            },
+            "vi_thought_1": {
+              "x": 1912.06,
+              "y": 272.72,
+              "width": 40.42,
+              "height": 40.42
+            },
+            "vi_russia": {
+              "x": 988.52,
+              "y": 182.51999999999998,
+              "width": 172.95999999999998,
+              "height": 172.95999999999998
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "verbivy_3",
+      "name": "Feedback as you speak",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_3",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi_error_tail",
+          "type": "shape",
+          "name": "Speech bubble tail",
+          "position": {
+            "x": 1084.4,
+            "y": 455
+          },
+          "size": {
+            "width": 154,
+            "height": 112
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "custom-svg",
+          "fillColor": "#9DDCBB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M70 2 H2 Q17 52 91 67 Q101 67 95 59 Q71 40 70 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 70"
+          }
+        },
+        {
+          "id": "vi_error_bubble",
+          "type": "shape",
+          "name": "Speech bubble",
+          "position": {
+            "x": 215,
+            "y": 239
+          },
+          "size": {
+            "width": 1100,
+            "height": 240
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "rectangle",
+          "fillColor": "#9DDCBB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 68.39999999999999,
+          "fillGradient": {
+            "color1": "#AAE5C8",
+            "color2": "#9DDCBB",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_error_shine",
+          "type": "shape",
+          "name": "Top highlight",
+          "position": {
+            "x": 246.2,
+            "y": 242.3
+          },
+          "size": {
+            "width": 1052,
+            "height": 27
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.24,
+          "blur": 15,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 14
+        },
+        {
+          "id": "vi_error_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 317.8,
+            "y": 292.8
+          },
+          "size": {
+            "width": 989,
+            "height": 140
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "content": "Ho andato al mercato",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.23
+        },
+        {
+          "id": "vi_error_thought_0",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 1206.1,
+            "y": 590.4
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "circle",
+          "fillColor": "#9DDCBB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#AAE5C8",
+            "color2": "#9DDCBB",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_error_thought_1",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 1265.4,
+            "y": 691.4
+          },
+          "size": {
+            "width": 48,
+            "height": 48
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "circle",
+          "fillColor": "#9DDCBB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#AAE5C8",
+            "color2": "#9DDCBB",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_error_strike",
+          "type": "shape",
+          "name": "Strikethrough",
+          "position": {
+            "x": 324,
+            "y": 347.1
+          },
+          "size": {
+            "width": 427,
+            "height": 8
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_error",
+          "groupName": "First try",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_hint_tail",
+          "type": "shape",
+          "name": "Speech bubble tail",
+          "position": {
+            "x": 11.1,
+            "y": 1127.7
+          },
+          "size": {
+            "width": 154,
+            "height": 112
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "vi_hint",
+          "groupName": "Tutor hint",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M30 2 H98 Q83 52 9 67 Q-1 67 5 59 Q29 40 30 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 70"
+          }
+        },
+        {
+          "id": "vi_hint_bubble",
+          "type": "shape",
+          "name": "Speech bubble",
+          "position": {
+            "x": -80,
+            "y": 670
+          },
+          "size": {
+            "width": 1067,
+            "height": 470
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "vi_hint",
+          "groupName": "Tutor hint",
+          "spanArtboards": true,
+          "shapeType": "rectangle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 133.95,
+          "fillGradient": {
+            "color1": "#9583FA",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_hint_shine",
+          "type": "shape",
+          "name": "Top highlight",
+          "position": {
+            "x": -78.8,
+            "y": 674.2
+          },
+          "size": {
+            "width": 1019,
+            "height": 27
+          },
+          "rotation": -6,
+          "scale": 1,
+          "opacity": 0.24,
+          "blur": 15,
+          "groupId": "vi_hint",
+          "groupName": "Tutor hint",
+          "spanArtboards": true,
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 14
+        },
+        {
+          "id": "vi_hint_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 36.7,
+            "y": 731.1
+          },
+          "size": {
+            "width": 942,
+            "height": 337
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "vi_hint",
+          "groupName": "Tutor hint",
+          "content": "Almost! Say\n\"sono andato\"",
+          "fontSize": 38.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.29
+        },
+        {
+          "id": "vi_fix_tail",
+          "type": "shape",
+          "name": "Speech bubble tail",
+          "position": {
+            "x": 1105.1,
+            "y": 1585.2
+          },
+          "size": {
+            "width": 154,
+            "height": 112
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M70 2 H2 Q17 52 91 67 Q101 67 95 59 Q71 40 70 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 70"
+          }
+        },
+        {
+          "id": "vi_fix_bubble",
+          "type": "shape",
+          "name": "Speech bubble",
+          "position": {
+            "x": 50,
+            "y": 1363
+          },
+          "size": {
+            "width": 1294,
+            "height": 240
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "rectangle",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 68.39999999999999,
+          "fillGradient": {
+            "color1": "#56D08F",
+            "color2": "#40B979",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_fix_shine",
+          "type": "shape",
+          "name": "Top highlight",
+          "position": {
+            "x": 81.2,
+            "y": 1366.3
+          },
+          "size": {
+            "width": 1246,
+            "height": 27
+          },
+          "rotation": 4,
+          "scale": 1,
+          "opacity": 0.24,
+          "blur": 15,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 14
+        },
+        {
+          "id": "vi_fix_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 156.8,
+            "y": 1417
+          },
+          "size": {
+            "width": 1179,
+            "height": 140
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "content": "Sono andato al mercato",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.27
+        },
+        {
+          "id": "vi_fix_thought_0",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 1229,
+            "y": 1719.7
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "circle",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#56D08F",
+            "color2": "#40B979",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_fix_underline",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 157.8,
+            "y": 1515.8
+          },
+          "size": {
+            "width": 524,
+            "height": 8
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_check",
+          "type": "shape",
+          "name": "Check mark",
+          "position": {
+            "x": 1147.6,
+            "y": 1478.2
+          },
+          "size": {
+            "width": 76,
+            "height": 84
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "vi_fix",
+          "groupName": "Correction",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M8 56 L20 44 L38 62 L80 16 L92 27 L38 86 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi_praise_tail",
+          "type": "shape",
+          "name": "Speech bubble tail",
+          "position": {
+            "x": 168.7,
+            "y": 1932.3
+          },
+          "size": {
+            "width": 154,
+            "height": 112
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "shapeType": "custom-svg",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M30 2 H98 Q83 52 9 67 Q-1 67 5 59 Q29 40 30 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 70"
+          }
+        },
+        {
+          "id": "vi_praise_bubble",
+          "type": "shape",
+          "name": "Speech bubble",
+          "position": {
+            "x": 89,
+            "y": 1720
+          },
+          "size": {
+            "width": 694,
+            "height": 240
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "shapeType": "rectangle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 68.39999999999999,
+          "fillGradient": {
+            "color1": "#9583FA",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_praise_shine",
+          "type": "shape",
+          "name": "Top highlight",
+          "position": {
+            "x": 100.4,
+            "y": 1723.8
+          },
+          "size": {
+            "width": 646,
+            "height": 27
+          },
+          "rotation": -7,
+          "scale": 1,
+          "opacity": 0.24,
+          "blur": 15,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 14
+        },
+        {
+          "id": "vi_praise_text",
+          "type": "text",
+          "name": "Message (sample)",
+          "position": {
+            "x": 193.7,
+            "y": 1764.6
+          },
+          "size": {
+            "width": 581,
+            "height": 140
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "content": "Perfetto!",
+          "fontSize": 28.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.14
+        },
+        {
+          "id": "vi_praise_thought_0",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 144.3,
+            "y": 2070.5
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#9583FA",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_praise_thought_1",
+          "type": "shape",
+          "name": "Thought bubble",
+          "position": {
+            "x": 127,
+            "y": 2178.5
+          },
+          "size": {
+            "width": 47,
+            "height": 47
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#9583FA",
+            "color2": "#7A61F4",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi_clap",
+          "type": "image",
+          "name": "Clapping hands",
+          "position": {
+            "x": 580.8,
+            "y": 1760
+          },
+          "size": {
+            "width": 100,
+            "height": 100
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "vi_praise",
+          "groupName": "Encouragement",
+          "imageSrc": "/elements/images/emoji/emoji-clapping.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_italy_glow",
+          "type": "shape",
+          "name": "Soft light",
+          "position": {
+            "x": 953,
+            "y": 799
+          },
+          "size": {
+            "width": 291,
+            "height": 291
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 20,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_italy",
+          "type": "image",
+          "name": "Italy flag ball",
+          "position": {
+            "x": 955,
+            "y": 804
+          },
+          "size": {
+            "width": 284,
+            "height": 284
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.76,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 3.7,
+          "imageSrc": "/elements/images/objects/object-flag-italy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_china",
+          "type": "image",
+          "name": "China flag ball",
+          "position": {
+            "x": 944,
+            "y": 1712
+          },
+          "size": {
+            "width": 196,
+            "height": 196
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.46,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 6,
+          "imageSrc": "/elements/images/objects/object-flag-china.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_south-korea",
+          "type": "image",
+          "name": "South Korea flag ball",
+          "position": {
+            "x": 544,
+            "y": 2011
+          },
+          "size": {
+            "width": 260,
+            "height": 260
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.58,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 23,
+            "color": "rgba(67,36,39,0.2)"
+          },
+          "blur": 6,
+          "imageSrc": "/elements/images/objects/object-flag-south-korea.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi3_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 47,
+            "y": 2252.1
+          },
+          "size": {
+            "width": 1184,
+            "height": 451
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Get feedback\nas you speak",
+          "fontSize": 55.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.59,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        }
+      ],
+      "deviceSets": {
+        "ipad-pro-13": {
+          "layout": "scaled"
+        },
+        "ipad-11": {
+          "layout": "scaled"
+        },
+        "android": {
+          "layout": "scaled"
+        },
+        "tablet-7": {
+          "layout": "scaled"
+        },
+        "tablet-10": {
+          "layout": "scaled"
+        },
+        "mac": {
+          "templateLayout": {
+            "vi_rays_3": {
+              "x": -474.5000000000002,
+              "y": -954.5000000000001,
+              "width": 3509.0000000000005,
+              "height": 3509.0000000000005
+            },
+            "vi_error_tail": {
+              "x": 2219.438,
+              "y": 278.32000000000005,
+              "width": 118.58,
+              "height": 86.24000000000001
+            },
+            "vi_error_bubble": {
+              "x": 1550,
+              "y": 112,
+              "width": 847,
+              "height": 184.8
+            },
+            "vi_error_shine": {
+              "x": 1574.0240000000001,
+              "y": 114.54100000000003,
+              "width": 810.04,
+              "height": 20.79
+            },
+            "vi_error_text": {
+              "x": 1629.156,
+              "y": 153.42600000000002,
+              "width": 761.53,
+              "height": 107.8
+            },
+            "vi_error_thought_0": {
+              "x": 2313.147,
+              "y": 382.578,
+              "width": 64.68,
+              "height": 64.68
+            },
+            "vi_error_thought_1": {
+              "x": 2358.808,
+              "y": 460.34800000000007,
+              "width": 36.96,
+              "height": 36.96
+            },
+            "vi_error_strike": {
+              "x": 1633.93,
+              "y": 195.237,
+              "width": 328.79,
+              "height": 6.16
+            },
+            "vi_hint_tail": {
+              "x": 1427.414,
+              "y": 727.6980000000001,
+              "width": 113.96,
+              "height": 82.88
+            },
+            "vi_hint_bubble": {
+              "x": 1360,
+              "y": 389,
+              "width": 789.58,
+              "height": 347.8
+            },
+            "vi_hint_shine": {
+              "x": 1360.8880000000001,
+              "y": 392.108,
+              "width": 754.06,
+              "height": 19.98
+            },
+            "vi_hint_text": {
+              "x": 1446.358,
+              "y": 434.214,
+              "width": 697.08,
+              "height": 249.38
+            },
+            "vi_fix_tail": {
+              "x": 2268.529,
+              "y": 1063.538,
+              "width": 121.66000000000001,
+              "height": 88.48
+            },
+            "vi_fix_bubble": {
+              "x": 1435,
+              "y": 888,
+              "width": 1022.26,
+              "height": 189.60000000000002
+            },
+            "vi_fix_shine": {
+              "x": 1459.648,
+              "y": 890.607,
+              "width": 984.34,
+              "height": 21.330000000000002
+            },
+            "vi_fix_text": {
+              "x": 1519.372,
+              "y": 930.6600000000001,
+              "width": 931.4100000000001,
+              "height": 110.60000000000001
+            },
+            "vi_fix_thought_0": {
+              "x": 2366.41,
+              "y": 1169.7930000000001,
+              "width": 66.36,
+              "height": 66.36
+            },
+            "vi_fix_underline": {
+              "x": 1520.162,
+              "y": 1008.712,
+              "width": 413.96000000000004,
+              "height": 6.32
+            },
+            "vi_check": {
+              "x": 2302.104,
+              "y": 979.008,
+              "width": 60.040000000000006,
+              "height": 66.36
+            },
+            "vi_praise_tail": {
+              "x": 1421.3690000000001,
+              "y": 1335.471,
+              "width": 118.58,
+              "height": 86.24000000000001
+            },
+            "vi_praise_bubble": {
+              "x": 1360,
+              "y": 1172,
+              "width": 534.38,
+              "height": 184.8
+            },
+            "vi_praise_shine": {
+              "x": 1368.778,
+              "y": 1174.926,
+              "width": 497.42,
+              "height": 20.79
+            },
+            "vi_praise_text": {
+              "x": 1440.6190000000001,
+              "y": 1206.3419999999999,
+              "width": 447.37,
+              "height": 107.8
+            },
+            "vi_praise_thought_0": {
+              "x": 1402.5810000000001,
+              "y": 1441.885,
+              "width": 64.68,
+              "height": 64.68
+            },
+            "vi_praise_thought_1": {
+              "x": 1389.26,
+              "y": 1525.0449999999998,
+              "width": 36.19,
+              "height": 36.19
+            },
+            "vi_clap": {
+              "x": 1738.686,
+              "y": 1202.8,
+              "width": 77,
+              "height": 77
+            },
+            "vi_italy_glow": {
+              "x": 2124.42,
+              "y": 484.46,
+              "width": 215.34,
+              "height": 215.34
+            },
+            "vi_italy": {
+              "x": 2125.9,
+              "y": 488.16,
+              "width": 210.16,
+              "height": 210.16
+            },
+            "vi_china": {
+              "x": 2032,
+              "y": 1232,
+              "width": 196,
+              "height": 196
+            },
+            "vi_south-korea": {
+              "x": 845.0999999999999,
+              "y": 1109.1,
+              "width": 241.8,
+              "height": 241.8
+            },
+            "vi3_title": {
+              "x": 60.23999999999993,
+              "y": 567.3229999999999,
+              "width": 1219.52,
+              "height": 464.53000000000003
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "verbivy_4",
+      "name": "Everyday vocabulary",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_4",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi4_line_0",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 47,
+            "y": 88.8
+          },
+          "size": {
+            "width": 1184,
+            "height": 247
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_4",
+          "groupName": "Headline",
+          "content": "Vocabulary",
+          "fontSize": 51,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.2,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi4_line_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 47,
+            "y": 265.9
+          },
+          "size": {
+            "width": 1184,
+            "height": 244
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_head_4",
+          "groupName": "Headline",
+          "content": "for real life",
+          "fontSize": 50.4,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -2.04,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_phone_quiz",
+          "type": "device",
+          "name": "iPhone 16 Pro",
+          "position": {
+            "x": 64.8,
+            "y": 492.3
+          },
+          "size": {
+            "width": 1162.4,
+            "height": 2405.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": -55,
+            "y": 105,
+            "blur": 47,
+            "color": "rgba(0,0,0,.18)"
+          },
+          "deviceType": "iphone-16-pro",
+          "screenshotSrc": "/data/projects/verbivy-screen-quiz.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "styleType": "3d-studio",
+          "rotation3d": {
+            "yaw": 0,
+            "pitch": -1.15,
+            "roll": 0
+          },
+          "lens3d": 6,
+          "finish3d": "white-titanium",
+          "light3d": {
+            "azimuth": 78,
+            "elevation": 22,
+            "intensity": 0.86
+          }
+        },
+        {
+          "id": "vi4_fade",
+          "type": "shape",
+          "name": "Screen fade",
+          "position": {
+            "x": 0,
+            "y": 1560
+          },
+          "size": {
+            "width": 1284,
+            "height": 632
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi4_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(255,255,255,0)",
+            "color2": "#FFFFFF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi4_base",
+          "type": "shape",
+          "name": "White footer",
+          "position": {
+            "x": 0,
+            "y": 2190
+          },
+          "size": {
+            "width": 1284,
+            "height": 588
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi4_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_shopping_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 783,
+            "y": 1792
+          },
+          "size": {
+            "width": 547,
+            "height": 170
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 0.74,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E9F0FF"
+          },
+          "blur": 5,
+          "groupId": "vi_shopping",
+          "groupName": "Shopping",
+          "shapeType": "rectangle",
+          "fillColor": "#E9F0FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 85,
+          "fillGradient": {
+            "color1": "#E9F0FF",
+            "color2": "#E9F0FF00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_shopping_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 945.1,
+            "y": 1810.7
+          },
+          "size": {
+            "width": 392.3,
+            "height": 105
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 0.74,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E9F0FF"
+          },
+          "blur": 5,
+          "groupId": "vi_shopping",
+          "groupName": "Shopping",
+          "content": "Shopping",
+          "fontSize": 21.6,
+          "color": "#5384EA",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.78
+        },
+        {
+          "id": "vi_shopping_icon",
+          "type": "image",
+          "name": "Topic icon",
+          "position": {
+            "x": 833.3,
+            "y": 1860.4
+          },
+          "size": {
+            "width": 95.2,
+            "height": 95.2
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 0.74,
+          "blur": 5,
+          "groupId": "vi_shopping",
+          "groupName": "Shopping",
+          "imageSrc": "/elements/images/emoji/emoji-shopping-bags.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_routine_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": -43,
+            "y": 2114
+          },
+          "size": {
+            "width": 701,
+            "height": 182
+          },
+          "rotation": 19,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#FFF3D6"
+          },
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#FFF3D6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 91,
+          "fillGradient": {
+            "color1": "#FFF3D6",
+            "color2": "#FFF3D600",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_routine_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 126.3,
+            "y": 2179.1
+          },
+          "size": {
+            "width": 535.4,
+            "height": 114
+          },
+          "rotation": 19,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#FFF3D6"
+          },
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "content": "Daily routine",
+          "fontSize": 23.4,
+          "color": "#F6A30C",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.72
+        },
+        {
+          "id": "vi_routine_icon",
+          "type": "image",
+          "name": "Topic icon",
+          "position": {
+            "x": 21.6,
+            "y": 2073.1
+          },
+          "size": {
+            "width": 101.9,
+            "height": 101.9
+          },
+          "rotation": 19,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "imageSrc": "/data/projects/sunup-clock.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_routine_piece_0",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 27.1,
+            "y": 2068.1
+          },
+          "size": {
+            "width": 8.2,
+            "height": 19.1
+          },
+          "rotation": 34,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#ED5883",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_routine_piece_1",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 49.4,
+            "y": 2040.9
+          },
+          "size": {
+            "width": 8.2,
+            "height": 10.9
+          },
+          "rotation": 7,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#4184F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_routine_piece_2",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 82.7,
+            "y": 2050.4
+          },
+          "size": {
+            "width": 8.2,
+            "height": 10.9
+          },
+          "rotation": 31,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#F6A30C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_routine_piece_3",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 102,
+            "y": 2068.8
+          },
+          "size": {
+            "width": 8.2,
+            "height": 19.1
+          },
+          "rotation": 46,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#4184F7",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_routine_piece_4",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 121.2,
+            "y": 2111.8
+          },
+          "size": {
+            "width": 8.2,
+            "height": 10.9
+          },
+          "rotation": -29,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_routine_piece_5",
+          "type": "shape",
+          "name": "Confetti",
+          "position": {
+            "x": 107.5,
+            "y": 2157.1
+          },
+          "size": {
+            "width": 8.2,
+            "height": 10.9
+          },
+          "rotation": 37,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 2,
+          "groupId": "vi_routine",
+          "groupName": "Daily routine",
+          "shapeType": "rectangle",
+          "fillColor": "#ED5883",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "vi_food_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 613,
+            "y": 2155
+          },
+          "size": {
+            "width": 710,
+            "height": 176
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E3F6FB"
+          },
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "shapeType": "rectangle",
+          "fillColor": "#E3F6FB",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 88,
+          "fillGradient": {
+            "color1": "#E3F6FB",
+            "color2": "#E3F6FB00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_food_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 782,
+            "y": 2186.4
+          },
+          "size": {
+            "width": 549.8,
+            "height": 109
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E3F6FB"
+          },
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "content": "Food & cafes",
+          "fontSize": 22.5,
+          "color": "#22B0D5",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.99
+        },
+        {
+          "id": "vi_food_icon",
+          "type": "image",
+          "name": "Topic icon",
+          "position": {
+            "x": 662.5,
+            "y": 2202.6
+          },
+          "size": {
+            "width": 98.6,
+            "height": 98.6
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "imageSrc": "/elements/images/emoji/emoji-coffee.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_food_dot_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 687.6,
+            "y": 2145.4
+          },
+          "size": {
+            "width": 20.4,
+            "height": 20.4
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 0.25,
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_food_dot_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 703.7,
+            "y": 2170.8
+          },
+          "size": {
+            "width": 14.4,
+            "height": 14.4
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 0.37,
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_food_dot_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 690.8,
+            "y": 2191.3
+          },
+          "size": {
+            "width": 9.9,
+            "height": 9.9
+          },
+          "rotation": -2,
+          "scale": 1,
+          "opacity": 0.49,
+          "groupId": "vi_food",
+          "groupName": "Food & cafes",
+          "shapeType": "circle",
+          "fillColor": "#22B0D5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_jobs_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 493,
+            "y": 2539
+          },
+          "size": {
+            "width": 789,
+            "height": 175
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#E5F8EC"
+          },
+          "blur": 1.8,
+          "groupId": "vi_jobs",
+          "groupName": "Job interviews",
+          "shapeType": "rectangle",
+          "fillColor": "#E5F8EC",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 87.5,
+          "fillGradient": {
+            "color1": "#E5F8EC",
+            "color2": "#E5F8EC00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_jobs_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 660.6,
+            "y": 2580.7
+          },
+          "size": {
+            "width": 629.8,
+            "height": 109
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 15,
+            "blur": 38,
+            "color": "#E5F8EC"
+          },
+          "blur": 1.8,
+          "groupId": "vi_jobs",
+          "groupName": "Job interviews",
+          "content": "Job interviews",
+          "fontSize": 22.5,
+          "color": "#40B979",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.72
+        },
+        {
+          "id": "vi_jobs_icon",
+          "type": "image",
+          "name": "Topic icon",
+          "position": {
+            "x": 543.1,
+            "y": 2551.7
+          },
+          "size": {
+            "width": 98,
+            "height": 98
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 1,
+          "blur": 1.8,
+          "groupId": "vi_jobs",
+          "groupName": "Job interviews",
+          "imageSrc": "/elements/images/emoji/emoji-briefcase.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_travel_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 34,
+            "y": 2331
+          },
+          "size": {
+            "width": 1040,
+            "height": 247
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 50,
+            "color": "#EBE7FF"
+          },
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "rectangle",
+          "fillColor": "#EBE7FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 123.5,
+          "fillGradient": {
+            "color1": "#EBE7FF",
+            "color2": "#EBE7FF00",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_travel_name",
+          "type": "text",
+          "name": "Label",
+          "position": {
+            "x": 269.5,
+            "y": 2364.3
+          },
+          "size": {
+            "width": 815.2,
+            "height": 140
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "shadow": {
+            "x": 100,
+            "y": 85,
+            "blur": 16,
+            "color": "#806BE945"
+          },
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "content": "Transportation",
+          "fontSize": 28.8,
+          "color": "#7A61F4",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -0.69
+        },
+        {
+          "id": "vi_travel_icon",
+          "type": "image",
+          "name": "Topic icon",
+          "position": {
+            "x": 109,
+            "y": 2451.6
+          },
+          "size": {
+            "width": 138.3,
+            "height": 138.3
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "imageSrc": "/elements/images/emoji/emoji-train.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_travel_dot_0",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 104.1,
+            "y": 2517.2
+          },
+          "size": {
+            "width": 19.8,
+            "height": 19.8
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_1",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 106.7,
+            "y": 2443.7
+          },
+          "size": {
+            "width": 24.7,
+            "height": 24.7
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_2",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 158.6,
+            "y": 2449.2
+          },
+          "size": {
+            "width": 16.8,
+            "height": 16.8
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_3",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 171.1,
+            "y": 2396.4
+          },
+          "size": {
+            "width": 43,
+            "height": 43
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_4",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 135,
+            "y": 2425.3
+          },
+          "size": {
+            "width": 8.9,
+            "height": 8.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_5",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 116.1,
+            "y": 2490.8
+          },
+          "size": {
+            "width": 9.9,
+            "height": 9.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_6",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 233.2,
+            "y": 2498.3
+          },
+          "size": {
+            "width": 8.9,
+            "height": 8.9
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_travel_dot_7",
+          "type": "shape",
+          "name": "Bubble",
+          "position": {
+            "x": 244.8,
+            "y": 2515.3
+          },
+          "size": {
+            "width": 6.4,
+            "height": 6.4
+          },
+          "rotation": -10,
+          "scale": 1,
+          "opacity": 1,
+          "groupId": "vi_travel",
+          "groupName": "Transportation",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        }
+      ],
+      "deviceSets": {
+        "ipad-pro-13": {
+          "layout": "scaled"
+        },
+        "ipad-11": {
+          "layout": "scaled"
+        },
+        "android": {
+          "layout": "scaled"
+        },
+        "tablet-7": {
+          "layout": "scaled"
+        },
+        "tablet-10": {
+          "layout": "scaled"
+        }
+      }
+    },
+    {
+      "id": "verbivy_5",
+      "name": "Daily practice",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_5",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 48,
+            "y": 93.1
+          },
+          "size": {
+            "width": 1184,
+            "height": 414
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Practice your\nway everyday",
+          "fontSize": 49.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.0731707317073171,
+          "letterSpacing": 0.42,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_phone_practice",
+          "type": "device",
+          "name": "iPhone 16 Pro",
+          "position": {
+            "x": 64.8,
+            "y": 492.3
+          },
+          "size": {
+            "width": 1162.4,
+            "height": 2405.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": -55,
+            "y": 105,
+            "blur": 47,
+            "color": "rgba(0,0,0,.18)"
+          },
+          "deviceType": "iphone-16-pro",
+          "screenshotSrc": "/data/projects/verbivy-screen-practice.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "styleType": "3d-studio",
+          "rotation3d": {
+            "yaw": 0,
+            "pitch": -1.15,
+            "roll": 0
+          },
+          "lens3d": 6,
+          "finish3d": "white-titanium",
+          "light3d": {
+            "azimuth": 78,
+            "elevation": 22,
+            "intensity": 0.86
+          }
+        },
+        {
+          "id": "vi5_fade",
+          "type": "shape",
+          "name": "Screen fade",
+          "position": {
+            "x": 0,
+            "y": 1730
+          },
+          "size": {
+            "width": 1284,
+            "height": 497
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(255,255,255,0)",
+            "color2": "#FFFFFF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi5_base",
+          "type": "shape",
+          "name": "White footer",
+          "position": {
+            "x": 0,
+            "y": 2225
+          },
+          "size": {
+            "width": 1284,
+            "height": 553
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_pages_trail",
+          "type": "image",
+          "name": "Book shadow",
+          "position": {
+            "x": 744,
+            "y": 1140
+          },
+          "size": {
+            "width": 436,
+            "height": 374
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.27,
+          "blur": 22,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "imageSrc": "/elements/images/objects/object-blue-book.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_pages",
+          "type": "image",
+          "name": "Open blue book",
+          "position": {
+            "x": 804,
+            "y": 1080
+          },
+          "size": {
+            "width": 436,
+            "height": 374
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 14,
+            "y": 49,
+            "blur": 44,
+            "color": "rgba(43,132,240,.42)"
+          },
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "imageSrc": "/elements/images/objects/object-blue-book.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_letter_0",
+          "type": "text",
+          "name": "Letter",
+          "position": {
+            "x": 815,
+            "y": 993.8
+          },
+          "size": {
+            "width": 128,
+            "height": 87
+          },
+          "rotation": -17,
+          "scale": 1,
+          "shadow": {
+            "x": -11,
+            "y": 32,
+            "blur": 9,
+            "color": "#AD95FF55"
+          },
+          "blur": 4,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "content": "Aa",
+          "fontSize": 18,
+          "color": "#AD95FF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "vi_letter_1",
+          "type": "text",
+          "name": "Letter",
+          "position": {
+            "x": 908,
+            "y": 928
+          },
+          "size": {
+            "width": 128,
+            "height": 135
+          },
+          "rotation": -20,
+          "scale": 1,
+          "shadow": {
+            "x": -11,
+            "y": 32,
+            "blur": 9,
+            "color": "#4894FF55"
+          },
+          "blur": 1,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "content": "ä",
+          "fontSize": 27.9,
+          "color": "#4894FF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "vi_letter_2",
+          "type": "text",
+          "name": "Letter",
+          "position": {
+            "x": 1071,
+            "y": 919.9
+          },
+          "size": {
+            "width": 128,
+            "height": 190
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shadow": {
+            "x": -11,
+            "y": 32,
+            "blur": 9,
+            "color": "#7A61F455"
+          },
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "content": "ß",
+          "fontSize": 39.3,
+          "color": "#7A61F4",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "vi_speck_0",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 905,
+            "y": 1094
+          },
+          "size": {
+            "width": 12,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "shapeType": "circle",
+          "fillColor": "#4894FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_speck_1",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 1027,
+            "y": 1075
+          },
+          "size": {
+            "width": 21,
+            "height": 21
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_speck_2",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 1070,
+            "y": 944
+          },
+          "size": {
+            "width": 9,
+            "height": 9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "shapeType": "circle",
+          "fillColor": "#4894FF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi_speck_3",
+          "type": "shape",
+          "name": "Dot",
+          "position": {
+            "x": 1194,
+            "y": 989
+          },
+          "size": {
+            "width": 11,
+            "height": 11
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi_book",
+          "groupName": "Book and letters",
+          "shapeType": "circle",
+          "fillColor": "#7A61F4",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi5_review_left",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 401,
+            "y": 2186
+          },
+          "size": {
+            "width": 68.9,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi5_review_right",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 814.1,
+            "y": 2186
+          },
+          "size": {
+            "width": 68.9,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi5_review_star_0",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 486,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_review_star_1",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 549,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_review_star_2",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 612,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_review_star_3",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 675,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_review_star_4",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 738,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi5_review_text",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 63,
+            "y": 2365.5
+          },
+          "size": {
+            "width": 1155,
+            "height": 221
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "content": "It’s actually correcting me\nand helping me learn faster.",
+          "fontSize": 25.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.09
+        },
+        {
+          "id": "vi5_review_source",
+          "type": "text",
+          "name": "Review source (sample)",
+          "position": {
+            "x": 340,
+            "y": 2608.9
+          },
+          "size": {
+            "width": 604,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi5_review",
+          "groupName": "App Store review (sample)",
+          "content": "App Store review",
+          "fontSize": 11.4,
+          "color": "#888888",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        }
+      ]
+    },
+    {
+      "id": "verbivy_6",
+      "name": "Speaking progress",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1284,
+        "height": 2778
+      },
+      "backgroundColor": "#FAFAFA",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "vi_rays_6",
+          "type": "shape",
+          "name": "Light rays",
+          "position": {
+            "x": -953,
+            "y": -206
+          },
+          "size": {
+            "width": 3190,
+            "height": 3190
+          },
+          "rotation": 5,
+          "scale": 1,
+          "opacity": 0.032,
+          "shapeType": "custom-svg",
+          "fillColor": "#B6B6B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L46.08 0.15 L53.92 0.15 Z M50 50 L61.67 1.38 L69.13 3.81 Z M50 50 L76.12 7.37 L82.47 11.98 Z M50 50 L88.02 17.53 L92.63 23.88 Z M50 50 L96.19 30.87 L98.62 38.33 Z M50 50 L99.85 46.08 L99.85 53.92 Z M50 50 L98.62 61.67 L96.19 69.13 Z M50 50 L92.63 76.12 L88.02 82.47 Z M50 50 L82.47 88.02 L76.12 92.63 Z M50 50 L69.13 96.19 L61.67 98.62 Z M50 50 L53.92 99.85 L46.08 99.85 Z M50 50 L38.33 98.62 L30.87 96.19 Z M50 50 L23.88 92.63 L17.53 88.02 Z M50 50 L11.98 82.47 L7.37 76.12 Z M50 50 L3.81 69.13 L1.38 61.67 Z M50 50 L0.15 53.92 L0.15 46.08 Z M50 50 L1.38 38.33 L3.81 30.87 Z M50 50 L7.37 23.88 L11.98 17.53 Z M50 50 L17.53 11.98 L23.88 7.37 Z M50 50 L30.87 3.81 L38.33 1.38 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_title",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 47,
+            "y": 84.5
+          },
+          "size": {
+            "width": 1184,
+            "height": 432
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "Your speaking\nprogress",
+          "fontSize": 52.8,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.86,
+          "fillGradient": {
+            "color1": "#000000",
+            "color2": "#555555",
+            "angle": 90
+          }
+        },
+        {
+          "id": "vi_cup",
+          "type": "image",
+          "name": "Trophy",
+          "position": {
+            "x": -55,
+            "y": 774
+          },
+          "size": {
+            "width": 204,
+            "height": 261.2
+          },
+          "rotation": 13,
+          "scale": 1,
+          "opacity": 0.46,
+          "blur": 10,
+          "imageSrc": "/elements/images/objects/object-trophy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_fire",
+          "type": "image",
+          "name": "Flame",
+          "position": {
+            "x": 1183,
+            "y": 1925
+          },
+          "size": {
+            "width": 117,
+            "height": 149.4
+          },
+          "rotation": 13,
+          "scale": 1,
+          "opacity": 0.6,
+          "blur": 9,
+          "imageSrc": "/elements/images/emoji/emoji-fire.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "vi_phone_progress",
+          "type": "device",
+          "name": "iPhone 16 Pro",
+          "position": {
+            "x": 64.8,
+            "y": 492.3
+          },
+          "size": {
+            "width": 1162.4,
+            "height": 2405.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": -55,
+            "y": 105,
+            "blur": 47,
+            "color": "rgba(0,0,0,.18)"
+          },
+          "deviceType": "iphone-16-pro",
+          "screenshotSrc": "/data/projects/verbivy-screen-progress.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "styleType": "3d-studio",
+          "rotation3d": {
+            "yaw": 0,
+            "pitch": -1.15,
+            "roll": 0
+          },
+          "lens3d": 6,
+          "finish3d": "white-titanium",
+          "light3d": {
+            "azimuth": 78,
+            "elevation": 22,
+            "intensity": 0.86
+          }
+        },
+        {
+          "id": "vi_progress",
+          "type": "shape",
+          "name": "Progress curve",
+          "position": {
+            "x": 22,
+            "y": 730
+          },
+          "size": {
+            "width": 1390,
+            "height": 1590
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 0,
+            "blur": 27,
+            "color": "rgba(118,194,61,.64)"
+          },
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 35,
+          "customPath": "M93 1540 C40 1110 26 820 130 691 C298 468 846 530 1065 386 Q1240 268 1335 60",
+          "specialProps": {
+            "viewBox": "0 0 1390 1590",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          },
+          "fillGradient": {
+            "color1": "#FFCA4C",
+            "color2": "#35C17D",
+            "angle": 63
+          }
+        },
+        {
+          "id": "vi6_fade",
+          "type": "shape",
+          "name": "Screen fade",
+          "position": {
+            "x": 0,
+            "y": 1690
+          },
+          "size": {
+            "width": 1284,
+            "height": 537
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(255,255,255,0)",
+            "color2": "#FFFFFF",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi6_base",
+          "type": "shape",
+          "name": "White footer",
+          "position": {
+            "x": 0,
+            "y": 2225
+          },
+          "size": {
+            "width": 1284,
+            "height": 553
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_footer",
+          "groupName": "Screen fade",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "vi6_review_left",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 401,
+            "y": 2186
+          },
+          "size": {
+            "width": 68.9,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi6_review_right",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 814.1,
+            "y": 2186
+          },
+          "size": {
+            "width": 68.9,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#40B979",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          },
+          "fillGradient": {
+            "color1": "#69D698",
+            "color2": "#3DB874",
+            "angle": 180
+          }
+        },
+        {
+          "id": "vi6_review_star_0",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 486,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_review_star_1",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 549,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_review_star_2",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 612,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_review_star_3",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 675,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_review_star_4",
+          "type": "shape",
+          "name": "Star (sample)",
+          "position": {
+            "x": 738,
+            "y": 2215
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "shapeType": "custom-svg",
+          "fillColor": "#3AA976",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M47.64 7.52 Q50 2 52.36 7.52 L60.57 26.69 Q62.93 32.2 68.91 32.74 L89.68 34.63 Q95.65 35.17 91.13 39.12 L75.44 52.85 Q70.92 56.8 72.25 62.65 L76.88 82.98 Q78.21 88.83 73.06 85.76 L55.15 75.07 Q50 72 44.85 75.07 L26.94 85.76 Q21.79 88.83 23.12 82.98 L27.75 62.65 Q29.08 56.8 24.56 52.85 L8.87 39.12 Q4.35 35.17 10.32 34.63 L31.09 32.74 Q37.07 32.2 39.43 26.69 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "vi6_review_text",
+          "type": "text",
+          "name": "Review (sample)",
+          "position": {
+            "x": 63,
+            "y": 2365.5
+          },
+          "size": {
+            "width": 1155,
+            "height": 221
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "content": "This was the first\nthat kept me engaged.",
+          "fontSize": 25.2,
+          "color": "#151515",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.18,
+          "letterSpacing": -1.09
+        },
+        {
+          "id": "vi6_review_source",
+          "type": "text",
+          "name": "Review source (sample)",
+          "position": {
+            "x": 340,
+            "y": 2608.9
+          },
+          "size": {
+            "width": 604,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "vi6_review",
+          "groupName": "App Store review (sample)",
+          "content": "App Store review",
+          "fontSize": 11.4,
+          "color": "#888888",
+          "fontFamily": "Nunito",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.45
+        }
+      ]
+    }
+  ]
+}
