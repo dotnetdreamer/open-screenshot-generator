@@ -38,8 +38,9 @@ import { Label } from '@/components/ui/label';
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { isTauri } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
+import { STARTUP_TIPS_KEY } from '@/lib/settingsBackup/localKeys';
 
-const SHOW_ON_STARTUP_KEY = 'open-screenshot-generator.show-startup-tips';
+const SHOW_ON_STARTUP_KEY = STARTUP_TIPS_KEY;
 
 /**
  * Whether the wizard should open with the app. Unset counts as yes, so a first

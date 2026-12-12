@@ -94,6 +94,35 @@ test.describe('an installer build', () => {
     expect(await tauri.callsTo('abs_update_install')).toEqual([]);
   });
 
+  test('while the palette is out of sight, a ready update waits on the activity bar', async ({ app, page, tauri }) => {
+    await app.dismissStartDialog();
+    await waitForListener(tauri, STATE_EVENT);
+    await tauri.emitFromBackend(STATE_EVENT, state({ phase: 'ready', update: UPDATE }));
+    const anywhere = page.getByRole('button', { name: 'Restart to update' });
+    const onBar = page.getByTestId('activity-bar').getByRole('button', { name: 'Restart to update' });
+    await expect(anywhere).toBeVisible();
+    await expect(onBar).toHaveCount(0);
+
+    // The palette is hidden.
+    await page.keyboard.press('ControlOrMeta+b');
+    await expect(onBar).toBeVisible();
+    await expect(anywhere).toHaveCount(1);
+    await onBar.click();
+    const prompt = page.getByRole('dialog').filter({ hasText: 'Version 1.0.8 is ready' });
+    await expect(prompt).toBeVisible();
+    await prompt.getByRole('button', { name: 'Later' }).click();
+    await expect(prompt).toBeHidden();
+
+    await page.keyboard.press('ControlOrMeta+b');
+    await expect(onBar).toHaveCount(0);
+    await expect(anywhere).toBeVisible();
+
+    // Another view is in front of it.
+    await page.getByTestId('activity-bar').getByRole('button', { name: /^Growth/ }).click();
+    await expect(onBar).toBeVisible();
+    await expect(anywhere).toHaveCount(1);
+  });
+
   test('Help > Check for updates asks the server and says when there is nothing new', async ({ app, page, tauri }) => {
     await app.dismissStartDialog();
     await waitForListener(tauri, CHECK_REQUEST_EVENT);

@@ -35,6 +35,7 @@ import {
   type CloudProvider,
   type CloudProjectSummary,
   type LibraryRemote,
+  type SettingsRemote,
   type ProgressFn,
   type ProjectBundle,
   type ProjectManifest,
@@ -1114,5 +1115,43 @@ export const googleDriveLibrary: LibraryRemote = {
       }
     }
     return left;
+  },
+};
+
+// --- the editor's settings ----------------------------------------------------
+//
+// One file in the app's folder, found by its appProperties, so a copy the
+// person renamed or moved is still the one. Projects in that folder are
+// folders, and the list of projects reads only folders, so it never shows the
+// file.
+
+const SETTINGS_FILE_NAME = 'Open Screenshot Generator settings.json';
+const SETTINGS_KEY = 'absSettings';
+
+async function settingsFileId(session: AccountSession): Promise<string | null> {
+  const query = encodeURIComponent(`trashed = false and appProperties has { key='${SETTINGS_KEY}' and value='1' }`);
+  const found = await driveJson<{ files?: { id: string }[] }>(
+    session,
+    `${DRIVE_API}/files?q=${query}&fields=files(id)&orderBy=modifiedTime desc&pageSize=1`
+  );
+  return found.files?.[0]?.id ?? null;
+}
+
+export const googleDriveSettings: SettingsRemote = {
+  async read(session) {
+    const fileId = await settingsFileId(session);
+    return fileId ? (await downloadBlob(session, fileId)).text() : null;
+  },
+
+  async write(session, text) {
+    const existingId = (await settingsFileId(session)) ?? undefined;
+    await uploadFile(session, {
+      name: SETTINGS_FILE_NAME,
+      parentId: existingId ? '' : await findOrCreateFolder(session, ROOT_FOLDER_NAME),
+      blob: new Blob([text], { type: 'application/json' }),
+      mimeType: 'application/json',
+      existingId,
+      appProperties: { [SETTINGS_KEY]: '1' },
+    });
   },
 };

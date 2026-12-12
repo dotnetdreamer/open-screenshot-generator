@@ -437,6 +437,14 @@ export interface LibraryRemote {
   ): Promise<{ state: RemoteLibraryState; left: string[] }>;
 }
 
+/** Where an account keeps the editor's settings file (src/lib/settingsBackup). One file per account. */
+export interface SettingsRemote {
+  /** The file's text, or null when the account has no copy. */
+  read(session: AccountSession): Promise<string | null>;
+  /** Writes the file over the copy that is there, or as the first one. */
+  write(session: AccountSession, text: string): Promise<void>;
+}
+
 /** Sign-in is gone or was revoked: the UI should drop the session and re-prompt. */
 export class AccountAuthError extends Error {
   constructor(message: string) {

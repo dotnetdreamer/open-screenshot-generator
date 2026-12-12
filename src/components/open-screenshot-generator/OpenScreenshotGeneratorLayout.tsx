@@ -39,7 +39,6 @@ import { migrateVideoDevices } from '@/lib/video/migrateVideoDevices';
 import { externalizeInlineMedia } from '@/lib/externalizeInlineMedia';
 import {
   SidebarProvider,
-  Sidebar,
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
@@ -47,7 +46,11 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarGroup,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { EditorPanelFrame, hasSidePanel } from './SidePanel';
+import { panelInline, togglePanel } from '@/lib/workspaceLayout';
+import { RIGHT_PANEL_DEFAULTS, RIGHT_PANEL_KEYS, SETTINGS_APPLIED_EVENT } from '@/lib/settingsBackup/localKeys';
 import { ElementPalette } from './ElementPalette';
 import { Toolbar } from './Toolbar';
 import { CanvasArea, applyCanvasStructuralChange, type CanvasDropTarget, type CanvasStructuralChange } from './CanvasArea';
@@ -322,6 +325,8 @@ import { CodexLogo } from './agent/CodexLogo';
 import { AgentStartScreen } from './start/AgentStartScreen';
 import { TipsDialog, shouldShowTipsOnStartup } from './TipsDialog';
 import { SettingsDialog } from './SettingsDialog';
+import { SettingsOffer } from './settings/SettingsCopies';
+import { useSettingsSignInNeeded } from '@/lib/settingsBackup/sync';
 import { DiscoverDialog } from './discover/DiscoverDialog';
 import { isDiscoverConfigured, useDiscoverSession } from '@/lib/discover/session';
 import { CommunityStartPanel } from './discover/CommunityStartPanel';
@@ -509,9 +514,9 @@ const LONG_PRESS_SLOP_PX = 10;
 
 // Right dock (Properties + Layers) persistence. localStorage so the layout
 // survives an app relaunch, not just a reload.
-const RIGHT_DOCK_OPEN_KEY = 'abs-right-dock-open';
-const RIGHT_DOCK_TAB_KEY = 'abs-right-dock-tab';
-const RIGHT_DOCK_WIDTH_KEY = 'abs-right-dock-width';
+const RIGHT_DOCK_OPEN_KEY = RIGHT_PANEL_KEYS.open;
+const RIGHT_DOCK_TAB_KEY = RIGHT_PANEL_KEYS.tab;
+const RIGHT_DOCK_WIDTH_KEY = RIGHT_PANEL_KEYS.width;
 // The dock widens from its left edge, never narrows below where it starts: the
 // tab strip and the properties form are laid out for 320px. The page caps it
 // again (lg:max-w) so a width saved on a big screen cannot crush the canvas on
@@ -968,13 +973,49 @@ function hasAgentPanelSelection(): boolean {
  * one is, wherever focus is: on one of its buttons, or on the page after a
  * press on the backdrop of a dialog that does not close that way (Translating,
  * Exporting). A popover is role="dialog" too, but it opens beside the canvas,
- * inside a popper wrapper, so it is not one of these.
+ * inside a popper wrapper, so it is not one of these. `except` leaves out the
+ * dialogs that match it.
  */
-function isDialogInFront(): boolean {
+function isDialogInFront(except?: string): boolean {
   if (typeof document === 'undefined') return false;
   return Array.from(
     document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [aria-modal="true"]')
-  ).some((dialog) => !dialog.closest('[data-radix-popper-content-wrapper]'));
+  ).some((dialog) => !dialog.closest('[data-radix-popper-content-wrapper]') && !(except && dialog.matches(except)));
+}
+
+/** The palette as a sheet, in a window too narrow for its column (sidebar.tsx). */
+const PALETTE_SHEET = '[data-sidebar="sidebar"][data-mobile="true"]';
+
+/**
+ * Cmd+B or Ctrl+B hides the side panel of the view on screen, and brings it
+ * back as it was. Below the width where the panel is a column, the editor's
+ * palette is a sheet, and the key opens and closes that instead. Inside the
+ * SidebarProvider, which owns the sheet.
+ */
+function SidePanelShortcut({ activityRef }: { activityRef: React.MutableRefObject<ActivityId> }) {
+  const { openMobile, setOpenMobile } = useSidebar();
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'b' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      const view = activityRef.current;
+      // The open sheet is a dialog that takes the focus, so the key that
+      // opened it closes it from inside it too, its search box included.
+      const sheetOpen = view === 'editor' && openMobile && !panelInline(view);
+      const inSheet = sheetOpen && event.target instanceof Element && !!event.target.closest(PALETTE_SHEET);
+      const typing =
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable);
+      if (event.defaultPrevented || (typing && !inSheet) || isDialogInFront(sheetOpen ? PALETTE_SHEET : undefined)) return;
+      if (panelInline(view) && hasSidePanel(view)) togglePanel(view);
+      else if (view === 'editor') setOpenMobile(!openMobile);
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activityRef, openMobile, setOpenMobile]);
+  return null;
 }
 
 /**
@@ -1391,6 +1432,8 @@ export function OpenScreenshotGeneratorLayout() {
   // Settings. Same footer slot the Tips button held, and the way back to the
   // tips wizard now that it is a section in here rather than its own button.
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // A copy of the settings waits for a sign-in: the Settings button says so.
+  const settingsSignIn = useSettingsSignInNeeded();
   // Discover, the community feed. Reachable from the palette rail, from the
   // start dialog's Community tab, from the toolbar, and by a ?post= link, which is
   // what Copy link on a post hands out.
@@ -2080,8 +2123,8 @@ export function OpenScreenshotGeneratorLayout() {
   // The dock is pure editor chrome outside every [data-artboard-dom-id]
   // subtree, so PNG, video and preview output can never include it.
   const [isRightDockOpen, setIsRightDockOpen] = useState<boolean>(true);
-  const [layersSectionHeight, setLayersSectionHeight] = useState<number>(260);
-  const [rightDockWidth, setRightDockWidth] = useState<number>(RIGHT_DOCK_WIDTH_MIN);
+  const [layersSectionHeight, setLayersSectionHeight] = useState<number>(RIGHT_PANEL_DEFAULTS.layersHeight);
+  const [rightDockWidth, setRightDockWidth] = useState<number>(RIGHT_PANEL_DEFAULTS.width);
   const dockResizeRef = useRef<{ pointerId: number; startX: number; startWidth: number; lastWidth: number } | null>(null);
   // Which of the dock's top-section tabs is showing: the properties form, the
   // undo states, or the versions saved to disk.
@@ -2148,27 +2191,33 @@ export function OpenScreenshotGeneratorLayout() {
     setIsTranslateSingleArtboard(true);
     setIsTranslateDialogOpen(true);
   };
+  // Read when the editor opens, and again when a settings file was restored,
+  // where a key that is not there means the panel's default.
   useLayoutEffect(() => {
-    try {
-      if (window.localStorage.getItem(RIGHT_DOCK_OPEN_KEY) === '0') setIsRightDockOpen(false);
-      // 'history' is also what the two-lists-in-one-tab version wrote, and it
-      // still means the states list. Anything else falls back to Properties.
-      const storedTab = window.localStorage.getItem(RIGHT_DOCK_TAB_KEY);
-      if (storedTab === 'history' || storedTab === 'versions') setRightDockTab(storedTab);
-      // Only where there is an Agent tab: the desktop app's main window. A
-      // stored 'agent' with no Agent tab would leave the strip on Properties
-      // with the state still saying Agent, and Radix does not report a click
-      // on the tab it already shows.
-      else if (storedTab === 'agent' && isTauri() && !isSecondaryWindow) setRightDockTab('agent');
-      const stored = parseInt(window.localStorage.getItem(RIGHT_DOCK_LAYERS_HEIGHT_KEY) ?? '', 10);
-      if (Number.isFinite(stored)) {
-        setLayersSectionHeight(Math.max(LAYERS_SECTION_MIN, Math.min(700, stored)));
-      }
-      const storedWidth = parseInt(window.localStorage.getItem(RIGHT_DOCK_WIDTH_KEY) ?? '', 10);
-      if (Number.isFinite(storedWidth)) {
-        setRightDockWidth(Math.max(RIGHT_DOCK_WIDTH_MIN, Math.min(RIGHT_DOCK_WIDTH_MAX, storedWidth)));
-      }
-    } catch {}
+    const read = () => {
+      try {
+        setIsRightDockOpen(window.localStorage.getItem(RIGHT_DOCK_OPEN_KEY) !== '0');
+        // 'history' is also what the two-lists-in-one-tab version wrote, and it
+        // still means the states list. Anything else falls back to Properties.
+        const storedTab = window.localStorage.getItem(RIGHT_DOCK_TAB_KEY);
+        if (storedTab === 'history' || storedTab === 'versions') setRightDockTab(storedTab);
+        // Only where there is an Agent tab: the desktop app's main window. A
+        // stored 'agent' with no Agent tab would leave the strip on Properties
+        // with the state still saying Agent, and Radix does not report a click
+        // on the tab it already shows.
+        else if (storedTab === 'agent' && isTauri() && !isSecondaryWindow) setRightDockTab('agent');
+        else setRightDockTab('properties');
+        const stored = parseInt(window.localStorage.getItem(RIGHT_DOCK_LAYERS_HEIGHT_KEY) ?? '', 10);
+        setLayersSectionHeight(Number.isFinite(stored) ? Math.max(LAYERS_SECTION_MIN, Math.min(700, stored)) : RIGHT_PANEL_DEFAULTS.layersHeight);
+        const storedWidth = parseInt(window.localStorage.getItem(RIGHT_DOCK_WIDTH_KEY) ?? '', 10);
+        setRightDockWidth(
+          Number.isFinite(storedWidth) ? Math.max(RIGHT_DOCK_WIDTH_MIN, Math.min(RIGHT_DOCK_WIDTH_MAX, storedWidth)) : RIGHT_PANEL_DEFAULTS.width
+        );
+      } catch {}
+    };
+    read();
+    window.addEventListener(SETTINGS_APPLIED_EVENT, read);
+    return () => window.removeEventListener(SETTINGS_APPLIED_EVENT, read);
   }, []);
 
   const saveRightDockWidth = (width: number) => {
@@ -13821,11 +13870,20 @@ const generateRandomProjectName = (): string => {
             ),
             onClick: () => openAccountDialog(),
           },
-          { id: 'settings', label: 'Settings', icon: <SettingsIcon className="h-5 w-5" />, onClick: () => setIsSettingsOpen(true) },
+          {
+            id: 'settings',
+            label: 'Settings',
+            icon: <SettingsIcon className="h-5 w-5" />,
+            onClick: () => setIsSettingsOpen(true),
+            alert: settingsSignIn ? 'Sign in again to keep your settings copy up to date' : undefined,
+          },
           { id: 'about', label: 'About', icon: <InfoIcon className="h-5 w-5" />, onClick: () => setIsAboutOpen(true) },
         ]}
+        foot={<UpdateSidebarItem place="bar" view={activity} />}
         className="fixed inset-y-0 left-0 hidden md:flex"
       />
+      {/* Keeps the copies of the settings current, from the main window only (settingsBackup/sync.ts). */}
+      <SettingsOffer enabled={!isSecondaryWindow} />
       {/* Hidden rather than taken out of the layout: the canvas keeps its size,
           and nothing of the editor (its toolbar sits above the view's layer)
           shows through another view. A flex column, so the sidebar wrapper
@@ -13841,27 +13899,27 @@ const generateRandomProjectName = (): string => {
         // In the capture phase: the canvas keeps its own drop from bubbling here.
         onDropCapture={endFileDrag}
       >
-      <SidebarProvider defaultOpen>
-        <Sidebar side="left" collapsible="icon" variant="sidebar" className={cn('border-r', BAR_INSET.left)}>
+      <SidebarProvider defaultOpen keyboardShortcut={false}>
+        <SidePanelShortcut activityRef={activityRef} />
+        <EditorPanelFrame mobile={isMobileViewport} className={BAR_INSET.left}>
           <SidebarHeader className="border-b">
-            <div className="flex items-center gap-3 px-2 py-2.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-              <Logo withBackground className="h-10 w-10 shrink-0 group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8" />
-              <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
+            <div className="flex items-center gap-3 px-2 py-2.5 group-data-[panel-size=narrow]/side:gap-2 group-data-[panel-size=narrow]/side:px-1">
+              <Logo withBackground className="h-10 w-10 shrink-0 group-data-[panel-size=narrow]/side:h-8 group-data-[panel-size=narrow]/side:w-8" />
+              <div className="flex min-w-0 flex-col">
                 {/* Wraps rather than truncates: the name is too long for one line here. */}
-                <span className="text-sm font-semibold leading-tight tracking-tight">Open Screenshot Generator</span>
-                <span className="text-xs leading-tight text-muted-foreground">Canva for App Store &amp; Play Store graphics</span>
+                <span className="text-sm font-semibold leading-tight tracking-tight group-data-[panel-size=narrow]/side:text-xs">Open Screenshot Generator</span>
+                <span className="text-xs leading-tight text-muted-foreground group-data-[panel-size=narrow]/side:hidden">Canva for App Store &amp; Play Store graphics</span>
               </div>
             </div>
           </SidebarHeader>
           <SidebarContent>
             {/* Discover sits above the palette, not down in the footer with
                 Account and Settings: it is a place you go, like the canvas and
-                the palette, rather than a preference you set. The rail keeps
-                only the compass when the sidebar is collapsed to icons. */}
+                the palette, rather than a preference you set. */}
             {/* On the activity bar from tablet width up; here for phones, which
                 have no bar. The same goes for Account, Settings and About. */}
             {HAS_DISCOVER && (
-            <SidebarGroup className="px-2 pb-0 pt-2 group-data-[collapsible=icon]:px-1 md:hidden">
+            <SidebarGroup className="px-2 pb-0 pt-2 md:hidden">
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
@@ -13870,7 +13928,7 @@ const generateRandomProjectName = (): string => {
                     onClick={() => openDiscover('feed')}
                   >
                     <CompassIcon />
-                    <span className="group-data-[collapsible=icon]:hidden">Discover</span>
+                    <span>Discover</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -13886,11 +13944,11 @@ const generateRandomProjectName = (): string => {
               />
             </StoreArtSourceContext.Provider>
           </SidebarContent>
-          <SidebarFooter className="group-data-[collapsible=icon]:justify-center">
+          <SidebarFooter>
              <SidebarGroup className="p-0">
               <SidebarMenu>
                 {/* Desktop: there only while an update is ready, out, or going in. */}
-                <UpdateSidebarItem />
+                <UpdateSidebarItem place="palette" view={activity} />
                 <SidebarMenuItem className="md:hidden">
                   <SidebarMenuButton
                     tooltip={accountBadge ? `Account, ${accountBadge.name}` : 'Account'}
@@ -13909,7 +13967,7 @@ const generateRandomProjectName = (): string => {
                     ) : (
                       <UserIcon />
                     )}
-                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                    <span className="truncate">
                       {accountBadge ? accountBadge.name : 'Account'}
                     </span>
                   </SidebarMenuButton>
@@ -13919,19 +13977,19 @@ const generateRandomProjectName = (): string => {
                       checkbox is unticked. */}
                   <SidebarMenuButton tooltip="Settings" className="w-full" onClick={() => setIsSettingsOpen(true)}>
                     <SettingsIcon />
-                    <span className="group-data-[collapsible=icon]:hidden">Settings</span>
+                    <span>Settings</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem className="md:hidden">
                   <SidebarMenuButton tooltip="About" className="w-full" onClick={() => setIsAboutOpen(true)}>
                     <InfoIcon />
-                    <span className="group-data-[collapsible=icon]:hidden">About</span>
+                    <span>About</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroup>
           </SidebarFooter>
-        </Sidebar>
+        </EditorPanelFrame>
 
         <SidebarInset className="relative flex flex-col overflow-hidden">
           <ProjectTabBar
@@ -14862,6 +14920,10 @@ const generateRandomProjectName = (): string => {
             onOpenTips={() => {
               setIsSettingsOpen(false);
               setIsTipsOpen(true);
+            }}
+            onSignIn={(tab) => {
+              setIsSettingsOpen(false);
+              openAccountDialog(undefined, tab);
             }}
           />
 

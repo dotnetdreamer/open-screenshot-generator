@@ -78,6 +78,7 @@ import type { AscApp } from '@/lib/growth/asc';
 import type { ArtboardState } from '@/types/artboard';
 import { isCustomFontFamily, useCustomFonts } from '@/services/customFonts';
 import { cn } from '@/lib/utils';
+import { SidePanel, useSidePanelShape } from '../SidePanel';
 import { AppSection, HomeSection, LanguagesSection, LookSection, PrivacySection, SupportSection, type GrowthAppChoice, type Update } from './WebsiteForms';
 import { WebsiteChat } from './WebsiteChat';
 import { WebsitePreview, type PreviewDevice, type PreviewScheme } from './WebsitePreview';
@@ -1049,11 +1050,20 @@ export function WebsiteWorkspace({ active, project, captureBoards, onBackToEdito
           ? { tone: 'amber', text: 'Changes not online yet' }
           : { tone: 'good', text: 'Online' };
 
-  const navBadge = (id: Section): React.ReactNode => {
+  /** What a section's button shows on its right: a dot, a count, or a spinner. `compact` is the panel's icon strip, where a count is a dot. */
+  const navBadge = (id: Section, compact = false): React.ReactNode => {
     if (!draft) return null;
     const warn = (id === 'app' && !draft.facts.supportEmail.trim()) || (id === 'privacy' && !draft.privacy.answered);
     if (warn) return <span className="h-2 w-2 rounded-full bg-amber-500" aria-label="Needs you" />;
-    if (id === 'languages' && outstanding > 0) return <span className="rounded-full bg-amber-500/20 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">{outstanding > 99 ? '99+' : outstanding}</span>;
+    if (id === 'languages' && outstanding > 0) {
+      return compact ? (
+        <span className="h-2 w-2 rounded-full bg-amber-500">
+          <span className="sr-only">{outstanding} not translated yet</span>
+        </span>
+      ) : (
+        <span className="rounded-full bg-amber-500/20 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">{outstanding > 99 ? '99+' : outstanding}</span>
+      );
+    }
     if (id === 'publish' && published) return <span className={cn('h-2 w-2 rounded-full', published.live && !changedSince ? 'bg-[hsl(var(--growth-good))]' : 'bg-amber-500')} aria-hidden />;
     if (id === 'ask' && (writing || asking)) return <Loader2Icon className="h-3.5 w-3.5 animate-spin" />;
     return null;
@@ -1262,24 +1272,13 @@ export function WebsiteWorkspace({ active, project, captureBoards, onBackToEdito
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-          <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 lg:w-48 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:border-b-0 lg:border-r" aria-label="Website sections">
+          <SidePanel view="website">
+          <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:border-b-0 lg:border-r" aria-label="Website sections">
             {NAV.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                aria-current={section === item.id ? 'page' : undefined}
-                className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
-                  section === item.id ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{item.label}</span>
-                {navBadge(item.id)}
-              </button>
+              <SectionButton key={item.id} item={item} current={section === item.id} badge={(compact) => navBadge(item.id, compact)} onClick={() => setSection(item.id)} />
             ))}
           </nav>
+          </SidePanel>
           <aside className="flex min-h-[420px] shrink-0 flex-col border-b lg:min-h-0 lg:w-[380px] lg:border-b-0 lg:border-r" aria-label="Edit the website">
             {panel}
           </aside>
@@ -1354,5 +1353,42 @@ export function WebsiteWorkspace({ active, project, captureBoards, onBackToEdito
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * One of the view's sections in its side panel. At the panel's narrow stop
+ * only the icon shows: the name stays for screen readers and becomes the
+ * tooltip, and the badge moves to the icon's corner.
+ */
+function SectionButton({
+  item,
+  current,
+  badge,
+  onClick,
+}: {
+  item: (typeof NAV)[number];
+  current: boolean;
+  badge: (compact: boolean) => React.ReactNode;
+  onClick: () => void;
+}) {
+  const narrow = useSidePanelShape() === 'narrow';
+  const mark = badge(narrow);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={current ? 'page' : undefined}
+      title={narrow ? item.label : undefined}
+      className={cn(
+        'relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
+        narrow && 'justify-center px-0',
+        current ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+      )}
+    >
+      <item.icon className="h-4 w-4 shrink-0" />
+      <span className={cn('flex-1', narrow && 'sr-only')}>{item.label}</span>
+      {mark && (narrow ? <span className="absolute right-1.5 top-1 flex rounded-full ring-2 ring-background">{mark}</span> : mark)}
+    </button>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
-// The update prompt: an item at the top of the sidebar footer, there only while
+// The update prompt: an item at the top of the palette's footer, there only while
 // an update is ready to restart into, out for download by hand, or going in.
-// Clicking it opens the details and the button that acts on them.
+// While the palette is not on screen (hidden, or another view is in front) it is
+// at the foot of the activity bar. Clicking it opens the details and the button
+// that acts on them.
 //
 // It reads the shared copy of Rust's state (lib/updates/store.ts), so on the
 // web and in every window but the main editor it renders nothing.
@@ -22,6 +24,8 @@ import {
   useUpdateSnapshot,
 } from '@/lib/updates/store';
 import { cn } from '@/lib/utils';
+import { useMinWidth, usePanelInline, usePanelState } from '@/lib/workspaceLayout';
+import { BAR_BUTTON, BarFace, type ActivityId } from '../ActivityBar';
 
 const LABELS: Record<UpdatePrompt['kind'], string> = {
   ready: 'Restart to update',
@@ -29,7 +33,17 @@ const LABELS: Record<UpdatePrompt['kind'], string> = {
   installing: 'Installing update',
 };
 
-export function UpdateSidebarItem() {
+/** Drawn in both places, and shows in the one that is on screen. `view` is the view in front. */
+export function UpdateSidebarItem({ place, view }: { place: 'palette' | 'bar'; view: ActivityId }) {
+  const hasBar = useMinWidth('md');
+  const paletteInline = usePanelInline('editor');
+  const { size } = usePanelState('editor');
+  const paletteShown = view === 'editor' && paletteInline && size !== 'hidden';
+  if ((hasBar && !paletteShown) !== (place === 'bar')) return null;
+  return <UpdateItem place={place} />;
+}
+
+function UpdateItem({ place }: { place: 'palette' | 'bar' }) {
   const snapshot = useUpdateSnapshot();
   const promptRequests = usePromptRequests();
   const { toast } = useToast();
@@ -68,8 +82,10 @@ export function UpdateSidebarItem() {
 
   const Icon = installing ? Loader2Icon : kind === 'ready' ? RotateCwIcon : DownloadIcon;
 
+  const Slot = place === 'bar' ? React.Fragment : SidebarMenuItem;
+
   return (
-    <SidebarMenuItem>
+    <Slot>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -78,18 +94,31 @@ export function UpdateSidebarItem() {
         }}
       >
         <PopoverTrigger asChild>
-          <SidebarMenuButton
-            tooltip={LABELS[kind]}
-            className="w-full text-primary hover:text-primary data-[state=open]:text-primary"
-            data-update-kind={kind}
-          >
-            <Icon className={cn(installing && 'animate-spin')} />
-            <span className="truncate group-data-[collapsible=icon]:hidden">{LABELS[kind]}</span>
-            <span
-              aria-hidden
-              className="ml-auto h-2 w-2 shrink-0 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
-            />
-          </SidebarMenuButton>
+          {place === 'bar' ? (
+            <button
+              type="button"
+              title={LABELS[kind]}
+              aria-label={LABELS[kind]}
+              data-update-kind={kind}
+              className={cn(BAR_BUTTON, 'text-primary hover:bg-sidebar-accent')}
+            >
+              <BarFace
+                icon={<Icon className={cn('h-5 w-5', installing && 'animate-spin')} />}
+                name={installing ? 'Installing' : 'Update'}
+                badge={<span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-sidebar" />}
+              />
+            </button>
+          ) : (
+            <SidebarMenuButton
+              tooltip={LABELS[kind]}
+              className="w-full text-primary hover:text-primary data-[state=open]:text-primary group-data-[panel-size=narrow]/side:text-xs"
+              data-update-kind={kind}
+            >
+              <Icon className={cn(installing && 'animate-spin')} />
+              <span className="truncate">{LABELS[kind]}</span>
+              <span aria-hidden className="ml-auto h-2 w-2 shrink-0 rounded-full bg-primary group-data-[panel-size=narrow]/side:hidden" />
+            </SidebarMenuButton>
+          )}
         </PopoverTrigger>
         <PopoverContent
           side="right"
@@ -155,6 +184,6 @@ export function UpdateSidebarItem() {
           </div>
         </PopoverContent>
       </Popover>
-    </SidebarMenuItem>
+    </Slot>
   );
 }

@@ -1,16 +1,17 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PALETTE_PX, PALETTE_WIDTH_VAR } from "@/lib/layoutBoot";
 
 /**
  * Static shell shown as the Suspense fallback for the editor. Because
  * OpenScreenshotGeneratorLayout calls useSearchParams under `output: 'export'`,
  * the page bails out to client-side rendering — without a fallback the served
  * HTML is blank until the whole JS bundle downloads and hydrates. This paints the
- * editor's frame (left palette rail, toolbar, canvas, right dock) from the first
+ * editor's frame (activity bar, palette, toolbar, canvas, right dock) from the first
  * byte, so the app looks present immediately and there's no white flash before
  * hydration.
  *
- * Widths mirror the real chrome (sidebar 18rem, right dock w-80/20rem) so the
- * swap to the live UI doesn't shift layout.
+ * Widths mirror the real chrome (the bar 4.5rem, the palette as the user left it,
+ * right dock w-80/20rem) so the swap to the live UI doesn't shift layout.
  *
  * No strip is reserved under the toolbar for LocaleViewNotice, for the same
  * reason none is reserved for LocalFontNotice above it: this shell renders
@@ -31,27 +32,37 @@ export function EditorChromeSkeleton() {
       aria-hidden="true"
       data-editor-chrome-skeleton
     >
-      {/* Left palette rail (matches Sidebar --sidebar-width: 18rem) */}
-      <aside className="hidden w-[18rem] shrink-0 flex-col border-r bg-sidebar md:flex">
-        <div className="flex items-center gap-3 border-b px-2 py-2.5">
-          <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Skeleton className="h-3.5 w-40" />
-            <Skeleton className="h-2.5 w-32" />
+      {/* The activity bar (ActivityBar.tsx) */}
+      <div className="hidden w-[4.5rem] shrink-0 flex-col items-center gap-3 border-r bg-sidebar py-3 md:flex">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-12 rounded-md" />
+        ))}
+      </div>
+
+      {/* The palette (SidePanel.tsx). Its border is inside, so a hidden one
+          leaves no line. */}
+      <aside className="hidden shrink-0 overflow-hidden lg:flex" style={{ width: `var(${PALETTE_WIDTH_VAR}, ${PALETTE_PX.wide}px)` }}>
+        <div className="flex w-full min-w-0 flex-col border-r bg-sidebar">
+          <div className="flex items-center gap-3 border-b px-2 py-2.5">
+            <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-40 max-w-full" />
+              <Skeleton className="h-2.5 w-32 max-w-full" />
+            </div>
           </div>
-        </div>
-        <div className="flex flex-col gap-4 p-3">
-          <Skeleton className="h-9 w-full rounded-md" />
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-square w-full rounded-md" />
-            ))}
-          </div>
-          <Skeleton className="h-3 w-24" />
-          <div className="grid grid-cols-3 gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-square w-full rounded-md" />
-            ))}
+          <div className="flex flex-col gap-4 p-3">
+            <Skeleton className="h-9 w-full rounded-md" />
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 9 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-square w-full rounded-md" />
+              ))}
+            </div>
+            <Skeleton className="h-3 w-24" />
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-square w-full rounded-md" />
+              ))}
+            </div>
           </div>
         </div>
       </aside>

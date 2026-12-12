@@ -82,6 +82,7 @@ import {
 import type { CreativeLookChoice } from '@/lib/creative/paletteDrag';
 import { StoreArtPaletteTab } from './creative/StoreArtPaletteTab';
 import { CustomPaletteTab } from './cutout/CustomPaletteTab';
+import { useSidePanelShape } from './SidePanel';
 
 type PaletteDragStart = (
   e: React.DragEvent<HTMLElement> | null,
@@ -591,6 +592,8 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
   // Results replace the category view while the box has text; the open category
   // is kept, so clearing the box returns to where the user was.
   const [elementQuery, setElementQuery] = useState('');
+  // At the panel's narrow stop the box is too short for the whole hint.
+  const narrowPanel = useSidePanelShape() === 'narrow';
   const deferredElementQuery = useDeferredValue(elementQuery);
   const searchTerm = deferredElementQuery.trim().toLowerCase();
   const elementResults = useMemo(() => {
@@ -697,7 +700,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
         long enough to scroll would sit behind the sidebar's footer. */}
     <div className="flex min-h-0 flex-1 flex-col">
       <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full flex flex-col">
-        <TabsList className={`grid w-[95%] ${onAddCreativeLook ? 'grid-cols-6' : 'grid-cols-5'} mx-auto mt-2 h-auto p-0.5`}>
+        <TabsList className={`grid w-[95%] ${onAddCreativeLook ? 'grid-cols-6' : 'grid-cols-5'} mx-auto mt-2 h-auto p-0.5 group-data-[panel-size=narrow]/side:grid-cols-3`}>
           <TabsTrigger value="elements" className="flex flex-col items-center gap-0.5 px-0.5 py-1.5 h-auto text-[10px] leading-none">
             <TypeIcon className="w-4 h-4" />
             Elements
@@ -735,9 +738,9 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
             <Input
               value={elementQuery}
               onChange={(event) => setElementQuery(event.target.value)}
-              placeholder="Search by name or id"
+              placeholder={narrowPanel ? 'Search by name' : 'Search by name or id'}
               aria-label="Search elements by name or id"
-              className="h-8 pl-8 pr-7 text-xs"
+              className={`h-8 pl-8 text-xs ${elementQuery ? 'pr-7' : 'pr-2'}`}
             />
             {elementQuery && (
               <button
@@ -760,7 +763,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                     : `${resultCount} ${resultCount === 1 ? 'match' : 'matches'} for "${searchTerm}"`}
                 </p>
                 {elementResults.icons.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 pr-1">
+                  <div className="grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2">
                     {elementResults.icons.map(({ tile, libraryId }) => (
                       <DraggableItem
                         key={libraryId}
@@ -776,7 +779,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   </div>
                 )}
                 {elementResults.library.length > 0 && (
-                  <div className={`grid grid-cols-3 gap-2 pr-1 ${elementResults.icons.length > 0 ? 'mt-2' : ''}`}>
+                  <div className={`grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2 ${elementResults.icons.length > 0 ? 'mt-2' : ''}`}>
                     {elementResults.library.map(({ item }) => (
                       <LibraryItemTile key={item.id} item={item} onDragStart={handleDragStart} />
                     ))}
@@ -798,7 +801,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   Build App Store preview videos: put your screen recording in a
                   phone, add gesture hints, then export the MP4.
                 </p>
-                <div className="grid grid-cols-3 gap-2 pr-1">
+                <div className="grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2">
                   {PREVIEW_TILES.map(tile => (
                     <DraggableItem
                       key={tile.id}
@@ -824,7 +827,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   <ChevronLeftIcon className="w-4 h-4 mr-0.5" />
                   Back
                 </Button>
-                <div className="grid grid-cols-3 gap-2 pr-1">
+                <div className="grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2">
                   {BASIC_TILES.map(tile => (
                     <DraggableItem
                       key={tile.id}
@@ -850,7 +853,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   <ChevronLeftIcon className="w-4 h-4 mr-0.5" />
                   Back
                 </Button>
-                <div className="grid grid-cols-3 gap-2 pr-1">
+                <div className="grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2">
                   {openCategory.items.map(item => (
                     <LibraryItemTile key={item.id} item={item} onDragStart={handleDragStart} />
                   ))}
@@ -861,7 +864,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                 <CardHeader className="p-3">
                   <CardTitle className="text-base">Element Library</CardTitle>
                 </CardHeader>
-                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3">
+                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3 group-data-[panel-size=narrow]/side:grid-cols-1">
                   <DeviceCategoryCard
                     label="Basic"
                     onOpen={() => setOpenCategoryId('basic')}
@@ -908,15 +911,15 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   <ChevronLeftIcon className="w-4 h-4 mr-0.5" />
                   Back
                 </Button>
-                <div className="grid grid-cols-2 gap-x-2 gap-y-3 pr-1">
+                <div className="grid grid-cols-2 gap-x-2 gap-y-3 pr-1 group-data-[panel-size=narrow]/side:grid-cols-1">
                   {openDeviceCategoryId === '3d-studio' && (
                     <>
-                      <p className="col-span-2 text-xs leading-snug text-muted-foreground">
+                      <p className="col-span-full text-xs leading-snug text-muted-foreground">
                         Drag the round handle on a phone to turn it. Its color and angle are in Properties
                       </p>
                       {STUDIO_SECTIONS.map((section) => (
                         <Fragment key={section.label}>
-                          <p className="col-span-2 pt-1 text-[11px] font-medium text-foreground/80">{section.label}</p>
+                          <p className="col-span-full pt-1 text-[11px] font-medium text-foreground/80">{section.label}</p>
                           {section.models.map((model) => (
                             <Device3DThumbTile
                               key={`studio-${model.id}`}
@@ -1084,7 +1087,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                 <CardHeader className="p-3">
                   <CardTitle className="text-base">Device Library</CardTitle>
                 </CardHeader>
-                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3">
+                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3 group-data-[panel-size=narrow]/side:grid-cols-1">
                   <DeviceCategoryCard
                     label={DEVICE_CATEGORY_LABELS['3d-studio']}
                     badge="New"
@@ -1166,7 +1169,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                   <ChevronLeftIcon className="w-4 h-4 mr-0.5" />
                   Back
                 </Button>
-                <div className="grid grid-cols-3 gap-2 pr-1">
+                <div className="grid grid-cols-3 gap-2 pr-1 group-data-[panel-size=narrow]/side:grid-cols-2">
                   {openImageCategory.items.map(item => (
                     <ImageLibraryTile key={item.id} item={item} onDragStart={handleDragStart} />
                   ))}
@@ -1177,7 +1180,7 @@ export const ElementPalette = memo(function ElementPalette({ onAddElement, onDro
                 <CardHeader className="p-3">
                   <CardTitle className="text-base">Image Library</CardTitle>
                 </CardHeader>
-                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3">
+                <CardContent className="p-2 grid grid-cols-2 gap-x-2 gap-y-3 group-data-[panel-size=narrow]/side:grid-cols-1">
                   {IMAGE_CATEGORIES.map(category => (
                     <DeviceCategoryCard
                       key={category.id}

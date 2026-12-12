@@ -31,6 +31,16 @@ Drive waits about 8 seconds after you stop editing, with a limit during continuo
 
 On the web, Google may ask you to reconnect after an access token expires. The desktop app can refresh its token. If the Google OAuth consent screen is still in Testing, its refresh tokens expire after 7 days.
 
+## Keeping a copy of your settings
+
+**Settings > Back up and restore** keeps a copy of the editor's settings: the theme, the switches, and how the panels and the buttons on the left are laid out. It holds no sign-in, key or project. Press **Save** next to Google Drive or GitHub to put a copy there, and **Restore** on any computer to bring it back. **Save a file** keeps one on the computer instead.
+
+Google Drive keeps it as one file in the `Open Screenshot Generator` folder, and GitHub as a secret gist of its own. Turn on **Keep this copy up to date** to have later changes saved for you, at most once a minute. This is off by default, and it never makes a copy you did not ask for. A copy holds every setting, the ones you never changed included, so restoring it brings those back too.
+
+If another computer saved the copy, the app does not write over it. It shows where and when that one was saved, and you choose to restore it or replace it. Google Drive and GitHub cannot turn a save away, so when two computers save at the same moment, both saves go through and the later one stays. The app reads the copy back a few seconds after each save and once each time it starts. While it keeps a copy up to date, including the one in our cloud, it also reads that copy every five minutes, even after you choose **Not now**. The computer whose save was replaced finds the other copy and asks you, whether you saved by hand or the app kept the copy up to date. If you choose **Not now**, that copy is not offered again, but a newer one from the other computer is.
+
+On the web, Google's sign-in lasts about an hour, and a GitHub token can stop working anywhere, for example once it is revoked. When that happens while a change is waiting, the Settings button shows a dot and the row asks you to sign in again. Press **Sign in** there: Google signs you in again and the change is saved, and for GitHub the account window opens, where you connect it again. If another computer saved a newer copy in the meantime, the dot goes away and the row shows that copy, then asks before replacing it. If you would rather not sign in, turn off **Keep this copy up to date**, and the dot and the request go away.
+
 ## Configuration
 
 You only need the setup below if you are running your own build of the editor.
@@ -166,6 +176,7 @@ src/lib/account/
     googleDrive.ts      GIS (web) / loopback PKCE (desktop) + Drive REST
     github.ts           token (web) / device flow (desktop) + Gist REST
   index.ts              registry + save/load/list/delete + syncProjectToAccount
+src/lib/settingsBackup/ the editor's settings as one file, and its copies (Drive, GitHub, our cloud)
 src/hooks/use-account-auto-sync.ts        binds one syncer to the open project
 src/components/open-screenshot-generator/account/AccountDialog.tsx
 src/components/open-screenshot-generator/account/SignInScreen.tsx         shown while signed out

@@ -65,6 +65,7 @@ import { deleteMedia, saveMedia } from '@/lib/mediaStore';
 import { useThumbnail } from '@/lib/capture/thumbnails';
 import type { ArtboardState, CaptureScreen } from '@/types/artboard';
 import { cn } from '@/lib/utils';
+import { SidePanel } from '../SidePanel';
 import { firstReason } from '../growth/GrowthShared';
 import { CaptureGrid, frameTitle } from './CaptureGrid';
 import { InfoTip } from './InfoTip';
@@ -787,7 +788,8 @@ export function CaptureWorkspace({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[300px] shrink-0 flex-col gap-5 overflow-y-auto border-r p-4" aria-label="Device">
+        <SidePanel view="capture">
+        <aside className="flex w-[300px] shrink-0 flex-col gap-5 overflow-y-auto border-r p-4 md:min-h-0 md:w-auto md:flex-1" aria-label="Device">
           {!desktop ? (
             <Section>
               <div className="space-y-3 rounded-lg border bg-muted/40 p-4 text-sm">
@@ -1111,6 +1113,7 @@ export function CaptureWorkspace({
             </div>
           </Section>
         </aside>
+        </SidePanel>
 
         <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           {noProject ? (

@@ -6,6 +6,7 @@ import { Analytics } from "@/components/Analytics";
 import { AdSense } from "@/components/AdSense";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { LAYOUT_BOOT_SCRIPT } from "@/lib/layoutBoot";
 import { PANEL_WINDOW_BOOT_SCRIPT } from "@/lib/panels/boot";
 
 const geistSans = Geist({
@@ -54,6 +55,8 @@ export default function RootLayout({
             editor's HTML, skeleton and all, and this marks it before that
             skeleton can paint. See lib/panels/boot.ts. */}
         <script dangerouslySetInnerHTML={{ __html: PANEL_WINDOW_BOOT_SCRIPT }} />
+        {/* The palette's width, for the loading shell. See lib/layoutBoot.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: LAYOUT_BOOT_SCRIPT }} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
         <ThemeProvider>

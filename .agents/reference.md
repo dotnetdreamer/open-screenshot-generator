@@ -1130,6 +1130,35 @@ Off by default, switched on with `accountAutoSync` in [editorPreferences.ts](../
 
 Cadence lives in `CADENCE` in `autoSync.ts` and is per provider: Drive 8s quiet / 90s ceiling / 20s floor; GitHub 15s / 180s / 60s. Drive is only modestly slower than the cloud saver next door (5/30/8) and the margin is for its three requests and uncompressed body, not for whose disk it is: its quota is 325,000 units per minute per user and it prunes its own revisions, so there is no reason to be timid. GitHub's floor is the one with a real constraint behind it, and it is not the 5000/hour primary limit: a gist write is a **content-creating** request against a documented 500/hour secondary limit that is per USER and shared with their own github.com activity, so a tight floor could throttle their own pushes. 60s spends about 12% of it. Note `minGap` counts from the last push and a manual save counts as one, so the first automatic push after a hand save waits out the whole gap.
 
+### The editor's settings as one file
+
+[src/lib/settingsBackup/](../src/lib/settingsBackup/) keeps the theme, the switches, the side panels and the bar's order, the right panel, the timeline and the startup tips as one JSON file. A copy of it can be in our cloud, in the user's Drive, in a gist, or on the computer.
+
+```json
+{
+  "kind": "open-screenshot-generator-settings",
+  "formatVersion": 1,
+  "id": "5f0c...",
+  "savedAt": "2026-12-11T09:30:00.000Z",
+  "device": "Mac app",
+  "settings": { "theme": "dark", "switches": {}, "layout": { "panels": {}, "barOrder": null }, "rightPanel": {}, "timeline": {}, "startupTips": true }
+}
+```
+
+| File | What |
+| --- | --- |
+| [settingsFile.ts](../src/lib/settingsBackup/settingsFile.ts) | reads the settings as they are, checks a file, puts one in place, undoes that |
+| [places.ts](../src/lib/settingsBackup/places.ts) | reading and writing the one copy at each place |
+| [sync.ts](../src/lib/settingsBackup/sync.ts) | Save and Restore, keeping a copy current, and what the UI shows about each place |
+| [localKeys.ts](../src/lib/settingsBackup/localKeys.ts) | the keys of settings that components keep themselves |
+| [SettingsCopies.tsx](../src/components/open-screenshot-generator/settings/SettingsCopies.tsx) | the rows in Settings, and `SettingsOffer`, the card that offers another computer's copy |
+
+- Every save has a new `id`. What this computer last saved or restored at each place is in localStorage (`open-screenshot-generator.settings-copies`, per place and account), and a copy with any other id is another computer's. `sent` lists saves whose answer never came, so a copy that landed while the window closed is still known as ours.
+- The box keeps the file as text in `users.editor_settings` ([110_settings.pb.js](../infra/vps/pb-hooks/110_settings.pb.js)) and compares ids in the same transaction as the write. A box without that route answers 404: the place is then left out until the app starts again.
+- Restoring is live. `applySettings` goes through the stores and then sends `osg:settings-applied`, on which a component that reads its own keys when it mounts reads them again.
+- A file with a higher `formatVersion` is refused whole. In one this build reads, a value that does not fit is left out and the setting stays as it is, so a new optional setting needs no higher version.
+- Only the editor's main window keeps copies current (`startSettingsSync`, from `SettingsOffer`). Two browser tabs are two main windows of one computer: they share what is known through localStorage and take turns through a Web Lock.
+
 ### Project bundle format
 
 `ProjectBundle = { manifest: ProjectManifest, media: BundledMedia[] }`, built by `serializeProject()` in [projectBundle.ts](../src/lib/account/projectBundle.ts). The historical bug this exists to fix: **screen recordings live in the separate Dexie `media` table and elements reference them by id**, so saving the project row alone shipped dead video elements. `collectMediaIds()` walks every element for `mediaId` and the legacy `screenVideoMediaId` generically, on purpose, do not narrow it to a type check.

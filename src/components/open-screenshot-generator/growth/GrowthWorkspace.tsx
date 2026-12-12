@@ -118,6 +118,7 @@ import {
   useStoreCredentials,
 } from '@/lib/publish';
 import { cn } from '@/lib/utils';
+import { SidePanel, useSidePanelShape } from '../SidePanel';
 import { GrowthAsk } from './GrowthAsk';
 import { GrowthCompetitors } from './GrowthCompetitors';
 import { FEEDS, GrowthConnect, STATE_LABEL } from './GrowthConnect';
@@ -1062,8 +1063,9 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
       )}
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <SidePanel view="growth">
         <nav
-          className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r"
           aria-label="Growth sections"
         >
           {NAV.map((group, index) => (
@@ -1074,7 +1076,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
               className={cn('flex shrink-0 gap-1 md:flex-col', index > 0 && 'border-l pl-1 md:mt-2 md:border-l-0 md:border-t md:pl-0 md:pt-2')}
             >
               {group.label && (
-                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block" aria-hidden>
+                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block md:group-data-[panel-size=narrow]/side:hidden" aria-hidden>
                   {group.label}
                 </p>
               )}
@@ -1087,6 +1089,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
             <NavButton item={SETUP} current={tab === SETUP.tab} count={0} onClick={() => goTo(SETUP.tab)} />
           </div>
         </nav>
+        </SidePanel>
 
         <main
           className={cn('min-h-0 flex-1', tab === 'ask' ? 'overflow-hidden' : 'overflow-y-auto p-4')}
@@ -1128,21 +1131,31 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
 
 function NavButton({ item, current, count, onClick }: { item: NavItem; current: boolean; count: number; onClick: () => void }) {
   const Icon = item.icon;
+  // At the panel's narrow stop only the icon shows: the name stays for screen
+  // readers and becomes the tooltip, and a count becomes a dot.
+  const narrow = useSidePanelShape() === 'narrow';
   return (
     <button
       type="button"
       onClick={onClick}
+      title={narrow ? item.label : undefined}
       className={cn(
-        'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
+        'relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
+        narrow && 'justify-center px-0',
         current ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
       )}
       aria-current={current ? 'page' : undefined}
     >
       <Icon className="h-4 w-4 shrink-0" />
-      <span className="flex-1">{item.label}</span>
-      {count > 0 && (
-        <span className="rounded-full bg-amber-500/20 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">{count > 99 ? '99+' : count}</span>
-      )}
+      <span className={cn('flex-1', narrow && 'sr-only')}>{item.label}</span>
+      {count > 0 &&
+        (narrow ? (
+          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-background">
+            <span className="sr-only">, {count} new</span>
+          </span>
+        ) : (
+          <span className="rounded-full bg-amber-500/20 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">{count > 99 ? '99+' : count}</span>
+        ))}
     </button>
   );
 }

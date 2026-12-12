@@ -378,4 +378,26 @@ export const cloudApi = {
       null
     );
   },
+
+  /** The editor's settings file the account keeps, as text, or null when there is none (src/lib/settingsBackup). */
+  async readSettings(session: DiscoverSession | null = getDiscoverSession()): Promise<string | null> {
+    requireSession(session);
+    const payload = await request<{ file?: unknown }>('/api/openscreengen/settings', {}, session);
+    return typeof payload.file === 'string' && payload.file ? payload.file : null;
+  },
+
+  /**
+   * Keeps a settings file for the account. `replaces` is the id of the copy
+   * the writer last saw, '' for none: the box answers 409 when the copy it
+   * has is another one, so a computer never writes over a copy it has not
+   * seen. Null writes over whatever is there.
+   */
+  async writeSettings(text: string, replaces: string | null, session: DiscoverSession | null = getDiscoverSession()): Promise<void> {
+    requireSession(session);
+    await request(
+      '/api/openscreengen/settings',
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: text, replaces }) },
+      session
+    );
+  },
 };
