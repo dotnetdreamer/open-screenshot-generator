@@ -5,8 +5,9 @@ import { waitForProject } from '../fixtures/db';
 /**
  * The side panel beside the activity bar (SidePanel.tsx) and the bar's own
  * buttons (ActivityBar.tsx): the three stops a panel's edge is dragged
- * between, the tab a hidden panel leaves at the bar's edge, and the order the
- * buttons are dragged into. The sums behind both are in
+ * between, the tab a hidden panel leaves at the bar's edge, the arrow on the
+ * bar that shows a hidden panel for a moment, and the order the buttons are
+ * dragged into. The sums behind both are in
  * tests/unit/workspaceLayout.test.ts.
  */
 
@@ -16,6 +17,10 @@ const barButton = (page: Page, view: string) => page.getByTestId('activity-bar')
 /** The handle of a hidden panel, drawn as a tab against the bar's edge. */
 const tab = (page: Page, view: string) => page.locator(`[data-panel-handle="${view}"]:has([data-panel-grip="tab"])`);
 const SHOW_TITLE = 'Click to show the side panel, or drag it out to choose its width';
+/** The round arrow on a view's button that shows its hidden panel for a moment. */
+const arrow = (page: Page, view: string) => page.locator(`[data-panel-peek-toggle="${view}"]`);
+const PEEK_TITLE = 'Show the side panel until you click outside it';
+const KEEP_TITLE = 'Click to keep the side panel open, or drag to choose its width';
 
 const widthOf = async (locator: Locator) => Math.round((await locator.boundingBox())?.width ?? 0);
 
@@ -79,7 +84,7 @@ test.describe('the side panel', () => {
     await expect(panel(page, 'editor').locator('[inert]')).toHaveCount(1);
 
     // The handle stays, as a tab just past the bar's border, with the pointer
-    // nowhere near the bar, and nothing shows on the bar's buttons instead.
+    // nowhere near the bar.
     await page.locator('[data-canvas-area]').hover({ position: { x: 400, y: 300 } });
     await expect(tab(page, 'editor')).toBeVisible();
     await expect(tab(page, 'editor')).toHaveAttribute('title', SHOW_TITLE);
@@ -88,11 +93,8 @@ test.describe('the side panel', () => {
     expect(Math.round(grip.x)).toBe(Math.round(bar.x + bar.width));
     // Level with where the handle was, in the middle of the window.
     expect(Math.abs(grip.y + grip.height / 2 - (page.viewportSize()!.height / 2))).toBeLessThan(2);
-    const buttons = () => page.locator('button').count();
-    const count = await buttons();
-    await barButton(page, 'editor').hover();
-    await page.waitForTimeout(400);
-    expect(await buttons(), 'pointing at the bar draws no button of its own').toBe(count);
+    // The view's button has the arrow that shows the panel for a moment, with no pointer on the bar.
+    await expect(arrow(page, 'editor')).toBeVisible();
 
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
@@ -165,6 +167,121 @@ test.describe('the side panel', () => {
     await expectSize(page, 'growth', 'wide', 208);
   });
 
+  test('the arrow on the bar shows a hidden palette over the canvas until a click outside it', async ({ app, page }) => {
+    await app.startBlankProject();
+    await page.keyboard.press('ControlOrMeta+b');
+    await expectSize(page, 'editor', 'hidden', 0);
+    const canvas = page.locator('[data-canvas-area]');
+    const canvasX = async () => Math.round((await canvas.boundingBox())!.x);
+    const at = await canvasX();
+    const shown = panel(page, 'editor');
+
+    await expect(arrow(page, 'editor')).toHaveAttribute('title', PEEK_TITLE);
+    await arrow(page, 'editor').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await expect.poll(() => widthOf(shown)).toBe(288);
+    // Over the canvas, and its size stays hidden: nothing beside it moves.
+    await expect(shown).toHaveAttribute('data-panel-state', 'hidden');
+    expect(await canvasX()).toBe(at);
+    await expect(handle(page, 'editor')).toHaveAttribute('title', KEEP_TITLE);
+    await expect(arrow(page, 'editor')).toHaveAttribute('aria-expanded', 'true');
+
+    // A tile dragged onto the artboard, then another one clicked: the palette stays for the next.
+    await app.openPaletteCategory('Basic');
+    const before = await app.elementsOn(0).count();
+    const board = (await app.board(0).boundingBox())!;
+    await page
+      .getByRole('button', { name: 'Add Rectangle (basic:rectangle)', exact: true })
+      .dragTo(app.board(0), { targetPosition: { x: board.width - 60, y: board.height / 2 } });
+    await expect(app.elementsOn(0)).toHaveCount(before + 1);
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await page.getByRole('button', { name: 'Add Text (basic:text)', exact: true }).click();
+    await expect(app.elementsOn(0)).toHaveCount(before + 2);
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+
+    // A click outside it puts it away, and out of reach of Tab again.
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width - 30, box.y + box.height - 30);
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await expectSize(page, 'editor', 'hidden', 0);
+    await expect(shown.locator('[inert]')).toHaveCount(1);
+
+    // So does Escape, and a second click on the arrow.
+    await arrow(page, 'editor').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await page.keyboard.press('Escape');
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await arrow(page, 'editor').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await arrow(page, 'editor').click();
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await expectSize(page, 'editor', 'hidden', 0);
+
+    // The tab at its edge keeps it open, where it showed.
+    await arrow(page, 'editor').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await tab(page, 'editor').click();
+    await expectSize(page, 'editor', 'wide', 288);
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await expect.poll(canvasX).toBe(at + 288);
+    await expect(arrow(page, 'editor')).toHaveCount(0);
+  });
+
+  test('a list of sections shows for a moment until one is picked, from the arrow or the keyboard', async ({ app, page }) => {
+    await app.startBlankProject();
+    await page.keyboard.press('ControlOrMeta+b');
+    await expectSize(page, 'editor', 'hidden', 0);
+    await barButton(page, 'growth').click();
+    await handle(page, 'growth').focus();
+    await page.keyboard.press('Home');
+    await expectSize(page, 'growth', 'hidden', 0);
+    const shown = panel(page, 'growth');
+    const nav = shown.locator('nav');
+    const sections = nav.locator('button');
+
+    // Only the view on screen gets the arrow, level with its button. The editor's palette is
+    // hidden too, but its button has none, even with the pointer on it.
+    await barButton(page, 'editor').hover();
+    await expect(arrow(page, 'growth')).toBeVisible();
+    await expect(arrow(page, 'editor')).toHaveCount(0);
+    const middle = async (locator: Locator) => {
+      const box = (await locator.boundingBox())!;
+      return Math.round(box.y + box.height / 2);
+    };
+    await expect.poll(() => middle(arrow(page, 'growth'))).toBe(await middle(barButton(page, 'growth')));
+
+    await arrow(page, 'growth').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    // Over the view beside the bar, at the width it had, while the frame itself takes no room.
+    await expect.poll(() => widthOf(nav)).toBe(208);
+    const bar = (await page.getByTestId('activity-bar').boundingBox())!;
+    // Once it has slid in.
+    await expect.poll(async () => Math.round((await nav.boundingBox())!.x)).toBe(Math.round(bar.x + bar.width));
+    expect(await widthOf(shown)).toBe(0);
+
+    const second = sections.nth(1);
+    await second.click();
+    await expect(second).toHaveAttribute('aria-current', 'page');
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await expectSize(page, 'growth', 'hidden', 0);
+
+    // The right arrow on the view's button shows it and goes in; Escape comes back to the button.
+    await barButton(page, 'growth').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await expect(sections.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+    await expect(barButton(page, 'growth')).toBeFocused();
+
+    // Cmd or Ctrl and B keeps it open.
+    await arrow(page, 'growth').click();
+    await expect(shown).toHaveAttribute('data-panel-peek', 'in');
+    await page.keyboard.press('ControlOrMeta+b');
+    await expectSize(page, 'growth', 'wide', 208);
+    await expect(shown).not.toHaveAttribute('data-panel-peek');
+  });
+
   test('the loading screen draws the palette as it was left', async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem('open-screenshot-generator.workspace-layout', JSON.stringify({ panels: { editor: { size: 'narrow', lastOpen: 'narrow' } }, barOrder: null }))
@@ -216,8 +333,9 @@ test.describe('the side panel', () => {
     await barButton(page, 'website').click({ button: 'right' });
     await page.getByRole('menuitemradio', { name: 'Hidden' }).click();
     await expect.poll(stored).toBe('hidden');
-    // No panel, so no tab to bring one back.
+    // No panel, so no tab to bring one back and no arrow to show it.
     await expect(handle(page, 'website')).toHaveCount(0);
+    await expect(arrow(page, 'website')).toHaveCount(0);
   });
 
   test('a pull from the tab ends well when the keys show the panel halfway', async ({ app, page }) => {

@@ -10,6 +10,12 @@
 // a tab: a click on it brings the panel back as it was, and a drag pulls the
 // panel out to either stop.
 //
+// A hidden panel can also show for a moment, over its view rather than beside
+// it, from the arrow on the activity bar: the palette to drag a picture onto
+// the canvas, a list of sections to pick one. It goes again at a click outside
+// it, at Escape, and in a list of sections once one is picked. Its stored size
+// stays hidden, and the tab at its edge keeps it open.
+//
 // The panel is a frame that clips its content. The content keeps its own
 // width, right-aligned, so a panel that hides slides away under the bar
 // rather than squeezing its columns down to nothing.
@@ -21,7 +27,7 @@
 // frame takes no room of its own (`display: contents`) and the view lays the
 // panel out its own way.
 
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Sidebar } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import {
@@ -31,6 +37,8 @@ import {
   closingContentWidth,
   endPanelDrag,
   panelState,
+  peekPanel,
+  peekingPanel,
   settledWidth,
   setPanelSize,
   shapeAt,
@@ -41,6 +49,7 @@ import {
   useLivePanelWidth,
   usePanelInline,
   usePanelState,
+  usePeekingPanel,
   type OpenSize,
   type PanelSize,
   type PanelView,
@@ -57,17 +66,131 @@ export function useSidePanelShape(): OpenSize | null {
   return useContext(PanelShape);
 }
 
-/** Where a panel is drawn right now: the frame's width, its content's, and the layout the content takes. */
+/**
+ * Where a panel is drawn right now: the frame's width, its content's, and the
+ * layout the content takes. `peeking` is a hidden panel shown over its view for
+ * now, at the size it last had; its frame stays 0 wide, so nothing beside it moves.
+ */
 export function usePanelGeometry(view: PanelView) {
   const spec = PANEL_SPECS[view];
   const state = usePanelState(view);
   const live = useLivePanelWidth(view);
+  const inline = usePanelInline(view);
   const dragging = live !== null;
   const open = state.size !== 'hidden';
+  const peeking = usePeekingPanel() === view && !open && !dragging && inline;
   const frame = live ?? settledWidth(view, state);
   const openWidth = spec[open ? (state.size as 'wide' | 'narrow') : state.lastOpen];
-  const content = live !== null ? Math.max(live, spec.narrow) : open ? openWidth : closingContentWidth(view) ?? openWidth;
-  return { spec, state, open, dragging, frame, content, shape: shapeAt(content, spec) };
+  const content =
+    live !== null ? Math.max(live, spec.narrow) : open || peeking ? openWidth : closingContentWidth(view) ?? openWidth;
+  return { spec, state, open, dragging, peeking, frame, content, shape: shapeAt(content, spec) };
+}
+
+/** Where a press on the handle starts from: the edge as drawn, over the view too while the panel shows for a moment. */
+function edgeWidth(view: PanelView): number {
+  const state = panelState(view);
+  return peekingPanel() === view && state.size === 'hidden' ? PANEL_SPECS[view][state.lastOpen] : settledWidth(view, state);
+}
+
+/** What stays over a view while its panel shows there for a moment: the panel, its tab, the arrow that toggles it, and what opens from them. */
+const PEEK_KEEPERS =
+  '[data-panel-peek-toggle], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+/** Something that takes Escape for itself is open in front: a dialog, a menu, a list. */
+const OPEN_IN_FRONT =
+  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]';
+
+/**
+ * Ends a panel's moment over its view at a press outside it, at Escape, when
+ * the focus goes into a frame on the page (a press there reaches no listener
+ * here), and when the window gets too narrow for the panel to be a column.
+ * Escape with the focus in the panel gives it to the view's button on the bar.
+ */
+function usePeekDismiss(view: PanelView, panelRef: React.RefObject<HTMLElement>, peeking: boolean): void {
+  const inline = usePanelInline(view);
+  useEffect(() => {
+    if (!inline && peekingPanel() === view) peekPanel(null);
+  }, [inline, view]);
+  useEffect(() => {
+    if (!peeking) return;
+    const keeps = (target: EventTarget | null) =>
+      target instanceof Element &&
+      (!!panelRef.current?.contains(target) || !!target.closest(`[data-panel-handle="${view}"], ${PEEK_KEEPERS}`));
+    const down = (event: PointerEvent) => {
+      if (!keeps(event.target)) peekPanel(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      // Ahead of the canvas's own Escape, which may mark the key as used.
+      if (event.key !== 'Escape' || document.querySelector(OPEN_IN_FRONT)) return;
+      const focusWasIn = !!panelRef.current?.contains(document.activeElement);
+      peekPanel(null);
+      if (focusWasIn) document.querySelector<HTMLElement>(`[data-bar-slot="${view}"] button`)?.focus({ preventScroll: true });
+    };
+    const blur = () => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLIFrameElement && !keeps(focused)) peekPanel(null);
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('blur', blur);
+    };
+  }, [peeking, view, panelRef]);
+}
+
+/**
+ * A panel's moment over its view and the 200ms after it, while it slides away
+ * ('out'), unless it went because it was kept open. Null otherwise.
+ */
+function usePeekPresence(peeking: boolean, open: boolean): 'in' | 'out' | null {
+  const [leaving, setLeaving] = useState(false);
+  const was = useRef(peeking);
+  useEffect(() => {
+    const before = was.current;
+    was.current = peeking;
+    if (peeking || !before) return;
+    setLeaving(true);
+    const done = window.setTimeout(() => setLeaving(false), 200);
+    return () => {
+      window.clearTimeout(done);
+      setLeaving(false);
+    };
+  }, [peeking]);
+  if (peeking) return 'in';
+  return leaving && !open ? 'out' : null;
+}
+
+/**
+ * Where the editor's panel starts while it shows over the canvas: at the top
+ * of the canvas, under the editor's tab strip and toolbar, as the other views'
+ * panels start under their headers.
+ */
+function usePeekTop(peeking: boolean): number {
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    if (!peeking) return;
+    const measure = () => setTop(Math.max(0, Math.round(document.querySelector('[data-canvas-area]')?.getBoundingClientRect().top ?? 0)));
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [peeking]);
+  return top;
+}
+
+/**
+ * Whether the panel was kept open from its moment over the view in this
+ * render: it then stands where it showed, with no glide from 0.
+ */
+function useKeptFromPeek(peeking: boolean, open: boolean): boolean {
+  const was = useRef(peeking);
+  const kept = was.current && !peeking && open;
+  useEffect(() => {
+    was.current = peeking;
+  });
+  return kept;
 }
 
 /** A panel's frame eases to a stop; it follows the pointer exactly while dragged. */
@@ -152,6 +275,35 @@ export function hasSidePanel(view: PanelView): boolean {
   return document.querySelector(`[data-side-panel="${view}"]`) !== null;
 }
 
+/** How many of each view's side panels are drawn, for the bar, which has to know when one comes or goes. */
+const drawnPanels = new Map<PanelView, number>();
+const drawnListeners = new Set<() => void>();
+
+function useCountDrawn(view: PanelView): void {
+  useEffect(() => {
+    const count = (by: number) => {
+      drawnPanels.set(view, (drawnPanels.get(view) ?? 0) + by);
+      drawnListeners.forEach((listener) => listener());
+    };
+    count(1);
+    return () => count(-1);
+  }, [view]);
+}
+
+/** `hasSidePanel` for a component, which draws again when the view's panel comes or goes. */
+export function useHasSidePanel(view: PanelView | null): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      drawnListeners.add(listener);
+      return () => {
+        drawnListeners.delete(listener);
+      };
+    },
+    () => view !== null && (drawnPanels.get(view) ?? 0) > 0,
+    () => false
+  );
+}
+
 /**
  * The panel's right edge. Drag it, flick it, double-click it to switch between
  * wide and narrow, or use the arrow keys on it (Home hides, End widens, Enter
@@ -164,8 +316,8 @@ export function hasSidePanel(view: PanelView): boolean {
  * editor's panel is drawn under the bar.
  */
 function PanelHandle({ view }: { view: PanelView }) {
-  const { spec, state, open, frame } = usePanelGeometry(view);
-  const { handlers, dragged } = usePanelDrag(view, () => settledWidth(view));
+  const { spec, state, open, frame, peeking, content } = usePanelGeometry(view);
+  const { handlers, dragged } = usePanelDrag(view, () => edgeWidth(view));
   const target = useLivePanelTarget(view);
   const dragging = target !== null;
   const targetWidth = target === null ? 0 : target === 'hidden' ? 0 : spec[target];
@@ -188,13 +340,15 @@ function PanelHandle({ view }: { view: PanelView }) {
       aria-label="Resize the side panel"
       aria-valuemin={0}
       aria-valuemax={spec.wide}
-      aria-valuenow={Math.round(frame)}
+      aria-valuenow={Math.round(peeking ? content : frame)}
       aria-valuetext={spec.names[state.size]}
       tabIndex={0}
       title={
-        tucked
-          ? 'Click to show the side panel, or drag it out to choose its width'
-          : 'Drag to resize or hide the panel, double-click to switch between wide and narrow'
+        peeking
+          ? 'Click to keep the side panel open, or drag to choose its width'
+          : tucked
+            ? 'Click to show the side panel, or drag it out to choose its width'
+            : 'Drag to resize or hide the panel, double-click to switch between wide and narrow'
       }
       data-panel-handle={view}
       className={cn(
@@ -207,7 +361,7 @@ function PanelHandle({ view }: { view: PanelView }) {
       )}
       {...handlers}
       onClick={() => {
-        // The release at the end of a drag is no click.
+        // The release at the end of a drag is no click. Over the view for a moment, a click keeps it open.
         const now = panelState(view);
         if (!dragged.current && now.size === 'hidden') setPanelSize(view, now.lastOpen);
       }}
@@ -314,10 +468,14 @@ const EDGE = { md: 'md:block', lg: 'lg:block' };
  * content take no room of their own, and the view lays the panel out its way.
  */
 export function SidePanel({ view, children }: { view: PanelView; children: React.ReactNode }) {
-  const { spec, state, open, dragging, frame, content, shape } = usePanelGeometry(view);
+  const { spec, state, open, dragging, peeking, frame, content, shape } = usePanelGeometry(view);
   const inline = usePanelInline(view);
   const frameRef = useRef<HTMLDivElement>(null);
-  useInertWhenHidden(frameRef, inline && !open && !dragging);
+  useCountDrawn(view);
+  useInertWhenHidden(frameRef, inline && !open && !dragging && !peeking);
+  usePeekDismiss(view, frameRef, peeking);
+  const presence = usePeekPresence(peeking, open);
+  const kept = useKeptFromPeek(peeking, open);
   const from = spec.from;
   return (
     <>
@@ -326,15 +484,38 @@ export function SidePanel({ view, children }: { view: PanelView; children: React
         data-side-panel={view}
         data-panel-size={shape}
         data-panel-state={state.size}
-        className={cn('group/side shrink-0 justify-end overflow-hidden', FRAME[from], !dragging && SETTLE)}
+        data-panel-peek={presence ?? undefined}
+        className={cn(
+          'group/side shrink-0',
+          FRAME[from],
+          // Over the view for a moment the frame stays 0 wide and its content
+          // spills out over the view, so nothing beside the panel moves.
+          presence ? 'relative z-40 justify-start overflow-visible' : 'justify-end overflow-hidden',
+          !dragging && !kept && SETTLE
+        )}
         style={{ '--side-frame': `${frame}px`, '--side-content': `${content}px` } as React.CSSProperties}
       >
-        <div className={cn('shrink-0 flex-col', CONTENT[from])}>
+        <div
+          className={cn(
+            'shrink-0 flex-col',
+            CONTENT[from],
+            presence && 'bg-background shadow-2xl',
+            presence === 'in' && 'duration-200 animate-in fade-in-0 slide-in-from-left-4 motion-reduce:animate-none',
+            presence === 'out' && 'fill-mode-forwards duration-200 animate-out fade-out-0 slide-out-to-left-4 motion-reduce:hidden'
+          )}
+          onClick={(event) => {
+            // A list of sections goes once one is picked; the panel of controls stays for the next.
+            if (peeking && event.target instanceof Element && event.target.closest('nav button, nav a')) peekPanel(null);
+          }}
+        >
           <PanelShape.Provider value={inline ? shape : null}>{children}</PanelShape.Provider>
         </div>
       </div>
       {/* No width of its own: the handle sits on the panel's border, and on the bar's while the panel is hidden. */}
-      <div className={cn('relative z-20 hidden w-0 shrink-0', EDGE[from])}>
+      <div
+        className={cn('relative hidden w-0 shrink-0', presence ? 'z-40' : 'z-20', EDGE[from])}
+        style={peeking ? { left: content } : undefined}
+      >
         <PanelHandle view={view} />
       </div>
     </>
@@ -348,22 +529,41 @@ export function SidePanel({ view, children }: { view: PanelView; children: React
  */
 export function EditorSidePanel({ children, className }: { children: React.ReactNode; className?: string }) {
   const view: PanelView = 'editor';
-  const { state, open, dragging, frame, content, shape } = usePanelGeometry(view);
+  const { state, open, dragging, peeking, frame, content, shape } = usePanelGeometry(view);
   const inline = usePanelInline(view);
+  const panelRef = useRef<HTMLDivElement>(null);
   const clipRef = useRef<HTMLDivElement>(null);
-  useInertWhenHidden(clipRef, inline && !open && !dragging);
+  useCountDrawn(view);
+  useInertWhenHidden(clipRef, inline && !open && !dragging && !peeking);
+  usePeekDismiss(view, panelRef, peeking);
+  const presence = usePeekPresence(peeking, open);
+  const peekTop = usePeekTop(peeking);
   useMovingMark(dragging, state.size);
   const motion = dragging ? '' : SETTLE;
   return (
     <>
+      {/* Keeps the canvas clear of the panel. Not of one shown over it for a moment. */}
       <div aria-hidden="true" className={cn('relative hidden h-svh shrink-0 lg:block', motion)} style={{ width: frame }} />
       <div
-        className={cn('fixed inset-y-0 z-10 hidden lg:flex', motion, className)}
-        style={{ width: frame }}
+        ref={panelRef}
+        // Over the canvas while it shows for a moment, and while it slides away:
+        // under the editor's toolbar (z-50, and later on the page), over the
+        // canvas's own corners (z-40), and under what opens in front (z-50, later still).
+        className={cn('fixed inset-y-0 hidden lg:flex', presence ? 'z-50' : 'z-10', motion, className)}
+        style={{ width: peeking ? content : frame, top: presence ? peekTop : undefined }}
         data-side-panel={view}
         data-panel-state={state.size}
+        data-panel-peek={presence ?? undefined}
       >
-        <div ref={clipRef} data-panel-size={shape} className="group/side flex h-full w-full justify-end overflow-hidden">
+        <div
+          ref={clipRef}
+          data-panel-size={shape}
+          className={cn(
+            'group/side flex h-full w-full justify-end overflow-hidden',
+            // The app's name, beside the tab strip when docked, is left out over the canvas.
+            presence && 'shadow-2xl [&_[data-sidebar=header]]:hidden'
+          )}
+        >
           <div
             className="flex h-full shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground"
             style={{ width: content }}

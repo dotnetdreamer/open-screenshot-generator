@@ -8,8 +8,9 @@
 // wide, narrow (the palette in one column, a list of sections as icons only)
 // and hidden. A view remembers its own, so the palette can stay narrow while
 // Growth keeps its names. While a panel is dragged its width follows the
-// pointer here, outside React state, so the handle on the panel's edge and the
-// arrow on the activity bar can both drive it.
+// pointer here, outside React state, where the panel and its handle both read
+// it. A hidden panel can also be shown over its view for a moment, from the
+// arrow on the activity bar (`peekPanel`), which changes nothing stored.
 //
 // The same shape as editorPreferences.ts: one cache, one listener set, one
 // localStorage key, and a `storage` listener so another window of the app
@@ -236,6 +237,8 @@ export function settledWidth(view: PanelView, state: PanelState = panelState(vie
 
 /** Puts a panel at a stop. Hiding it keeps the size it had, to open to again. */
 export function setPanelSize(view: PanelView, size: PanelSize): void {
+  // Put at a stop, a panel shown for a moment stays as it is put.
+  if (peeking === view) peekPanel(null);
   const current = panelState(view);
   const lastOpen = size !== 'hidden' ? size : current.size === 'hidden' ? current.lastOpen : current.size;
   if (current.size === size && current.lastOpen === lastOpen) return;
@@ -377,6 +380,8 @@ export function subscribeLive(listener: () => void): () => void {
 
 export function beginPanelDrag(view: PanelView, width: number): void {
   live = { view, width, velocity: 0 };
+  // Dragged from where it shows for a moment, it settles at a stop like any other drag.
+  if (peeking === view) peekPanel(null);
   notifyLive();
 }
 
@@ -428,6 +433,37 @@ export function useLivePanelTarget(view: PanelView): PanelSize | null {
     () => livePanelTarget(view),
     () => null
   );
+}
+
+// --- a hidden panel shown for a moment -----------------------------------------
+
+/**
+ * The view whose hidden panel shows over the view for now, or null. It goes
+ * again at a click outside it (SidePanel.tsx), and it is never stored: a
+ * reload, or the panel put at a stop, ends it.
+ */
+let peeking: PanelView | null = null;
+const peekListeners = new Set<() => void>();
+
+export function peekPanel(view: PanelView | null): void {
+  if (peeking === view) return;
+  peeking = view;
+  peekListeners.forEach((listener) => listener());
+}
+
+export function peekingPanel(): PanelView | null {
+  return peeking;
+}
+
+export function subscribePeek(listener: () => void): () => void {
+  peekListeners.add(listener);
+  return () => {
+    peekListeners.delete(listener);
+  };
+}
+
+export function usePeekingPanel(): PanelView | null {
+  return useSyncExternalStore(subscribePeek, peekingPanel, () => null);
 }
 
 /** The content width a hidden panel slides shut with, when a drag closed it. */

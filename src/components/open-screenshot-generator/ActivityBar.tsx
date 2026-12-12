@@ -25,9 +25,25 @@
 // drags a button up or down; a finger holds one for its menu, which also opens
 // on a right click; the keyboard moves the focused button with Alt and the
 // up and down arrows. A view's menu also sets the size of its side panel.
+//
+// While the side panel of the view on screen is hidden, that view's button has
+// a round arrow on its edge, all the time, so a touch screen can reach it too.
+// A click on it shows the panel over the view for a moment (SidePanel.tsx says
+// when it goes again), and a second click hides it. The right arrow key on a
+// button does the same for its view.
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CameraIcon, GlobeIcon, PenToolIcon, ScissorsIcon, SearchCheckIcon, ShieldCheckIcon, TrendingUpIcon } from 'lucide-react';
+import {
+  CameraIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  GlobeIcon,
+  PenToolIcon,
+  ScissorsIcon,
+  SearchCheckIcon,
+  ShieldCheckIcon,
+  TrendingUpIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -44,15 +60,20 @@ import {
   PANEL_SPECS,
   getBarOrder,
   isDefaultBarOrder,
+  isPanelView,
   moveInOrder,
+  peekPanel,
+  peekingPanel,
   setBarOrder,
   setPanelSize,
   useBarOrder,
   useMinWidth,
   usePanelStates,
+  usePeekingPanel,
   type PanelSize,
   type PanelView,
 } from '@/lib/workspaceLayout';
+import { useHasSidePanel } from './SidePanel';
 
 /** Every view has a side panel, so the two lists are one. */
 export type ActivityId = PanelView;
@@ -180,6 +201,9 @@ function ActionButton({ action }: { action: ActivityAction }) {
   );
 }
 
+/** The first control in a view's side panel, for the keyboard. */
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /** A slot in the bar's top list: a button, or the line between the views and the places under them. */
 type Slot = { key: string; kind: 'view'; activity: Activity } | { key: string; kind: 'action'; action: ActivityAction } | { key: string; kind: 'divider' };
 
@@ -222,8 +246,10 @@ export function ActivityBar({
   className?: string;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const order = useBarOrder();
   const panels = usePanelStates();
+  const peeking = usePeekingPanel();
   const mdUp = useMinWidth('md');
   const lgUp = useMinWidth('lg');
 
@@ -466,6 +492,57 @@ export function ActivityBar({
   const inline = (view: PanelView) => (PANEL_SPECS[view].from === 'lg' ? lgUp : mdUp);
   const menuView = menuSlot?.kind === 'view' && inline(menuSlot.activity.id) ? menuSlot.activity.id : null;
 
+  // --- the arrow that shows a hidden panel for a moment ----------------------------
+
+  const panelHidden = (key: string): key is PanelView => isPanelView(key) && inline(key) && panels[key]?.size === 'hidden';
+
+  // For the view on screen once its panel is drawn (Website has none until there is a site), and
+  // not while a button is dragged or its menu is open.
+  const activeHasPanel = useHasSidePanel(isPanelView(active) ? active : null);
+  const arrowView = panelHidden(active) && activeHasPanel && !reorder && !menu ? active : null;
+  const [arrowAt, setArrowAt] = useState<{ top: number; left: number } | null>(null);
+  /** Puts the arrow on the bar's edge, level with its button. */
+  const placeArrow = () => {
+    const rect = arrowView && listRef.current?.querySelector(`[data-bar-slot="${arrowView}"]`)?.getBoundingClientRect();
+    const bar = navRef.current?.getBoundingClientRect();
+    if (!rect || !bar) {
+      setArrowAt(null);
+      return;
+    }
+    // In a short window its button can be scrolled out of the bar.
+    const top = rect.top + rect.height / 2;
+    setArrowAt(top > bar.top && top < bar.bottom ? { top, left: bar.right } : null);
+  };
+  useLayoutEffect(() => {
+    placeArrow();
+    if (!arrowView) return;
+    window.addEventListener('resize', placeArrow);
+    return () => window.removeEventListener('resize', placeArrow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrowView, order]);
+  const arrow = arrowView && arrowAt ? { view: arrowView, ...arrowAt } : null;
+
+  // Another view on screen: the panel shown for a moment goes with its view.
+  useEffect(() => {
+    const view = peekingPanel();
+    if (view && view !== active) peekPanel(null);
+  }, [active]);
+
+  /** Shows a view's hidden panel over it for a moment, or hides it again. The keyboard goes into it. */
+  const peekAt = (view: PanelView, withKeyboard = false) => {
+    if (peekingPanel() === view) {
+      peekPanel(null);
+      return;
+    }
+    if (view !== active) onSelect(view);
+    peekPanel(view);
+    if (!withKeyboard) return;
+    // Once the panel is drawn and no longer inert.
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-side-panel="${view}"]`)?.querySelector<HTMLElement>(FOCUSABLE)?.focus())
+    );
+  };
+
   // --- drawing -------------------------------------------------------------------
 
   const renderSlot = (slot: Slot, index: number) => {
@@ -499,6 +576,9 @@ export function ActivityBar({
           if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             event.preventDefault();
             moveBy(slot.key, event.key === 'ArrowUp' ? -1 : 1);
+          } else if (event.key === 'ArrowRight' && !event.altKey && panelHidden(slot.key)) {
+            event.preventDefault();
+            peekAt(slot.key, true);
           }
         }}
       >
@@ -514,6 +594,7 @@ export function ActivityBar({
   return (
     <>
       <nav
+        ref={navRef}
         aria-label="Views"
         className={cn(
           // Scrolls rather than cutting off About in a window too short for
@@ -525,6 +606,7 @@ export function ActivityBar({
           className
         )}
         data-testid="activity-bar"
+        onScroll={placeArrow}
       >
         <div
           ref={listRef}
@@ -551,6 +633,35 @@ export function ActivityBar({
           {announcement}
         </span>
       </nav>
+
+      {arrow && (
+        // Outside the bar, which scrolls and so clips anything past its edge.
+        // Half over the bar's border, level with the button it belongs to.
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={peeking === arrow.view ? 'Hide the side panel' : 'Show the side panel'}
+          aria-expanded={peeking === arrow.view}
+          title={peeking === arrow.view ? 'Hide the side panel' : 'Show the side panel until you click outside it'}
+          data-panel-peek-toggle={arrow.view}
+          className={cn(
+            'fixed z-[51] hidden h-7 w-7 items-center justify-center rounded-full border shadow-lg md:flex',
+            'transition-[top,background-color,color,box-shadow] duration-150 ease-out',
+            peeking === arrow.view
+              ? 'border-primary bg-primary text-primary-foreground shadow-primary/30'
+              : 'border-primary/50 bg-background text-primary hover:bg-primary hover:text-primary-foreground hover:shadow-primary/30',
+            'animate-in fade-in-0 zoom-in-50 duration-200 motion-reduce:animate-none'
+          )}
+          style={{ left: arrow.left - 14, top: arrow.top - 14 }}
+          onClick={(event) => peekAt(arrow.view, event.detail === 0)}
+        >
+          {peeking === arrow.view ? (
+            <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.5} />
+          ) : (
+            <ChevronRightIcon className="h-4 w-4" strokeWidth={2.5} />
+          )}
+        </button>
+      )}
 
       <DropdownMenu
         open={!!menu}
