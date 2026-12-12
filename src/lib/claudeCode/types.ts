@@ -126,16 +126,48 @@ export interface ClaudeTransport {
   readProjectImage(path: string): Promise<ArrayBuffer>;
 }
 
-/** The models offered in the pickers. 'default' passes no --model at all. */
-export type ClaudeModelChoice = 'default' | 'fable' | 'opus' | 'sonnet' | 'haiku';
+/**
+ * The models offered in the pickers. 'default' passes no --model at all. The
+ * others are what --model gets: an alias, or Opus by its full name.
+ */
+export type ClaudeModelChoice = 'default' | 'fable' | 'claude-opus-5-5' | 'sonnet' | 'haiku';
+
+/**
+ * The model every new chat starts on. It is named in full because Claude
+ * Code moves the `opus` alias to each new Opus as it comes out.
+ */
+export const DEFAULT_CLAUDE_MODEL: ClaudeModelChoice = 'claude-opus-5-5';
 
 export const CLAUDE_MODEL_CHOICES: { value: ClaudeModelChoice; label: string }[] = [
   { value: 'default', label: 'Your default model' },
   { value: 'fable', label: 'Fable' },
-  { value: 'opus', label: 'Opus' },
+  { value: 'claude-opus-5-5', label: 'Opus 5.5' },
   { value: 'sonnet', label: 'Sonnet' },
   { value: 'haiku', label: 'Haiku' },
 ];
+
+/**
+ * The pick that runs `id`, a model Claude Code reported: its family's entry,
+ * and Opus 5.5 for every Opus, as the old `opus` pick became. Null for a
+ * model no entry names.
+ */
+export function claudeModelPickFor(id: string | null): ClaudeModelChoice | null {
+  if (!id) return null;
+  if (/fable/i.test(id)) return 'fable';
+  if (/opus/i.test(id)) return 'claude-opus-5-5';
+  if (/sonnet/i.test(id)) return 'sonnet';
+  if (/haiku/i.test(id)) return 'haiku';
+  return null;
+}
+
+/**
+ * The model the CLI reported for `pick`: the session's model, if `pick` was
+ * also the pick when the CLI reported it. Null otherwise: a turn on Haiku
+ * says nothing about what the default runs.
+ */
+export function reportedModelFor(session: Pick<AgentSessionState, 'model' | 'modelPick'>, pick: string): string | null {
+  return session.model && session.modelPick === pick ? session.model : null;
+}
 
 /**
  * How hard the model thinks before it acts, passed as `--effort`. A model
@@ -244,6 +276,13 @@ export interface AgentSessionState {
   sessionId: string | null;
   /** The model the process reported, resolved from whatever alias was asked for. */
   model: string | null;
+  /**
+   * What was picked when `model` was reported: a Claude Code pick, or the
+   * Codex model or 'default' the turn asked for. `model` is the one the next
+   * message runs on only while this is still the pick. Null when nobody knows,
+   * as for a chat saved before the app kept it.
+   */
+  modelPick: string | null;
   items: AgentItem[];
   /** A problem that stops the conversation until the user acts. */
   error: string | null;
@@ -262,6 +301,7 @@ export const INITIAL_AGENT_STATE: AgentSessionState = {
   status: 'idle',
   sessionId: null,
   model: null,
+  modelPick: null,
   items: [],
   error: null,
   turnStartedAt: null,
@@ -292,6 +332,31 @@ export const AGENT_NAMES: Record<AgentKind, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
 };
+
+/** A picture the user attached in the panel, already stored as an asset. */
+export interface AgentAttachment {
+  ref: string;
+  width: number;
+  height: number;
+  fileName: string;
+}
+
+/**
+ * A message the user sent while the agent was working, until the agent reads
+ * it. Claude Code is handed one at once and reads it when its current step
+ * ends ('sent'), and nothing can take it back from there. Otherwise the app
+ * holds it ('held') and sends it once the turn is over, and until then the
+ * user can take it back.
+ */
+export interface AgentQueuedMessage {
+  id: string;
+  /** What the user typed. */
+  text: string;
+  /** The pictures that go with it, so Stop can put them back in the box. */
+  attachments: AgentAttachment[];
+  state: 'sent' | 'held';
+  at: number;
+}
 
 /** A picture going to Claude with a message. */
 export interface AgentImage {

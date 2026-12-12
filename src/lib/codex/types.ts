@@ -59,6 +59,14 @@ export const CODEX_EFFORT_CHOICES: { value: CodexEffortChoice; label: string }[]
 /** 'default' sends no model at all, so Codex runs its own default. */
 export type CodexModelChoice = 'default' | string;
 
+/**
+ * The model every new Codex chat starts on. A login that does not list it
+ * gets 'default' instead, since Codex refuses a model the login lacks.
+ */
+export const DEFAULT_CODEX_MODEL = 'gpt-6.2-sol';
+/** Its name until detection lists the login's models, as Codex's own picker spells it. */
+export const DEFAULT_CODEX_MODEL_LABEL = 'GPT-6.2-Sol';
+
 /** All the page chooses about a process. The brief is compiled into the app. */
 export interface CodexStartArgs {
   spawnId: string;

@@ -34,6 +34,7 @@ import { describeCodexExit, failCodexTurn, reduceCodexNotification } from '@/lib
 import {
   CODEX_EFFORT_CHOICES,
   DEFAULT_CODEX_EFFORT,
+  DEFAULT_CODEX_MODEL,
   type CodexDetection,
   type CodexEffortChoice,
   type CodexModelChoice,
@@ -53,6 +54,7 @@ import {
 } from './chats';
 import {
   appendNotice,
+  appendQueuedTurn,
   appendUserTurn,
   describeExit,
   markExited,
@@ -89,7 +91,11 @@ import {
   AGENT_KINDS,
   CLAUDE_EFFORT_CHOICES,
   DEFAULT_CLAUDE_EFFORT,
+  DEFAULT_CLAUDE_MODEL,
   INITIAL_AGENT_STATE,
+  claudeModelPickFor,
+  reportedModelFor,
+  type AgentAttachment,
   type AgentContextUsage,
   type AgentDetectionState,
   type AgentEditorContext,
@@ -97,6 +103,7 @@ import {
   type AgentImage,
   type AgentItem,
   type AgentKind,
+  type AgentQueuedMessage,
   type AgentSessionState,
   type ClaudeDetection,
   type ClaudeEffortChoice,
@@ -113,12 +120,25 @@ export interface ClaudeAgentSnapshot {
   session: AgentSessionState;
   /** Claude Code's detection. */
   detection: AgentDetectionState;
+  /** The model the chat on screen runs on. Every new chat starts on DEFAULT_CLAUDE_MODEL. */
   model: ClaudeModelChoice;
+  /**
+   * The model the start screen's chat begins on: the default each time, or
+   * the start screen's own pick. Kept apart from `model` so a pick there
+   * leaves the chat on screen alone.
+   */
+  startModel: ClaudeModelChoice;
   /** Every Claude Code process starts with it. Max unless the user picked another. */
   effort: ClaudeEffortChoice;
   codexDetection: AgentDetectionState<CodexDetection>;
-  /** The model every Codex turn asks for: 'default', or one of the detected models' ids. */
+  /**
+   * The model every Codex turn asks for: 'default', or one of the detected
+   * models' ids. Every new chat starts on DEFAULT_CODEX_MODEL when the login
+   * has it.
+   */
   codexModel: CodexModelChoice;
+  /** startModel for a Codex chat. */
+  startCodexModel: CodexModelChoice;
   /** Every Codex turn asks for it, or the highest its model has below it. */
   codexEffort: CodexEffortChoice;
   /** The agent a new chat starts with: the one the user picked last. */
@@ -135,6 +155,12 @@ export interface ClaudeAgentSnapshot {
   foldersLive: boolean;
   /** The chat has a folder the agent was not started with, so a message needs no words of its own. */
   foldersPending: boolean;
+  /** Messages sent while the agent works, oldest first, until it reads them. */
+  queue: AgentQueuedMessage[];
+  /** Stop was pressed and the turn has not ended. A second press ends it at once. */
+  stopping: boolean;
+  /** A message sent now goes straight to the running turn (canSteer). */
+  steerable: boolean;
 }
 
 export interface AgentChatMeta {
@@ -189,6 +215,11 @@ export interface AgentTurnInput {
   preface?: string | ((granted: AgentFolder[]) => string);
   images?: AgentImage[];
   /**
+   * The same pictures as the panel holds them. A queued message keeps them,
+   * so Stop can put them back in the box with its words.
+   */
+  attachments?: AgentAttachment[];
+  /**
    * Leave out the editor context. The first turn of a new design does: the
    * project it names was created a moment ago and the editor has not rendered
    * it yet, so the context would still describe whatever was open before.
@@ -208,8 +239,15 @@ const WINDOWS_KEY = 'osg-claude-agent-windows';
 /** Items kept across a reload. The rest of a long chat is still in Claude Code's own file. */
 const PERSIST_ITEMS = 150;
 const PERSIST_RESULT_CHARS = 300;
-/** How long an interrupted turn gets to wind down before the process is killed. */
-const INTERRUPT_GRACE_MS = 4000;
+/**
+ * How long an interrupted turn gets to wind down before the process is
+ * killed. Claude Code 2.1.285 ends one in about 25ms, mid-reply or mid-tool.
+ */
+const INTERRUPT_GRACE_MS = 2500;
+/** Messages the queue holds at most. */
+const MAX_QUEUE = 10;
+/** The same words sent again this soon are the same message sent twice. */
+const REPEAT_WINDOW_MS = 1500;
 /** A detection younger than this is reused rather than spawning `claude` again. */
 const DETECT_TTL_MS = 60_000;
 /** Stdout arrives in bursts; the layout re-renders once per burst, not per line. */
@@ -217,7 +255,9 @@ const NOTIFY_DELAY_MS = 60;
 /** The chat is saved once a burst of changes goes quiet, and when the page goes (flushPersist). */
 const PERSIST_DELAY_MS = 500;
 
-const MODELS: ClaudeModelChoice[] = ['default', 'fable', 'opus', 'sonnet', 'haiku'];
+const MODELS: ClaudeModelChoice[] = ['default', 'fable', 'claude-opus-5-5', 'sonnet', 'haiku'];
+/** Saved picks from before a model was named in full, and the pick each is now. */
+const RENAMED_MODELS: Record<string, ClaudeModelChoice> = { opus: 'claude-opus-5-5' };
 const EFFORTS: ClaudeEffortChoice[] = CLAUDE_EFFORT_CHOICES.map((choice) => choice.value);
 const CODEX_EFFORTS: CodexEffortChoice[] = CODEX_EFFORT_CHOICES.map((choice) => choice.value);
 /** What Rust takes as a Codex model id (valid_model in codex.rs). */
@@ -227,10 +267,12 @@ const SERVER_SNAPSHOT: ClaudeAgentSnapshot = {
   available: false,
   session: INITIAL_AGENT_STATE,
   detection: { status: 'unknown', result: null, error: null },
-  model: 'default',
+  model: DEFAULT_CLAUDE_MODEL,
+  startModel: DEFAULT_CLAUDE_MODEL,
   effort: DEFAULT_CLAUDE_EFFORT,
   codexDetection: { status: 'unknown', result: null, error: null },
-  codexModel: 'default',
+  codexModel: DEFAULT_CODEX_MODEL,
+  startCodexModel: DEFAULT_CODEX_MODEL,
   codexEffort: DEFAULT_CODEX_EFFORT,
   newChatAgent: 'claude-code',
   chat: NO_CHAT,
@@ -239,6 +281,9 @@ const SERVER_SNAPSHOT: ClaudeAgentSnapshot = {
   folderNotice: null,
   foldersLive: false,
   foldersPending: false,
+  queue: [],
+  stopping: false,
+  steerable: false,
 };
 
 let snapshot: ClaudeAgentSnapshot = SERVER_SNAPSHOT;
@@ -288,7 +333,7 @@ let generation = 0;
 /** Bumped by every turn, so a timer armed for one turn cannot act on the next. */
 let turnToken = 0;
 /** The last turn sent, kept so a stale --resume can be retried as a new chat. */
-let lastTurn: { line: string; resumedFrom: string | null } | null = null;
+let lastTurn: { line: string; resumedFrom: string | null; fullText: string } | null = null;
 /** The page load this page is (ClaudeStartArgs.pageEpoch), read once. */
 let pageEpoch: Promise<number | undefined> | null = null;
 /** The same for Codex, which counts page loads of its own (codex.rs). */
@@ -305,6 +350,37 @@ let adopted: Promise<void> = Promise.resolve();
 let followToken = 0;
 /** Context windows by model id, learned from the results of earlier turns (WINDOWS_KEY). */
 let contextWindows: Record<string, number> = {};
+/**
+ * The agent began the turn on screen: Claude Code's init came, or Codex's
+ * turn/started. Before that there is nothing to interrupt, so Stop ends the
+ * turn at once (endTurnNow).
+ */
+let turnBegun = false;
+/** The turn's own message has gone to the process, which will run it whatever the page does next. */
+let lineHanded = false;
+
+/** A message written to Claude Code that it has not read yet. */
+interface InFlight {
+  /** Its transcript id. */
+  id: string;
+  /** The message that started the turn, already on screen. A queued one goes on screen when it is read. */
+  shown: boolean;
+  /** The words as they went out, for the run log. */
+  fullText: string;
+}
+
+/**
+ * What was written to Claude Code and not read yet, oldest first. It echoes
+ * each message as it reads it (--replay-user-messages), and that is when a
+ * queued one joins the transcript.
+ */
+let inFlight: InFlight[] = [];
+/** What each queued message needs to go out: its input, and the editor context when it was sent. */
+const queuedInputs = new Map<string, { input: AgentTurnInput; context: AgentEditorContext | null }>();
+/** A turn ended with queued messages unread. Claude Code runs them next, as a turn of their own. */
+let awaitingQueuedTurn = false;
+/** Lines go to Rust one at a time, so the process reads them in the order they were sent. */
+let writing: Promise<void> = Promise.resolve();
 
 function readPageEpoch(t: ClaudeTransport): Promise<number | undefined> {
   // Without it Rust judges by when the start arrives, which is still right
@@ -315,6 +391,28 @@ function readPageEpoch(t: ClaudeTransport): Promise<number | undefined> {
 
 /** Thrown when a start was overtaken by a new chat before it finished. */
 class TurnAbandoned extends Error {}
+
+/**
+ * The start of the process in spawnId while it is under way. Rust refuses a
+ * message for a process until its start is over, and a Stop leaves a starting
+ * process to finish, so the next message waits for it here.
+ */
+let starting: { id: string; up: Promise<string> } | null = null;
+
+/** The process `id`, once it has started. */
+function whenUp(id: string): Promise<string> | string {
+  return starting?.id === id ? starting.up : id;
+}
+
+/** Keep `up`, the start of the process `id`, for whenUp until it is over. */
+function trackStart(id: string, up: Promise<string>): Promise<string> {
+  starting = { id, up };
+  const over = () => {
+    if (starting?.up === up) starting = null;
+  };
+  up.then(over, over);
+  return up;
+}
 
 /** Why a Codex chat takes no code folder: Codex has no reads the app can fence to one. */
 export const CODEX_NO_FOLDERS = 'Code folders work with Claude Code only';
@@ -358,7 +456,7 @@ function notifyNow(): void {
 }
 
 function set(next: Partial<ClaudeAgentSnapshot>, options: { immediate?: boolean } = {}): void {
-  snapshot = withFolderFlags({ ...snapshot, ...next });
+  snapshot = withDerivedFlags({ ...snapshot, ...next });
   schedulePersist();
   if (options.immediate) {
     notifyNow();
@@ -389,13 +487,44 @@ function agentMayHoldFolderData(): boolean {
   return agentReadsFolders() || snapshot.chat.readFolders;
 }
 
-/** The folder flags follow the process, which lives in module variables rather than in the snapshot. */
-function withFolderFlags(state: ClaudeAgentSnapshot): ClaudeAgentSnapshot {
+/**
+ * Whether a message sent now can go straight to the running Claude Code
+ * turn, which reads it when its current step ends. Only once the turn's own
+ * message is out, so the order holds, and only while the process runs what
+ * the chat has picked: a new model, effort or folder needs a new process,
+ * so such a message waits for the turn to end.
+ */
+function canSteer(state: ClaudeAgentSnapshot = snapshot): boolean {
+  return (
+    !!spawnId &&
+    processAgent === 'claude-code' &&
+    state.chat.agent === 'claude-code' &&
+    (state.session.status === 'working' || state.session.status === 'starting') &&
+    lineHanded &&
+    !stopRequested &&
+    processModel === state.model &&
+    processEffort === state.effort &&
+    sameFolderSet(processFolders, folderPaths(state.chat.folders))
+  );
+}
+
+/** Flags that follow the process, which lives in module variables rather than in the snapshot. */
+function withDerivedFlags(state: ClaudeAgentSnapshot): ClaudeAgentSnapshot {
   const foldersLive = agentReadsFolders();
   // A Codex chat never sends its folders anywhere, so none is waiting to be read.
   const foldersPending = state.chat.agent !== 'codex' && hasUnreadFolder(state.chat.folders, state.chat.ranFolders);
-  if (state.foldersLive === foldersLive && state.foldersPending === foldersPending) return state;
-  return { ...state, foldersLive, foldersPending };
+  const working = state.session.status === 'working' || state.session.status === 'starting';
+  const stopping = working && stopRequested;
+  const steerable = canSteer(state);
+  if (
+    state.foldersLive === foldersLive &&
+    state.foldersPending === foldersPending &&
+    state.stopping === stopping &&
+    state.steerable === steerable
+  ) {
+    return state;
+  }
+  return { ...state, foldersLive, foldersPending, stopping, steerable };
 }
 
 /** A process of the chat on screen can read a folder, which marks the chat for as long as it exists. */
@@ -410,9 +539,9 @@ function commitRanFolders(paths: string[]): void {
   set({ chat: { ...chat, ranFolders: paths } }, { immediate: true });
 }
 
-/** For a change to the process that no set() follows. */
-function refreshFolderFlags(): void {
-  const next = withFolderFlags(snapshot);
+/** Derives the flags again after a change to the process or the stop that no set() follows. */
+function refreshFlags(): void {
+  const next = withDerivedFlags(snapshot);
   if (next === snapshot) return;
   snapshot = next;
   schedulePersist();
@@ -493,6 +622,8 @@ interface Persisted {
   v: 1;
   sessionId: string | null;
   resolvedModel: string | null;
+  /** What was picked when resolvedModel was reported. Missing in older saves. */
+  resolvedPick?: string | null;
   spawnId: string | null;
   /** Which CLI the running process is. Missing in older saves, which only knew Claude Code. */
   processAgent?: AgentKind | null;
@@ -528,6 +659,7 @@ function persistNow(): Promise<void> {
     v: 1,
     sessionId: session.sessionId,
     resolvedModel: session.model,
+    resolvedPick: session.modelPick,
     spawnId,
     processAgent,
     processModel,
@@ -573,6 +705,8 @@ function saveChat(): Promise<void> {
     projectName: chat.projectName,
     title,
     model: session.model,
+    pickedModel: chat.agent === 'codex' ? snapshot.codexModel : snapshot.model,
+    ...(session.modelPick ? { modelPick: session.modelPick } : {}),
     createdAt: chat.createdAt ?? now,
     updatedAt: chatUpdatedAt(session.items, now),
     items: slimForStorage(session.items),
@@ -634,12 +768,17 @@ function hydrate(): void {
     });
   }
   const available = !!getTransport();
-  const storedModel = readStorage(MODEL_KEY) as ClaudeModelChoice | null;
-  const model = storedModel && MODELS.includes(storedModel) ? storedModel : 'default';
+  // The chat put back on screen keeps the model it was on. A new one starts
+  // on the default (newChat).
+  const storedModel = readStorage(MODEL_KEY);
+  const renamed = storedModel ? (RENAMED_MODELS[storedModel] ?? (storedModel as ClaudeModelChoice)) : null;
+  const model = renamed && MODELS.includes(renamed) ? renamed : DEFAULT_CLAUDE_MODEL;
   const storedEffort = readStorage(EFFORT_KEY) as ClaudeEffortChoice | null;
   const effort = storedEffort && EFFORTS.includes(storedEffort) ? storedEffort : DEFAULT_CLAUDE_EFFORT;
+  // 'default' is saved by name, so a pick of Codex's own default is not
+  // taken for nothing picked.
   const storedCodexModel = readStorage(CODEX_MODEL_KEY);
-  const codexModel = storedCodexModel && CODEX_MODEL_ID.test(storedCodexModel) ? storedCodexModel : 'default';
+  const codexModel = storedCodexModel && CODEX_MODEL_ID.test(storedCodexModel) ? storedCodexModel : DEFAULT_CODEX_MODEL;
   const storedCodexEffort = readStorage(CODEX_EFFORT_KEY) as CodexEffortChoice | null;
   const codexEffort =
     storedCodexEffort && CODEX_EFFORTS.includes(storedCodexEffort) ? storedCodexEffort : DEFAULT_CODEX_EFFORT;
@@ -664,6 +803,7 @@ function hydrate(): void {
         ...INITIAL_AGENT_STATE,
         sessionId: persisted.sessionId,
         model: persisted.resolvedModel,
+        modelPick: typeof persisted.resolvedPick === 'string' ? persisted.resolvedPick : null,
         // Whatever was running is not known to be running any more; adopt()
         // below puts it back if the process outlived the reload.
         items: markExited({ ...INITIAL_AGENT_STATE, status: 'stopped', items: persisted.items }, Date.now()).items,
@@ -691,12 +831,14 @@ function hydrate(): void {
     chat = { ...chat, id: newChatId(), createdAt: session.items[0]?.at ?? Date.now() };
   }
 
-  snapshot = withFolderFlags({
+  snapshot = withDerivedFlags({
     ...snapshot,
     available,
     model,
+    startModel: DEFAULT_CLAUDE_MODEL,
     effort,
     codexModel,
+    startCodexModel: DEFAULT_CODEX_MODEL,
     codexEffort,
     newChatAgent,
     session,
@@ -772,6 +914,10 @@ async function adoptClaude(
     processModel = model;
     processEffort = effort;
     processFolders = sanitizePaths(mine.folders) ?? savedFolders;
+    // A turn this page did not see begin counts as begun, so Stop asks it to
+    // wind down before anything is killed.
+    turnBegun = mine.busy;
+    lineHanded = mine.busy;
     const { chat } = snapshot;
     set({
       chat: {
@@ -813,6 +959,8 @@ async function adoptCodex(id: string | null, gen: number): Promise<void> {
     processModel = null;
     processEffort = null;
     processFolders = [];
+    turnBegun = mine.busy;
+    lineHanded = mine.busy;
     setSession(
       {
         ...snapshot.session,
@@ -866,8 +1014,13 @@ function clearInterruptTimer(): void {
   }
 }
 
-function modelArg(choice: ClaudeModelChoice): string | undefined {
-  return choice === 'default' ? undefined : choice;
+/**
+ * The --model a start passes. A new conversation with none runs the account's
+ * default. A resumed one with none stays on the model its last turn ran on, so
+ * a resume names 'default', which Claude Code takes as the account's default.
+ */
+function modelArg(choice: ClaudeModelChoice, resuming: boolean): string | undefined {
+  return choice === 'default' && !resuming ? undefined : choice;
 }
 
 // ---------------------------------------------------------------------------
@@ -888,23 +1041,37 @@ const FILE_RESULT_CHARS = 2000;
 /** The turn's tool names by tool_use id, since a result names only the id. */
 const recordedTools = new Map<string, string>();
 
-function startRecorder(input: AgentTurnInput): void {
+function startRecorder(text: string, pictures: number): void {
   finishRecorder('cancelled');
   recordedTools.clear();
   const codex = snapshot.chat.agent === 'codex';
   const chosen = codex ? snapshot.codexModel : snapshot.model;
+  // The model reported for another pick is not the one this turn runs on.
+  const model = (codex ? codexTurnChoice().model : null) ?? reportedModelFor(snapshot.session, chosen);
   try {
     recorder = new OperationRecorder({
       mode: codex ? 'codex' : 'claude-code',
       provider: codex ? 'codex' : 'claude-code',
       providerLabel: codex ? 'Codex' : 'Claude',
-      model: snapshot.session.model ?? (chosen === 'default' ? undefined : chosen),
-      instruction: input.text,
-      screenshotCount: input.images?.length ?? 0,
+      model: model ?? (chosen === 'default' ? undefined : chosen),
+      instruction: text,
+      screenshotCount: pictures,
     });
   } catch {
     recorder = null;
   }
+}
+
+/**
+ * A turn Claude Code begins on its own, for a queued message it had not read
+ * when the last turn ended, gets a run log entry of its own like any other.
+ */
+function beginQueuedRecord(): void {
+  const head = inFlight[0];
+  if (recorder || !head || head.shown) return;
+  const item = snapshot.queue.find((entry) => entry.id === head.id);
+  startRecorder(item?.text ?? '', item?.attachments.length ?? 0);
+  recordSent(head.fullText);
 }
 
 /**
@@ -950,6 +1117,15 @@ function recordCodex(method: string, params: unknown): void {
 function recordSent(fullText: string): void {
   try {
     recorder?.message('app-to-provider', 'Message sent', { detail: fullText });
+  } catch {
+    // The log is for looking back; the turn goes ahead without it.
+  }
+}
+
+/** A message sent while the turn runs, which the agent reads later. */
+function recordQueued(fullText: string): void {
+  try {
+    recorder?.message('app-to-provider', 'Message queued', { detail: fullText });
   } catch {
     // The log is for looking back; the turn goes ahead without it.
   }
@@ -1017,10 +1193,17 @@ function finishRecorder(status: Exclude<OperationStatus, 'running'>, error?: { c
 // Events from the process
 // ---------------------------------------------------------------------------
 
-/** The turn ends here, as Stopped, without anything having been sent for it. */
+/**
+ * The turn ends here, as Stopped, without anything having been sent for it.
+ * A message held since Stop was pressed goes next.
+ */
 function stoppedBeforeSending(): void {
   stopRequested = false;
   lastTurn = null;
+  inFlight = [];
+  lineHanded = false;
+  turnBegun = false;
+  awaitingQueuedTurn = false;
   clearInterruptTimer();
   const now = Date.now();
   setSession(
@@ -1032,6 +1215,7 @@ function stoppedBeforeSending(): void {
     { immediate: true }
   );
   finishRecorder('cancelled');
+  void sendNextHeld();
 }
 
 function onEvent(event: ClaudeTransportEvent): void {
@@ -1052,11 +1236,31 @@ function onEvent(event: ClaudeTransportEvent): void {
     } catch {
       return;
     }
+    if (!isObject(message)) return;
+    // Claude Code echoes each message as it reads it (--replay-user-messages):
+    // the turn's own right after its init, a queued one once a step ends.
+    if (message.type === 'user' && message.isReplay === true) {
+      turnBegun = true;
+      const read = inFlight.shift();
+      if (read && !read.shown) readQueued(read, now);
+      return;
+    }
+    const isInit = message.type === 'system' && message.subtype === 'init';
+    if (isInit) {
+      turnBegun = true;
+      if (awaitingQueuedTurn) beginQueuedRecord();
+    }
     recordStream(message);
-    const isResult = isObject(message) && message.type === 'result';
-    const next = reduceStreamMessage(snapshot.session, message, now, { folders: snapshot.chat.folders, contextWindows });
+    const isResult = message.type === 'result';
+    let next = reduceStreamMessage(snapshot.session, message, now, { folders: snapshot.chat.folders, contextWindows });
+    // Each turn's init names the model, for the pick this process was started on.
+    if (isInit && typeof message.model === 'string' && message.model) next = { ...next, modelPick: processModel };
     learnWindow(next.context);
-    if (isResult && isObject(message)) {
+    // A turn this page never started: messages queued before a reload, which
+    // the process still had.
+    if (isInit && next.status === 'ready') next = { ...next, status: 'working', turnStartedAt: now };
+    let sendHeld = false;
+    if (isResult) {
       clearInterruptTimer();
       const stopped = /^abort|interrupt/i.test(String(message.terminal_reason ?? ''));
       const failed = !stopped && (message.is_error === true || message.subtype !== 'success');
@@ -1066,7 +1270,11 @@ function onEvent(event: ClaudeTransportEvent): void {
       if (failed && lastTurn?.resumedFrom && /no conversation found/i.test(explanation)) {
         if (stopRequested) {
           // Stopped while the missing conversation was being looked for.
-          // Nothing ran, and the next message starts a fresh one.
+          // Nothing ran, and the next message starts a fresh one, on a
+          // process of its own: this one quits right after.
+          const old = spawnId;
+          dropProcess();
+          if (old) stopProcess(old, 'claude-code');
           setSession({ ...snapshot.session, sessionId: null, context: null }, { immediate: true });
           stoppedBeforeSending();
           return;
@@ -1080,8 +1288,22 @@ function onEvent(event: ClaudeTransportEvent): void {
       );
       stopRequested = false;
       lastTurn = null;
+      // The turn's own message was read with it, whether or not its echo came.
+      while (inFlight[0]?.shown) inFlight.shift();
+      turnBegun = false;
+      if (inFlight.length) {
+        // Claude Code reads the queued messages next, in a turn of their own.
+        awaitingQueuedTurn = true;
+        next = { ...next, status: 'working', turnStartedAt: now };
+      } else {
+        lineHanded = false;
+        // Held messages go now, a stopped turn's too: Stop took back what was
+        // queued when it was pressed, so these were sent after it.
+        sendHeld = true;
+      }
     }
     setSession(next, { immediate: isResult });
+    if (sendHeld) void sendNextHeld();
     // A summary leaves the count unknown until the next call; Claude Code's
     // estimate of what is left fills the gap at once.
     const t = getTransport();
@@ -1096,6 +1318,11 @@ function onEvent(event: ClaudeTransportEvent): void {
   const tail = event.stderrTail?.length ? event.stderrTail : stderrTail;
   dropProcess();
   clearInterruptTimer();
+  // Queued messages it had not read go to the next process.
+  requeueSent();
+  turnBegun = false;
+  lineHanded = false;
+  awaitingQueuedTurn = false;
   if (wasWorking && !stopRequested && lastTurn?.resumedFrom && /no conversation found/i.test(tail.join('\n'))) {
     void retryWithoutResume();
     return;
@@ -1112,6 +1339,9 @@ function onEvent(event: ClaudeTransportEvent): void {
   stopRequested = false;
   lastTurn = null;
   setSession(session, { immediate: true });
+  // What was queued was meant to go once the agent was free, and it is now.
+  // After a Stop, the queue holds only what was sent after the press.
+  if (wasWorking) void sendNextHeld();
 }
 
 /**
@@ -1131,10 +1361,12 @@ function onCodexEvent(event: CodexTransportEvent): void {
 
   if (event.kind === 'notification') {
     recordCodex(event.method, event.params);
+    if (event.method === 'turn/started') turnBegun = true;
     const ended = event.method === 'turn/completed';
     const next = reduceCodexNotification(snapshot.session, event.method, event.params, now, {
       threadId: snapshot.session.sessionId,
     });
+    let sendHeld = false;
     if (ended) {
       clearInterruptTimer();
       const turn = isObject(event.params) && isObject(event.params.turn) ? event.params.turn : null;
@@ -1144,17 +1376,26 @@ function onCodexEvent(event: CodexTransportEvent): void {
         status === 'interrupted' ? 'cancelled' : failed ? 'error' : 'success',
         failed ? { code: 'turn-failed', message: String((isObject(turn?.error) && turn.error.message) || 'Codex reported an error') } : undefined
       );
+      // Codex reads nothing mid-turn here, so the queue goes out turn by turn,
+      // after a stopped turn too (Stop took back what was queued before it).
+      sendHeld = true;
       stopRequested = false;
+      turnBegun = false;
+      lineHanded = false;
     }
     setSession(next, { immediate: ended });
+    if (sendHeld) void sendNextHeld();
     return;
   }
 
   if (event.kind === 'turnFailed') {
     clearInterruptTimer();
     stopRequested = false;
+    turnBegun = false;
+    lineHanded = false;
     setSession(failCodexTurn(snapshot.session, event.message, now), { immediate: true });
     finishRecorder('error', { code: 'turn-refused', message: event.message });
+    void sendNextHeld();
     return;
   }
 
@@ -1163,6 +1404,8 @@ function onCodexEvent(event: CodexTransportEvent): void {
   const tail = event.stderrTail?.length ? event.stderrTail : stderrTail;
   dropProcess();
   clearInterruptTimer();
+  turnBegun = false;
+  lineHanded = false;
   let session = markExited(snapshot.session, now);
   if (wasWorking && stopRequested) {
     session = appendNotice(session, { id: `notice-stopped-${now}`, tone: 'info', text: 'Stopped' }, now);
@@ -1175,6 +1418,7 @@ function onCodexEvent(event: CodexTransportEvent): void {
   stopRequested = false;
   lastTurn = null;
   setSession(session, { immediate: true });
+  if (wasWorking) void sendNextHeld();
 }
 
 /**
@@ -1189,6 +1433,10 @@ async function retryWithoutResume(): Promise<void> {
   const old = spawnId;
   dropProcess();
   if (old) void t.stop(old).catch(() => {});
+  // Queued messages the old process had not read go to the new one, after the turn's own.
+  requeueSent();
+  lineHanded = false;
+  turnBegun = false;
   if (stopRequested) {
     stoppedBeforeSending();
     return;
@@ -1213,10 +1461,16 @@ async function retryWithoutResume(): Promise<void> {
       stoppedBeforeSending();
       return;
     }
-    lastTurn = { line: turn.line, resumedFrom: null };
+    lastTurn = { ...turn, resumedFrom: null };
     const granted = processFolders ?? [];
-    await t.send(id, turn.line);
-    if (gen === generation && token === turnToken) commitRanFolders(granted);
+    inFlight.push({ id: 'retry', shown: true, fullText: turn.fullText });
+    lineHanded = true;
+    await writeLine(t, id, turn.line);
+    if (gen === generation && token === turnToken) {
+      commitRanFolders(granted);
+      refreshFlags();
+      void flushHeld();
+    }
   } catch (error) {
     if (error instanceof TurnAbandoned || gen !== generation || token !== turnToken) return;
     if (id && spawnId !== id) return;
@@ -1248,7 +1502,7 @@ async function ensureProcess(t: ClaudeTransport): Promise<string> {
     if (oldAgent === 'codex') await getCodexTransport()?.stop(old).catch(() => {});
     else await t.stop(old).catch(() => {});
   }
-  if (spawnId) return spawnId;
+  if (spawnId) return whenUp(spawnId);
   await ensureListener(t);
   const epoch = await readPageEpoch(t);
   // A reload's adoption can land during those waits. That process is checked
@@ -1264,13 +1518,19 @@ async function ensureProcess(t: ClaudeTransport): Promise<string> {
   processEffort = snapshot.effort;
   processFolders = wanted;
   stderrTail = [];
+  return trackStart(id, startProcess(t, id, wanted, epoch));
+}
+
+/** ensureProcess's start of Claude Code as the process `id`, with the folders `wanted`. */
+async function startProcess(t: ClaudeTransport, id: string, wanted: string[], epoch: number | undefined): Promise<string> {
   let info: ClaudeStartInfo | undefined;
+  const resume = snapshot.session.sessionId ?? undefined;
   try {
     info = await t.start({
       spawnId: id,
-      model: modelArg(snapshot.model),
+      model: modelArg(snapshot.model, Boolean(resume)),
       effort: snapshot.effort,
-      resume: snapshot.session.sessionId ?? undefined,
+      resume,
       pageEpoch: epoch,
       ...(wanted.length ? { folders: wanted } : {}),
     });
@@ -1279,8 +1539,9 @@ async function ensureProcess(t: ClaudeTransport): Promise<string> {
     throw error;
   }
   if (spawnId !== id) {
-    // A new chat came in while this process was starting. Rust may not have
-    // known the id yet when that chat tried to stop it, so stop it here.
+    // A new chat, or a message on another model, replaced this process while
+    // it was starting. Rust may not have known the id yet when it was told to
+    // stop, so stop it here.
     void t.stop(id).catch(() => {});
     throw new TurnAbandoned();
   }
@@ -1290,7 +1551,7 @@ async function ensureProcess(t: ClaudeTransport): Promise<string> {
   processFolders = wanted.filter((path) => !missing.has(path));
   if (processFolders.length) markReadFolders();
   if (missing.size) dropMissingFolders(missing);
-  else refreshFolderFlags();
+  else refreshFlags();
   // Asked before the turn's message goes out, so the message is the last line
   // Rust's duplicate check compares an IPC retry with.
   await askContextUsage(t, id);
@@ -1303,15 +1564,17 @@ function codexModelArg(): string | undefined {
 }
 
 /**
- * The model and effort a Codex turn goes out with. The effort is the one
- * picked, or the highest the model has below it: Codex refuses a level a
- * model does not take, and its models differ.
+ * The model and effort a Codex turn goes out with. Codex's default goes by
+ * name too, once detection has listed it: Codex keeps a turn's model for the
+ * turns after it, so a turn that names none stays on the last one asked for.
+ * The effort is the one picked, or the highest the model has below it: Codex
+ * refuses a level a model does not take, and its models differ.
  */
 function codexTurnChoice(): { model?: string; effort: CodexEffortChoice } {
-  const model = codexModelArg();
+  const picked = codexModelArg();
   const models = snapshot.codexDetection.result?.models ?? [];
-  const entry = model ? models.find((candidate) => candidate.id === model) : models.find((candidate) => candidate.isDefault);
-  return { model, effort: clampCodexEffort(snapshot.codexEffort, entry?.efforts ?? []) };
+  const entry = picked ? models.find((candidate) => candidate.id === picked) : models.find((candidate) => candidate.isDefault);
+  return { model: picked ?? entry?.id, effort: clampCodexEffort(snapshot.codexEffort, entry?.efforts ?? []) };
 }
 
 /**
@@ -1325,7 +1588,7 @@ async function ensureCodexProcess(t: CodexTransport): Promise<string> {
     dropProcess();
     await getTransport()?.stop(old).catch(() => {});
   }
-  if (spawnId) return spawnId;
+  if (spawnId) return whenUp(spawnId);
   // Each turn's effort is held to its model's levels, which only detection
   // lists, and Codex hands a level the model lacks to the API as it is.
   if (!snapshot.codexDetection.result) await detectCodex();
@@ -1339,7 +1602,13 @@ async function ensureCodexProcess(t: CodexTransport): Promise<string> {
   processEffort = null;
   processFolders = [];
   stderrTail = [];
+  return trackStart(id, startCodexProcess(t, id, epoch));
+}
+
+/** ensureCodexProcess's start of Codex as the process `id`, on the chat's conversation. */
+async function startCodexProcess(t: CodexTransport, id: string, epoch: number | undefined): Promise<string> {
   const resume = snapshot.session.sessionId ?? undefined;
+  const pick = snapshot.codexModel;
   let info: CodexStartInfo;
   try {
     info = await t.start({ spawnId: id, model: codexModelArg(), resume, pageEpoch: epoch });
@@ -1352,7 +1621,11 @@ async function ensureCodexProcess(t: CodexTransport): Promise<string> {
     throw new TurnAbandoned();
   }
   const now = Date.now();
-  let session: AgentSessionState = { ...snapshot.session, sessionId: info.threadId, model: info.model ?? snapshot.session.model };
+  let session: AgentSessionState = {
+    ...snapshot.session,
+    sessionId: info.threadId,
+    ...(info.model ? { model: info.model, modelPick: pick } : {}),
+  };
   if (resume && !info.resumed) {
     // Codex keeps no conversation forever. The reading was of the one that is gone.
     session = appendNotice(
@@ -1381,7 +1654,7 @@ async function ensureCodexProcess(t: CodexTransport): Promise<string> {
   } catch {
     // The log is for looking back.
   }
-  refreshFolderFlags();
+  refreshFlags();
   return id;
 }
 
@@ -1408,6 +1681,11 @@ async function sendCodexTurn(
     recordSent(fullText);
     lastTurn = null;
     const { model, effort } = codexTurnChoice();
+    // The chat runs on the model its turn names, from this turn on.
+    if (model && (snapshot.session.model !== model || snapshot.session.modelPick !== snapshot.codexModel)) {
+      setSession({ ...snapshot.session, model, modelPick: snapshot.codexModel }, { immediate: true });
+    }
+    lineHanded = true;
     await t.send(id, { text: fullText, images: input.images ?? [], model, effort });
   } catch (error) {
     if (error instanceof TurnAbandoned || gen !== generation || token !== turnToken) return;
@@ -1421,7 +1699,7 @@ function dropMissingFolders(missing: Set<string>): void {
   const { chat } = snapshot;
   const gone = chat.folders.filter((folder) => missing.has(folder.path));
   if (!gone.length) {
-    refreshFolderFlags();
+    refreshFlags();
     return;
   }
   const now = Date.now();
@@ -1445,6 +1723,11 @@ function failTurn(error: unknown): void {
     dropProcess();
     stopProcess(dead, agent);
   }
+  // Anything queued stays queued, and goes out after the next turn that starts.
+  requeueSent();
+  lineHanded = false;
+  turnBegun = false;
+  awaitingQueuedTurn = false;
   const now = Date.now();
   setSession(
     appendNotice(markExited(snapshot.session, now), { id: `notice-send-${now}`, tone: 'error', text: message }, now),
@@ -1454,6 +1737,43 @@ function failTurn(error: unknown): void {
   lastTurn = null;
 }
 
+/** What the editor says the message is about: what is open and selected as it is sent. */
+function readContext(input: AgentTurnInput): AgentEditorContext | null {
+  try {
+    return input.skipContext ? null : (contextProvider?.() ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** One line to Rust, after every line before it, so the process reads them in the order they were sent. */
+function writeLine(t: ClaudeTransport, id: string, line: string): Promise<void> {
+  const next = writing.then(() => t.send(id, line));
+  writing = next.catch(() => {});
+  return next;
+}
+
+/** The words Claude reads for a message, and the stdin line that carries them. */
+function claudeLine(
+  input: AgentTurnInput,
+  context: AgentEditorContext | null,
+  folderLine: string | null,
+  granted: string[]
+): { fullText: string; line: string } {
+  const own =
+    typeof input.preface === 'function'
+      ? input.preface(snapshot.chat.folders.filter((folder) => granted.includes(folder.path)))
+      : input.preface;
+  const preface = [folderLine, own?.trim()].filter(Boolean).join('\n\n');
+  const fullText = composeTurnText({ context, preface, text: input.text });
+  return { fullText, line: encodeUserMessage(fullText, input.images ?? []) };
+}
+
+/**
+ * A message for the chat. Between turns it starts one. While the agent
+ * works it joins the queue: Claude Code is handed it at once when it can
+ * read it mid-turn (canSteer), and anything else waits for the turn to end.
+ */
 async function send(input: AgentTurnInput): Promise<void> {
   hydrate();
   const codex = snapshot.chat.agent === 'codex';
@@ -1463,15 +1783,24 @@ async function send(input: AgentTurnInput): Promise<void> {
   }
   const { status } = snapshot.session;
   if (status === 'working' || status === 'starting') {
-    throw new Error('The agent is still working. Stop it before sending another message');
+    queueMessage(input);
+    return;
   }
+  await startTurn(t, input, readContext(input));
+}
 
-  let context: AgentEditorContext | null = null;
-  try {
-    context = input.skipContext ? null : (contextProvider?.() ?? null);
-  } catch {
-    context = null;
-  }
+/**
+ * Begin a turn with `input`: on screen at once, then to the process once it
+ * is up. `context` is what the editor said when the user sent it, which for
+ * a queued message was before the last turn ran.
+ */
+async function startTurn(
+  t: ClaudeTransport,
+  input: AgentTurnInput,
+  context: AgentEditorContext | null,
+  itemId?: string
+): Promise<void> {
+  const codex = snapshot.chat.agent === 'codex';
   const now = Date.now();
   // Whether the conversation has run a turn before, for the folder line once
   // the process is known.
@@ -1480,6 +1809,7 @@ async function send(input: AgentTurnInput): Promise<void> {
   // message is about. A first message sent without the context has its
   // project from newChat.
   const { chat } = snapshot;
+  const userId = itemId ?? `u-${now}-${turnSeq++}`;
   set(
     {
       chat: {
@@ -1489,20 +1819,19 @@ async function send(input: AgentTurnInput): Promise<void> {
         projectId: context?.projectId ?? chat.projectId,
         projectName: context?.projectId ? context.projectName : chat.projectName,
       },
-      session: appendUserTurn(
-        snapshot.session,
-        { id: `u-${now}-${turnSeq++}`, text: input.text, attachments: input.images?.length ?? 0 },
-        now
-      ),
+      session: appendUserTurn(snapshot.session, { id: userId, text: input.text, attachments: input.images?.length ?? 0 }, now),
       folderNotice: null,
     },
     { immediate: true }
   );
   stopRequested = false;
   clearInterruptTimer();
+  turnBegun = false;
+  lineHanded = false;
+  awaitingQueuedTurn = false;
   turnToken += 1;
   const token = turnToken;
-  startRecorder(input);
+  startRecorder(input.text, input.images?.length ?? 0);
 
   const gen = generation;
   if (codex) {
@@ -1526,17 +1855,18 @@ async function send(input: AgentTurnInput): Promise<void> {
     // still leaves the line for the next one.
     const granted = processFolders ?? [];
     const folderLine = folderChangeNote(snapshot.chat.ranFolders, granted, continuing);
-    const own =
-      typeof input.preface === 'function'
-        ? input.preface(snapshot.chat.folders.filter((folder) => granted.includes(folder.path)))
-        : input.preface;
-    const preface = [folderLine, own?.trim()].filter(Boolean).join('\n\n');
-    const fullText = composeTurnText({ context, preface, text: input.text });
-    const line = encodeUserMessage(fullText, input.images ?? []);
+    const { fullText, line } = claudeLine(input, context, folderLine, granted);
     recordSent(fullText);
-    lastTurn = { line, resumedFrom: snapshot.session.sessionId };
-    await t.send(id, line);
-    if (gen === generation && token === turnToken) commitRanFolders(granted);
+    lastTurn = { line, resumedFrom: snapshot.session.sessionId, fullText };
+    inFlight.push({ id: userId, shown: true, fullText });
+    lineHanded = true;
+    await writeLine(t, id, line);
+    if (gen === generation && token === turnToken) {
+      commitRanFolders(granted);
+      refreshFlags();
+      // Messages queued while the process was starting can go now, after this one.
+      void flushHeld();
+    }
   } catch (error) {
     if (error instanceof TurnAbandoned || gen !== generation || token !== turnToken) return;
     // The process died between starting and this write, and its exit event
@@ -1546,34 +1876,207 @@ async function send(input: AgentTurnInput): Promise<void> {
   }
 }
 
-async function stop(): Promise<void> {
+/** A message sent while the agent works joins the queue. */
+function queueMessage(input: AgentTurnInput): void {
+  const now = Date.now();
+  const pictures = input.attachments ?? [];
+  const last = snapshot.queue[snapshot.queue.length - 1];
+  // Rust drops a line that repeats the last one within a second as an IPC
+  // retry, so the same words twice in a moment would wait forever.
+  if (last && last.text === input.text && last.attachments.length === pictures.length && now - last.at < REPEAT_WINDOW_MS) {
+    return;
+  }
+  if (snapshot.queue.length >= MAX_QUEUE) {
+    throw new Error(`The agent has ${MAX_QUEUE} messages waiting. Send more once it has read some`);
+  }
+  const id = `u-${now}-${turnSeq++}`;
+  queuedInputs.set(id, { input, context: readContext(input) });
+  set(
+    {
+      queue: [...snapshot.queue, { id, text: input.text, attachments: pictures, state: 'held', at: now }],
+      folderNotice: null,
+    },
+    { immediate: true }
+  );
+  void flushHeld();
+}
+
+/**
+ * Held messages go to the running Claude Code turn as soon as it can read
+ * them, oldest first. Claude Code takes each when its current step ends.
+ */
+async function flushHeld(): Promise<void> {
   const t = getTransport();
-  const { status } = snapshot.session;
-  if (!t || (status !== 'working' && status !== 'starting')) return;
-  stopRequested = true;
+  while (t) {
+    const next = snapshot.queue.find((item) => item.state === 'held');
+    const id = spawnId;
+    if (!next || !id || !canSteer()) return;
+    const queued = queuedInputs.get(next.id);
+    if (!queued) {
+      set({ queue: snapshot.queue.filter((item) => item.id !== next.id) }, { immediate: true });
+      continue;
+    }
+    // The process runs the chat's folders (canSteer), so there is no change to tell it about.
+    const { fullText, line } = claudeLine(queued.input, queued.context, '', processFolders ?? []);
+    inFlight.push({ id: next.id, shown: false, fullText });
+    set({ queue: snapshot.queue.map((item) => (item.id === next.id ? { ...item, state: 'sent' as const } : item)) }, { immediate: true });
+    recordQueued(fullText);
+    try {
+      await writeLine(t, id, line);
+    } catch {
+      // The process is gone, and its exit puts the message back in line.
+      return;
+    }
+  }
+}
+
+/** Claude Code has read a queued message, so it moves into the transcript at that point. */
+function readQueued(entry: InFlight, now: number): void {
+  const item = snapshot.queue.find((candidate) => candidate.id === entry.id);
+  queuedInputs.delete(entry.id);
+  const newTurn = awaitingQueuedTurn;
+  awaitingQueuedTurn = false;
+  if (newTurn) {
+    beginQueuedRecord();
+  } else {
+    try {
+      recorder?.note('Claude Code read a queued message', clipText(item?.text ?? '', 200));
+    } catch {
+      // The log is for looking back.
+    }
+  }
+  const queue = snapshot.queue.filter((candidate) => candidate.id !== entry.id);
+  if (!item) {
+    set({ queue }, { immediate: true });
+    return;
+  }
+  set(
+    {
+      queue,
+      session: appendQueuedTurn(snapshot.session, { id: item.id, text: item.text, attachments: item.attachments.length }, now, newTurn),
+    },
+    { immediate: true }
+  );
+}
+
+/** The process that had them is gone, so queued messages it had not read wait to be sent again. */
+function requeueSent(): void {
+  inFlight = [];
+  if (!snapshot.queue.some((item) => item.state === 'sent')) return;
+  set({ queue: snapshot.queue.map((item) => (item.state === 'sent' ? { ...item, state: 'held' as const } : item)) }, { immediate: true });
+}
+
+/** The oldest held message goes out as a turn of its own, now that the last one is over. */
+async function sendNextHeld(): Promise<void> {
+  const t = getTransport();
+  const next = snapshot.queue.find((item) => item.state === 'held');
+  if (!t || !next) return;
+  const queued = queuedInputs.get(next.id);
+  queuedInputs.delete(next.id);
+  set({ queue: snapshot.queue.filter((item) => item.id !== next.id) }, { immediate: true });
+  if (!queued) return sendNextHeld();
+  await startTurn(t, queued.input, queued.context, next.id);
+}
+
+/** Forget the queue. The panel has put its words back in the box. */
+function dropQueue(): void {
+  queuedInputs.clear();
+  if (snapshot.queue.length) set({ queue: [] }, { immediate: true });
+}
+
+/**
+ * Take a held message back out of the queue. False for one Claude Code has
+ * already been handed, which nothing can take back.
+ */
+function unqueue(id: string): boolean {
+  hydrate();
+  const item = snapshot.queue.find((entry) => entry.id === id);
+  if (!item || item.state !== 'held') return false;
+  queuedInputs.delete(id);
+  set({ queue: snapshot.queue.filter((entry) => entry.id !== id) }, { immediate: true });
+  return true;
+}
+
+/**
+ * End the turn on screen now instead of waiting for the agent to wind it
+ * down. The process is killed when it may hold a message: the turn's own
+ * once it went out, or a queued one, which it would run next. Before then
+ * it is left to start, and the send gives up when it sees the token move.
+ * The conversation stays resumable either way. Stop took back what was
+ * queued when it was pressed, so a message held now was sent after the
+ * press, and it goes next.
+ */
+function endTurnNow(): void {
   const id = spawnId;
-  // No process yet: send() sees stopRequested once it is up, and holds the
-  // message back.
-  if (!id) return;
+  const agent = processAgent;
+  const kill = !!id && (lineHanded || turnBegun || inFlight.length > 0);
+  if (kill && id) {
+    dropProcess();
+    stopProcess(id, agent);
+  }
+  turnToken += 1;
+  clearInterruptTimer();
+  requeueSent();
+  stopRequested = false;
+  lastTurn = null;
+  lineHanded = false;
+  turnBegun = false;
+  awaitingQueuedTurn = false;
+  const now = Date.now();
+  const ended: AgentSessionState = kill
+    ? markExited(snapshot.session, now)
+    : { ...snapshot.session, status: spawnId ? 'ready' : 'stopped', turnStartedAt: null };
+  setSession(appendNotice(ended, { id: `notice-stopped-${now}`, tone: 'info', text: 'Stopped' }, now), { immediate: true });
+  finishRecorder('cancelled');
+  void sendNextHeld();
+}
+
+/**
+ * Stop the turn. A turn the agent has begun is asked to wind down, which
+ * keeps the process and the conversation warm, and is killed if it has not
+ * ended INTERRUPT_GRACE_MS later. Everything else ends at once: a second
+ * press, a turn the agent has not begun (an interrupt then has nothing to
+ * end, and the message would still run), and a turn with a queued message
+ * Claude Code holds, which it would run straight after the interrupt.
+ */
+async function stop(): Promise<void> {
+  const { status } = snapshot.session;
+  if (status !== 'working' && status !== 'starting') return;
+  const handedQueue = snapshot.queue.some((item) => item.state === 'sent');
+  dropQueue();
+  if (stopRequested || !turnBegun || handedQueue) {
+    endTurnNow();
+    return;
+  }
+  const id = spawnId;
+  if (!id) {
+    endTurnNow();
+    return;
+  }
+  stopRequested = true;
+  refreshFlags();
   const agent = processAgent;
   const token = turnToken;
-  clearInterruptTimer();
-  // Armed before the interrupt goes out, for this turn only: a turn that ends
-  // on its own clears the flag, and the next turn has another token.
+  const gen = generation;
+  // Armed once, for this turn only: a turn that ends on its own clears the
+  // flag, and the next turn has another token.
   interruptTimer = setTimeout(() => {
     interruptTimer = null;
-    if (spawnId === id && turnToken === token && stopRequested && snapshot.session.status === 'working') {
-      stopProcess(id, agent);
+    const { status: now } = snapshot.session;
+    if (gen === generation && turnToken === token && stopRequested && (now === 'working' || now === 'starting')) {
+      endTurnNow();
     }
   }, INTERRUPT_GRACE_MS);
   try {
     // Interrupting keeps the process, and so the conversation, warm.
-    if (agent === 'codex') await getCodexTransport()?.interrupt(id);
-    else await t.send(id, encodeInterrupt(`stop-${Date.now().toString(36)}`));
+    if (agent === 'codex') {
+      await getCodexTransport()?.interrupt(id);
+    } else {
+      const t = getTransport();
+      if (t) await writeLine(t, id, encodeInterrupt(`stop-${Date.now().toString(36)}`));
+    }
   } catch {
-    // Rust does not know the id yet (still starting) or the process is gone.
-    // In the first case send() holds the message back; in the second the exit
-    // event reports it.
+    // The process is gone, and its exit event reports it.
   }
 }
 
@@ -1585,10 +2088,15 @@ function leaveChat(): void {
   dropProcess();
   stopRequested = false;
   lastTurn = null;
+  inFlight = [];
+  lineHanded = false;
+  turnBegun = false;
+  awaitingQueuedTurn = false;
+  dropQueue();
   clearInterruptTimer();
   if (id) stopProcess(id, agent);
   finishRecorder('cancelled');
-  refreshFolderFlags();
+  refreshFlags();
 }
 
 /** The project open in the editor now, as the context provider reports it. */
@@ -1602,21 +2110,38 @@ function openProject(): { projectId: string; projectName: string | null } | null
 }
 
 /**
+ * The model a new Codex chat starts on: DEFAULT_CODEX_MODEL, unless the
+ * login's list is known and leaves it out. Codex refuses a model the login
+ * lacks, so that login gets Codex's own default.
+ */
+function defaultCodexModel(): CodexModelChoice {
+  const models = snapshot.codexDetection.result?.models ?? [];
+  return !models.length || models.some((model) => model.id === DEFAULT_CODEX_MODEL) ? DEFAULT_CODEX_MODEL : 'default';
+}
+
+/**
  * An empty chat, for `project` or else the project open now. The chat being
  * left is saved first, so Past chats has it. `folders` are the code folders it
  * starts with: the start screen's, or the chat's own when the panel's New chat
  * stays on the same project. None otherwise, and none for Codex. `agent` is
- * the CLI it talks to, the one picked last when it is not given.
+ * the CLI it talks to, the one picked last when it is not given. It runs on
+ * the default models, or on the start screen's picks when they are given.
  */
 async function newChat(
   project?: { projectId: string | null; projectName: string | null },
-  options: { folders?: AgentFolder[]; agent?: AgentKind } = {}
+  options: { folders?: AgentFolder[]; agent?: AgentKind; model?: ClaudeModelChoice; codexModel?: CodexModelChoice } = {}
 ): Promise<void> {
   hydrate();
   void saveChat();
   leaveChat();
   const target = project ?? openProject();
   const agent = options.agent && AGENT_KINDS.includes(options.agent) ? options.agent : snapshot.newChatAgent;
+  const model = options.model && MODELS.includes(options.model) ? options.model : DEFAULT_CLAUDE_MODEL;
+  const codexModel =
+    options.codexModel && CODEX_MODEL_ID.test(options.codexModel) ? options.codexModel : defaultCodexModel();
+  // Saved like a pick in the panel, so a relaunch puts this chat back on them.
+  writeStorage(MODEL_KEY, model);
+  writeStorage(CODEX_MODEL_KEY, codexModel);
   set(
     {
       session: { ...INITIAL_AGENT_STATE },
@@ -1628,6 +2153,11 @@ async function newChat(
         folders: agent === 'codex' ? [] : sanitizeFolders(options.folders ?? []),
       },
       folderNotice: null,
+      model,
+      codexModel,
+      // The next start screen offers the defaults again.
+      startModel: DEFAULT_CLAUDE_MODEL,
+      startCodexModel: defaultCodexModel(),
     },
     { immediate: true }
   );
@@ -1661,6 +2191,31 @@ function setChatAgent(agent: AgentKind): boolean {
 }
 
 /**
+ * The model a past Claude Code chat goes back to: the one picked for it, or,
+ * for a chat saved before picks were kept, the one its last turn ran, which
+ * Claude Code names at the start of every turn. With neither, the pick on
+ * screen stays.
+ */
+function savedClaudePick(record: AgentChatRecord): ClaudeModelChoice {
+  const picked = record.pickedModel ? (RENAMED_MODELS[record.pickedModel] ?? record.pickedModel) : null;
+  if (picked && MODELS.includes(picked as ClaudeModelChoice)) return picked as ClaudeModelChoice;
+  return claudeModelPickFor(record.model) ?? snapshot.model;
+}
+
+/**
+ * savedClaudePick for a Codex chat, from its pick alone. A Codex chat saved
+ * before picks were kept says only which model its conversation started on,
+ * and any turn since could have asked for another, so the pick on screen
+ * stays. GPT-6.2-Sol gives way to Codex's own default on a login that lacks
+ * it, as it does for a new chat.
+ */
+function savedCodexPick(record: AgentChatRecord): CodexModelChoice {
+  const picked = record.pickedModel && CODEX_MODEL_ID.test(record.pickedModel) ? record.pickedModel : null;
+  if (!picked) return snapshot.codexModel;
+  return picked === DEFAULT_CODEX_MODEL ? defaultCodexModel() : picked;
+}
+
+/**
  * Put a past chat on screen. The next message resumes its conversation.
  * False when it cannot be opened: a turn is running, or the chat is gone.
  */
@@ -1680,19 +2235,28 @@ async function openChat(id: string): Promise<boolean> {
   }
   const items = markExited({ ...INITIAL_AGENT_STATE, status: 'stopped', items: record.items }, Date.now()).items;
   const folders = sanitizeFolders(record.folders);
+  const agent = sanitizeAgent(record.agent);
+  // Back on its own model, which the next message runs on. Saved like a pick
+  // in the panel, so a relaunch keeps it.
+  const picks: Partial<Pick<ClaudeAgentSnapshot, 'model' | 'codexModel'>> =
+    agent === 'codex' ? { codexModel: savedCodexPick(record) } : { model: savedClaudePick(record) };
+  if (picks.model) writeStorage(MODEL_KEY, picks.model);
+  if (picks.codexModel) writeStorage(CODEX_MODEL_KEY, picks.codexModel);
   set(
     {
+      ...picks,
       session: {
         ...INITIAL_AGENT_STATE,
         sessionId: record.sessionId,
         model: record.model,
+        modelPick: typeof record.modelPick === 'string' ? record.modelPick : null,
         items,
         status: record.sessionId || items.length ? 'stopped' : 'idle',
         context: sanitizeContextUsage(record.context),
       },
       chat: {
         id: record.id,
-        agent: sanitizeAgent(record.agent),
+        agent,
         projectId: record.projectId,
         projectName: record.projectName,
         createdAt: record.createdAt,
@@ -1951,6 +2515,7 @@ async function detectCodex(force = false): Promise<CodexDetection | null> {
       codexDetectedAt = Date.now();
       noteCodexDetection(result, look);
       set({ codexDetection: { status: 'done', result, error: null } }, { immediate: true });
+      fallBackFromMissingModel();
       lookAgainAfterHelper('codex', result);
       return result;
     })
@@ -1974,10 +2539,38 @@ function setModel(model: ClaudeModelChoice): void {
 /** Takes effect on the next Codex turn, which says which model it wants. */
 function setCodexModel(model: CodexModelChoice): void {
   hydrate();
-  if (model !== 'default' && !CODEX_MODEL_ID.test(model)) return;
-  if (model === snapshot.codexModel) return;
-  writeStorage(CODEX_MODEL_KEY, model === 'default' ? null : model);
+  if (!CODEX_MODEL_ID.test(model) || model === snapshot.codexModel) return;
+  writeStorage(CODEX_MODEL_KEY, model);
   set({ codexModel: model }, { immediate: true });
+}
+
+/** The model the start screen's Claude Code chat begins on. The chat on screen keeps its own. */
+function setStartModel(model: ClaudeModelChoice): void {
+  hydrate();
+  if (!MODELS.includes(model) || model === snapshot.startModel) return;
+  set({ startModel: model }, { immediate: true });
+}
+
+/** setStartModel for a Codex chat. */
+function setStartCodexModel(model: CodexModelChoice): void {
+  hydrate();
+  if (!CODEX_MODEL_ID.test(model) || model === snapshot.startCodexModel) return;
+  set({ startCodexModel: model }, { immediate: true });
+}
+
+/**
+ * A login whose model list leaves out DEFAULT_CODEX_MODEL gets Codex's own
+ * default wherever that model was picked, since Codex would refuse the turn.
+ */
+function fallBackFromMissingModel(): void {
+  if (defaultCodexModel() !== 'default') return;
+  const swap = (model: CodexModelChoice) => (model === DEFAULT_CODEX_MODEL ? 'default' : model);
+  if (snapshot.codexModel === DEFAULT_CODEX_MODEL) writeStorage(CODEX_MODEL_KEY, 'default');
+  const codexModel = swap(snapshot.codexModel);
+  const startCodexModel = swap(snapshot.startCodexModel);
+  if (codexModel !== snapshot.codexModel || startCodexModel !== snapshot.startCodexModel) {
+    set({ codexModel, startCodexModel }, { immediate: true });
+  }
 }
 
 function setCodexEffort(effort: CodexEffortChoice): void {
@@ -2027,6 +2620,9 @@ export const claudeAgent = {
   setEffort,
   setCodexModel,
   setCodexEffort,
+  setStartModel,
+  setStartCodexModel,
+  unqueue,
   pickFolder,
   addFolder,
   removeFolder,

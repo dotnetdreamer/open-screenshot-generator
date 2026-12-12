@@ -15,6 +15,7 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
+  Clock,
   Crosshair,
   Folder,
   FolderPlus,
@@ -24,6 +25,7 @@ import {
   Loader2,
   Lock,
   MoreHorizontal,
+  Pencil,
   RefreshCw,
   Square,
   SquarePen,
@@ -56,6 +58,7 @@ import {
   CLAUDE_MODEL_CHOICES,
   type AgentContextUsage,
   type AgentItem,
+  type AgentQueuedMessage,
   type AgentKind,
   type ClaudeEffortChoice,
   type ClaudeModelChoice,
@@ -97,6 +100,8 @@ export interface AgentPanelHandlers {
   onAddFolder: () => void;
   /** Take a folder off the chat, by its path in view.folders. */
   onRemoveFolder: (path: string) => void;
+  /** Take a held message out of the queue, by its id in view.queue. The panel puts its words back in the box. */
+  onUnqueue: (id: string) => void;
 }
 
 interface AgentPanelProps {
@@ -118,6 +123,13 @@ let draftText = '';
 let draftAttachments: AgentAttachment[] = [];
 
 const MAX_ATTACHMENTS = 4;
+/** What the store's queue holds at most (MAX_QUEUE in store.ts). */
+const MAX_QUEUED = 10;
+/**
+ * A second click on Stop this soon after a Send is the second click of a
+ * double click on Send: Stop takes Send's place the moment a message goes out.
+ */
+const STOP_AFTER_SEND_MS = 500;
 /** More tool calls in a row than this fold behind a "show all" row. */
 const VISIBLE_STEPS = 4;
 
@@ -558,6 +570,8 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
   const [announcement, setAnnouncement] = useState('');
   /** The folder notice last read out. One already on screen at mount is not read again. */
   const lastNotice = useRef(view.folderNotice);
+  /** When this panel last sent a message, for STOP_AFTER_SEND_MS. */
+  const lastSendAt = useRef(0);
 
   useEffect(() => {
     draftText = text;
@@ -578,9 +592,21 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
     readiness === 'sandboxed' ||
     readiness === 'broken';
   const blocked = !view.available || offline || (needsSetup && readiness !== 'broken');
-  // A folder the agent was not started with is worth a message on its own.
+  const hasDraft = text.trim().length > 0 || attachments.length > 0;
+  const queueFull = working && view.queue.length >= MAX_QUEUED;
+  // Messages Stop or Edit put back in the box keep all their pictures, so the
+  // box can hold more than a message takes until some are removed.
+  const extraPictures = Math.max(0, attachments.length - MAX_ATTACHMENTS);
+  const tooManyNote = extraPictures
+    ? `A message can have up to ${MAX_ATTACHMENTS} screenshots. Remove ${extraPictures} to send`
+    : null;
+  // Between turns, a folder the agent was not started with is worth a message
+  // on its own. While the agent works, the button stays Stop until something
+  // is typed or attached.
   const canSend =
-    !blocked && !working && !attaching && (text.trim().length > 0 || attachments.length > 0 || view.foldersPending);
+    !blocked && !attaching && !queueFull && !extraPictures && (working ? hasDraft : hasDraft || view.foldersPending);
+  // While the agent works, Send takes Stop's place once there is something to send.
+  const showStop = working && !hasDraft;
   const picking = view.folderPicking || pickAsked;
   // Access to a folder ends with its process, which a running turn still needs.
   const removeLocked = blocked || working;
@@ -721,13 +747,13 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
   const codexEffortMenu = codexEfforts.length
     ? CODEX_EFFORT_CHOICES.filter((choice) => codexEfforts.includes(choice.value))
     : CODEX_EFFORT_CHOICES;
-  // The header's line is about 30 characters wide in a default dock, so the
-  // picker's "Your default model" loses its first word here.
+  // The header names the model the next message runs on, or the pick when
+  // that is all the app knows (view.nextModel). The line is about 30
+  // characters wide in a default dock, so the picker's "Your default model"
+  // loses its first word here.
   const modelName = codex
-    ? view.codexModel !== 'default'
-      ? (codexChoice?.label ?? view.codexModel)
-      : (view.codexModels.find((choice) => choice.value === view.resolvedModel)?.label ?? view.resolvedModel ?? 'Default model')
-    : (prettyModel(view.resolvedModel) ??
+    ? (view.codexModels.find((choice) => choice.value === view.nextModel)?.label ?? view.nextModel ?? 'Default model')
+    : (prettyModel(view.nextModel) ??
       (view.model === 'default' ? 'Default model' : CLAUDE_MODEL_CHOICES.find((c) => c.value === view.model)?.label) ??
       null);
   const effortName = codex
@@ -735,12 +761,14 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
     : (CLAUDE_EFFORT_CHOICES.find((c) => c.value === view.effort)?.label.toLowerCase() ?? null);
   // "Opus 5.5, max effort". Haiku has no effort levels, so for it the line
   // would claim something untrue.
-  const usesEffort = codex || !/haiku/i.test(view.resolvedModel ?? view.model);
+  const usesEffort = codex || !/haiku/i.test(view.nextModel ?? view.model);
   const modelLine = modelName && effortName && usesEffort ? `${modelName}, ${effortName} effort` : modelName;
   const statusLine = working
-    ? view.status === 'starting'
-      ? 'Starting...'
-      : 'Working...'
+    ? view.stopping
+      ? 'Stopping...'
+      : view.status === 'starting'
+        ? 'Starting...'
+        : 'Working...'
     : modelLine;
 
   const submit = () => {
@@ -752,23 +780,75 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
           ? 'Use the attached screenshots and the folder I added'
           : 'Use the attached screenshots';
     handlers.onSend(text.trim() || fallback, attachments);
+    lastSendAt.current = Date.now();
     setText('');
     setAttachments([]);
     setAttachError(null);
     setChatsOpen(false);
     stickToBottom.current = true;
   };
-  // Stop takes the Send button's place the moment a message goes out, so the
-  // second click of a double click on Send lands on Stop. The browser counts
-  // clicks by time and place, not by element, so that one arrives with a
-  // detail of 2, and it is not a change of mind.
+
+  /**
+   * Queued messages back in the box, ahead of anything typed since, so nothing
+   * written is lost. Every picture comes back too, past the four a message
+   * takes, and Send waits until the extra ones are removed.
+   */
+  const takeBack = (items: AgentQueuedMessage[]) => {
+    const words = items.map((item) => item.text.trim()).filter(Boolean);
+    if (words.length) setText((previous) => [...words, previous.trim()].filter(Boolean).join('\n\n'));
+    const pictures = items.flatMap((item) => item.attachments);
+    if (pictures.length) setAttachments((previous) => [...pictures, ...previous]);
+    textRef.current?.focus();
+  };
+
+  /**
+   * The click ignored here is the second click of a double click on Send,
+   * which lands on Stop. Every other click stops, a quick second press on
+   * Stop included, since that one means stop now. Stop puts any queued
+   * messages back in the box, since none of them will be sent.
+   */
   const stop = (event: React.MouseEvent) => {
-    if (event.detail > 1) return;
+    if (event.detail > 1 && Date.now() - lastSendAt.current < STOP_AFTER_SEND_MS) return;
+    if (view.queue.length) takeBack(view.queue);
     handlers.onStop();
   };
 
+  const editQueued = (item: AgentQueuedMessage) => {
+    takeBack([item]);
+    handlers.onUnqueue(item.id);
+  };
+
+  // What happens to a message sent now, and to the ones already waiting. One
+  // sent while the agent is stopping goes once it has stopped.
+  const steeringNote = `${agentName} reads it after its current step`;
+  const queuedNote =
+    view.queue.length && view.queue.every((item) => item.state === 'sent')
+      ? `${agentName} reads ${view.queue.length === 1 ? 'this' : 'these'} after its current step`
+      : view.stopping
+        ? `Sent when ${agentName} has stopped`
+        : `Sent when ${agentName} is done`;
+  const sendTitle =
+    tooManyNote ??
+    (!working
+      ? 'Send'
+      : queueFull
+        ? `${agentName} has ${MAX_QUEUED} messages waiting. Send more once it has read some`
+        : view.stopping
+          ? `Send when ${agentName} has stopped`
+          : view.steerable
+            ? `Send. ${steeringNote}`
+            : `Send when ${agentName} is done`);
+  const stopTitle = view.stopping
+    ? view.queue.length
+      ? 'Stop now and put the queued messages back in the message box'
+      : 'Press again to stop now'
+    : view.queue.length
+      ? 'Stop the agent and put the queued messages back in the message box'
+      : 'Stop the agent';
+
   const addFiles = async (files: File[]) => {
-    const images = files.filter((file) => file.type.startsWith('image/')).slice(0, MAX_ATTACHMENTS - attachments.length);
+    const room = Math.max(0, MAX_ATTACHMENTS - attachments.length);
+    const images = files.filter((file) => file.type.startsWith('image/')).slice(0, room);
     if (!images.length) return;
     setAttaching(true);
     setAttachError(null);
@@ -781,7 +861,9 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
         const asset = await saveImageAsset(shot.dataUrl, { name: file.name });
         stored.push({ ref: asset.ref, width: shot.width, height: shot.height, fileName: file.name });
       }
-      setAttachments((previous) => [...previous, ...stored].slice(0, MAX_ATTACHMENTS));
+      // Only into the room left, which Stop may have filled meanwhile. What
+      // is already in the box stays.
+      setAttachments((previous) => [...previous, ...stored.slice(0, Math.max(0, MAX_ATTACHMENTS - previous.length))]);
     } catch (error) {
       console.error('Could not attach an image for the agent', error);
       setAttachError('That image could not be read');
@@ -1041,7 +1123,9 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
             {working && (
               <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>{view.status === 'starting' ? `Starting ${agentName}...` : 'Working...'}</span>
+                <span>
+                  {view.stopping ? 'Stopping...' : view.status === 'starting' ? `Starting ${agentName}...` : 'Working...'}
+                </span>
                 {view.turnStartedAt && <span className="tabular-nums">{formatElapsed(now - view.turnStartedAt)}</span>}
               </div>
             )}
@@ -1112,7 +1196,7 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
           </ul>
         )}
         {attachments.length > 0 && (
-          <div className="mb-1.5 flex gap-1.5">
+          <div className="mb-1.5 flex flex-wrap gap-1.5">
             {attachments.map((attachment) => (
               <AttachmentThumb
                 key={attachment.ref}
@@ -1120,6 +1204,47 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
                 onRemove={() => setAttachments((previous) => previous.filter((a) => a.ref !== attachment.ref))}
               />
             ))}
+          </div>
+        )}
+        {tooManyNote && <p className="mb-1.5 text-[11px] text-destructive">{tooManyNote}</p>}
+        {view.queue.length > 0 && (
+          <div className="mb-1.5">
+            <p className="mb-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Clock className="h-3 w-3 shrink-0" />
+              <span className="truncate">{queuedNote}</span>
+            </p>
+            <ul aria-label="Queued messages" className="space-y-1">
+              {view.queue.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-1.5 rounded-md border border-dashed bg-muted/30 py-1 pl-2 pr-1 text-[12px] leading-snug"
+                >
+                  <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words" title={item.text}>
+                    {item.text}
+                  </span>
+                  {item.attachments.length > 0 && (
+                    <span
+                      className="flex shrink-0 items-center gap-0.5 pt-px text-[11px] text-muted-foreground"
+                      title={`${item.attachments.length} image${item.attachments.length === 1 ? '' : 's'}`}
+                    >
+                      <ImagePlus className="h-3 w-3" />
+                      {item.attachments.length}
+                    </span>
+                  )}
+                  {item.state === 'held' && (
+                    <button
+                      type="button"
+                      onClick={() => editQueued(item)}
+                      aria-label="Edit queued message"
+                      title="Move back to the message box"
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground [@media(pointer:coarse)]:h-6 [@media(pointer:coarse)]:w-6"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         {attachError && <p className="mb-1.5 text-[11px] text-destructive">{attachError}</p>}
@@ -1207,28 +1332,43 @@ export function AgentPanel({ view, handlers, offline = false, detached = false, 
                   agentName={agentName}
                 />
               )}
-              {working ? (
+              {showStop ? (
                 <Button
                   size="sm"
                   variant="secondary"
                   className="h-7 gap-1.5 px-2.5 text-xs"
                   onClick={stop}
-                  title="Stop the agent"
+                  title={stopTitle}
                 >
-                  <Square className="h-3 w-3 fill-current" />
-                  Stop
+                  {view.stopping ? <Loader2 className="h-3 w-3 animate-spin" /> : <Square className="h-3 w-3 fill-current" />}
+                  {view.stopping ? 'Stopping...' : 'Stop'}
                 </Button>
               ) : (
-                <Button
-                  size="icon"
-                  className="h-7 w-7 rounded-full"
-                  onClick={submit}
-                  disabled={!canSend}
-                  title="Send"
-                  aria-label="Send"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </Button>
+                <>
+                  {/* Stop stays in reach while a message is being written. */}
+                  {working && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground"
+                      onClick={stop}
+                      title={stopTitle}
+                      aria-label={view.stopping ? 'Stopping' : 'Stop'}
+                    >
+                      {view.stopping ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Square className="h-3 w-3 fill-current" />}
+                    </Button>
+                  )}
+                  <Button
+                    size="icon"
+                    className="h-7 w-7 rounded-full"
+                    onClick={submit}
+                    disabled={!canSend}
+                    title={sendTitle}
+                    aria-label="Send"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                </>
               )}
             </div>
           </div>

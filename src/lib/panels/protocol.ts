@@ -220,7 +220,9 @@ export type DockIntent =
    */
   | { name: 'agentAddFolder' }
   /** Take a code folder off the chat, by the path the snapshot sent. */
-  | { name: 'agentRemoveFolder'; path: string };
+  | { name: 'agentRemoveFolder'; path: string }
+  /** Take a held message out of the queue, by its id in the snapshot. */
+  | { name: 'agentUnqueue'; id: string };
 
 /**
  * Every message on the bus.

@@ -7,20 +7,31 @@
 
 import type { ClaudeAgentSnapshot } from './store';
 import { clipText } from '@/lib/clipText';
-import type { CodexDetection, CodexEffortChoice, CodexModelChoice } from '@/lib/codex/types';
+import {
+  DEFAULT_CODEX_MODEL,
+  DEFAULT_CODEX_MODEL_LABEL,
+  type CodexDetection,
+  type CodexEffortChoice,
+  type CodexModelChoice,
+} from '@/lib/codex/types';
 import { chatListItems, type AgentChatListItem } from './chats';
 import { MAX_FOLDER_PATH, folderLabels } from './folders';
-import type {
-  AgentContextUsage,
-  AgentDetectionState,
-  AgentItem,
-  AgentKind,
-  AgentLastTurn,
-  AgentRateLimit,
-  AgentStatus,
-  ClaudeEffortChoice,
-  ClaudeModelChoice,
+import {
+  reportedModelFor,
+  type AgentAttachment,
+  type AgentContextUsage,
+  type AgentDetectionState,
+  type AgentItem,
+  type AgentKind,
+  type AgentLastTurn,
+  type AgentQueuedMessage,
+  type AgentRateLimit,
+  type AgentStatus,
+  type ClaudeEffortChoice,
+  type ClaudeModelChoice,
 } from './types';
+
+export type { AgentAttachment } from './types';
 
 export interface AgentPanelView {
   /** This build can run the agent (the desktop app). */
@@ -34,6 +45,15 @@ export interface AgentPanelView {
   /** Codex's, for a Codex chat's setup card and account line. */
   codexDetection: AgentDetectionState<CodexDetection>;
   status: AgentStatus;
+  /** Stop was pressed and the turn has not ended yet. Pressing it again ends the turn at once. */
+  stopping: boolean;
+  /** Messages sent while the agent works, oldest first, until it reads them. */
+  queue: AgentQueuedMessage[];
+  /**
+   * A message sent now reaches the running turn: Claude Code reads it when
+   * its current step ends. Otherwise it waits for the turn to be over.
+   */
+  steerable: boolean;
   model: ClaudeModelChoice;
   /** The effort picked for the next Claude Code process. Claude Code never reports it back. */
   effort: ClaudeEffortChoice;
@@ -42,8 +62,11 @@ export interface AgentPanelView {
   codexEffort: CodexEffortChoice;
   /** What the Codex model menu offers: its default, then the models its detection listed. */
   codexModels: AgentPanelModel[];
-  /** The model the CLI reported, once a turn has started. */
-  resolvedModel: string | null;
+  /**
+   * The model the next message runs on, where the app knows it (nextModel).
+   * Null when only the pick is known, which the header names instead.
+   */
+  nextModel: string | null;
   items: AgentItem[];
   /** Earlier items this view leaves out. */
   omitted: number;
@@ -89,14 +112,18 @@ export interface AgentPanelModel {
   efforts: string[];
 }
 
-/** The Codex model menu: Codex's own default first, then each model its login has. */
+/**
+ * The Codex model menu: Codex's own default first, then each model its login
+ * has. Until those are known, the model new chats start on stands in for
+ * them, so the menu names the pick rather than showing its id.
+ */
 export function codexModelChoices(detection: CodexDetection | null): AgentPanelModel[] {
   const models = detection?.models ?? [];
   const fallback = models.find((model) => model.isDefault);
-  return [
-    { value: 'default', label: "Codex's default model", efforts: fallback?.efforts ?? [] },
-    ...models.map((model) => ({ value: model.id, label: model.displayName || model.id, efforts: model.efforts })),
-  ];
+  const listed = models.length
+    ? models.map((model) => ({ value: model.id, label: model.displayName || model.id, efforts: model.efforts }))
+    : [{ value: DEFAULT_CODEX_MODEL, label: DEFAULT_CODEX_MODEL_LABEL, efforts: [] }];
+  return [{ value: 'default', label: "Codex's default model", efforts: fallback?.efforts ?? [] }, ...listed];
 }
 
 /** A code folder as the panel shows it. */
@@ -108,12 +135,17 @@ export interface AgentPanelFolder {
   label: string;
 }
 
-/** A picture the user attached in the panel, already stored as an asset. */
-export interface AgentAttachment {
-  ref: string;
-  width: number;
-  height: number;
-  fileName: string;
+/**
+ * The model the next message runs on, as far as the panel can tell. For
+ * Claude Code it is the one reported for the pick on screen, which says its
+ * version. For Codex it is the model picked, or for its default the one its
+ * login lists as default, which each turn names.
+ */
+function nextModel(agent: ClaudeAgentSnapshot): string | null {
+  if (agent.chat.agent !== 'codex') return reportedModelFor(agent.session, agent.model);
+  if (agent.codexModel !== 'default') return agent.codexModel;
+  const listed = (agent.codexDetection.result?.models ?? []).find((model) => model.isDefault);
+  return listed?.id ?? reportedModelFor(agent.session, 'default');
 }
 
 export function toAgentPanelView(
@@ -131,12 +163,15 @@ export function toAgentPanelView(
     detection: agent.detection,
     codexDetection: agent.codexDetection,
     status: session.status,
+    stopping: agent.stopping,
+    queue: agent.queue,
+    steerable: agent.steerable,
     model: agent.model,
     effort: agent.effort,
     codexModel: agent.codexModel,
     codexEffort: agent.codexEffort,
     codexModels: codexModelChoices(agent.codexDetection.result),
-    resolvedModel: session.model,
+    nextModel: nextModel(agent),
     items: session.items,
     omitted: 0,
     toolsConnected: session.toolsConnected,
@@ -220,6 +255,13 @@ export function slimAgentView(view: AgentPanelView): AgentPanelView {
       label: clipText(folder.label, 80),
     })),
     folderNotice: view.folderNotice === null ? null : clipText(view.folderNotice, 200),
+    // The store holds ten at most. Each keeps as many words as a reply does,
+    // since Stop puts them back in the box.
+    queue: view.queue.slice(0, 10).map((item) => ({
+      ...item,
+      text: clipText(item.text, WIRE_TEXT),
+      attachments: item.attachments.slice(0, 4).map((picture) => ({ ...picture, fileName: clipText(picture.fileName, 80) })),
+    })),
     // codexModels carries what the menu needs of the list.
     codexDetection: view.codexDetection.result
       ? { ...view.codexDetection, result: { ...view.codexDetection.result, models: [] } }

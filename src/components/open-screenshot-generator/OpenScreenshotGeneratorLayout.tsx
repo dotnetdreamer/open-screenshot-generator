@@ -10487,7 +10487,7 @@ export function OpenScreenshotGeneratorLayout() {
       const images = await Promise.all(
         attachments.map((attachment) => assetToImage(attachment.ref, attachment.fileName))
       );
-      await claudeAgent.send({ text, preface: buildAttachmentNote(attachments) || undefined, images });
+      await claudeAgent.send({ text, preface: buildAttachmentNote(attachments) || undefined, images, attachments });
     } catch (error) {
       console.error('Could not send the message to Claude Code', error);
       toast({
@@ -10791,6 +10791,7 @@ export function OpenScreenshotGeneratorLayout() {
     // and puts a refusal or the cap in view.folderNotice.
     onAgentAddFolder: (near) => void claudeAgent.pickFolder({ near, addToChat: true }),
     onAgentRemoveFolder: (path) => void claudeAgent.removeFolder(path),
+    onAgentUnqueue: (id) => void claudeAgent.unqueue(id),
   };
 
   const dockHost = useDockHost({
@@ -11518,7 +11519,12 @@ const generateRandomProjectName = (): string => {
     else track('agent_claude_code_start', { screenshots: screenshots.length, folders: folders.length });
 
     claudeAgent.setChatAgent(agent);
-    await claudeAgent.newChat({ projectId: created.projectId, projectName: created.name }, { folders, agent });
+    // The start screen's own model picks, which are the defaults unless changed there.
+    const { startModel, startCodexModel } = claudeAgent.getSnapshot();
+    await claudeAgent.newChat(
+      { projectId: created.projectId, projectName: created.name },
+      { folders, agent, model: startModel, codexModel: startCodexModel }
+    );
     // What the chat really holds: at most three, one per path.
     const chatFolders = claudeAgent.getSnapshot().chat.folders;
     const board = created.artboards[0];

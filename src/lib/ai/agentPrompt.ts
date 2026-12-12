@@ -65,7 +65,8 @@ function readStorage(key: string): string | null {
 const CLAUDE_MODEL_KEY = 'osg-claude-agent-model';
 const CODEX_MODEL_KEY = 'osg-codex-agent-model';
 const CODEX_EFFORT_KEY = 'osg-codex-agent-effort';
-const CLAUDE_MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
+// 'opus' stays for picks saved before Opus was named in full.
+const CLAUDE_MODELS = ['fable', 'claude-opus-5-5', 'opus', 'sonnet', 'haiku'];
 /** What Rust takes as a Codex model id (valid_model in codex.rs). */
 const CODEX_MODEL_ID = /^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,63}$/;
 const CODEX_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -77,9 +78,9 @@ export interface AgentChoices {
 }
 
 /**
- * The models the Agent panel's chats run on, and the Codex effort level
- * picked there. Each is unset while the panel is on its default, which leaves
- * the CLI's own.
+ * The models the Agent panel's chat runs on, and the Codex effort level
+ * picked there. A model is unset when the panel runs the CLI's own default
+ * ('default' is saved by name), and so is anything never saved.
  */
 export function storedAgentChoices(): AgentChoices {
   const claudeModel = readStorage(CLAUDE_MODEL_KEY);
@@ -87,7 +88,7 @@ export function storedAgentChoices(): AgentChoices {
   const codexEffort = readStorage(CODEX_EFFORT_KEY);
   return {
     claudeModel: claudeModel && CLAUDE_MODELS.includes(claudeModel) ? claudeModel : undefined,
-    codexModel: codexModel && CODEX_MODEL_ID.test(codexModel) ? codexModel : undefined,
+    codexModel: codexModel && codexModel !== 'default' && CODEX_MODEL_ID.test(codexModel) ? codexModel : undefined,
     codexEffort: codexEffort && CODEX_EFFORTS.includes(codexEffort) ? codexEffort : undefined,
   };
 }

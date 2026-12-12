@@ -427,6 +427,27 @@ export function appendUserTurn(
   };
 }
 
+/**
+ * A queued message the agent has just read goes into the transcript at that
+ * point. `newTurn` is true when the turn before it had ended, and restarts
+ * the clock. Otherwise the running turn took it after a step and its clock
+ * runs on.
+ */
+export function appendQueuedTurn(
+  state: AgentSessionState,
+  turn: { id: string; text: string; attachments: number },
+  now: number,
+  newTurn: boolean
+): AgentSessionState {
+  return {
+    ...state,
+    status: 'working',
+    error: null,
+    turnStartedAt: newTurn || !state.turnStartedAt ? now : state.turnStartedAt,
+    items: trimItems([...state.items, { kind: 'user', id: turn.id, text: turn.text, attachments: turn.attachments, at: now }]),
+  };
+}
+
 export function appendNotice(
   state: AgentSessionState,
   notice: { id: string; tone: 'info' | 'warning' | 'error'; text: string },

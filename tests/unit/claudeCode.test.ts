@@ -501,13 +501,19 @@ test('the detached view is slim', () => {
     agentSwitchable: false,
     detection: { status: 'done', result: { found: true }, error: null },
     codexDetection: { status: 'unknown', result: null, error: null },
-    status: 'ready',
+    status: 'working',
+    stopping: true,
+    queue: [
+      { id: 'q1', text: `ask ${'q'.repeat(9000)}`, attachments: [{ ref: 'asset:1', width: 10, height: 20, fileName: 'f'.repeat(300) }], state: 'held', at: 1 },
+      ...Array.from({ length: 11 }, (_, index) => ({ id: `q${index + 2}`, text: 'more', attachments: [], state: 'sent' as const, at: 2 + index })),
+    ],
+    steerable: true,
     model: 'default',
     effort: 'max',
     codexModel: 'default',
     codexEffort: 'max',
     codexModels: [{ value: 'default', label: "Codex's default model", efforts: [] }],
-    resolvedModel: null,
+    nextModel: null,
     items,
     omitted: 0,
     toolsConnected: true,
@@ -554,6 +560,14 @@ test('the detached view is slim', () => {
   assert.equal(slim.folderNotice, view.folderNotice);
   // The context ring shows in a detached window too.
   assert.deepEqual(slim.context, view.context);
+  // The queue reaches a detached window with its flags, ten at most, each
+  // with as many words as a reply keeps, since Stop puts them back in the box.
+  assert.equal(slim.stopping, true);
+  assert.equal(slim.steerable, true);
+  assert.equal(slim.queue.length, 10);
+  assert.ok(slim.queue[0].text.startsWith('ask ') && slim.queue[0].text.length <= 4001);
+  assert.equal(slim.queue[0].attachments[0].ref, 'asset:1');
+  assert.ok(slim.queue[0].attachments[0].fileName.length <= 81);
   assert.equal(slim.items.length, 60);
   assert.equal(slim.omitted, 20);
   // Past chats travel too, fewer of them and cut short.

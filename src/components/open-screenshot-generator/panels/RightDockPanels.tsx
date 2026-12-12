@@ -110,6 +110,8 @@ export interface DockHandlers {
   /** Pick a code folder for the chat. `near: 'agent'` opens the dialog over the detached Agent window. */
   onAgentAddFolder: (near?: FolderPickerNear) => void;
   onAgentRemoveFolder: (path: string) => void;
+  /** Take a held message out of the agent's queue. */
+  onAgentUnqueue: (id: string) => void;
 }
 
 interface RightDockPanelsProps {
@@ -321,6 +323,7 @@ export function RightDockPanels({
                 // in, and a detached window's click arrives as an intent.
                 onAddFolder: () => handlers.onAgentAddFolder(),
                 onRemoveFolder: handlers.onAgentRemoveFolder,
+                onUnqueue: handlers.onAgentUnqueue,
               }}
             />
           </TabsContent>

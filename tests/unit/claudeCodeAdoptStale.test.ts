@@ -13,6 +13,8 @@ import { toAgentPanelView } from '@/lib/claudeCode/view';
 const OLD = 'cc-old-process';
 const snap = () => claudeAgent.getSnapshot();
 
+// On the user's own default model, which its process was started on.
+storage.set('osg-claude-agent-model', 'default');
 storage.set(
   'osg-claude-agent-v1',
   JSON.stringify({

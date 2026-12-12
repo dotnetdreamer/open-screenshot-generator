@@ -1334,6 +1334,17 @@ fn ends_turn(line: &str) -> bool {
         && serde_json::from_str::<Value>(line).is_ok_and(|value| value.get("type").and_then(Value::as_str) == Some("result"))
 }
 
+/// A stdout line that begins a turn. Claude Code prints `system/init` as it
+/// starts each one, and that includes the turn it starts on its own for a
+/// message queued while the last one ran, which no write marked busy.
+fn starts_turn(line: &str) -> bool {
+    line.contains(r#""subtype":"init""#)
+        && serde_json::from_str::<Value>(line).is_ok_and(|value| {
+            value.get("type").and_then(Value::as_str) == Some("system")
+                && value.get("subtype").and_then(Value::as_str) == Some("init")
+        })
+}
+
 /// The three kinds of line abs_claude_send passes on.
 #[derive(Debug, PartialEq, Eq)]
 enum StdinLine {
@@ -1557,6 +1568,9 @@ fn agent_command(binary: &Path, plan: &SpawnPlan<'_>) -> Command {
         .args(["--input-format", "stream-json"])
         .args(["--output-format", "stream-json"])
         .arg("--verbose")
+        // Claude Code echoes each message as it reads it, which is how the
+        // page knows when a message sent mid-turn joined the turn.
+        .arg("--replay-user-messages")
         // None of the user's settings, hooks, plugins or CLAUDE.md: this is a
         // design agent, not their coding setup.
         .args(["--setting-sources", ""])
@@ -1844,6 +1858,8 @@ fn spawn_session<R: Runtime>(
         pump_lines(stdout, |line| {
             if ends_turn(&line) {
                 out_running.busy.store(false, Ordering::SeqCst);
+            } else if starts_turn(&line) {
+                out_running.busy.store(true, Ordering::SeqCst);
             }
             emit(&out_app, json!({ "spawnId": out_id, "kind": "stdout", "line": slim_line(line) }));
         });
@@ -2928,6 +2944,11 @@ mod tests {
         assert!(ends_turn(r#"{"duration_api_ms":2391,"stop_reason":"end_turn","session_id":"s","is_error":false,"type":"result","subtype":"success"}"#));
         assert!(!ends_turn(r#"{"type":"assistant","message":{}}"#));
         assert!(!ends_turn(r#"{"type":"assistant","message":{"content":[{"type":"result"}]}}"#));
+        // What Claude Code 2.1.285 prints as each turn starts.
+        assert!(starts_turn(r#"{"type":"system","subtype":"init","cwd":"/w","session_id":"s","tools":[],"mcp_servers":[]}"#));
+        assert!(!starts_turn(r#"{"type":"system","subtype":"api_retry","attempt":1}"#));
+        assert!(!starts_turn(r#"{"type":"assistant","message":{"content":[{"type":"text","text":"\"subtype\":\"init\""}]}}"#));
+        assert!(!ends_turn(r#"{"type":"system","subtype":"init"}"#));
     }
 
     #[test]
@@ -3304,6 +3325,7 @@ mod tests {
             "--output-format",
             "stream-json",
             "--verbose",
+            "--replay-user-messages",
             "--setting-sources",
             "",
             "--settings",

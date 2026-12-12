@@ -87,6 +87,24 @@ async function sentLines(tauri: TauriHarness): Promise<Array<Record<string, any>
   return (await tauri.callsTo('abs_claude_send')).map((call) => JSON.parse(String(call.args.line)));
 }
 
+/** From now on the mock answers `cmd` with `answer`, and only once the test calls releaseCommands. */
+async function holdCommand(page: Page, cmd: string, answer: unknown) {
+  await page.evaluate(
+    ({ name, value }) => {
+      const state = (window as unknown as { __E2E_TAURI__: { config: { responses: Record<string, unknown>; held?: string[] } } })
+        .__E2E_TAURI__;
+      state.config.responses[name] = value;
+      state.config.held = [...(state.config.held ?? []), name];
+    },
+    { name: cmd, value: answer }
+  );
+}
+
+/** Send the answers holdCommand kept back. Returns how many there were. */
+function releaseCommands(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __E2E_TAURI__: { releaseCommands: () => number } }).__E2E_TAURI__.releaseCommands());
+}
+
 async function play(tauri: TauriHarness, spawnId: string, messages: unknown[]) {
   for (const message of messages) {
     await tauri.emitFromBackend(CLAUDE_EVENT, { spawnId, kind: 'stdout', line: JSON.stringify(message), nonce: NONCE });
@@ -120,6 +138,32 @@ const turnEnd = (uuid: string) => ({
   duration_ms: 500,
   session_id: SESSION,
   uuid,
+});
+
+/**
+ * Claude Code's echo of a message it has just read (--replay-user-messages):
+ * the words as they went out, in the shape 2.1.285 prints.
+ */
+const echo = (text: string, uuid: string) => ({
+  type: 'user',
+  message: { role: 'user', content: [{ type: 'text', text }] },
+  session_id: SESSION,
+  parent_tool_use_id: null,
+  uuid,
+  timestamp: '2026-12-12T16:09:23.289Z',
+  isReplay: true,
+});
+
+/** An element edit the agent starts, and its result. */
+const editCall = (id: string) => ({
+  type: 'assistant',
+  uuid: `a-${id}`,
+  message: { id: `m-${id}`, content: [{ type: 'tool_use', id, name: 'mcp__osg-editor__update_element', input: { content: 'Track every drop' } }] },
+});
+const editDone = (id: string) => ({
+  type: 'user',
+  uuid: `u-${id}`,
+  message: { content: [{ type: 'tool_result', tool_use_id: id, content: [{ type: 'text', text: 'ok' }] }] },
 });
 
 /** The code folder chips, in the panel or on the start screen. */
@@ -279,7 +323,8 @@ test.describe('a Claude Code run', () => {
     const dialog = await openAgentScreen(page, app.startDialog);
     await expect(dialog.getByText('Claude Code 2.1.202 is ready')).toBeVisible();
     await expect(dialog.getByText('Uses your Claude Max plan')).toBeVisible();
-    // Max effort unless the user picks another: the best design is the point.
+    // Opus 5.5 at max effort unless the user picks another: the best design is the point.
+    await expect(dialog.locator('#claude-code-model')).toHaveText('Opus 5.5');
     await expect(dialog.locator('#claude-code-effort')).toHaveText('Max');
     await expect(dialog.getByText(EFFORT_HINT)).toBeVisible();
     await page.locator('#agent-instruction').fill('Dark set for a habit tracker called Droply');
@@ -306,6 +351,8 @@ test.describe('a Claude Code run', () => {
     // folder, so the start carries none.
     const args = start.args.args as StartArgs;
     expect(START_KEYS).toEqual(expect.arrayContaining(Object.keys(args)));
+    // By its full name: the opus alias moves to each new Opus.
+    expect(args.model).toBe('claude-opus-5-5');
     expect(args.effort).toBe('max');
     expect(args.resume).toBeUndefined();
     expect(args.pageEpoch).toBe(1);
@@ -350,9 +397,12 @@ test.describe('a Claude Code run', () => {
     await expect(panel.getByText('Opus 5.5, max effort')).toBeVisible();
 
     // A follow-up from the panel goes to the same process, with the context.
+    // Stop takes Send's place as the message goes out, so the second click of
+    // a double click on Send lands on Stop. That click must not cancel the
+    // message it just sent.
     const input = panel.getByLabel('Message the agent');
     await input.fill('Make the headline bigger');
-    await panel.getByRole('button', { name: 'Send' }).click();
+    await panel.getByRole('button', { name: 'Send' }).dblclick();
     await expect.poll(async () => (await sentLines(tauri)).length).toBe(2);
     const second = (await sentLines(tauri))[1];
     const secondText = second.message.content[0].text as string;
@@ -366,13 +416,9 @@ test.describe('a Claude Code run', () => {
       { type: 'assistant', uuid: 'a3', message: { id: 'm2', content: [{ type: 'tool_use', id: 'tu2', name: 'mcp__osg-editor__update_element', input: { content: 'Track every drop' } }] } },
     ]);
     await expect(panel.getByText('Editing an element...')).toBeVisible();
-    // Stop takes the Send button's place, so the second click of a double
-    // click on Send lands on it. That click (detail 2) must not cancel the
-    // message it just sent.
-    const stopButton = panel.getByRole('button', { name: 'Stop' });
-    await stopButton.dispatchEvent('click', { detail: 2 });
     expect((await sentLines(tauri)).at(-1)?.type).toBe('user');
-    await expect(stopButton).toBeVisible();
+    expect(await tauri.callsTo('abs_claude_stop')).toHaveLength(0);
+    const stopButton = panel.getByRole('button', { name: 'Stop' });
     await stopButton.click();
     await expect.poll(async () => (await sentLines(tauri)).at(-1)?.type).toBe('control_request');
     expect((await sentLines(tauri)).at(-1)?.request).toEqual({ subtype: 'interrupt' });
@@ -812,6 +858,361 @@ test.describe('a Claude Code run', () => {
     await page.getByRole('option', { name: 'Haiku', exact: true }).click();
     await expect(dialog.getByText('Haiku has no effort levels, so it runs the same at any of them')).toBeVisible();
     await expect(dialog.getByText(EFFORT_HINT)).toHaveCount(0);
+
+    expect(await tauri.unhandled()).toEqual([]);
+  });
+
+  test('every new chat starts on Opus 5.5, whatever model the last chat ran on', async ({ app, page, tauri, isDesktop }) => {
+    test.skip(!isDesktop, 'Claude Code runs in the desktop app');
+
+    await app.startBlankProject();
+    await app.chooseFromMenu(page.getByTitle('Panel and display options'), 'Chat with Claude Code');
+    const panel = app.activeDockPanel;
+    await expect(panel.getByText('Talk to the agent')).toBeVisible();
+    const options = panel.getByRole('button', { name: 'Agent options' });
+    const model = (label: string) => page.getByRole('menuitemradio', { name: label, exact: true });
+    // A menu opened while the last one is still closing shuts again at once,
+    // so each pick waits for its menu to go.
+    const pick = async (label: string) => {
+      await model(label).click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    };
+
+    // A pick in the panel holds for its chat.
+    await options.click();
+    await expect(model('Opus 5.5')).toHaveAttribute('aria-checked', 'true');
+    await pick('Sonnet');
+    await panel.getByLabel('Message the agent').fill('Make it dark');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    const first = (await tauri.waitForCall('abs_claude_start')).args.args as StartArgs;
+    expect(first.model).toBe('sonnet');
+    await play(tauri, first.spawnId, [init('i1'), turnEnd('r1')]);
+
+    // A new chat is back on Opus 5.5, by its full name.
+    await panel.getByRole('button', { name: 'Start a new chat' }).click();
+    await tauri.waitForCall('abs_claude_stop');
+    await options.click();
+    await expect(model('Opus 5.5')).toHaveAttribute('aria-checked', 'true');
+    await pick('Opus 5.5');
+    await panel.getByLabel('Message the agent').fill('Make it light');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(async () => (await tauri.callsTo('abs_claude_start')).length).toBe(2);
+    const second = (await tauri.callsTo('abs_claude_start'))[1].args.args as StartArgs;
+    expect(second.model).toBe('claude-opus-5-5');
+    expect(second.resume).toBeUndefined();
+    await play(tauri, second.spawnId, [init('i2'), turnEnd('r2')]);
+
+    // The start screen offers Opus 5.5 too, whatever the chat on screen runs.
+    await options.click();
+    await pick('Haiku');
+    await app.create('Start from a template');
+    const dialog = await openAgentScreen(page, app.startDialog);
+    await expect(dialog.locator('#claude-code-model')).toHaveText('Opus 5.5');
+
+    expect(await tauri.unhandled()).toEqual([]);
+  });
+
+  test('words typed while the agent works turn Stop into Send, and the message waits above the box until Claude Code reads it', async ({
+    app,
+    page,
+    tauri,
+    isDesktop,
+  }) => {
+    test.skip(!isDesktop, 'Claude Code runs in the desktop app');
+
+    await app.startBlankProject();
+    await app.chooseFromMenu(page.getByTitle('Panel and display options'), 'Chat with Claude Code');
+    const panel = app.activeDockPanel;
+    await expect(panel.getByText('Talk to the agent')).toBeVisible();
+    const input = panel.getByLabel('Message the agent');
+    const send = panel.getByRole('button', { name: 'Send', exact: true });
+    const stop = panel.getByRole('button', { name: 'Stop', exact: true });
+    const queue = panel.getByRole('list', { name: 'Queued messages' });
+    const lineText = async (index: number) => (await sentLines(tauri))[index].message.content[0].text as string;
+
+    await input.fill('Make it dark');
+    await send.click();
+    const { spawnId } = (await tauri.waitForCall('abs_claude_start')).args.args as StartArgs;
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(1);
+    await play(tauri, spawnId, [init('i1'), echo(await lineText(0), 'e1'), editCall('tu1')]);
+    await expect(panel.getByText('Editing an element...')).toBeVisible();
+
+    // An empty box has Stop where Send was. Words bring Send back, with Stop beside it.
+    await expect(stop).toBeVisible();
+    await expect(send).toHaveCount(0);
+    await input.fill('Also make the headline bigger');
+    await expect(send).toBeEnabled();
+    await expect(send).toHaveAttribute('title', 'Send. Claude Code reads it after its current step');
+    await expect(stop).toBeVisible();
+
+    // The message goes to Claude Code at once and waits above the box, not in
+    // the transcript, until Claude Code reads it.
+    await send.click();
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(2);
+    const steered = await lineText(1);
+    expect(steered).toMatch(/^<editor-context>/);
+    expect(steered.endsWith('Also make the headline bigger')).toBe(true);
+    await expect(input).toHaveValue('');
+    await expect(queue.getByRole('listitem')).toHaveText(['Also make the headline bigger']);
+    await expect(panel.getByText('Claude Code reads this after its current step')).toBeVisible();
+    await expect(panel.getByText('Also make the headline bigger')).toHaveCount(1);
+    // Claude Code holds it already, so nothing can take it back.
+    await expect(queue.getByRole('button', { name: 'Edit queued message' })).toHaveCount(0);
+
+    // Claude Code reads it when the edit is done, and it joins the transcript there.
+    await play(tauri, spawnId, [editDone('tu1'), echo(steered, 'e2')]);
+    await expect(queue).toHaveCount(0);
+    await expect(panel.getByText('Also make the headline bigger')).toBeVisible();
+    await expect(stop).toBeVisible();
+    await play(tauri, spawnId, [turnEnd('r1')]);
+    await expect(stop).toHaveCount(0);
+    await expect(send).toBeVisible();
+
+    // The next turn, after a new effort pick. The process runs the old effort,
+    // so a message waits in the app for the turn to end, and can be taken back.
+    await input.fill('Swap the photo');
+    await send.click();
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(3);
+    await play(tauri, spawnId, [init('i2'), echo(await lineText(2), 'e3'), editCall('tu2')]);
+    await panel.getByRole('button', { name: 'Agent options' }).click();
+    await page.getByRole('menuitemradio', { name: 'High', exact: true }).click();
+    await input.fill('Make it brighter');
+    await expect(send).toHaveAttribute('title', 'Send when Claude Code is done');
+    await send.click();
+    await expect(queue.getByRole('listitem')).toHaveText(['Make it brighter']);
+    await expect(panel.getByText('Sent when Claude Code is done')).toBeVisible();
+    expect(await sentLines(tauri)).toHaveLength(3);
+    await queue.getByRole('button', { name: 'Edit queued message' }).click();
+    await expect(queue).toHaveCount(0);
+    await expect(input).toHaveValue('Make it brighter');
+
+    // Stop puts every queued message back in the box, ahead of what was typed since.
+    await send.click();
+    await input.fill('And the colors');
+    await send.click();
+    await expect(queue.getByRole('listitem')).toHaveText(['Make it brighter', 'And the colors']);
+    await input.fill('Keep the logo');
+    await expect(stop).toHaveAttribute('title', 'Stop the agent and put the queued messages back in the message box');
+    await stop.click();
+    await expect(input).toHaveValue('Make it brighter\n\nAnd the colors\n\nKeep the logo');
+    await expect(queue).toHaveCount(0);
+    await expect.poll(async () => (await sentLines(tauri)).at(-1)?.type).toBe('control_request');
+    expect(await sentLines(tauri)).toHaveLength(4);
+    await play(tauri, spawnId, [
+      { type: 'result', subtype: 'error_during_execution', is_error: true, result: 'undefined', terminal_reason: 'aborted_streaming', uuid: 'r2' },
+    ]);
+    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible();
+    // Nothing queued went out, and the process stays for the next message.
+    expect(await sentLines(tauri)).toHaveLength(4);
+    expect(await tauri.callsTo('abs_claude_stop')).toHaveLength(0);
+
+    expect(await tauri.unhandled()).toEqual([]);
+  });
+
+  test('a message sent while Claude Code stops goes out once it has stopped', async ({ app, page, tauri, isDesktop }) => {
+    test.skip(!isDesktop, 'Claude Code runs in the desktop app');
+
+    await app.startBlankProject();
+    await app.chooseFromMenu(page.getByTitle('Panel and display options'), 'Chat with Claude Code');
+    const panel = app.activeDockPanel;
+    await expect(panel.getByText('Talk to the agent')).toBeVisible();
+    const input = panel.getByLabel('Message the agent');
+    const send = panel.getByRole('button', { name: 'Send', exact: true });
+    const queue = panel.getByRole('list', { name: 'Queued messages' });
+    const lineText = async (index: number) => (await sentLines(tauri))[index].message.content[0].text as string;
+
+    await input.fill('Make it dark');
+    await send.click();
+    const { spawnId } = (await tauri.waitForCall('abs_claude_start')).args.args as StartArgs;
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(1);
+    await play(tauri, spawnId, [init('i1'), echo(await lineText(0), 'e1'), editCall('tu1')]);
+    await expect(panel.getByText('Editing an element...')).toBeVisible();
+    // The page's clock stands still while the turn stops, so Stop's fallback,
+    // which ends a turn 2.5 seconds on, runs only when the test moves it.
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await panel.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect.poll(async () => (await sentLines(tauri)).at(-1)?.type).toBe('control_request');
+
+    // Words sent while it stops wait for the stop, then go as the next turn.
+    await input.fill('Make it light instead');
+    await expect(send).toHaveAttribute('title', 'Send when Claude Code has stopped');
+    await send.click();
+    await expect(queue.getByRole('listitem')).toHaveText(['Make it light instead']);
+    await expect(panel.getByText('Sent when Claude Code has stopped')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Stopping...' })).toHaveAttribute(
+      'title',
+      'Stop now and put the queued messages back in the message box'
+    );
+    expect(await sentLines(tauri)).toHaveLength(2);
+
+    await page.clock.resume();
+    await play(tauri, spawnId, [
+      editDone('tu1'),
+      { type: 'result', subtype: 'error_during_execution', is_error: true, result: 'undefined', terminal_reason: 'aborted_streaming', uuid: 'r1' },
+    ]);
+    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible();
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(3);
+    expect((await lineText(2)).endsWith('Make it light instead')).toBe(true);
+    await expect(queue).toHaveCount(0);
+    // The interrupt kept the process, so the same one takes it.
+    expect(await tauri.callsTo('abs_claude_start')).toHaveLength(1);
+    expect(await tauri.callsTo('abs_claude_stop')).toHaveLength(0);
+    await play(tauri, spawnId, [init('i2'), echo(await lineText(2), 'e2'), turnEnd('r2')]);
+    await expect(send).toBeVisible();
+
+    // A turn that does not wind down is ended 2.5 seconds after Stop, and a
+    // message sent meanwhile goes to a new process on the same conversation.
+    await input.fill('Bigger headline');
+    await send.click();
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(4);
+    await play(tauri, spawnId, [init('i3'), echo(await lineText(3), 'e3'), editCall('tu3')]);
+    await expect(panel.getByText('Editing an element...')).toBeVisible();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await panel.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect.poll(async () => (await sentLines(tauri)).at(-1)?.type).toBe('control_request');
+    await input.fill('Smaller headline');
+    await send.click();
+    await expect(queue.getByRole('listitem')).toHaveText(['Smaller headline']);
+    await page.clock.runFor(2600);
+    await page.clock.resume();
+    await expect.poll(async () => (await tauri.callsTo('abs_claude_start')).length).toBe(2);
+    expect((await tauri.callsTo('abs_claude_stop')).map((call) => call.args.spawnId)).toEqual([spawnId]);
+    const next = (await tauri.callsTo('abs_claude_start'))[1].args.args as StartArgs;
+    expect(next.resume).toBe(SESSION);
+    await expect.poll(async () => (await sentLines(tauri)).length).toBe(6);
+    expect((await lineText(5)).endsWith('Smaller headline')).toBe(true);
+    await expect(queue).toHaveCount(0);
+    await play(tauri, next.spawnId, [init('i4'), echo(await lineText(5), 'e4'), turnEnd('r4')]);
+    await expect(send).toBeVisible();
+
+    expect(await tauri.unhandled()).toEqual([]);
+  });
+
+  test('a message sent after a Stop that came while Claude Code was starting waits for the start', async ({
+    app,
+    page,
+    tauri,
+    isDesktop,
+  }) => {
+    test.skip(!isDesktop, 'Claude Code runs in the desktop app');
+
+    await app.startBlankProject();
+    await app.chooseFromMenu(page.getByTitle('Panel and display options'), 'Chat with Claude Code');
+    const panel = app.activeDockPanel;
+    await expect(panel.getByText('Talk to the agent')).toBeVisible();
+    const input = panel.getByLabel('Message the agent');
+    const send = panel.getByRole('button', { name: 'Send', exact: true });
+    const userLines = async () =>
+      (await sentLines(tauri)).filter((line) => line.type === 'user').map((line) => line.message.content[0].text as string);
+
+    // Claude Code takes its time to start, and Rust refuses a line for it until it has.
+    await holdCommand(page, 'abs_claude_start', {
+      pid: 4242,
+      workspace: '/agent/session',
+      mcpUrl: 'http://127.0.0.1:8722/mcp',
+      missingFolders: [],
+    });
+    await input.fill('Make it dark');
+    await send.click();
+    const { spawnId } = (await tauri.waitForCall('abs_claude_start')).args.args as StartArgs;
+    await panel.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(panel.getByText('Stopped', { exact: true })).toBeVisible();
+
+    // The next message waits for that start, then goes to the same process.
+    await input.fill('Make it light');
+    await send.click();
+    await expect(panel.getByText('Make it light', { exact: true })).toBeVisible();
+    expect(await sentLines(tauri)).toHaveLength(0);
+    expect(await releaseCommands(page)).toBe(1);
+    await expect.poll(async () => (await userLines()).length).toBe(1);
+    const [words] = await userLines();
+    expect(words.endsWith('Make it light')).toBe(true);
+    expect(new Set((await tauri.callsTo('abs_claude_send')).map((call) => call.args.spawnId))).toEqual(new Set([spawnId]));
+    expect(await tauri.callsTo('abs_claude_start')).toHaveLength(1);
+    expect(await tauri.callsTo('abs_claude_stop')).toHaveLength(0);
+
+    await play(tauri, spawnId, [init('i1'), echo(words, 'e1'), turnEnd('r1')]);
+    await expect(send).toBeVisible();
+    await expect(panel.getByText('That Claude Code session has ended')).toHaveCount(0);
+
+    expect(await tauri.unhandled()).toEqual([]);
+  });
+
+  test('a reopened chat is back on its own model, and the header names the model the next message runs on', async ({
+    app,
+    page,
+    tauri,
+    isDesktop,
+  }) => {
+    test.skip(!isDesktop, 'Claude Code runs in the desktop app');
+
+    await app.startBlankProject();
+    await app.chooseFromMenu(page.getByTitle('Panel and display options'), 'Chat with Claude Code');
+    const panel = app.activeDockPanel;
+    await expect(panel.getByText('Talk to the agent')).toBeVisible();
+    const options = panel.getByRole('button', { name: 'Agent options' });
+    const model = (label: string) => page.getByRole('menuitemradio', { name: label, exact: true });
+    // A menu opened while the last one is still closing shuts again at once,
+    // so each pick waits for its menu to go.
+    const pick = async (label: string) => {
+      await options.click();
+      await model(label).click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    };
+    const header = (text: string) => panel.getByText(text, { exact: true });
+
+    await pick('Haiku');
+    await panel.getByLabel('Message the agent').fill('Make it dark');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    const first = (await tauri.waitForCall('abs_claude_start')).args.args as StartArgs;
+    expect(first.model).toBe('haiku');
+    await play(tauri, first.spawnId, [{ ...init('i1'), model: 'claude-haiku-4-5-20251001' }, turnEnd('r1')]);
+    await expect(header('Haiku 4.5')).toBeVisible();
+
+    // A new pick is what the next message runs on, so the header names it at once.
+    await pick('Sonnet');
+    await expect(header('Sonnet, max effort')).toBeVisible();
+    await pick('Haiku');
+    await expect(header('Haiku 4.5')).toBeVisible();
+    // A turn on Haiku says nothing about what the default runs.
+    await pick('Your default model');
+    await expect(header('Default model, max effort')).toBeVisible();
+    await pick('Haiku');
+    await expect(header('Haiku 4.5')).toBeVisible();
+
+    // A new chat starts on Opus 5.5, and the Haiku chat opened again is back on Haiku.
+    await panel.getByRole('button', { name: 'Start a new chat' }).click();
+    await tauri.waitForCall('abs_claude_stop');
+    await expect(header('Opus 5.5, max effort')).toBeVisible();
+    await panel.getByRole('button', { name: 'Past chats' }).click();
+    await panel.getByRole('button', { name: /Make it dark/ }).click();
+    await expect(header('Haiku 4.5')).toBeVisible();
+    await options.click();
+    await expect(model('Haiku')).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await panel.getByLabel('Message the agent').fill('Still on Haiku');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(async () => (await tauri.callsTo('abs_claude_start')).length).toBe(2);
+    const second = (await tauri.callsTo('abs_claude_start'))[1].args.args as StartArgs;
+    expect(second.model).toBe('haiku');
+    expect(second.resume).toBe(SESSION);
+    await play(tauri, second.spawnId, [{ ...init('i2'), model: 'claude-haiku-4-5-20251001' }, turnEnd('r2')]);
+    await expect(header('Haiku 4.5')).toBeVisible();
+
+    // The default is named once a turn on it has said what it runs.
+    await pick('Your default model');
+    await expect(header('Default model, max effort')).toBeVisible();
+    await panel.getByLabel('Message the agent').fill('On the default');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    await expect.poll(async () => (await tauri.callsTo('abs_claude_start')).length).toBe(3);
+    const third = (await tauri.callsTo('abs_claude_start'))[2].args.args as StartArgs;
+    // Claude Code resumes a conversation on its last model unless told otherwise.
+    expect(third.resume).toBe(SESSION);
+    expect(third.model).toBe('default');
+    await play(tauri, third.spawnId, [{ ...init('i3'), model: 'claude-opus-5-5' }, turnEnd('r3')]);
+    await expect(header('Opus 5.5, max effort')).toBeVisible();
 
     expect(await tauri.unhandled()).toEqual([]);
   });

@@ -29,7 +29,9 @@ const snap = () => claudeAgent.getSnapshot();
 
 // What the editor saved before the reload: a chat with a folder whose process
 // was mid-turn. The chat itself has no readFolders or ranFolders, as in a save
-// from before the chat kept them.
+// from before the chat kept them. It runs on the user's own default model,
+// which its process was started on.
+storage.set('osg-claude-agent-model', 'default');
 storage.set(
   'osg-claude-agent-v1',
   JSON.stringify({

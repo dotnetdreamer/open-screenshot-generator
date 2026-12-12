@@ -140,6 +140,17 @@ export function play(message: Record<string, unknown>, spawnId: string = lastSta
   });
 }
 
+/** A process that ended, the latest one started unless named, the way Rust reports it. */
+export function exitClaude(code: number | null, spawnId: string = lastStart().spawnId, stderrTail: string[] = []): void {
+  const listen = callsTo('plugin:event|listen').find((entry) => entry.args.event === 'abs-claude-event');
+  assert.ok(listen, 'the store listens before anything starts');
+  callbacks.get(listen.args.handler as number)!({
+    event: 'abs-claude-event',
+    id: 1,
+    payload: { spawnId, kind: 'exit', code, stderrTail, nonce: NONCE },
+  });
+}
+
 export const lastCodexStart = () => callsTo('abs_codex_start').at(-1)!.args.args as Record<string, any>;
 /** What each Codex turn went out with: text, pictures, model and effort. */
 export const codexTurns = () => callsTo('abs_codex_send').map((entry) => entry.args.turn as Record<string, any>);

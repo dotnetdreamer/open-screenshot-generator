@@ -67,12 +67,13 @@ export function CodexModePanel({ desktop, disabled, starting, onStart }: CodexMo
   const version = codexVersion(result?.version);
   const account = codexAccountLine(result);
   const models = codexModelChoices(result);
-  const picked = models.find((choice) => choice.value === agent.codexModel) ?? null;
+  // The chat this screen starts has a pick of its own (startCodexModel): the
+  // default each time unless changed here, whatever the chat on screen runs.
+  const startModel = agent.startCodexModel;
+  const picked = models.find((choice) => choice.value === startModel) ?? null;
   // A saved model the list does not have (yet) stays pickable as itself.
   const modelMenu =
-    picked || agent.codexModel === 'default'
-      ? models
-      : [...models, { value: agent.codexModel, label: agent.codexModel, efforts: [] }];
+    picked || startModel === 'default' ? models : [...models, { value: startModel, label: startModel, efforts: [] }];
   const efforts = picked?.efforts ?? [];
   const effort = clampCodexEffort(agent.codexEffort, efforts);
   const effortMenu = efforts.length ? CODEX_EFFORT_CHOICES.filter((choice) => efforts.includes(choice.value)) : CODEX_EFFORT_CHOICES;
@@ -108,8 +109,8 @@ export function CodexModePanel({ desktop, disabled, starting, onStart }: CodexMo
         <div className="space-y-1.5">
           <Label htmlFor="codex-model">Model</Label>
           <Select
-            value={agent.codexModel}
-            onValueChange={(value) => claudeAgent.setCodexModel(value)}
+            value={startModel}
+            onValueChange={(value) => claudeAgent.setStartCodexModel(value)}
             disabled={starting}
           >
             <SelectTrigger id="codex-model">

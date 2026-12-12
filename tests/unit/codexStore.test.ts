@@ -69,7 +69,8 @@ test('a chat switched to Codex before it begins sends its turns to Codex', async
   const [turn] = codexTurns();
   assert.equal(turn.text, 'Make the headline bigger');
   assert.deepEqual(turn.images, []);
-  assert.equal(turn.model, undefined);
+  // Named, since Codex keeps a turn's model for the turns after it.
+  assert.equal(turn.model, 'gpt-6.1-sol', "the login's default");
   // Max is picked, and the default model goes no higher than xhigh.
   assert.equal(turn.effort, 'xhigh');
   assert.equal(snap().session.sessionId, CODEX_THREAD);

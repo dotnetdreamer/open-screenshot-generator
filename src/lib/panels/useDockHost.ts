@@ -313,6 +313,9 @@ export function useDockHost(options: DockHostOptions): DockHost {
       case 'agentRemoveFolder':
         if (typeof intent.path === 'string') h.onAgentRemoveFolder(intent.path);
         break;
+      case 'agentUnqueue':
+        if (typeof intent.id === 'string') h.onAgentUnqueue(intent.id);
+        break;
       default: {
         // A new intent without a case here compiles, and a click in a detached
         // window then does nothing at all. This makes that a type error.

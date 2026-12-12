@@ -113,9 +113,11 @@ export function ClaudeCodeModePanel({ desktop, disabled, starting, onStart }: Cl
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="claude-code-model">Model</Label>
+          {/* The chat this screen starts has a pick of its own: the default
+              each time unless changed here, whatever the chat on screen runs. */}
           <Select
-            value={agent.model}
-            onValueChange={(value) => claudeAgent.setModel(value as ClaudeModelChoice)}
+            value={agent.startModel}
+            onValueChange={(value) => claudeAgent.setStartModel(value as ClaudeModelChoice)}
             disabled={starting}
           >
             <SelectTrigger id="claude-code-model">
@@ -150,7 +152,7 @@ export function ClaudeCodeModePanel({ desktop, disabled, starting, onStart }: Cl
           </Select>
         </div>
         <p className="text-xs text-muted-foreground sm:col-span-2">
-          {agent.model === 'haiku'
+          {agent.startModel === 'haiku'
             ? 'Haiku has no effort levels, so it runs the same at any of them'
             : 'Higher effort makes a better design, takes longer and uses more of your plan'}
         </p>

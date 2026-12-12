@@ -23,8 +23,20 @@ export interface AgentChatRecord {
   projectName: string | null;
   /** The chat's first message, cut short, for the list. */
   title: string;
-  /** The model Claude Code reported. */
+  /**
+   * The model the chat ran on last. Claude Code reports it at the start of
+   * each turn. For Codex it is the model the conversation started on and, in
+   * chats saved since picks are kept, the one each turn named.
+   */
   model: string | null;
+  /**
+   * The model picked for the chat, which it is back on when opened again: a
+   * Claude Code pick (ClaudeModelChoice) or a Codex model id. Not indexed,
+   * like the folders. Missing from older chats.
+   */
+  pickedModel?: string;
+  /** What was picked when `model` was reported (AgentSessionState.modelPick). Missing from older chats. */
+  modelPick?: string;
   createdAt: number;
   /** When the latest message or reply arrived, which orders the list. */
   updatedAt: number;

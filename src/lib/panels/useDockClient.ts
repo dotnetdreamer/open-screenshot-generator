@@ -274,6 +274,7 @@ export function useDockClient(panels: DetachablePanel[]): DockClient {
       onAgentOpenLink: (url) => send({ name: 'agentOpenLink', url }),
       onAgentAddFolder: () => send({ name: 'agentAddFolder' }),
       onAgentRemoveFolder: (path) => send({ name: 'agentRemoveFolder', path }),
+      onAgentUnqueue: (id) => send({ name: 'agentUnqueue', id }),
     }),
     [send]
   );
