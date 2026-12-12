@@ -39,6 +39,7 @@ import { ruleTitle } from '@/lib/storeCompliance/plain';
 import { checkStoreCompliance, openStoreCompliance, useStoreCompliance } from '@/lib/storeCompliance/sync';
 import type { ShipStore } from '@/lib/storeCompliance/types';
 import { cn } from '@/lib/utils';
+import { SidePanel, useSidePanelShape } from '../SidePanel';
 import { StoreComplianceAsk } from './StoreComplianceAsk';
 import { StoreComplianceChecklist } from './StoreComplianceChecklist';
 import { StoreComplianceDeadlines } from './StoreComplianceDeadlines';
@@ -246,8 +247,9 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <SidePanel view="compliance">
         <nav
-          className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r"
           aria-label="Store compliance sections"
         >
           {NAV.map((group, index) => (
@@ -258,7 +260,7 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
               className={cn('flex shrink-0 gap-1 md:flex-col', index > 0 && 'border-l pl-1 md:mt-2 md:border-l-0 md:border-t md:pl-0 md:pt-2')}
             >
               {group.label && (
-                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block" aria-hidden>
+                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block md:group-data-[panel-size=narrow]/side:hidden" aria-hidden>
                   {group.label}
                 </p>
               )}
@@ -268,6 +270,7 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
             </div>
           ))}
         </nav>
+        </SidePanel>
 
         <main className={cn('min-h-0 flex-1', section === 'ask' && view ? 'overflow-hidden' : 'overflow-y-auto')} key={`${section}:${visit}`}>
           {view ? (
@@ -301,24 +304,34 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
 
 function NavButton({ item, current, count, disabled, onClick }: { item: NavItem; current: boolean; count: number; disabled: boolean; onClick: () => void }) {
   const Icon = item.icon;
+  // At the panel's narrow stop only the icon shows: the name stays for screen
+  // readers and becomes the tooltip, and a count becomes a dot.
+  const narrow = useSidePanelShape() === 'narrow';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={narrow ? item.label : undefined}
       className={cn(
-        'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
+        'relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
+        narrow && 'justify-center px-0',
         current ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
       )}
       aria-current={current ? 'page' : undefined}
     >
       <Icon className={cn('h-4 w-4 shrink-0', current && 'text-[hsl(var(--rules-accent))]')} />
-      <span className="flex-1">{item.label}</span>
-      {count > 0 && (
-        <span className="rounded-full bg-[hsl(var(--rules-accent))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-accent))]" title={`${count} new since your last visit`}>
-          {count > 99 ? '99+' : count}
-        </span>
-      )}
+      <span className={cn('flex-1', narrow && 'sr-only')}>{item.label}</span>
+      {count > 0 &&
+        (narrow ? (
+          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-[hsl(var(--rules-accent))] ring-2 ring-background">
+            <span className="sr-only">, {count} new since your last visit</span>
+          </span>
+        ) : (
+          <span className="rounded-full bg-[hsl(var(--rules-accent))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-accent))]" title={`${count} new since your last visit`}>
+            {count > 99 ? '99+' : count}
+          </span>
+        ))}
     </button>
   );
 }

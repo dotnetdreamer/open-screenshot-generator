@@ -32,6 +32,9 @@ import { MODEL_BYTES, disableMatching, enableMatching, matchingBytesStored, remo
 import { isDiscoverConfigured } from '@/lib/discover/session';
 import { autoCheckHint, showsUpdateSettings, statusLine } from '@/lib/updates/describe';
 import { useUpdateSnapshot } from '@/lib/updates/store';
+import { resetPanels, setBarOrder, useLayoutChanged } from '@/lib/workspaceLayout';
+import { SETTINGS_APPLIED_EVENT } from '@/lib/settingsBackup/localKeys';
+import { SettingsCopies } from './settings/SettingsCopies';
 import { shouldShowTipsOnStartup, setShowTipsOnStartup } from './TipsDialog';
 import { UpdateActionButton, UpdateDownloadBar } from './updates/UpdateControls';
 import { cn } from '@/lib/utils';
@@ -200,6 +203,8 @@ interface SettingsDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Opens the tips wizard. The layout closes this dialog first. */
   onOpenTips: () => void;
+  /** Opens the account dialog at one of its tabs, for signing in. The layout closes this dialog first. */
+  onSignIn?: (tab: 'cloud' | 'storage') => void;
 }
 
 /**
@@ -267,7 +272,7 @@ function MatchingSection({ open }: { open: boolean }) {
   );
 }
 
-export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialogProps) {
+export function SettingsDialog({ open, onOpenChange, onOpenTips, onSignIn }: SettingsDialogProps) {
   const { theme, resolvedTheme } = useTheme();
   const [tipsOnStartup, setTipsOnStartup] = useState(true);
   // Both live in localStorage and both have readers that are already mounted
@@ -279,13 +284,18 @@ export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialo
   const [creativeSafeArea, setCreativeSafeArea] = useEditorPreference('creativeSafeArea');
   const [appIconGuides, setAppIconGuides] = useEditorPreference('appIconGuides');
   const [confirmTabClose, setConfirmTabClose] = useEditorPreference('confirmTabClose');
-  const contentRef = useRef<HTMLDivElement>(null);
+  const layoutMoved = useLayoutChanged();
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // localStorage is only readable after mount, and the wizard's own checkbox
-  // writes the same key, so re-read on every open rather than caching it.
+  // writes the same key, so re-read on every open rather than caching it, and
+  // again when settings are restored while the dialog is open.
   useEffect(() => {
     if (!open) return;
-    setTipsOnStartup(shouldShowTipsOnStartup());
+    const read = () => setTipsOnStartup(shouldShowTipsOnStartup());
+    read();
+    window.addEventListener(SETTINGS_APPLIED_EVENT, read);
+    return () => window.removeEventListener(SETTINGS_APPLIED_EVENT, read);
   }, [open]);
 
   const handleTipsOnStartupChange = (next: boolean) => {
@@ -295,28 +305,32 @@ export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* The title and Close stay put and the sections scroll under them, so
+          every setting is in reach in a window of any height. */}
       <DialogContent
-        ref={contentRef}
-        // focus:outline-none because onOpenAutoFocus parks focus on this
-        // container, and a programmatically focused div draws the browser's
-        // default ring around the whole dialog.
-        className="sm:max-w-lg focus:outline-none"
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
         // No description element, so tell Radix not to look for one.
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
           // Radix focuses the first tabbable child, which is the theme control:
           // the dialog would open with a focus ring sitting on a theme option,
           // reading as a second, contradictory selection. Park focus on the
-          // dialog itself; Tab and Escape still work from there.
+          // part that scrolls, where the arrow and page keys move it; Tab and
+          // Escape still work from there.
           event.preventDefault();
-          contentRef.current?.focus();
+          bodyRef.current?.focus();
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="shrink-0 border-b px-6 py-4">
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-5">
+        {/* outline-none: a div focused from code draws the browser's ring around the whole body. */}
+        <div
+          ref={bodyRef}
+          tabIndex={-1}
+          className="show-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 outline-none"
+        >
           <SettingsSection title="Appearance">
             <SettingsRow
               label="Theme"
@@ -327,6 +341,23 @@ export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialo
               }
               control={<ThemeToggle />}
               stacked
+            />
+            <SettingsRow
+              label="Left panels and buttons"
+              description="Opens every panel on the left at full width and puts its buttons back in their first order"
+              control={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!layoutMoved}
+                  onClick={() => {
+                    resetPanels();
+                    setBarOrder(null);
+                  }}
+                >
+                  Put back
+                </Button>
+              }
             />
           </SettingsSection>
 
@@ -395,12 +426,17 @@ export function SettingsDialog({ open, onOpenChange, onOpenTips }: SettingsDialo
             </SettingsSection>
           )}
 
-          {/* Syncing to the user's OWN storage is deliberately NOT a row here.
+          {/* Syncing projects to the user's OWN storage is deliberately NOT a row
+              here (a copy of these settings there is, under Back up and restore).
               It is a fact about that storage rather than about the editor, so it
               lives in the account dialog next to the list of what is in there:
               see AccountDialog.tsx. Two switches side by side both reading
               "save automatically", for two destinations with opposite defaults,
               is the likeliest way this gets misread. */}
+
+          <SettingsSection title="Back up and restore">
+            <SettingsCopies open={open} onSignIn={onSignIn} />
+          </SettingsSection>
 
           <UpdatesSection />
 

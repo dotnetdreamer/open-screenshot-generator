@@ -43,7 +43,11 @@ export type EditorPreference =
    * Quick start: rank designs with an on-device model as well, by what the
    * screenshots and the search are about (src/lib/intake/semanticMatching.ts).
    */
-  | 'templateMatching';
+  | 'templateMatching'
+  /** Keep a copy of the editor's settings in our cloud, updated as they change (lib/settingsBackup). */
+  | 'settingsCloudSync'
+  /** Keep the copy of the editor's settings already in the user's own storage updated as they change. */
+  | 'settingsAccountSync';
 
 const KEYS: Record<EditorPreference, string> = {
   cloudAutoSave: 'open-screenshot-generator.cloud-auto-save',
@@ -55,7 +59,12 @@ const KEYS: Record<EditorPreference, string> = {
   updatesAutoCheck: 'open-screenshot-generator.updates-auto-check',
   updatesBeta: 'open-screenshot-generator.updates-beta',
   templateMatching: 'open-screenshot-generator.template-matching',
+  settingsCloudSync: 'open-screenshot-generator.settings-cloud-sync',
+  settingsAccountSync: 'open-screenshot-generator.settings-account-sync',
 };
+
+/** Every switch, for the settings file that carries them all. */
+export const EDITOR_PREFERENCES = Object.freeze(Object.keys(KEYS)) as readonly EditorPreference[];
 
 /**
  * What each switch does before anybody has an opinion.
@@ -87,6 +96,9 @@ const KEYS: Record<EditorPreference, string> = {
  * Matching with the on-device model is on: designs made for apps like yours
  * are the point of Quick start, so the model downloads (about 300 MB) the
  * first time Quick start is open, and Settings turns it off.
+ *
+ * The copy of the settings follows the two savers above: kept in our cloud
+ * unless turned off, and in the user's own storage only once asked for there.
  */
 const DEFAULTS: Record<EditorPreference, boolean> = {
   cloudAutoSave: true,
@@ -98,6 +110,8 @@ const DEFAULTS: Record<EditorPreference, boolean> = {
   updatesAutoCheck: true,
   updatesBeta: false,
   templateMatching: true,
+  settingsCloudSync: true,
+  settingsAccountSync: false,
 };
 
 const cache = new Map<EditorPreference, boolean>();

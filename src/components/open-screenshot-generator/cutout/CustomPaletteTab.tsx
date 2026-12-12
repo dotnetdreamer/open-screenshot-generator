@@ -152,8 +152,8 @@ export function CustomPaletteTab({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center gap-1.5">
-        <Button type="button" size="sm" variant="outline" className="h-8 flex-1 gap-1.5 text-xs" onClick={() => fileRef.current?.click()}>
+      <div className="flex items-center gap-1.5 group-data-[panel-size=narrow]/side:flex-col group-data-[panel-size=narrow]/side:items-stretch">
+        <Button type="button" size="sm" variant="outline" className="h-8 flex-1 gap-1.5 text-xs group-data-[panel-size=narrow]/side:flex-none" onClick={() => fileRef.current?.click()}>
           <ImagePlusIcon className="h-3.5 w-3.5" />
           Add pictures
         </Button>
@@ -162,7 +162,7 @@ export function CustomPaletteTab({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 flex-1 gap-1.5 text-xs"
+            className="h-8 flex-1 gap-1.5 text-xs group-data-[panel-size=narrow]/side:flex-none"
             title="Take the background out of your photos"
             onClick={() => openCutout()}
           >
@@ -191,7 +191,7 @@ export function CustomPaletteTab({
           </p>
         )}
         {rows && rows.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 group-data-[panel-size=narrow]/side:grid-cols-2">
             {rows.map((row) => (
               <Tile key={row.id} row={row} onDragStart={onDragStart} bindTouch={bindTouch} onCut={(target) => void cut(target)} />
             ))}

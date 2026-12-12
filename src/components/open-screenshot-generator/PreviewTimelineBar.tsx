@@ -18,6 +18,7 @@ import {
   stopPlayback,
   usePlaybackSnapshot,
 } from '@/lib/video/playback';
+import { SETTINGS_APPLIED_EVENT, TIMELINE_DEFAULTS, TIMELINE_KEYS } from '@/lib/settingsBackup/localKeys';
 
 // The App Preview timeline, docked full width above the canvas tool pill. It
 // appears as soon as a board with motion is selected — you get the shape of the
@@ -63,7 +64,7 @@ export const ELEMENT_DRAG_TYPE = 'application/artboard-element-id';
 const SNAP_SECONDS = 0.05;
 const MIN_CLIP_SECONDS = 0.2;
 const ROW_HEIGHT = 18;
-const TRACKS_HEIGHT_DEFAULT = 160;
+const TRACKS_HEIGHT_DEFAULT: number = TIMELINE_DEFAULTS.height;
 const TRACKS_HEIGHT_MIN = 54;
 const TRACKS_HEIGHT_MAX = 460;
 
@@ -303,14 +304,21 @@ export function PreviewTimelineBar({
   const [tracksHeight, setTracksHeight] = useState(TRACKS_HEIGHT_DEFAULT);
   const resizeRef = useRef<{ pointerId: number; originY: number; from: number } | null>(null);
 
+  // Read when the bar mounts, and again when a settings file was restored,
+  // where a key that is not there means the default.
   useEffect(() => {
-    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('abs-timeline-open') : null;
-    if (stored !== null) setOpen(stored === '1');
-    const storedHeight = typeof window !== 'undefined' ? window.localStorage.getItem('abs-timeline-height') : null;
-    const parsed = storedHeight ? parseInt(storedHeight, 10) : NaN;
-    if (!Number.isNaN(parsed)) {
-      setTracksHeight(Math.max(TRACKS_HEIGHT_MIN, Math.min(TRACKS_HEIGHT_MAX, parsed)));
-    }
+    const read = () => {
+      try {
+        setOpen(window.localStorage.getItem(TIMELINE_KEYS.open) !== '0');
+        const parsed = parseInt(window.localStorage.getItem(TIMELINE_KEYS.height) ?? '', 10);
+        setTracksHeight(Number.isNaN(parsed) ? TRACKS_HEIGHT_DEFAULT : Math.max(TRACKS_HEIGHT_MIN, Math.min(TRACKS_HEIGHT_MAX, parsed)));
+      } catch {
+        // Storage blocked: the defaults hold.
+      }
+    };
+    read();
+    window.addEventListener(SETTINGS_APPLIED_EVENT, read);
+    return () => window.removeEventListener(SETTINGS_APPLIED_EVENT, read);
   }, []);
 
   const beginResize = (e: React.PointerEvent) => {
@@ -333,7 +341,7 @@ export function PreviewTimelineBar({
     if (!resizeRef.current) return;
     resizeRef.current = null;
     try {
-      window.localStorage.setItem('abs-timeline-height', String(tracksHeight));
+      window.localStorage.setItem(TIMELINE_KEYS.height, String(tracksHeight));
     } catch {
       // private mode: the height just resets next session
     }
@@ -341,7 +349,7 @@ export function PreviewTimelineBar({
   const toggleOpen = () => {
     setOpen((v) => {
       try {
-        window.localStorage.setItem('abs-timeline-open', v ? '0' : '1');
+        window.localStorage.setItem(TIMELINE_KEYS.open, v ? '0' : '1');
       } catch {
         // private mode: the bar just forgets between sessions
       }

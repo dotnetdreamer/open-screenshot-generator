@@ -15,6 +15,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from '@/lib/theme';
+import { SETTINGS_APPLIED_EVENT } from '@/lib/settingsBackup/localKeys';
 
 interface ThemeContextValue {
   /** What the user picked: system, light or dark. */
@@ -79,17 +80,26 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   //
   // 'system' already stays in step on its own, because every window watches the
   // same media query. This is what carries an explicit light or dark across.
+  //
+  // A restored settings file writes the key in this window, and says so with
+  // its own event.
   useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
+    const reread = () => {
       const stored = readStoredTheme();
       const resolved = resolveTheme(stored);
       setThemeState(stored);
       setResolvedTheme(resolved);
       applyTheme(resolved);
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY) reread();
+    };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener(SETTINGS_APPLIED_EVENT, reread);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(SETTINGS_APPLIED_EVENT, reread);
+    };
   }, []);
 
   const setTheme = useCallback((preference: ThemePreference) => {

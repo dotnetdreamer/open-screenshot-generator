@@ -50,6 +50,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { SidePanel } from '../SidePanel';
 import { saveBlobToDisk } from '@/lib/desktop';
 import { getMediaAsset, type MediaAsset } from '@/lib/mediaStore';
 import { useAccount } from '@/lib/account/store';
@@ -297,7 +298,15 @@ function ModelCard() {
       </p>
       <Button type="button" size="sm" className="mt-2 h-7 w-full gap-1.5 text-xs" onClick={start}>
         <DownloadIcon className="h-3.5 w-3.5" />
-        {status.phase === 'failed' ? 'Try again' : `Download (${size})`}
+        {status.phase === 'failed' ? (
+          'Try again'
+        ) : (
+          <span>
+            Download
+            {/* The size is in the sentence above, and the narrow panel has no room for it twice. */}
+            <span className="md:group-data-[panel-size=narrow]/side:hidden"> ({size})</span>
+          </span>
+        )}
       </Button>
     </div>
   );
@@ -934,7 +943,8 @@ export function CutoutWorkspace({ active, request, flushRef, onPlace, onOpenAcco
             small phone on its side) would have the picture cover them all,
             so there it scrolls away with the rest. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-visible">
-          <aside className="flex shrink-0 flex-col gap-3 border-b p-3 md:w-56 md:overflow-y-auto md:border-b-0 md:border-r" aria-label="Your pictures">
+          <SidePanel view="cutout">
+          <aside className="flex shrink-0 flex-col gap-3 border-b p-3 md:min-h-0 md:flex-1 md:overflow-y-auto md:border-b-0 md:border-r" aria-label="Your pictures">
             <ModelCard />
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold">Your pictures</h2>
@@ -945,7 +955,7 @@ export function CutoutWorkspace({ active, request, flushRef, onPlace, onOpenAcco
                 Photos you add show up here. You'll find them in the Custom tab of the editor too.
               </p>
             ) : (
-              <div className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+              <div className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 md:group-data-[panel-size=narrow]/side:grid-cols-1">
                 {rows!.map((row) => (
                   <div key={row.id} className="w-20 shrink-0 md:w-auto">
                     <LibraryTile row={row} selected={row.id === selectedId} onSelect={() => choose(row.id)} />
@@ -954,6 +964,7 @@ export function CutoutWorkspace({ active, request, flushRef, onPlace, onOpenAcco
               </div>
             )}
           </aside>
+          </SidePanel>
 
           <main
             className="relative flex h-[45svh] shrink-0 flex-col bg-background max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:top-0 max-md:[@media(min-height:32rem)]:z-10 max-md:[@media(min-height:32rem)]:min-h-[14rem] md:h-auto md:min-h-0 md:min-w-0 md:flex-1 md:bg-muted/30"

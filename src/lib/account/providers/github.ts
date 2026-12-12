@@ -40,6 +40,7 @@ import {
   type CloudProvider,
   type CloudProjectSummary,
   type LibraryRemote,
+  type SettingsRemote,
   type ProgressFn,
   type ProjectBundle,
   type ProjectManifest,
@@ -1005,5 +1006,41 @@ export const githubLibrary: LibraryRemote = {
   async dropLists(session, state, devices) {
     if (!state.handle || devices.length === 0) return;
     await patchGist(session, state.handle, Object.fromEntries(devices.map((device) => [listFileName(device), null])));
+  },
+};
+
+// --- the editor's settings ----------------------------------------------------
+//
+// A secret gist of its own, found by the tag in its description. The list of
+// projects takes only gists tagged [open-screenshot-generator], and this tag
+// is a different one, so it never shows the settings.
+
+const SETTINGS_TAG = '[open-screenshot-generator-settings]';
+const SETTINGS_DESCRIPTION = `Open Screenshot Generator settings ${SETTINGS_TAG}`;
+const SETTINGS_GIST_FILE = 'settings.json';
+
+async function settingsGistId(session: AccountSession): Promise<string | null> {
+  return (await listOwnGists(session)).find((gist) => gist.description?.includes(SETTINGS_TAG))?.id ?? null;
+}
+
+export const githubSettings: SettingsRemote = {
+  async read(session) {
+    const gistId = await settingsGistId(session);
+    if (!gistId) return null;
+    const file = (await githubJson<Gist>(session, `/gists/${gistId}`)).files?.[SETTINGS_GIST_FILE];
+    return file ? readGistFile(file) : null;
+  },
+
+  async write(session, text) {
+    const gistId = await settingsGistId(session);
+    if (gistId) {
+      await patchGist(session, gistId, { [SETTINGS_GIST_FILE]: { content: text } });
+      return;
+    }
+    await githubJson<Gist>(session, '/gists', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: SETTINGS_DESCRIPTION, public: false, files: { [SETTINGS_GIST_FILE]: { content: text } } }),
+    });
   },
 };

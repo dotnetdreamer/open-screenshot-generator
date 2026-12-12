@@ -32,6 +32,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { track } from '@/lib/analytics';
 import { isTauri } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
+import { SidePanel, useSidePanelShape } from '../SidePanel';
 import { loadSeo, selectSite, siteData, speedOf, startCheck, stopJob, syncWebsiteSites, scoreWithSpeed, useSeo } from '@/lib/seo/state';
 import { getKnowledgeState, openSeoKnowledge, subscribeKnowledge } from '@/lib/seo/sync';
 import { registerSeoSetup } from '@/lib/seo/setupPort';
@@ -228,7 +229,8 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r" aria-label="SEO sections">
+        <SidePanel view="seo">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r" aria-label="SEO sections">
           {NAV.map((group, index) => (
             <div
               key={group.label ?? index}
@@ -237,7 +239,7 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
               className={cn('flex shrink-0 gap-1 md:flex-col', index > 0 && 'border-l pl-1 md:mt-2 md:border-l-0 md:border-t md:pl-0 md:pt-2')}
             >
               {group.label && (
-                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block" aria-hidden>
+                <p className="hidden px-3 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:block md:group-data-[panel-size=narrow]/side:hidden" aria-hidden>
                   {group.label}
                 </p>
               )}
@@ -250,6 +252,7 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
             <NavButton item={{ section: 'setup', label: 'Setup', icon: SettingsIcon }} current={section === 'setup'} count={0} onClick={() => goTo('setup')} />
           </div>
         </nav>
+        </SidePanel>
 
         <main className={cn('min-h-0 flex-1', section === 'ask' ? 'overflow-hidden' : 'overflow-y-auto')} key={`${section}:${visit}`}>
           {!state.loaded ? (
@@ -278,20 +281,33 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
 
 function NavButton({ item, current, count, onClick }: { item: NavItem; current: boolean; count: number; onClick: () => void }) {
   const Icon = item.icon;
+  // At the panel's narrow stop only the icon shows: the name stays for screen
+  // readers and becomes the tooltip, and a count becomes a dot.
+  const narrow = useSidePanelShape() === 'narrow';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn('flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors', current ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground')}
+      title={narrow ? item.label : undefined}
+      className={cn(
+        'relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
+        narrow && 'justify-center px-0',
+        current ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+      )}
       aria-current={current ? 'page' : undefined}
     >
       <Icon className={cn('h-4 w-4 shrink-0', current && 'text-[hsl(var(--seo-accent))]')} />
-      <span className="flex-1">{item.label}</span>
-      {count > 0 && (
-        <span className="rounded-full bg-[hsl(var(--rules-high))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-high))]" title={`${count} important things to fix`}>
-          {count > 99 ? '99+' : count}
-        </span>
-      )}
+      <span className={cn('flex-1', narrow && 'sr-only')}>{item.label}</span>
+      {count > 0 &&
+        (narrow ? (
+          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-[hsl(var(--rules-high))] ring-2 ring-background">
+            <span className="sr-only">, {count} important things to fix</span>
+          </span>
+        ) : (
+          <span className="rounded-full bg-[hsl(var(--rules-high))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-high))]" title={`${count} important things to fix`}>
+            {count > 99 ? '99+' : count}
+          </span>
+        ))}
     </button>
   );
 }

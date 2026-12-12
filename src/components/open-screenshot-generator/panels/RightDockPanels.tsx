@@ -35,6 +35,7 @@ import type { AgentKind, ClaudeEffortChoice, ClaudeModelChoice, FolderPickerNear
 import type { CodexEffortChoice } from '@/lib/codex/types';
 import type { StudioLiveHandler } from '@/lib/device3dStudioLive';
 import type { AgentAttachment } from '@/lib/claudeCode/view';
+import { RIGHT_PANEL_KEYS } from '@/lib/settingsBackup/localKeys';
 
 /**
  * How tall the layers list is, in the DOCK.
@@ -44,7 +45,7 @@ import type { AgentAttachment } from '@/lib/claudeCode/view';
  * both, and a drag in one must not rewrite the other. Same reasoning as the
  * phone bottom sheet, which also keeps its split to itself.
  */
-export const RIGHT_DOCK_LAYERS_HEIGHT_KEY = 'abs-right-dock-layers-height';
+export const RIGHT_DOCK_LAYERS_HEIGHT_KEY = RIGHT_PANEL_KEYS.layersHeight;
 
 /** px, keeps the layers list usable. */
 export const LAYERS_SECTION_MIN = 120;

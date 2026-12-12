@@ -388,8 +388,12 @@ pre {
 /* Opt back IN to a thin visible scrollbar for scroll containers that need a
    scroll affordance (e.g. long picker lists), overriding the global hide above.
    The class selector outranks the bare `::-webkit-scrollbar` rule. */
-.show-scrollbar {
-  scrollbar-width: thin; /* Firefox */
+/* Firefox alone: an engine that knows both ways drops the styled thumb below
+   as soon as `scrollbar-width` is set. */
+@supports not selector(::-webkit-scrollbar) {
+  .show-scrollbar {
+    scrollbar-width: thin;
+  }
 }
 .show-scrollbar::-webkit-scrollbar {
   display: block;
@@ -505,6 +509,17 @@ body {
   will-change: transform !important;
   transition: transform 0.1s;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.15));
+}
+
+/* WebKit alone, the Mac app and Safari: while the palette's edge moves
+   (SidePanel.tsx), the artboards and devices give up their own layers. With
+   them, some frames take over 100ms in a full project. Chromium is faster
+   with them. */
+@supports (font: -apple-system-body) {
+  [data-panel-moving] .artboard,
+  [data-panel-moving] .device-container {
+    will-change: auto !important;
+  }
 }
 
 /* Perspective mode enhancements - for 3D transforms */

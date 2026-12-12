@@ -1175,6 +1175,30 @@ ssh -i "$KEY" "$BOX" 'cd /opt/openscreengen && docker compose -f docker-compose.
 `No new migrations to apply.` is the answer you want. It is idempotent, so it is
 safe against the live box.
 
+### Turning on the cloud copy of the settings
+
+`110_settings.pb.js` and migration `1787200000` turn on a copy of the editor's
+settings that starts by itself for every signed-in person, so the order
+matters:
+
+1. **The privacy page first.** It is on Vercel, a separate deploy (see
+   [website/README.md](../../website/README.md)). Open
+   `https://openscrgen.app/privacy` and check that it is dated December 11, 2026
+   and has the paragraph about the copy of the settings. Go on only once it does.
+2. **Then the migration.** Upload `pb-migrations` alone, restart, and run the
+   `migrate up` check above.
+3. **Then the hook.** Upload `pb-hooks`, restart, and check the route:
+
+```bash
+# 401 signed out: the hook loaded. A 404 here means it did not.
+curl -s -o /dev/null -w "%{http_code}\n" https://pb.openscrgen.app/api/openscreengen/settings
+```
+
+A hook that goes up before its migration answers 404 to a signed-in editor
+("settings are not kept here yet"), as a box without the hook does, and the
+editor shows no cloud copy until the next start after the migration. It
+keeps nothing in the meantime.
+
 ### The relay is a different loop
 
 Its code is baked into an image rather than bind mounted, so uploading the
@@ -1387,11 +1411,13 @@ tar czf /root/osg-updates-$(date +%F).tgz -C /opt/openscreengen updates-data
 | `pb-hooks/060_projects.pb.js` | cloud projects: save, open, delete, share by link |
 | `pb-hooks/100_dash.pb.js` | the control dashboard's routes: aggregates, moderation, recount. Superuser only, every one |
 | `pb-hooks/105_plans.pb.js` | the dashboard's plan routes: list, add, edit, default, delete, move an account. Superuser only |
+| `pb-hooks/110_settings.pb.js` | the copy of the editor's settings each account keeps: read it, write it |
 | `pb-hooks/dash/` | the dashboard page itself. Plain ES modules, no build step, and never globbed as a hook |
 | `pb-migrations/*.js` | the schema. Applied in filename order, idempotent |
 | `pb-migrations/1786400000_openscreengen_mod_log.js` | the one the dashboard needs: it creates `mod_log`. Sync `pb-migrations` with `pb-hooks`, always |
 | `pb-migrations/1786800000_openscreengen_human_check.js` | `signin_tries` and the seven `captcha_*` rows. `045_email_auth.pb.js` needs it |
 | `pb-migrations/1786900000_openscreengen_plans.js` | `plans`, `users.plan` and the three seeded plans. `060_projects.pb.js` falls back to the settings rows without it |
 | `pb-migrations/1787000000_openscreengen_project_room.js` and `1787100000_openscreengen_project_room_lapse.js` | `cloud_projects.allowed_bytes`, `room_until` and `kept_bytes`. `060_projects.pb.js` needs all three: without them the storage total cannot be read, and every save or upload that adds bytes is refused. Taking `1787100000` back removes only `kept_bytes`, so the hooks from before it keep working, and `room_until` goes when `1787000000` is taken back |
+| `pb-migrations/1787200000_openscreengen_editor_settings.js` | `users.editor_settings`, the copy of the editor's settings. `110_settings.pb.js` needs it, and answers 404 without it. On a box without either, the editor asks once, gets a 404, and shows no cloud copy of the settings. Deploy order: [Turning on the cloud copy of the settings](#turning-on-the-cloud-copy-of-the-settings) |
 | `seed/seed-showcase.mjs` | the official showcase posts |
 | `pb-data/types.d.ts` | PocketBase's generated types, written at boot. Gitignored with the rest of `pb-data`, so the `<reference>` at the top of every hook dangles until a first local run |
