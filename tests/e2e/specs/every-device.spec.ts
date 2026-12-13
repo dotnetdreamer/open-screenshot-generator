@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import type { Download, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import type { TauriHarness } from '../fixtures/tauri';
-import { readProjects, waitForProject } from '../fixtures/db';
+import { put, readProjects, waitForProject } from '../fixtures/db';
 import type { Editor } from '../helpers/editor';
 import type { ArtboardState } from '../../../src/types/artboard';
 
@@ -264,6 +265,59 @@ test.describe('the Every device view', () => {
         .getByRole('radiogroup', { name: 'Layout of Smart Finance' })
         .getByRole('radio', { name: 'Text on the left (our pick)' })
     ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('a layout saved by a newer version opens as our pick and stays in the project', async ({ app, page }) => {
+    // A project file from a later version can name a layout this one doesn't
+    // have. Naming it in the caption threw, and the whole editor went down.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openBudgetly(app);
+    const saved = await waitForProject(page, (project) => boards(project).some((board) => board.name === 'Smart Finance'));
+    const later = boards(saved).map((board) =>
+      board.name === 'Smart Finance' ? { ...board, deviceSets: { mac: { layout: 'from-a-newer-version' } } } : board
+    );
+    await put(page, 'projects', { ...saved, projectData: later });
+    await app.goto(`/?projectId=${saved.id}`);
+    await expect(app.artboards.first()).toBeVisible({ timeout: 45_000 });
+
+    await openEveryDevice(page);
+    await pickDevice(page, 'Mac');
+    const picker = everyDevice(page).getByRole('radiogroup', { name: 'Layout of Smart Finance' });
+    await expect(picker.getByRole('radio', { name: 'Text on the left (our pick)' })).toHaveAttribute('aria-checked', 'true');
+    await expect(picker.locator('xpath=following-sibling::span[1]')).toHaveText('Layout: text on the left (our pick)');
+    expect(errors).toEqual([]);
+
+    const stored = (await readProjects(page)).find((project) => project.id === saved.id);
+    expect(boards(stored!).find((board) => board.name === 'Smart Finance')?.deviceSets?.mac?.layout).toBe('from-a-newer-version');
+  });
+
+  test('a layout saved by a newer version on a board only shrink to fit fits', async ({ app, page }) => {
+    // When the automatic choice falls back to shrink to fit, the caption
+    // explains why, and that sentence read the saved layout's name too.
+    // Podly's "Updates" board has no other layout that fits a Mac.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await app.waitForStartDialogReady();
+    const template = JSON.parse(readFileSync('public/data/projects/podly-podcasts.json', 'utf8'));
+    const updates = boards(template).find((board) => board.name === 'Updates');
+    expect(updates).toBeDefined();
+    const id = 'podly-unknown-layout';
+    await put(page, 'projects', {
+      id,
+      name: 'Podly Podcasts',
+      timestamp: Date.now(),
+      projectData: [{ ...updates, deviceSets: { mac: { layout: 'from-a-newer-version' } } }],
+    });
+    await app.goto(`/?projectId=${id}`);
+    await expect(app.artboards.first()).toBeVisible({ timeout: 45_000 });
+
+    await openEveryDevice(page);
+    await pickDevice(page, 'Mac');
+    await expect(everyDevice(page).getByText('Layout: shrink to fit, because no other layout fit')).toBeVisible();
+    expect(errors).toEqual([]);
+    const stored = (await readProjects(page)).find((project) => project.id === id);
+    expect(boards(stored!)[0].deviceSets?.mac?.layout).toBe('from-a-newer-version');
   });
 
   test('a device switched on exports its set with the project', async ({ app, page, tauri, isDesktop }) => {

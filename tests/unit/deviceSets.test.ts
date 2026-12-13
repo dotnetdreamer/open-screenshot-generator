@@ -12,10 +12,11 @@ import type {
   ShapeElementProps,
   TextElementProps,
 } from '@/types/artboard';
-import { applyPlan, layoutsFor, planBoard, readBoard, type TextMeasure } from '@/lib/deviceSets/layout';
+import { applyPlan, layoutsFor, planBoard, readBoard, type DeviceLayout, type TextMeasure } from '@/lib/deviceSets/layout';
 import {
   boardOnDevice,
   boardsOnDevice,
+  chosenLayout,
   framesOn,
   planFor,
   projectForDevice,
@@ -1675,6 +1676,16 @@ test('a layout pick is kept per artboard and device, and clearing it leaves noth
   assert.equal(planFor(picked[0], 'mac', { measure: fakeMeasure })?.layout, 'stacked');
   const cleared = withBoardSet(picked, 'b1', 'mac', (set) => ({ ...set, layout: undefined }));
   assert.equal(cleared[0].deviceSets, undefined);
+});
+
+test('a layout saved by a newer build counts as no pick, and the board keeps its name', () => {
+  const automatic = planFor(headlineAndPhone(), 'mac', { measure: fakeMeasure })?.layout;
+  for (const name of ['template', 'from-a-newer-build', 'toString']) {
+    const [later] = withBoardSet([headlineAndPhone()], 'b1', 'mac', (set) => ({ ...set, layout: name as DeviceLayout }));
+    assert.equal(chosenLayout(later, 'mac'), 'auto', name);
+    assert.equal(planFor(later, 'mac', { measure: fakeMeasure })?.layout, automatic, name);
+    assert.equal(later.deviceSets?.mac?.layout, name);
+  }
 });
 
 test("another language's screenshot waits for the main language's, and goes with it", () => {

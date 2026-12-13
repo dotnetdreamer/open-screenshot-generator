@@ -171,9 +171,23 @@ export function ownFormatOf(boards: ArtboardState[]): DeviceFormat | null {
   return (matches.find((entry) => (tablets ? entry.id.startsWith('tablet') : !entry.id.startsWith('tablet'))) ?? matches[0]).id;
 }
 
-/** The layout an artboard has on that device: the one picked, else the automatic one. */
+/** Every layout this build can draw. A new layout won't compile until it's listed here. */
+const KNOWN_LAYOUTS: Record<DeviceLayout, true> = {
+  stacked: true,
+  beside: true,
+  'beside-flipped': true,
+  scaled: true,
+};
+
+/**
+ * The layout an artboard has on that device: the one picked, else the
+ * automatic one. A project saved by a newer build can name a layout this one
+ * doesn't have. It counts as automatic here, and the file keeps the name for
+ * the build that saved it.
+ */
 export function chosenLayout(board: ArtboardState, format: DeviceFormat): DeviceLayout | 'auto' {
-  return boardSetOf(board, format).layout ?? 'auto';
+  const layout = boardSetOf(board, format).layout;
+  return layout && Object.prototype.hasOwnProperty.call(KNOWN_LAYOUTS, layout) ? layout : 'auto';
 }
 
 /** Works out the artboard on the device. `base` is the artboard in the main language. */
