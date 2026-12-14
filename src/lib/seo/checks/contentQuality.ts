@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/contentQuality.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/contentQuality.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Signs of filler and machine-made copy (scripts/content_quality.py): the
@@ -8,7 +8,7 @@
 // The AI-pattern phrases come from the Wikipedia "AI Cleanup" project's
 // catalogue of LLM-typical phrasing (CC BY-SA 4.0), as the script cites.
 
-import { PY_DIGIT, PY_SPACE, PY_WORD, pyClass, pyLower, pyMatchesAfterNonWord, pyRound, pyRoundInt, pyStrip, WORD_CHAR } from './py';
+import { PY_DIGIT, PY_SPACE, PY_WORD, pyClass, pyLower, pyMatchesAfterNonWord, pyRound, pyRoundInt, pySplit, pyStrip, WORD_CHAR } from './py';
 
 export const FILLER_PHRASES = [
   "it's important to note that",
@@ -133,7 +133,8 @@ export function numberAndEntityMatches(text: string): [string[], string[]] {
 
 /** _phrase_hits. Exported for the parity tests (regexes.test.ts). */
 export function phraseHits(text: string, patterns: readonly string[]): string[] {
-  const lowered = pyLower(text);
+  // Line breaks, no-break spaces and a typeset apostrophe don't change which phrases count.
+  const lowered = pySplit(pyLower(text).replace(/\u2019/g, "'")).join(' ');
   return patterns.filter((pattern) => {
     let regex = phraseCache.get(pattern);
     if (!regex) {

@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/html.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/html.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // A small, forgiving HTML reader for the checks in this folder.
@@ -30,9 +30,10 @@ export interface HtmlText {
    * What kind of string this is, as BeautifulSoup sees it: a string inside
    * a script, style, template, rt or rp element takes that kind (the
    * innermost one), and an element's text holds only strings of its own
-   * kind, plain text for every other element.
+   * kind, plain text for every other element. A comment is 'comment',
+   * whatever holds it, and no element's text includes it.
    */
-  readonly flavour: 'text' | 'script' | 'style' | 'template' | 'rt' | 'rp';
+  readonly flavour: 'text' | 'script' | 'style' | 'template' | 'rt' | 'rp' | 'comment';
   parent: HtmlElement | null;
 }
 
@@ -263,6 +264,22 @@ export function parseHtml(markup: string): HtmlElement {
   };
   /** A comment or a doctype: BeautifulSoup keeps it as its own node, so the text around it is two strings. */
   const boundary = (): void => endData();
+  /**
+   * A comment, in the element open now. BeautifulSoup's endData treats its
+   * text as it treats any string: one of only ASCII spaces, or none at all,
+   * becomes one space or one newline, except inside <pre> or <textarea>.
+   */
+  const comment = (value: string): void => {
+    endData();
+    if (!open.some((el) => PRESERVE_WHITESPACE.has(el.name)) && ASCII_SPACES.test(value)) value = value.includes('\n') ? '\n' : ' ';
+    append(parent(), { kind: 'text', value, flavour: 'comment', parent: null });
+  };
+  /** A bogus comment (<!x>, <?x>, </1>): its text runs from `from` to the next ">", or to the end. */
+  const bogusComment = (from: number): number => {
+    const close = source.indexOf('>', from);
+    comment(source.slice(from, close < 0 ? n : close));
+    return close < 0 ? n : close + 1;
+  };
 
   /**
    * The first half of htmlParseStartTag, which happens before the tag's
@@ -432,15 +449,36 @@ export function parseHtml(markup: string): HtmlElement {
     if (next === '!') {
       if (source.startsWith('--', i + 2)) {
         // A comment (htmlParseComment): "<!-->" and "<!--->" are empty, otherwise it ends at "-->" or "--!>".
+        // One the page leaves open runs to the end, less a "-", "--" or "--!" there, as in HTML5.
         let end: number;
-        if (source[i + 4] === '>') end = i + 5;
-        else if (source.startsWith('->', i + 4)) end = i + 6;
-        else {
+        let value: string;
+        if (source[i + 4] === '>') {
+          end = i + 5;
+          value = '';
+        } else if (source.startsWith('->', i + 4)) {
+          end = i + 6;
+          value = '';
+        } else {
           const a = source.indexOf('-->', i + 4);
           const b = source.indexOf('--!>', i + 4);
-          end = a < 0 && b < 0 ? n : b < 0 || (a >= 0 && a < b) ? a + 3 : b + 4;
+          if (a < 0 && b < 0) {
+            end = n;
+            value = source.slice(i + 4);
+            for (const tail of ['--!', '--', '-']) {
+              if (value.endsWith(tail)) {
+                value = value.slice(0, -tail.length);
+                break;
+              }
+            }
+          } else if (b < 0 || (a >= 0 && a < b)) {
+            end = a + 3;
+            value = source.slice(i + 4, a);
+          } else {
+            end = b + 4;
+            value = source.slice(i + 4, b);
+          }
         }
-        boundary();
+        comment(value);
         i = end;
         continue;
       }
@@ -453,15 +491,11 @@ export function parseHtml(markup: string): HtmlElement {
       }
       // A bogus comment, to the next ">".
       state = 'content';
-      const close = source.indexOf('>', i + 2);
-      boundary();
-      i = close < 0 ? n : close + 1;
+      i = bogusComment(i + 2);
       continue;
     }
     if (next === '?') {
-      const close = source.indexOf('>', i + 1);
-      boundary();
-      i = close < 0 ? n : close + 1;
+      i = bogusComment(i + 1);
       continue;
     }
     if (next === '/') {
@@ -477,9 +511,7 @@ export function parseHtml(markup: string): HtmlElement {
         continue;
       }
       if (!ASCII_LETTER.test(source[i + 2])) {
-        const close = source.indexOf('>', i + 2);
-        boundary();
-        i = close < 0 ? n : close + 1;
+        i = bogusComment(i + 2);
         continue;
       }
       let nameEnd = i + 3;
@@ -607,6 +639,13 @@ export function attr(el: HtmlElement | null | undefined, name: string): string {
   return isListAttribute(el, name) ? pySplit(value).join(' ') : pyStrip(value);
 }
 
+/** An attribute's value as parse_html.py's _attr_text reads it: as written (no strip), a list attribute's words joined by one space, "" when missing. */
+export function attrText(el: HtmlElement, name: string): string {
+  const value = el.attrs[name];
+  if (value === undefined) return '';
+  return isListAttribute(el, name) ? pySplit(value).join(' ') : value;
+}
+
 /** Whether BeautifulSoup holds this attribute of this element as a list of words. */
 export function isListAttribute(el: HtmlElement, name: string): boolean {
   return LIST_ATTRIBUTES['*'].includes(name) || (LIST_ATTRIBUTES[el.name]?.includes(name) ?? false);
@@ -619,6 +658,29 @@ export function hasAttr(el: HtmlElement, name: string): boolean {
 /** BeautifulSoup's interesting_string_types: a script's text is its script, a template's its template strings, any other element's plain text. */
 function textFlavourKept(node: HtmlText, root: HtmlElement): boolean {
   return node.flavour === (CONTAINERS[root.name] ?? 'text');
+}
+
+/** The strings under `root` as BeautifulSoup's `.strings` gives them: untrimmed, of the kind `root` holds, in document order. */
+export function* strings(root: HtmlElement): Generator<HtmlText> {
+  const stack: HtmlNode[] = [...root.children].reverse();
+  while (stack.length) {
+    const node = stack.pop() as HtmlNode;
+    if (node.kind === 'text') {
+      if (textFlavourKept(node, root)) yield node;
+      continue;
+    }
+    for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
+  }
+}
+
+/** Every node under `root`, elements and strings and comments, in document order, as BeautifulSoup's `.descendants`. */
+export function* allNodes(root: HtmlElement): Generator<HtmlNode> {
+  const stack: HtmlNode[] = [...root.children].reverse();
+  while (stack.length) {
+    const node = stack.pop() as HtmlNode;
+    yield node;
+    if (node.kind === 'element') for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
+  }
 }
 
 /**
@@ -648,14 +710,15 @@ export function textOf(root: HtmlElement): string {
   return pySplit(textParts(root).join(' ')).join(' ');
 }
 
-/** Every string under `root`, untrimmed and with nothing left out (a script's JSON, for one). */
+/** Every string under `root` but its comments, untrimmed (a script's JSON, for one). */
 export function rawText(root: HtmlElement): string {
   let out = '';
   const stack: HtmlNode[] = [...root.children].reverse();
   while (stack.length) {
     const node = stack.pop() as HtmlNode;
-    if (node.kind === 'text') out += node.value;
-    else for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
+    if (node.kind === 'text') {
+      if (node.flavour !== 'comment') out += node.value;
+    } else for (let index = node.children.length - 1; index >= 0; index--) stack.push(node.children[index]);
   }
   return out;
 }

@@ -8,6 +8,7 @@ import {
   auditRobots,
   isAllowed,
   lighthouseLlmsTxt,
+  LLMS_HTML_ERROR,
   parseHtml,
   parseRobots,
   runPageChecks,
@@ -54,8 +55,19 @@ export function readPage(input: PageInput, robots: ReturnType<typeof parseRobots
     foundBy: input.foundBy,
   };
   if (input.html === null) return report;
-  report.checks = runPageChecks(input.html, input.finalUrl, input.headers, input.bytes);
-  const words = visibleText(parseHtml(input.html));
+  let words: string;
+  try {
+    report.checks = runPageChecks(input.html, input.finalUrl, input.headers, input.bytes);
+    words = visibleText(parseHtml(input.html));
+  } catch (error) {
+    // page_checks.py stops on a few pages too (a srcset of odd spaces, a
+    // picture size too large for a float). claude-seo's crawler counts such
+    // a page as unreadable and goes on, and so does this check.
+    console.error(`SEO check: the checks stopped on ${input.finalUrl}`, error);
+    delete report.checks;
+    report.problem = "The check couldn't read this page's HTML, so it isn't counted";
+    return report;
+  }
   report.excerpt = words.slice(0, EXCERPT_CHARS);
   if (words.split(/\s+/).filter(Boolean).length >= COPY_MIN_WORDS) report.copy = analyseText(words);
   return report;
@@ -78,7 +90,10 @@ export interface SiteExtras {
   /** The host root has no robots.txt, and the folder's couldn't be read. */
   robotsFolderUnknown?: boolean;
   llmsStatus: number | null;
+  /** The file, only when it answered 2xx: Lighthouse reads no other body. */
   llmsText: string | null;
+  /** Its Content-Type: Lighthouse fails a file that starts with an HTML tag when this says html. */
+  llmsType?: string | null;
   sitemap: SiteRun['sitemap'];
   homeHtml: string | null;
   /** Whether the site's address is https. */
@@ -138,6 +153,15 @@ function pageInRoot(url: string, root: string): boolean {
  */
 export function llmsUnread(verdict: LlmsVerdict): boolean {
   return verdict.lighthouse === 'fail' && verdict.errors.length === 1 && verdict.errors[0] === 'fetch failed';
+}
+
+/**
+ * Lighthouse 13.8 fails an llms.txt that is really a web page: the host's
+ * page for a missing file, or a bot check, sent with status 200. The site
+ * has no file then, so the screens say that instead of "has mistakes".
+ */
+export function llmsIsWebPage(verdict: LlmsVerdict): boolean {
+  return verdict.lighthouse === 'fail' && verdict.errors.includes(LLMS_HTML_ERROR);
 }
 
 /** Every finding of a run: the page checks joined across pages, then the site's own checks. */
@@ -216,6 +240,7 @@ export function siteFindings(
   // A browser that couldn't read llms.txt knows nothing about it (llmsStatus null).
   if (extras.llmsStatus !== null) {
     if (llms.lighthouse === 'not-applicable') add('no-llms-txt', null, llms.notes[0] ?? 'no /llms.txt');
+    else if (llmsIsWebPage(llms)) add('llms-txt-web-page', null, llms.notes[0] ?? LLMS_HTML_ERROR);
     else if (llms.lighthouse === 'fail') add('llms-txt-invalid', null, llms.errors.join('; '));
   }
   if (rendered?.status === 'fail') add('not-server-rendered', null, `${rendered.words} words without JavaScript`);
@@ -292,7 +317,7 @@ export function buildRun(input: {
   site?: string;
 }): SiteRun {
   const robots = auditRobots(input.extras.robotsStatus, input.extras.robotsText);
-  const llms = lighthouseLlmsTxt(input.extras.llmsStatus, input.extras.llmsText);
+  const llms = lighthouseLlmsTxt(input.extras.llmsStatus, input.extras.llmsText, input.extras.llmsType ?? null);
   const rendered = input.extras.homeHtml !== null && input.mode === 'live' ? serverRendered(input.extras.homeHtml) : null;
   const aiAccess = agentPages(robots, input.extras.robotsText, input.pages, input.root);
   const findings = siteFindings(input.pages, input.extras, robots, llms, rendered, aiAccess, input.root);

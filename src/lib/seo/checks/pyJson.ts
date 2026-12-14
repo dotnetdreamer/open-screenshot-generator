@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/pyJson.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/pyJson.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Whether a JSON-LD block reads as Python's json.loads reads it, and when it
@@ -22,6 +22,8 @@ const DEEPEST = 9998;
 const DEEPEST_ERROR = 9994;
 /** The deepest a StopIteration ("Expecting value") or int()'s ValueError can still be made. */
 const DEEPEST_STOP = 9997;
+/** The deepest page_checks.py's _reject_json_constant, a Python function, can still be called and raise. */
+const DEEPEST_REJECT = 9995;
 /** sys.get_int_max_str_digits() by default. */
 const INT_MAX_DIGITS = 4300;
 
@@ -53,8 +55,12 @@ function hexValue(c: number): number {
   return -1;
 }
 
-/** null when `text` reads as JSON, otherwise what page_checks.py would write after "block N: ". */
-export function pythonJsonError(text: string): string | null {
+/**
+ * null when `text` reads as JSON, otherwise what page_checks.py would write
+ * after "block N: ". With `rejectConstants`, NaN, Infinity and -Infinity
+ * raise as page_checks.py's parse_constant makes them raise.
+ */
+export function pythonJsonError(text: string, rejectConstants = false): string | null {
   const s = Array.from(text, (char) => char.codePointAt(0) as number);
   const length = s.length;
   const endIdx = length - 1;
@@ -182,7 +188,11 @@ export function pythonJsonError(text: string): string | null {
   // block nested as deep as Python allows doesn't run JavaScript out of stack.
   // Returns where the value at `start` ends.
   // NaN and the infinities go through json's parse_constant, a call that costs one more level.
-  const constant = (end: number): number => {
+  const constant = (name: string, end: number): number => {
+    if (rejectConstants) {
+      if (depth > DEEPEST_REJECT) throw TOO_DEEP;
+      throw new JsonError(`Invalid JSON constant: ${name}`);
+    }
     if (depth > DEEPEST_STOP) throw TOO_DEEP;
     return end;
   };
@@ -220,9 +230,9 @@ export function pythonJsonError(text: string): string | null {
       } else if (c === 0x6e && idx + 3 < length && matches(idx, 'null')) end = idx + 4;
       else if (c === 0x74 && idx + 3 < length && matches(idx, 'true')) end = idx + 4;
       else if (c === 0x66 && idx + 4 < length && matches(idx, 'false')) end = idx + 5;
-      else if (c === 0x4e && idx + 2 < length && matches(idx, 'NaN')) end = constant(idx + 3);
-      else if (c === 0x49 && idx + 7 < length && matches(idx, 'Infinity')) end = constant(idx + 8);
-      else if (c === 0x2d && idx + 8 < length && matches(idx, '-Infinity')) end = constant(idx + 9);
+      else if (c === 0x4e && idx + 2 < length && matches(idx, 'NaN')) end = constant('NaN', idx + 3);
+      else if (c === 0x49 && idx + 7 < length && matches(idx, 'Infinity')) end = constant('Infinity', idx + 8);
+      else if (c === 0x2d && idx + 8 < length && matches(idx, '-Infinity')) end = constant('-Infinity', idx + 9);
       else end = scanNumber(idx);
 
       // A value ended at `end`: close what it closes, then find the next one.
@@ -265,4 +275,97 @@ export function pythonJsonError(text: string): string | null {
     if (error instanceof JsonError) return error.message;
     throw error;
   }
+}
+
+/** A value as Python's json.loads gives it: an object is a dict (a Map: a repeated key keeps its first place and takes its last value). */
+export type PyJsonValue = string | number | boolean | null | PyJsonValue[] | Map<string, PyJsonValue>;
+
+/**
+ * What page_checks.py's json.loads(raw, parse_constant=_reject_json_constant)
+ * returns, or undefined where it raises (ValueError or RecursionError). Only
+ * the strings and the shape are kept exactly; numbers are read as JavaScript
+ * reads them.
+ */
+export function pythonJsonValue(text: string): PyJsonValue | undefined {
+  if (pythonJsonError(text, true) !== null) return undefined;
+  // The text is JSON by Python's rules now, with no NaN or infinities, so a plain reader will do.
+  let at = 0;
+  const skip = () => {
+    while (at < text.length && (text[at] === ' ' || text[at] === '\t' || text[at] === '\n' || text[at] === '\r')) at++;
+  };
+  const readString = (): string => {
+    const start = at;
+    at++;
+    while (text[at] !== '"') at += text[at] === '\\' ? 2 : 1;
+    at++;
+    return JSON.parse(text.slice(start, at)) as string;
+  };
+  const readScalar = (): PyJsonValue => {
+    if (text[at] === '"') return readString();
+    for (const [word, value] of [['true', true], ['false', false], ['null', null]] as const) {
+      if (text.startsWith(word, at)) {
+        at += word.length;
+        return value;
+      }
+    }
+    const start = at;
+    while (at < text.length && /[-+.0-9eE]/.test(text[at])) at++;
+    return Number(text.slice(start, at));
+  };
+  type Open = { value: PyJsonValue[] | Map<string, PyJsonValue>; key: string | null };
+  const open: Open[] = [];
+  let result: PyJsonValue = null;
+  const place = (value: PyJsonValue): void => {
+    const top = open[open.length - 1];
+    if (!top) result = value;
+    else if (Array.isArray(top.value)) top.value.push(value);
+    else top.value.set(top.key as string, value);
+  };
+  skip();
+  for (;;) {
+    const top = open[open.length - 1];
+    if (top && top.value instanceof Map) {
+      // A key, or the end of the object.
+      skip();
+      if (text[at] === '}') {
+        at++;
+        open.pop();
+        place(top.value);
+        if (!open.length) break;
+        skip();
+        if (text[at] === ',') at++;
+        continue;
+      }
+      top.key = readString();
+      skip();
+      at++; // the ":"
+      skip();
+    } else if (top) {
+      skip();
+      if (text[at] === ']') {
+        at++;
+        open.pop();
+        place(top.value);
+        if (!open.length) break;
+        skip();
+        if (text[at] === ',') at++;
+        continue;
+      }
+    }
+    if (text[at] === '{') {
+      at++;
+      open.push({ value: new Map(), key: null });
+      continue;
+    }
+    if (text[at] === '[') {
+      at++;
+      open.push({ value: [], key: null });
+      continue;
+    }
+    place(readScalar());
+    if (!open.length) break;
+    skip();
+    if (text[at] === ',') at++;
+  }
+  return result;
 }

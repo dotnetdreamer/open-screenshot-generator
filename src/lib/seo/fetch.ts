@@ -37,7 +37,7 @@ export interface Fetched {
   problem?: FetchProblem;
 }
 
-export type FetchProblem = 'private' | 'insecure' | 'blocked' | 'offline' | 'timeout' | 'too-big' | 'too-many-redirects' | 'stopped';
+export type FetchProblem = 'private' | 'insecure' | 'blocked' | 'offline' | 'timeout' | 'too-big' | 'unreadable' | 'too-many-redirects' | 'stopped';
 
 export const FETCH_PROBLEM_WORDS: Record<FetchProblem, string> = {
   private: 'The address is on this computer or a private network, so the check leaves it alone',
@@ -46,6 +46,7 @@ export const FETCH_PROBLEM_WORDS: Record<FetchProblem, string> = {
   offline: "The site didn't answer. Check the address and your internet connection",
   timeout: 'The site took longer than 20 seconds to answer',
   'too-big': 'The page is larger than 8 MB, so the check left it out',
+  unreadable: "The page's text couldn't be read, so the check left it out",
   'too-many-redirects': 'The page redirects more than five times',
   stopped: 'Stopped',
 };
@@ -179,7 +180,15 @@ export async function fetchUrl(url: string, options: { accept?: string; signal?:
       const buffer = new Uint8Array(await response.arrayBuffer());
       if (buffer.byteLength > (options.maxBytes ?? MAX_BYTES)) return { url, finalUrl, redirects, status: response.status, headers, text: null, bytes: buffer.byteLength, problem: 'too-big' };
       // As claude-seo reads it (url_safety.decode_body): BOM, the header's charset, a meta charset, else UTF-8.
-      const text = decodeBody(buffer, headers['content-type'] ?? '');
+      // decode_body stops on a charset name with a NUL byte in it. claude-seo's
+      // crawler then counts the page as unreadable, and so does this check.
+      let text: string;
+      try {
+        text = decodeBody(buffer, headers['content-type'] ?? '');
+      } catch (error) {
+        console.error(`SEO check: ${current} could not be decoded`, error);
+        return { url, finalUrl, redirects: redirects.length ? [...redirects, finalUrl] : [], status: response.status, headers, text: null, bytes: buffer.byteLength, problem: 'unreadable' };
+      }
       return { url, finalUrl, redirects: redirects.length ? [...redirects, finalUrl] : [], status: response.status, headers, text, bytes: buffer.byteLength, ...(options.keepBody ? { body: buffer } : {}) };
     } catch (error) {
       if (options.signal?.aborted) return { url, finalUrl: current, redirects, status: null, headers: {}, text: null, bytes: 0, problem: 'stopped' };

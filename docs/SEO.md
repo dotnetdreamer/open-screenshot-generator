@@ -19,6 +19,7 @@ The check reads your home page, robots.txt and your sitemap, then up to 30 of yo
 - If your browser can't read `www.myapp.com`, the check reads `myapp.com` instead and says so.
 - On a shared address, like a GitHub Pages site at `name.github.io/app/`, only the pages in your site's folder count. The sitemap at `name.github.io` belongs to another site.
 - A page of your site that redirects to another site isn't counted, and two addresses that end at the same page count once.
+- A page whose HTML the check can't read isn't counted either, and **By page** says so. claude-seo stops on the same rare pages: a picture size too large to be a number, an odd space in a picture's `srcset`, or a character set name with a hidden null byte in it.
 
 ## The score
 
@@ -27,9 +28,9 @@ The score at the top goes from 0 to 100. Below it, each area has its own score:
 - **Basics**: whether Google can open, read and trust each page.
 - **Titles and links**: what people see in Google and when someone shares a link.
 - **Words**: whether the pages say enough, in words a person wrote.
-- **Pictures**: descriptions and sizes.
+- **Pictures**: descriptions and sizes. A picture counts as content, as part of a button or link, or as decoration, the way claude-seo tells them apart. Content pictures need a description, a button or link made of a picture needs one that says what it does, and an icon or decoration needs an empty one (`alt=""`) so screen readers skip it.
 - **App details**: the facts about your app that Google reads from the page's code.
-- **AI search**: whether AI tools can read the site.
+- **AI search**: whether AI tools can read the site. This area also warns about text visitors don't see that gives orders to AI tools, like "ignore previous instructions", in hidden parts of a page, comments, the description or the structured data.
 - **Speed**: how fast a page loads on a phone, once you test it under **Speed**.
 
 The areas count the way claude-seo counts a site check: basics and words count most, pictures least. Something on every page costs more than something on one page.
@@ -46,7 +47,7 @@ Every thing the check found, with how urgent it is: **Fix now**, **Important**, 
 
 Which AI tools your robots.txt lets in: the ones that put pages into AI answers (like ChatGPT search and Perplexity), the ones that collect pages to train AI, and the ones that open a page when someone asks them to. Each one is checked against your home page and every page the check read, so a tool kept out of one folder shows **Kept from 2 pages** rather than **Can read it**. If robots.txt couldn't be read, the table says **Unknown**.
 
-It also checks **llms.txt**, a short guide to your site for AI tools. It's a proposal, not a rule, and Google doesn't use it. **Write one with AI** writes one from your pages, checks it the way Lighthouse does, and lets you copy or save it.
+It also checks **llms.txt**, a short guide to your site for AI tools. It's a proposal, not a rule, and Google doesn't use it. The check follows Lighthouse 13.8: if your site answers `/llms.txt` with a web page (often its page for a missing file, or a bot check), it says so instead of listing mistakes, because there's no file to fix. **Write one with AI** writes one from your pages, checks it the way Lighthouse does, and lets you copy or save it.
 
 ## Words
 

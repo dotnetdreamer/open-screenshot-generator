@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/decode.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/decode.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // A page's bytes made text the way claude-seo does it (scripts/url_safety.py,
@@ -13,7 +13,7 @@
 // from Python on bytes their tables don't share (see osg/README.md).
 
 import { CODEC_ALIASES, CODEC_MODULES, CODEC_TABLES } from './codecs';
-import { PY_SPACE, PY_SPACE_CHARS, pyIgnoreCase, pyRstrip, pyStrip } from './py';
+import { PY_SPACE, PY_SPACE_CHARS, PyError, pyIgnoreCase, pyLower, pyRstrip, pyStrip } from './py';
 
 const has = (record: object, key: string) => Object.prototype.hasOwnProperty.call(record, key);
 
@@ -120,6 +120,10 @@ function decodeWith(raw: Uint8Array, codec: string): string {
 
 /** _decode_bytes: Python's codec by that name, or UTF-8 when there is none. */
 export function decodeAs(raw: Uint8Array, label: string): string {
+  // bytes.decode turns the name into a C string first, and a NUL there is a
+  // ValueError, which _decode_bytes doesn't catch (only LookupError). An
+  // unquoted <meta charset=...> with no ">" runs into the bytes after it.
+  if (label.includes('\0')) throw new PyError('ValueError', 'embedded null character');
   const codec = pythonCodec(label);
   return codec ? decodeWith(raw, codec) : utf8(raw);
 }
@@ -132,11 +136,73 @@ export function charsetFromContentType(contentType: string): string | null {
   return match ? pyStrip(match[1]) : null;
 }
 
-// The prescan runs on the first 4096 bytes read as ASCII (other bytes dropped),
-// so its patterns only ever see ASCII, and Python's \s there includes U+001C to U+001F.
-// On ASCII, re.I is each letter and its other case, written out (no i flag, py.ts).
-const META_TAG = /<[mM][eE][tT][aA]\b([^>]*)>/g;
-const META_ATTRIBUTE = new RegExp(`([^${PY_SPACE_CHARS}=/>]+)(?:${PY_SPACE}*=${PY_SPACE}*(?:"([^"]*)"|'([^']*)'|([^${PY_SPACE_CHARS}>]+)))?`, 'g');
+// HTML's encoding prescan, as the script follows it: the first 4096 bytes read
+// as Latin-1 so every byte keeps its place, comments and other tags skipped
+// whole, and quotes protecting a ">" or "<meta" inside a value.
+const PRESCAN_TAG = /^<\/?[A-Za-z][^\t\n\f\r >]*/;
+const PRESCAN_SPACE = '\t\n\f\r ';
+const META_ATTRIBUTE = /([^\t\n\f\r =/>]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+)))?/g;
+
+/** _prescan_tag_end: where a tag's attributes end (after its ">"), quotes counting only after "=", or null when the tag never ends. */
+function prescanTagEnd(head: string, from: number): number | null {
+  const size = head.length;
+  let position = from;
+  while (position < size) {
+    while (position < size && (PRESCAN_SPACE + '/').includes(head[position])) position++;
+    if (position === size) return null;
+    if (head[position] === '>') return position + 1;
+    const nameStart = position;
+    while (position < size && !(PRESCAN_SPACE + '/>').includes(head[position])) {
+      if (head[position] === '=' && position > nameStart) break;
+      position++;
+    }
+    while (position < size && PRESCAN_SPACE.includes(head[position])) position++;
+    if (position === size) return null;
+    if (head[position] !== '=') continue;
+    position++;
+    while (position < size && PRESCAN_SPACE.includes(head[position])) position++;
+    if (position === size) return null;
+    if (head[position] === "'" || head[position] === '"') {
+      const end = head.indexOf(head[position], position + 1);
+      if (end < 0) return null;
+      position = end + 1;
+    } else {
+      while (position < size && !(PRESCAN_SPACE + '>').includes(head[position])) position++;
+    }
+  }
+  return null;
+}
+
+/** _prescan_meta_attributes: the attribute text of each real <meta> tag, in order. */
+function* prescanMetaAttributes(head: string): Generator<string> {
+  let position = 0;
+  for (;;) {
+    const start = head.indexOf('<', position);
+    if (start < 0) return;
+    if (head.startsWith('<!--', start)) {
+      const end = head.indexOf('-->', start + 2);
+      if (end < 0) return;
+      position = end + 3;
+      continue;
+    }
+    const tag = PRESCAN_TAG.exec(head.slice(start, start + 4096));
+    if (tag) {
+      const isMeta = pyLower(head.slice(start, start + 5)) === '<meta' && ['\t', '\n', '\f', '\r', ' ', '/'].includes(head.slice(start + 5, start + 6));
+      const attributesStart = isMeta ? start + 5 : start + tag[0].length;
+      // An unfinished tag uses up the rest of the prescan.
+      const end = prescanTagEnd(head, attributesStart);
+      if (end === null) return;
+      if (isMeta) yield head.slice(attributesStart, end - 1);
+      position = end;
+    } else if (['!', '/', '?'].includes(head.slice(start + 1, start + 2))) {
+      const end = head.indexOf('>', start + 2);
+      if (end < 0) return;
+      position = end + 1;
+    } else {
+      position = start + 1;
+    }
+  }
+}
 
 /**
  * _extract_meta_charset: the encoding a <meta> in the first 4096 bytes
@@ -145,18 +211,18 @@ const META_ATTRIBUTE = new RegExp(`([^${PY_SPACE_CHARS}=/>]+)(?:${PY_SPACE}*=${P
  */
 export function metaCharset(raw: Uint8Array): string | null {
   let head = '';
-  for (const byte of raw.subarray(0, 4096)) if (byte < 0x80) head += String.fromCharCode(byte);
-  for (const tag of head.matchAll(META_TAG)) {
+  for (const byte of raw.subarray(0, 4096)) head += String.fromCharCode(byte);
+  for (const attributes of prescanMetaAttributes(head)) {
     let charset: string | null = null;
     let gotPragma = false;
     let needPragma: boolean | null = null;
     const seen = new Set<string>();
-    for (const attribute of tag[1].matchAll(META_ATTRIBUTE)) {
-      const name = attribute[1].toLowerCase();
+    for (const attribute of attributes.matchAll(META_ATTRIBUTE)) {
+      const name = pyLower(attribute[1]);
       if (seen.has(name)) continue;
       seen.add(name);
       const value = attribute[2] ?? attribute[3] ?? attribute[4] ?? '';
-      if (name === 'http-equiv' && value.toLowerCase() === 'content-type') {
+      if (name === 'http-equiv' && pyLower(value) === 'content-type') {
         gotPragma = true;
       } else if (name === 'content') {
         const extracted = charsetFromContentType(value);

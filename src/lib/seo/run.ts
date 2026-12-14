@@ -386,7 +386,9 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
     robotsInFolder,
     ...(robotsFolderUnknown ? { robotsFolderUnknown: true } : {}),
     llmsStatus: llmsUnknown ? null : llms.status,
-    llmsText: llmsUnknown ? null : llms.text,
+    // As claude-seo's audit_llms: Lighthouse reads the body of a 2xx answer only.
+    llmsText: llmsState === 'there' ? llms.text : null,
+    llmsType: llmsState === 'there' ? (llms.headers['content-type'] ?? null) : null,
     sitemap: { url: sitemap.url, pages: sitemapUrls.length, problem: sitemap.problem, ...(sitemap.unknown ? { unknown: true } : {}), ...(sitemap.unreadable ? { unreadable: sitemap.unreadable } : {}) },
     homeHtml: home.text,
     https: start.startsWith('https://'),

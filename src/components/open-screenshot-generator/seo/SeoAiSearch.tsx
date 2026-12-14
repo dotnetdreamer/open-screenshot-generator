@@ -11,7 +11,7 @@ import { saveBlobToDisk } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
 import { draftLlmsTxt } from '@/lib/seo/ai';
 import type { AgentRole, LlmsVerdict } from '@/lib/seo/checks';
-import { llmsUnread } from '@/lib/seo/report';
+import { llmsIsWebPage, llmsUnread } from '@/lib/seo/report';
 import { MOVED_REASON, movedFrom } from '@/lib/seo/state';
 import { getKnowledgeState } from '@/lib/seo/sync';
 import { Gated } from '../growth/GrowthShared';
@@ -196,7 +196,13 @@ function LlmsCard({ verdict, existing }: { verdict: LlmsVerdict; existing: strin
   const [problem, setProblem] = useState<string | null>(null);
   // A file the check couldn't read says nothing either way.
   const unread = llmsUnread(verdict);
-  const words = unread ? { title: "This check couldn't read llms.txt, so it can't say whether you have one", tone: 'text-muted-foreground' } : LLMS_WORDS[verdict.lighthouse];
+  // A web page where the file should be: the site has no llms.txt, so there are no mistakes to list or file to show.
+  const webPage = llmsIsWebPage(verdict);
+  const words = unread
+    ? { title: "This check couldn't read llms.txt, so it can't say whether you have one", tone: 'text-muted-foreground' }
+    : webPage
+      ? { title: 'Your site answers llms.txt with a web page, not the file', tone: 'text-[hsl(var(--rules-medium))]' }
+      : LLMS_WORDS[verdict.lighthouse];
   const write = async () => {
     if (!view.run) return;
     setBusy(true);
@@ -225,7 +231,7 @@ function LlmsCard({ verdict, existing }: { verdict: LlmsVerdict; existing: strin
         }
       />
       <p className={cn('text-sm font-medium', words.tone)}>{words.title}</p>
-      {!unread && verdict.errors.length > 0 && verdict.lighthouse === 'fail' && (
+      {!unread && !webPage && verdict.errors.length > 0 && verdict.lighthouse === 'fail' && (
         <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">
           {verdict.errors.map((error) => (
             <li key={error}>{error}</li>
@@ -255,7 +261,7 @@ function LlmsCard({ verdict, existing }: { verdict: LlmsVerdict; existing: strin
           <p className="text-xs text-muted-foreground">Read it through, then put it at the root of your site as llms.txt, next to robots.txt.</p>
         </div>
       )}
-      {!draft && existing && verdict.lighthouse !== 'not-applicable' && (
+      {!draft && existing && !webPage && verdict.lighthouse !== 'not-applicable' && (
         <details className="mt-2">
           <summary className="cursor-pointer text-xs text-muted-foreground">Show the file your site has</summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border bg-background p-3 font-mono text-xs text-foreground">{existing.slice(0, 20000)}</pre>

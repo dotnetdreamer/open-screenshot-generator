@@ -3,7 +3,7 @@
 // people; these are for someone who makes app screenshots. The checks'
 // wording stays one click away ("Details"), and the AI gets both.
 
-import { severityFor, type PageCheckId, type Severity } from './checks';
+import { PAGE_CHECKS, SECURITY_CHECKS, severityFor, type FindingId, type PageCheckId, type SecurityCheckId, type Severity } from './checks';
 import type { CheckArea } from './types';
 
 export interface PlainFinding {
@@ -13,8 +13,8 @@ export interface PlainFinding {
   fix: string;
 }
 
-/** The page checks, by their id in checks/pageChecks.ts. */
-const PAGE: Record<PageCheckId, PlainFinding> = {
+/** The page checks and the security check, by their id in checks/pageChecks.ts. */
+const PAGE: Record<FindingId, PlainFinding> = {
   'missing-title': {
     area: 'onpage',
     title: 'This page has no title',
@@ -171,6 +171,18 @@ const PAGE: Record<PageCheckId, PlainFinding> = {
     why: 'Screen readers read the description out loud, and Google Images uses it to understand the picture.',
     fix: 'Describe each picture in a few words, like "The note list with three pinned notes".',
   },
+  'control-images-missing-alt': {
+    area: 'images',
+    title: 'Some buttons and links are only a picture with no name',
+    why: "A screen reader can't say what a button or link does when all it has is a picture with no description.",
+    fix: 'Give each of those pictures a description of what the button or link does, like "Open settings".',
+  },
+  'decorative-images-missing-alt': {
+    area: 'images',
+    title: "Some icons and decorations aren't marked as decoration",
+    why: 'Without alt="" on a picture that is only decoration, a screen reader may read its file name out loud.',
+    fix: 'Add alt="" to icons and decorations, so screen readers skip them.',
+  },
   'images-missing-dimensions': {
     area: 'images',
     title: 'Some pictures have no size set',
@@ -297,6 +309,12 @@ const PAGE: Record<PageCheckId, PlainFinding> = {
     why: "Google has no minimum, but a page with fewer than 200 words often doesn't answer what people came for.",
     fix: "Add what people want to know: what the app does, who it's for and what it costs.",
   },
+  'ai-directive-text': {
+    area: 'ai',
+    title: 'Hidden text on the page gives orders to AI tools',
+    why: "Text visitors don't see tells AI assistants what to say, like \"ignore previous instructions\". Hidden text like this is a spam trick, and it can also mean someone else changed the site.",
+    fix: "Find the text Details shows and remove it. If you didn't put it there, check your site's plugins and templates.",
+  },
 };
 
 /** Checks of the whole site that this app adds around the page checks. */
@@ -315,6 +333,7 @@ export const SITE_CHECKS = {
   'ai-search-blocked': { severity: 'High', area: 'ai', title: "Some AI search tools can't read your site", why: "The site's robots.txt blocks crawlers that AI search tools use, so those tools can't show your site in their answers.", fix: "Allow those crawlers in robots.txt, unless you don't want to be in AI answers." },
   'no-llms-txt': { severity: 'Low', area: 'ai', title: 'The site has no llms.txt file', why: "llms.txt is a short guide to your site for AI tools. It's a proposal, not a rule, and Google doesn't use it.", fix: 'Ask AI to write one, then put it at the root of your site.' },
   'llms-txt-invalid': { severity: 'Medium', area: 'ai', title: "The site's llms.txt file has mistakes", why: "Lighthouse checks llms.txt and counts this one as failed.", fix: 'Fix the mistakes Details lists, or ask AI to write a new one.' },
+  'llms-txt-web-page': { severity: 'Medium', area: 'ai', title: 'The site answers llms.txt with a web page', why: "Where the file should be, the site sends a web page instead, often its page for a missing file or a bot check. Lighthouse counts llms.txt as failed.", fix: "Put a real llms.txt at the root of your site, or ask AI to write one. If you don't want one, make the site answer \"not found\" for it." },
   'not-server-rendered': { severity: 'High', area: 'ai', title: 'The home page is empty until JavaScript runs', why: "Many AI tools and some search engines don't run JavaScript, so they see a blank page.", fix: "Show the page's words in its HTML, without waiting for JavaScript." },
   'thin-without-javascript': { severity: 'Medium', area: 'ai', title: 'Little of the home page shows without JavaScript', why: "AI tools that don't run JavaScript see fewer than 150 words.", fix: "Put the main words in the page's HTML." },
   'templated-metadata': { severity: 'Medium', area: 'onpage', title: 'Titles and descriptions look machine-made', why: "Several descriptions repeat their page's title and end with the same sales line. Google treats copy made in bulk as low quality.", fix: 'Write each description by hand, or ask AI to rewrite them one at a time.' },
@@ -328,8 +347,15 @@ export const SITE_CHECKS = {
 
 export type SiteCheckId = keyof typeof SITE_CHECKS;
 
-export function isPageCheckId(id: string): id is PageCheckId {
+export function isFindingId(id: string): id is FindingId {
   return Object.prototype.hasOwnProperty.call(PAGE, id);
+}
+
+/** The check's own message, for Details: a page check's or the security check's, null for the app's site checks. */
+export function checkWording(id: string): string | null {
+  if (Object.prototype.hasOwnProperty.call(PAGE_CHECKS, id)) return PAGE_CHECKS[id as PageCheckId][1];
+  if (Object.prototype.hasOwnProperty.call(SECURITY_CHECKS, id)) return SECURITY_CHECKS[id as SecurityCheckId][1];
+  return null;
 }
 
 export function isSiteCheckId(id: string): id is SiteCheckId {
@@ -338,13 +364,13 @@ export function isSiteCheckId(id: string): id is SiteCheckId {
 
 /** The words for a finding. An id this app doesn't know (a newer copy of the checks) gets plain fallback words. */
 export function plainFinding(id: string): PlainFinding {
-  if (isPageCheckId(id)) return PAGE[id];
+  if (isFindingId(id)) return PAGE[id];
   if (isSiteCheckId(id)) return SITE_CHECKS[id];
   return { area: 'technical', title: 'Something on the page needs a look', why: 'Details has what the check found.', fix: 'Ask AI what this means for your site.' };
 }
 
 export function severityOf(id: string): Severity {
-  if (isPageCheckId(id)) return severityFor(id);
+  if (isFindingId(id)) return severityFor(id);
   if (isSiteCheckId(id)) return SITE_CHECKS[id].severity;
   return 'Medium';
 }

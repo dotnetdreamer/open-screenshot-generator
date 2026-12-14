@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/entities.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/entities.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // The HTML5 named character references: name, then the code points in hex.

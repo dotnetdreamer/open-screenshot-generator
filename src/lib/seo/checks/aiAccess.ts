@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/aiAccess.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/aiAccess.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // What AI crawlers and agents may read, from robots.txt and the raw page:
@@ -76,7 +76,8 @@ export function parseRobots(text: string): ParsedRobots {
       lastWasAgent = true;
       continue;
     }
-    lastWasAgent = false;
+    // Only a rule ends a group's user-agent lines (RFC 9309, 2.2.4): a sitemap or another record between them doesn't.
+    if (field === 'allow' || field === 'disallow') lastWasAgent = false;
     if (field === 'sitemap') parsed.sitemaps.push(value);
     else if (field === 'agentmap') parsed.agentmap.push(value);
     else if (current === null) {

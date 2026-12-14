@@ -9,14 +9,18 @@ import { runSeoPrompt } from '@/lib/growth/ai';
 import { extractJsonCandidates } from '@/lib/ai/jsonExtract';
 import { lighthouseLlmsTxt, type LlmsVerdict } from './checks';
 import { plainFinding, SEVERITY_WORDS } from './plain';
-import { llmsUnread } from './report';
+import { llmsIsWebPage, llmsUnread } from './report';
 import { knowledgeFor, type KnowledgeState } from './sync';
 import type { SeoJob } from './source';
 import type { AnalyticsReport, PageSpeedResult, SearchConsoleReport } from './google';
 import type { PageReport, SiteRun } from './types';
 
-function fence(label: string, text: string): string {
-  return `<<<${label}\n${text.replace(/<<<|>>>/g, '')}\n>>>`;
+/**
+ * Site data between <<<LABEL and >>>. Each <<< or >>> inside becomes a space:
+ * deleting them instead would let ">><<<>" close the fence early.
+ */
+export function fence(label: string, text: string): string {
+  return `<<<${label}\n${text.replace(/<<<|>>>/g, ' ')}\n>>>`;
 }
 
 /** No dashes in anything a user reads (rule 19), whatever the model writes. */
@@ -50,7 +54,7 @@ export function runDigest(run: SiteRun, siteName: string): string {
     `Pages read: ${run.pages.filter((page) => page.checks).length}${run.leftOut ? `, ${run.leftOut} more not read` : ''}`,
     `Score: ${run.score.overall} of 100. Areas: ${Object.entries(run.score.areas).filter(([, value]) => value !== null).map(([area, value]) => `${area} ${value}`).join(', ')}`,
     // A file the check couldn't read is unknown, never missing or broken: the AI must not tell the developer to fix it.
-    `robots.txt: ${run.robots.reachable === 'failed' || run.robots.reachable === 'rate-limited' ? 'not read, so unknown' : run.robots.reachable}. AI search crawlers blocked: ${run.aiAccess === null ? 'unknown' : run.robots.aiGroups.searchCrawlersBlockedAtRoot.join(', ') || 'none'}. llms.txt: ${llmsUnread(run.llms) ? 'not read, so unknown' : run.llms.lighthouse}.`,
+    `robots.txt: ${run.robots.reachable === 'failed' || run.robots.reachable === 'rate-limited' ? 'not read, so unknown' : run.robots.reachable}. AI search crawlers blocked: ${run.aiAccess === null ? 'unknown' : run.robots.aiGroups.searchCrawlersBlockedAtRoot.join(', ') || 'none'}. llms.txt: ${llmsUnread(run.llms) ? 'not read, so unknown' : llmsIsWebPage(run.llms) ? 'none, the site answers with a web page' : run.llms.lighthouse}.`,
     `Sitemap: ${run.sitemap.url ? `${run.sitemap.url} (${run.sitemap.pages} pages)` : run.sitemap.unreadable ? `there is one, but it can't be read: ${run.sitemap.unreadable.url}, ${run.sitemap.unreadable.reason}` : run.sitemap.unknown ? 'not found, and a place one could be was not read, so unknown' : 'none found'}`,
     ...(run.unread?.length ? [`Not read by the browser, so unknown (not missing): ${run.unread.slice(0, 10).join(', ')}`] : []),
     'Findings (id | how urgent | what | pages | example):',

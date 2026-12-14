@@ -11,8 +11,8 @@ import { ChevronDownIcon, ExternalLinkIcon, Loader2Icon, SearchIcon, SparklesIco
 import { Button } from '@/components/ui/button';
 import { openExternal } from '@/lib/desktop';
 import { cn } from '@/lib/utils';
-import { PAGE_CHECKS, SEVERITY_ORDER, type Severity } from '@/lib/seo/checks';
-import { AREA_WORDS, isPageCheckId, plainFinding, SEVERITY_WORDS } from '@/lib/seo/plain';
+import { SEVERITY_ORDER, type PageFacts, type Severity } from '@/lib/seo/checks';
+import { AREA_WORDS, checkWording, plainFinding, SEVERITY_WORDS } from '@/lib/seo/plain';
 import { suggestPageWords, type PageWords } from '@/lib/seo/ai';
 import { MOVED_REASON, inspectPage, movedFrom } from '@/lib/seo/state';
 import { useSeoGoogle } from '@/lib/seo/googleSettings';
@@ -126,7 +126,7 @@ function FindingCard({ finding, open: startOpen }: { finding: SiteFinding; open:
   const plain = plainFinding(finding.id);
   const pages = finding.pages.filter((page) => page.url);
   const run = view.run!;
-  const original = isPageCheckId(finding.id) ? PAGE_CHECKS[finding.id][1] : null;
+  const original = checkWording(finding.id);
   return (
     <li ref={ref} className={cn('rounded-xl border bg-card shadow-sm transition-shadow', open && 'shadow-md')} data-finding={finding.id}>
       <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
@@ -312,6 +312,15 @@ function PageList({ pages, findings, openUrl }: { pages: PageReport[]; findings:
   );
 }
 
+/**
+ * Pictures a screen reader can't name: content pictures with no alt, and
+ * pictures in buttons and links with no name. A run saved before the checks
+ * split them has missing_alt only.
+ */
+function unnamedPictures(images: PageFacts['images']): number {
+  return images.missing_alt + (images.control_missing_alt ?? 0);
+}
+
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
@@ -335,7 +344,7 @@ function PageDetail({ page, findings }: { page: PageReport; findings: SiteFindin
           <Fact label="Language">{facts.lang ?? 'Not set'}</Fact>
           <Fact label="Words on the page">{facts.word_count ?? 'Not counted for this language'}</Fact>
           <Fact label="Pictures">
-            {facts.images.total} in all{facts.images.missing_alt ? `, ${facts.images.missing_alt} with no description` : ''}
+            {facts.images.total} in all{unnamedPictures(facts.images) ? `, ${unnamedPictures(facts.images)} with no description` : ''}
           </Fact>
           {page.redirects.length > 0 && <Fact label="Redirects">{page.redirects.map(shortAddress).join(' to ')}</Fact>}
           <Fact label="Google may read it">{page.googleAllowed ? 'Yes' : 'No, robots.txt keeps Google out'}</Fact>

@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/metadataTemplate.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/metadataTemplate.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Machine-made title and description pairs (scripts/metadata_template.py): a

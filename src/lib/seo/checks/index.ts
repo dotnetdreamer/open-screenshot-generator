@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/index.ts at da732e65be7f.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/index.ts at 2b79138de036.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // The checks Open Screenshot Generator's SEO view runs, written again in
@@ -15,6 +15,7 @@ export {
   charLength,
   PAGE_CHECKS,
   PAGE_CHECK_IDS,
+  SECURITY_CHECKS,
   SEVERITY_ORDER,
   THRESHOLDS,
   TITLE_MIN_CHARS,
@@ -23,6 +24,8 @@ export {
   META_DESCRIPTION_MAX_CHARS,
   THIN_CONTENT_MIN_WORDS,
   type PageCheckId,
+  type SecurityCheckId,
+  type FindingId,
   type PageCheckResult,
   type PageFinding,
   type PageFacts,
@@ -47,11 +50,11 @@ export {
   type RobotsAudit,
   type CheckStatus,
 } from './aiAccess';
-export { lighthouseLlmsTxt, type LlmsVerdict } from './llms';
+export { lighthouseLlmsTxt, LLMS_HTML_ERROR, type LlmsVerdict } from './llms';
 export { analyseText, FILLER_PHRASES, AI_PATTERNS, type ContentQuality } from './contentQuality';
 export { analyseMetadata, analyseMetadataPairs, type MetadataResult, type MetadataSiteResult, type MetadataSignal } from './metadataTemplate';
-export { pyRound } from './py';
-export { pythonJsonError, NESTED_TOO_DEEPLY } from './pyJson';
+export { pyRound, PyError } from './py';
+export { pythonJsonError, pythonJsonValue, NESTED_TOO_DEEPLY, type PyJsonValue } from './pyJson';
 export { decodeEntities } from './html';
 export { decodeBody, decodeAs, pythonCodec, charsetFromContentType, metaCharset } from './decode';
 export { readSitemapBody, MAX_SITEMAP_BYTES, type SitemapBody, type SitemapEntry, type SitemapKind } from './sitemap';
@@ -59,6 +62,7 @@ export { readSitemapBody, MAX_SITEMAP_BYTES, type SitemapBody, type SitemapEntry
 /** Which Python scripts these files follow, for the app's notes and the sync skill. */
 export const PORTED_FROM = [
   'scripts/page_checks.py',
+  'scripts/parse_html.py (select_image_src, classify_image, control_has_own_label, control_image_has_accessible_name)',
   'scripts/agentic_check.py (robots.txt, llms.txt, server-rendered)',
   'scripts/content_quality.py',
   'scripts/metadata_template.py',
