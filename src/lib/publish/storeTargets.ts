@@ -496,6 +496,19 @@ export function applePreviewTargetForSize(
   return null;
 }
 
+/**
+ * Whether a board at this size goes up for an iPhone or an iPad, or null for
+ * any other size. A recording also counts as its device at an App Preview
+ * size, so a 1600 x 1200 recording is an iPad one.
+ */
+export function appleUploadDeviceOf(width: number, height: number, video = false): 'iphone' | 'ipad' | null {
+  const type = appleTargetForSize(width, height)?.displayType;
+  if (type) return type.startsWith('APP_IPHONE_') ? 'iphone' : type.startsWith('APP_IPAD_') ? 'ipad' : null;
+  const preview = video ? applePreviewTargetForSize(width, height, 'IOS')?.previewType : undefined;
+  if (!preview) return null;
+  return preview.startsWith('IPHONE_') ? 'iphone' : preview.startsWith('IPAD_') ? 'ipad' : null;
+}
+
 /** Every size Apple would have accepted, for the "this will not upload" hint. */
 export function nearestApplePreviewSizes(
   width: number,

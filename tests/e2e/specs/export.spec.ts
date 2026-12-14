@@ -1163,6 +1163,115 @@ test.describe('replacing what App Store Connect holds', () => {
     const sent = await storeRequests(page);
     expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
   });
+
+  /** Clears a board's recording for one language and gives it its own. */
+  const germanRecording = (board: Record<string, unknown>, footage: Record<string, unknown>) => {
+    const clipKeys = ['naturalVideoWidth', 'naturalVideoHeight', 'durationSeconds', 'trimStart', 'trimEnd', 'keepAudio', 'videoSrc'];
+    Object.assign(board, {
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: {
+        'de-DE': { [`${board.name as string}-footage`]: { ...Object.fromEntries(clipKeys.map((key) => [key, null])), ...footage, detached: clipKeys } },
+      },
+    });
+  };
+
+  test('a German recording too short for the App Store keeps Replace from starting when every language goes up', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    // Two App Previews as long as their recordings, 20 seconds. German's first recording runs 10.
+    const first = recordingAt('First clip', size);
+    germanRecording(first, { mediaId: 'clip-de', durationSeconds: 10 });
+    const publish = await openPublish(app, page, 'replace-short', [first, recordingAt('Second clip', size)]);
+    const upload = publish.getByRole('button', { name: /^Upload \d+$/ });
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText(
+      'Replace needs every ticked artboard to go up, and "First clip" runs 10s in Deutsch (de-DE). Change its length, untick it or turn off Replace'
+    );
+    await expect(upload).toBeDisabled();
+    // Off, the German one is left out with a note and the rest go up.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+
+  test("with the German listing picked, the rows are about German's recordings, and a short English one doesn't hold it back", async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    // English's first recording runs 10 seconds, German's own 20.
+    const first = recordingAt('First clip', size, {}, { durationSeconds: 10 });
+    germanRecording(first, { mediaId: 'clip-de', durationSeconds: 20 });
+    const publish = await openPublish(app, page, 'german-rows', [first, recordingAt('Second clip', size)]);
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row('First clip')).toContainText('Runs 10s. Apple takes App Previews between 15 and 30 seconds', { timeout: 15_000 });
+    await expect(upload).toHaveText(/Upload 1$/);
+
+    const language = publish.getByRole('combobox').nth(2);
+    await language.click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(row('First clip')).toContainText('App Preview, 20s');
+    await expect(row('First clip')).not.toContainText('Runs 10s');
+    await expect(upload).toHaveText(/Upload 2$/);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+  });
+
+  test('a recording only German has goes up as its App Preview, and waits for a run of its own when every language goes up', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    // English has the empty video layer only. German has a recording in it.
+    const board = recordingAt('Only German', size, { previewDurationSeconds: 20 }, { mediaId: undefined });
+    germanRecording(board, { mediaId: 'clip-de', durationSeconds: 20 });
+    const publish = await openPublish(app, page, 'only-german', [board]);
+    const row = publish.locator('li').filter({ has: page.getByText('Only German', { exact: true }) });
+    await expect(row).toContainText('1206x2622', { timeout: 15_000 });
+    await expect(row).not.toContainText('App Preview');
+
+    const language = publish.getByRole('combobox').nth(2);
+    await language.click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(row).toContainText('App Preview, 20s');
+
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(row).toContainText('Has a recording in Deutsch (de-DE) only. Upload that language on its own');
+  });
+
+  test("an iPad recording isn't made into an iPhone App Preview when the project's iPhones go up at the iPhone size", async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const phone = { ...recordingAt('Phone shot', { width: 1290, height: 2796 }), elements: [] };
+    const publish = await openPublish(app, page, 'pad-and-phone', [
+      phone,
+      recordingAt('Pad clip', { width: 1600, height: 1200 }, { previewDurationSeconds: 20 }),
+    ]);
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    const size = publish.getByRole('combobox').last();
+    // The iPhone screenshot is not at the size Apple requires, so iPhones go up at it.
+    await expect(size).toHaveText('iPhone 1206x2622');
+    await expect(row('Pad clip')).toContainText(
+      "An iPad recording can't go up as an iPhone App Preview. Set Size to Current canvas to send it to the iPad set",
+      { timeout: 15_000 }
+    );
+    await expect(row('Pad clip')).not.toContainText('886x1920');
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText('Replace needs every ticked artboard to go up. Untick "Pad clip" or turn off Replace');
+
+    // At the canvas size it goes to the iPad's own set.
+    await size.click();
+    await page.getByRole('option', { name: 'Current canvas', exact: true }).click();
+    await expect(row('Pad clip')).toContainText('1600x1200, iPad 13-inch App Preview, 20s');
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
 });
 
 /** The key the publish dialog keeps, the test account's, so it lists apps from the canned answers. */
@@ -1339,5 +1448,143 @@ test.describe('picking another app to upload to', () => {
     const sent = await storeRequests(page);
     expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
     expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+  });
+});
+
+test.describe('opening Publish again', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  const list = (data: unknown) => JSON.stringify({ data, links: {} });
+  const language = (id: string, locale: string) => ({ id, type: 'appStoreVersionLocalizations', attributes: { locale } });
+  test.use({
+    tauriConfig: {
+      http: [
+        ...TEST_ACCOUNT_RULES,
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: list([{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }]),
+        },
+        { match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`, body: list([language('loc-en', 'en-US'), language('loc-de', 'de-DE')]) },
+        // What the German listing holds, and what a Replace run does to it.
+        { match: `^GET ${ASC}/v1/appStoreVersionLocalizations/loc-de/appScreenshotSets`, body: list([{ id: 'set-de', type: 'appScreenshotSets', attributes: { screenshotDisplayType: 'APP_IPHONE_61' } }]) },
+        { match: `^GET ${ASC}/v1/appScreenshotSets/set-de/appScreenshots`, body: list([{ id: 'old-a', type: 'appScreenshots' }, { id: 'old-b', type: 'appScreenshots' }]) },
+        { match: `^DELETE ${ASC}/v1/appScreenshots/old-`, body: '{}' },
+        { match: `^POST ${ASC}/v1/appScreenshots$`, body: JSON.stringify({ data: { id: 'new', attributes: { uploadOperations: [{ url: 'https://mock.invalid/media', offset: 0, length: 1 }] } } }) },
+        { match: '^PUT https://mock\\.invalid/media', body: '{}' },
+        { match: `^PATCH ${ASC}/v1/appScreenshot`, body: '{}' },
+        { match: `^GET ${ASC}/v1/appScreenshots/new`, body: JSON.stringify({ data: { id: 'new', attributes: { assetDeliveryState: { state: 'COMPLETE' } } } }) },
+      ],
+    },
+  });
+
+  /** A screenshot that says HELLO in English and HALLO in German. */
+  async function openWelcome(app: Editor, page: Page) {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const welcome = {
+      id: 'welcome',
+      name: 'Welcome',
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#287254',
+      elements: [
+        { id: 'welcome-text', name: 'Words', type: 'text', content: 'HELLO', size: { width: 1100, height: 190 }, position: { x: 50, y: 800 }, rotation: 0, scale: 1, fontSize: 104, fontFamily: 'Arial', color: '#ffffff', textAlign: 'center', lineHeight: 1.15 },
+      ],
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: { 'de-DE': { 'welcome-text': { content: 'HALLO' } } },
+    };
+    await put(page, 'projects', { id: 'reopen-publish', name: 'Reopen publish', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [welcome] });
+    await app.goto('/?projectId=reopen-publish');
+    await expect(app.artboards).toHaveCount(1);
+    const open = () => app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    await open();
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    return { publish, upload, open, pickers: publish.getByRole('combobox') };
+  }
+
+  test('the language to render stays the listing\'s own, and Replace starts off each time', async ({ app, page }) => {
+    const { publish, upload, open, pickers } = await openWelcome(app, page);
+    const replace = publish.locator('#publish-replace');
+    const note = publish.locator('[data-render-mismatch]');
+
+    // The German listing picked: German is what renders.
+    await pickers.nth(2).click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    await expect(note).toHaveCount(0);
+    // English picked by hand is allowed, and said.
+    await pickers.nth(3).click();
+    await page.getByRole('option', { name: 'English (US) (en-US)', exact: true }).click();
+    await expect(note).toHaveText('The de-DE listing gets the English (US) (en-US) artboards. To send Deutsch (de-DE), pick it under Language to render');
+    await pickers.nth(3).click();
+    await page.getByRole('option', { name: 'Deutsch (de-DE)', exact: true }).click();
+    await expect(note).toHaveCount(0);
+
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(replace).toHaveAttribute('aria-checked', 'true');
+    await publish.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(publish).toBeHidden();
+
+    // Opened again with English still on the canvas: the listing is the
+    // German one, so is what renders, and Replace is off.
+    await open();
+    await expect(publish).toBeVisible();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    await expect(replace).toHaveAttribute('aria-checked', 'false');
+    await expect(note).toHaveCount(0);
+
+    // Turned on again, the German screenshots make way for the German one.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(upload).toBeEnabled();
+    await upload.click();
+    await expect(publish).toContainText('uploaded to App Store Connect', { timeout: 30_000 });
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string; body: string | null }> } }).__E2E_TAURI__.httpRequests
+        .filter((request) => /appScreenshot/.test(request.url))
+        .map((request) => ({
+          request: `${request.method} ${request.url.split('/v1/')[1].split('?')[0]}`,
+          file: request.method === 'POST' ? (JSON.parse(request.body ?? '{}').data?.attributes?.fileName as string) : null,
+        }))
+    );
+    expect(sent.map((line) => line.request)).toContain('GET appStoreVersionLocalizations/loc-de/appScreenshotSets');
+    expect(sent.filter((line) => line.file).map((line) => line.file)).toEqual(['01_Welcome_de-DE_1206x2622.png']);
+  });
+
+  test('the reload button reads the version\'s languages again, and the one picked stays picked', async ({ app, page }) => {
+    const { publish, pickers } = await openWelcome(app, page);
+    await pickers.nth(2).click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+
+    // French is added in App Store Connect while the dialog is open.
+    await page.evaluate(
+      (rule) => (window as unknown as { __E2E_TAURI__: { config: { http: unknown[] } } }).__E2E_TAURI__.config.http.unshift(rule),
+      {
+        match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+        body: list([language('loc-en', 'en-US'), language('loc-de', 'de-DE'), language('loc-fr', 'fr-FR')]),
+      }
+    );
+    await publish.getByTitle('Reload from the store').click();
+    // The languages were asked for again, not only the apps.
+    await expect
+      .poll(async () => (await storeRequests(page)).filter((line) => line.includes('/appStoreVersions/version-25/appStoreVersionLocalizations')).length)
+      .toBe(2);
+    // The answer is in a moment after it is asked for. German stays picked,
+    // and so does what renders.
+    await page.waitForTimeout(1000);
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    // French can be picked now.
+    await pickers.nth(2).click();
+    await expect(page.getByRole('option', { name: 'fr-FR', exact: true })).toBeVisible();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
   });
 });
