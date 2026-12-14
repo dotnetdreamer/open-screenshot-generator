@@ -137,6 +137,37 @@ test('the second death in a row with the same project open does not open it agai
   assert.equal(get('page-deaths', 'twice'), null, 'the count starts over');
 });
 
+test('killed out of sight while its project opened, the project opens again once, not twice', () => {
+  writeSession({ tabs: [tab('heavy', 'Heavy Deck')], activeProjectId: 'heavy', closed: [] }, { shareAsLast: false, windowKey: 'away' });
+  setAddress('/?projectId=heavy');
+  // The user went to another app while the project opened, and iOS ended the
+  // page there. The timer that clears the mark does not run in a suspended app.
+  diedBefore('away', true);
+  set('opening', 'away', { projectId: 'heavy', name: 'Heavy Deck' });
+  assert.equal(takeStartupRecovery('away'), null);
+  assert.deepEqual(get('page-deaths', 'away'), { projectId: 'heavy', count: 1 });
+  assert.equal(get('opening', 'away'), null, 'the mark is used up');
+  assert.equal(address(), '/?projectId=heavy', 'the project opens again');
+  assert.deepEqual(readWindowSession('away')?.tabs.map((entry) => entry.projectId), ['heavy'], 'its tab stays');
+
+  writeSession({ tabs: [tab('heavy', 'Heavy Deck')], activeProjectId: 'heavy', closed: [] }, { shareAsLast: false, windowKey: 'away2' });
+  diedBefore('away2', true);
+  set('opening', 'away2', { projectId: 'heavy', name: 'Heavy Deck' });
+  set('page-deaths', 'away2', { projectId: 'heavy', count: 1 });
+  assert.deepEqual(takeStartupRecovery('away2'), { reason: 'stopped', projectId: 'heavy', name: 'Heavy Deck' });
+  assert.equal(address(), '/');
+  assert.equal(get('page-deaths', 'away2'), null, 'the count starts over');
+});
+
+test('a death out of sight while one project opened counts against that project, not the address', () => {
+  setAddress('/?projectId=old');
+  diedBefore('elsewhere', true);
+  set('opening', 'elsewhere', { projectId: 'new', name: 'New' });
+  set('page-deaths', 'elsewhere', { projectId: 'old', count: 1 });
+  assert.equal(takeStartupRecovery('elsewhere'), null);
+  assert.deepEqual(get('page-deaths', 'elsewhere'), { projectId: 'new', count: 1 });
+});
+
 test('deaths in the background, other projects and a normal end do not add up', () => {
   setAddress('/?projectId=big');
   // iOS ended the page while another app was in front.

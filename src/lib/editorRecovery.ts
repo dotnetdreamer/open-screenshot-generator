@@ -18,7 +18,9 @@
 // opened. The first time the project opens again, as it always did, and the
 // second time it does not. Only a page that was on screen counts: iOS ends
 // pages in the background to free memory for other apps, which says nothing
-// about the project.
+// about the project. A page ended out of sight while its project was still
+// opening is counted the same way, rather than taken as the project's doing,
+// so it opens again the first time.
 //
 // React met an error it could not draw past. src/app/error.tsx leaves a note
 // here and loads the page again at a clean address. Without it Next.js showed
@@ -35,8 +37,9 @@ import { forgetWindowTab, readWindowSession } from '@/lib/tabs/session';
 import { TAB_WINDOW_PARAM, tabWindowKey } from '@/lib/tabs/tabWindows';
 
 /**
- * `stopped`: the page died while the project opened. `stopped-again`: it died
- * twice in a row with the project open. `error`: React could not draw.
+ * `stopped`: the page died while the project opened, on screen once or out of
+ * sight twice in a row. `stopped-again`: it died twice in a row with the
+ * project open. `error`: React could not draw.
  */
 export type RecoveryReason = 'stopped' | 'stopped-again' | 'error';
 
@@ -58,7 +61,10 @@ const RESTARTS_KEY = 'open-screenshot-generator.recovery-restarts';
  * big project runs a phone out of memory.
  */
 export const OPENING_SETTLE_MS = 20_000;
-/** Pages in a row that died on screen with one project open, before it stops opening by itself. */
+/**
+ * Pages in a row that died with one project open, on screen or out of sight
+ * while it opened, before it stops opening by itself.
+ */
 export const DEATHS_IN_A_ROW = 2;
 /** Restarts after an error within RESTART_WINDOW_MS before the page stops trying. */
 export const MAX_RESTARTS = 2;
@@ -195,18 +201,24 @@ function find(windowKey: string | null, now: number): StartupRecovery | null {
     remove(deathsKey);
     return { reason: 'error', projectId: text(note.projectId), name: text(note.name) };
   }
-  if (mark) {
+  const hidden = alive?.hidden === true;
+  // Killed on screen while the project opened.
+  if (mark && !hidden) {
     remove(deathsKey);
     return { reason: 'stopped', ...mark };
   }
   // The page before left the usual way, or this window just opened.
-  if (!alive) {
+  if (!mark && !alive) {
     remove(deathsKey);
     return null;
   }
-  // Killed in the background: the count stays where it was.
-  if (alive.hidden === true) return null;
-  const projectId = text(new URL(window.location.href).searchParams.get('projectId'));
+  // Killed out of sight after the project opened: the count stays where it was.
+  if (!mark && hidden) return null;
+  // Killed on screen with the project open, or out of sight while it opened.
+  // The second needs a count too: the timer that clears the mark does not run
+  // while iOS has the app suspended, so a project opened just before the user
+  // went to another app is still marked when iOS ends the page to free memory.
+  const projectId = mark?.projectId ?? text(new URL(window.location.href).searchParams.get('projectId'));
   if (!projectId) {
     remove(deathsKey);
     return null;
@@ -215,7 +227,7 @@ function find(windowKey: string | null, now: number): StartupRecovery | null {
   const count = before?.projectId === projectId && typeof before.count === 'number' ? before.count + 1 : 1;
   if (count >= DEATHS_IN_A_ROW) {
     remove(deathsKey);
-    return { reason: 'stopped-again', projectId, name: null };
+    return mark ? { reason: 'stopped', ...mark } : { reason: 'stopped-again', projectId, name: null };
   }
   write(deathsKey, { projectId, count });
   return null;
