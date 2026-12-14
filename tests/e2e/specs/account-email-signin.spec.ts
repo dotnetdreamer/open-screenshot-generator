@@ -1549,15 +1549,19 @@ test.describe('sign in with an emailed code', () => {
     await page.keyboard.type('123456');
 
     // After typing, the browser treats any focus as keyboard focus, and the
-    // first control in the account view is the (i) beside its description. So
-    // the view focuses itself, and no tooltip opens over Sign out.
+    // account view has the (i) beside its description near the top. So the
+    // view focuses itself, and no tooltip opens over Sign out.
     const account = dialogTitled(page, 'Your account');
     await expect(account).toContainText('Sam Rivera');
     await expect(account).toBeFocused();
     await page.waitForTimeout(300);
     await expect(page.getByRole('tooltip')).toHaveCount(0);
 
-    // Tab still reaches the (i) and shows its words, and the next Tab hides them.
+    // Tab goes to the search box first, which has no tooltip. The next Tab
+    // reaches the (i) and shows its words, and the one after hides them.
+    await page.keyboard.press('Tab');
+    await expect(account.getByRole('textbox', { name: 'Search saved projects', exact: true })).toBeFocused();
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.keyboard.press('Tab');
     await expect(account.getByRole('button', { name: 'Where projects are saved', exact: true })).toBeFocused();
     await expect(page.getByRole('tooltip')).toContainText('Cloud projects are stored by Open Screenshot Generator');

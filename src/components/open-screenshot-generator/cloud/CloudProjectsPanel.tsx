@@ -11,11 +11,12 @@
 // editor come in as props: saving what is currently open, and opening one of
 // these into the canvas.
 
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   CheckIcon,
   CloudUploadIcon,
   CopyIcon,
+  DownloadIcon,
   FolderOpenIcon,
   LinkIcon,
   Link2OffIcon,
@@ -42,11 +43,14 @@ import {
   buildShareUrl,
   cloudApi,
   deleteCloudProject,
+  fetchCloudProjectFile,
   listCloudProjects,
   setCloudProjectShared,
   type CloudProject,
 } from '@/lib/cloud';
 import { subscribeDiscoverSession } from '@/lib/discover/session';
+import { nameMatches, searchWords } from '@/lib/projectSearch';
+import { useProjectFileDownload } from '../account/useProjectFileDownload';
 
 export interface CloudProjectsPanelProps {
   /** Re-list whenever this flips true, so opening the dialog refreshes. */
@@ -66,6 +70,12 @@ export interface CloudProjectsPanelProps {
   onOpened?: () => void;
   /** What to say while signed out, when the host knows more than this panel. */
   signedOutText?: string;
+  /**
+   * The account dialog's search. While it has words, the list shows only the
+   * projects whose names have them, under a heading that says where they are,
+   * since the dialog then shows this list above the Drive or GitHub one.
+   */
+  query?: string;
 }
 
 /**
@@ -105,8 +115,12 @@ export function CloudProjectsPanel({
   localProjectIds,
   onOpened,
   signedOutText,
+  query = '',
 }: CloudProjectsPanelProps) {
   const { toast } = useToast();
+  const files = useProjectFileDownload();
+  const words = useMemo(() => searchWords(query), [query]);
+  const searching = words.length > 0;
   const [projects, setProjects] = useState<CloudProject[] | null>(null);
   const [limit, setLimit] = useState(0);
   const [isListing, setIsListing] = useState(false);
@@ -270,18 +284,23 @@ export function CloudProjectsPanel({
 
   if (!isSignedIn) {
     return (
-      <p className="py-6 text-center text-sm text-muted-foreground">
-        {signedOutText ?? 'Connecting an account above is what gives you somewhere to save.'}
-      </p>
+      <>
+        {searching && <h3 className="text-sm font-medium">In the cloud</h3>}
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {signedOutText ?? 'Connecting an account above is what gives you somewhere to save.'}
+        </p>
+      </>
     );
   }
 
   const activeIsSaved = (projects ?? []).some((entry) => entry.projectId === activeProjectId);
+  const shown = projects && searching ? projects.filter((entry) => nameMatches(entry.name, words)) : projects;
 
   return (
     <>
       <div className="space-y-3">
-        {activeProjectId && (
+        {/* Saving the open project is not something a search finds. */}
+        {activeProjectId && !searching && (
           <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{activeProjectName}</p>
@@ -302,14 +321,20 @@ export function CloudProjectsPanel({
 
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-medium">
-            Projects in the cloud
-            {!!limit && (
+            {searching ? 'In the cloud' : 'Projects in the cloud'}
+            {!!limit && !searching && (
               <span className="ml-1.5 font-normal text-muted-foreground">
                 {(projects ?? []).length} of {limit}
               </span>
             )}
           </h3>
-          <Button variant="ghost" size="sm" onClick={refresh} disabled={isListing}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={refresh}
+            disabled={isListing}
+            aria-label="Refresh cloud projects"
+          >
             {isListing ? (
               <Loader2Icon className="h-4 w-4 animate-spin" />
             ) : (
@@ -329,19 +354,26 @@ export function CloudProjectsPanel({
           <p className="py-6 text-center text-sm text-muted-foreground">Loading your projects...</p>
         )}
 
-        {!error && projects?.length === 0 && (
+        {!error && !searching && projects?.length === 0 && (
           <p className="py-6 text-center text-sm text-muted-foreground">
             Nothing here yet. The project you have open goes up on its own shortly after you
             work on it, or send it now with Save.
           </p>
         )}
 
+        {!error && searching && shown?.length === 0 && (
+          <p className="py-3 text-center text-sm text-muted-foreground">
+            No projects match &quot;{query.trim()}&quot;
+          </p>
+        )}
+
         {/* A native overflow div, not a Radix ScrollArea: one under a max-h
             parent silently stops scrolling. See globals.css. */}
-        {!!projects?.length && (
+        {!!shown?.length && (
           <ul className="max-h-60 space-y-1 overflow-y-auto pr-1">
-            {projects.map((project) => {
+            {shown.map((project) => {
               const isBusy = busyId === project.id;
+              const isDownloading = files.isDownloading(project.id);
               const onThisDevice = localProjectIds.has(project.projectId);
               return (
                 <li key={project.id} className="rounded-md border px-3 py-2 text-sm">
@@ -376,6 +408,22 @@ export function CloudProjectsPanel({
                         {whenLabel(project.updated)}
                       </p>
                     </div>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={isDownloading}
+                      title="Download the project file"
+                      onClick={() =>
+                        void files.download(project.id, project.name, () => fetchCloudProjectFile(project.id))
+                      }
+                    >
+                      {isDownloading ? (
+                        <Loader2Icon className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <DownloadIcon className="h-4 w-4" />
+                      )}
+                    </Button>
 
                     <Button
                       variant="ghost"

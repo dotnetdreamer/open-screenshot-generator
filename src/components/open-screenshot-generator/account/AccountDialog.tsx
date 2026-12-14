@@ -24,14 +24,17 @@
 // Delete account is here too, because this is where accounts are made: the
 // App Store asks for deletion inside any app that makes them (5.1.1(v)).
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CloudIcon,
+  DownloadIcon,
   FolderOpenIcon,
   Loader2Icon,
   LogOutIcon,
   RefreshCwIcon,
+  SearchIcon,
   Trash2Icon,
+  XIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -63,6 +66,7 @@ import { InfoTip } from '../capture/InfoTip';
 import type { CloudProject } from '@/lib/cloud';
 import {
   deleteAccountProject,
+  fetchAccountProjectFile,
   getProvider,
   listAccountProjects,
   useAccount,
@@ -82,9 +86,12 @@ import {
   useDiscoverSession,
 } from '@/lib/discover/session';
 import { useEditorPreference } from '@/lib/editorPreferences';
+import { nameMatches, searchWords } from '@/lib/projectSearch';
+import { cn } from '@/lib/utils';
 import { SignInScreen, sendErrorText, type SentCode } from './SignInScreen';
 import { HumanCheckPanel, useHumanCheck } from './HumanCheck';
 import { StorageProviderButtons, StorageSignInInfo } from './StorageProviderButtons';
+import { useProjectFileDownload } from './useProjectFileDownload';
 import { useStorageSignIn } from './useStorageSignIn';
 
 type AccountTab = 'cloud' | 'storage';
@@ -179,6 +186,35 @@ export function AccountDialog({
   const [isListing, setIsListing] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<CloudProjectSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const files = useProjectFileDownload();
+  /*
+   * The search at the top right. It looks through every list the dialog has:
+   * our cloud and the connected Drive or GitHub. While it has words, the tabs
+   * step aside and both lists show their matches, one under the other.
+   */
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const words = useMemo(() => searchWords(query), [query]);
+  const searching = words.length > 0;
+  // The dialog sits in the middle of the window, so a list that gets shorter
+  // as somebody types would move the search box under their typing. A search
+  // keeps the dialog's top where it was when the search began, and only the
+  // bottom edge moves. Clearing it brings back the whole list at the height
+  // it had then, so the dialog goes back to the middle without a jump. The
+  // dialog has no transition: its classes animate every change for 200 ms,
+  // which would carry it down to the middle of the shorter list and back up
+  // on the first key, and wobble it on the way back. Opening and closing are
+  // CSS animations, which `transition: none` leaves alone.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [pinnedTop, setPinnedTop] = useState<number | null>(null);
+  const pinned = searching && pinnedTop !== null;
+  // Something to search: the Drive or GitHub list, or the cloud's.
+  const canSearch = !!session || !!cloud?.isSignedIn;
+  // With nothing left to search the box goes, and so do its words, or the
+  // tabs would stay hidden for a search nobody can see.
+  useEffect(() => {
+    if (!canSearch) setQuery('');
+  }, [canSearch]);
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) storageSignIn.cancel();
@@ -211,6 +247,7 @@ export function AccountDialog({
       setProjectToDelete(null);
       setHoldSignIn(false);
       setAccountToDelete(null);
+      setQuery('');
     }
   }, [open, isSignedIn, refreshProjects, initialTab]);
 
@@ -380,16 +417,20 @@ export function AccountDialog({
       ? `Find your projects in ${storageLabel}`
       : 'Connect storage to save projects';
 
+  const shownProjects = projects && searching ? projects.filter((project) => nameMatches(project.name, words)) : projects;
+  // A search shows the cloud's list above this one, so this one needs a heading then.
+  const storageHeading = !cloud ? `Projects in your ${storageLabel}` : searching ? `In ${storageLabel}` : null;
+
   const storageList = (
     <>
       <div className="mb-2 flex items-center justify-between">
-        {/* The heading is redundant once the tab above says the same
-            thing, so it only appears when there are no tabs. */}
-        {!cloud && <h3 className="text-sm font-medium">Projects in your {providerLabel}</h3>}
+        {/* With tabs and no search, the tab above already says where these
+            are, so there is no heading. */}
+        {storageHeading && <h3 className="text-sm font-medium">{storageHeading}</h3>}
         <Button
           variant="ghost"
           size="sm"
-          className={cloud ? 'ml-auto' : undefined}
+          className={storageHeading ? undefined : 'ml-auto'}
           onClick={refreshProjects}
           aria-label="Refresh projects"
           disabled={isListing}
@@ -414,9 +455,15 @@ export function AccountDialog({
         </p>
       )}
 
-      {!!projects?.length && (
+      {!listError && !!projects?.length && shownProjects?.length === 0 && (
+        <p className="py-3 text-center text-sm text-muted-foreground">
+          No projects match &quot;{query.trim()}&quot;
+        </p>
+      )}
+
+      {!!shownProjects?.length && (
         <ul className="max-h-60 space-y-1 overflow-y-auto pr-1">
-          {projects.map((project) => (
+          {shownProjects.map((project) => (
             <li
               key={project.remoteId}
               className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
@@ -427,6 +474,21 @@ export function AccountDialog({
                   {project.modifiedAt.toLocaleString()}
                 </p>
               </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Download the project file"
+                disabled={files.isDownloading(project.remoteId)}
+                onClick={() =>
+                  void files.download(project.remoteId, project.name, () => fetchAccountProjectFile(project.remoteId))
+                }
+              >
+                {files.isDownloading(project.remoteId) ? (
+                  <Loader2Icon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <DownloadIcon className="h-4 w-4" />
+                )}
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
@@ -494,21 +556,85 @@ export function AccountDialog({
         />
       ) : (
       <DialogContent
+        ref={contentRef}
         className="outline-none sm:max-w-lg"
-        // The dialog takes the first focus itself rather than its first control,
-        // the (i) beside the description: after a code typed or pasted on the
-        // sign-in screen the browser treats any focus as keyboard focus, and the
-        // (i) would open its tooltip over Sign out. Tab still reaches it first.
+        style={
+          {
+            transition: 'none',
+            ...(pinned && {
+              top: pinnedTop,
+              '--tw-translate-y': '0px',
+              maxHeight: `calc(100dvh - ${pinnedTop}px - 1rem)`,
+              overflowY: 'auto',
+            }),
+          } as React.CSSProperties
+        }
+        // The dialog takes the first focus itself rather than its first control.
+        // After a code typed or pasted on the sign-in screen the browser treats
+        // any focus as keyboard focus, so the (i) beside the description would
+        // open its tooltip over Sign out, and a focused search box would bring
+        // up the keyboard on a tablet. Tab reaches the search box, then the (i).
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
         }}
+        // Escape in the search empties it first, and the next one closes the dialog.
+        onEscapeKeyDown={(event) => {
+          if (query && document.activeElement === searchRef.current) {
+            event.preventDefault();
+            setQuery('');
+          }
+        }}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CloudIcon className="h-5 w-5" />
-            Your account
-          </DialogTitle>
+          {/* The search sits at the top right, clear of the close button, and
+              under the title on a narrow screen. */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:pr-6">
+            <DialogTitle className="flex items-center gap-2">
+              <CloudIcon className="h-5 w-5" />
+              Your account
+            </DialogTitle>
+            {canSearch && (
+              <div className="relative sm:w-56">
+                <SearchIcon
+                  aria-hidden
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    // Measured before the list changes, where the dialog still sits in the middle.
+                    if (!searching && searchWords(next).length && contentRef.current) {
+                      setPinnedTop(contentRef.current.getBoundingClientRect().top);
+                    }
+                    setQuery(next);
+                  }}
+                  placeholder="Search saved projects"
+                  aria-label="Search saved projects"
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  className={cn('h-8 pl-8 text-sm', query ? 'pr-7' : 'pr-2')}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      searchRef.current?.focus();
+                    }}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    title="Clear search"
+                    aria-label="Clear search"
+                  >
+                    <XIcon className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <div className="flex items-center justify-center gap-1 sm:justify-start">
             <DialogDescription>{description}</DialogDescription>
             {cloud && (
@@ -593,20 +719,26 @@ export function AccountDialog({
 
           {/* Tabs only when there are two lists to choose between. With no
               backend configured this renders exactly the single list it
-              always did. */}
+              always did. A search shows both lists at once, so the tabs
+              step aside while it has words. */}
           {cloud && (
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className={cn('grid w-full grid-cols-2', searching && 'hidden')}>
               <TabsTrigger value="cloud">Cloud</TabsTrigger>
               <TabsTrigger value="storage">{session ? storageLabel : 'Your storage'}</TabsTrigger>
             </TabsList>
           )}
 
+          {/*
+           * During a search both panels are mounted, the one whose tab is not
+           * selected too (`forceMount`), and `hidden` leaves out a list with
+           * nothing to search. Otherwise only the selected tab's panel is.
+           */}
           {cloud && (
             // No bare `flex` on TabsContent: it defeats [hidden]{display:none}
             // and the inactive panel leaks its spacing into the active one.
-            <TabsContent value="cloud" className="mt-0">
+            <TabsContent value="cloud" className="mt-0" forceMount={searching || undefined}>
               <CloudProjectsPanel
-                isVisible={open && tab === 'cloud'}
+                isVisible={open && (tab === 'cloud' || searching)}
                 isSignedIn={cloud.isSignedIn}
                 signedOutText={lapsedWithStorage ? 'Sign in again above to see your cloud projects' : undefined}
                 activeProjectId={cloud.activeProjectId}
@@ -616,14 +748,20 @@ export function AccountDialog({
                 onOpenProject={cloud.onOpenProject}
                 localProjectIds={cloud.localProjectIds}
                 onOpened={() => onOpenChange(false)}
+                query={query}
               />
             </TabsContent>
           )}
 
-          <TabsContent value="storage" className="mt-0">
+          <TabsContent
+            value="storage"
+            className="mt-0"
+            forceMount={searching || undefined}
+            hidden={searching ? !session : effectiveTab !== 'storage'}
+          >
             {session ? (
               <>
-                {emailSession && (
+                {emailSession && !searching && (
                   <div className="mb-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
                     <span className="min-w-0 truncate">
                       {storageLabel} account: {session.account.name}

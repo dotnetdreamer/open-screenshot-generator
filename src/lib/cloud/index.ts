@@ -20,8 +20,10 @@ import {
   collectMediaIds,
   importBundle,
   installBundleFiles,
+  projectFileOf,
   serializeProject,
   splitProgress,
+  type ProjectFile,
 } from '@/lib/account/projectBundle';
 import { notifyMediaChanged } from '@/lib/mediaStore';
 import { packJson, unpackJson } from '@/lib/compressJson';
@@ -684,6 +686,37 @@ export async function loadProjectFromCloud(
   // link copied from here says the copy is without them.
   if (!asCopy) await putCloudLink(localId, accountId, summary, [], fetched.notUpThere);
   return openedWith(project, fetched);
+}
+
+/**
+ * One of the account's cloud projects as one project file, the same one Export
+ * project writes, without opening it on this device.
+ *
+ * A file that is up there but fails to come down fails the whole download, so
+ * a copy somebody keeps is never short of a picture without saying so. Files
+ * the copy up there never had are counted in `missingFiles` instead, since
+ * trying again won't bring them.
+ */
+export async function fetchCloudProjectFile(recordId: string, onProgress?: ProgressFn): Promise<ProjectFile> {
+  const session = cloudApi.session();
+  if (!session?.viewer?.id) throw new CloudSignInRequiredError();
+
+  const summary = await cloudApi.getProject(recordId, session);
+  if (!summary) throw new CloudRequestError('That project is no longer in your cloud.', 404);
+
+  const fetched = await fetchBundle(
+    summary,
+    {
+      doc: () => cloudApi.fetchDoc(recordId, session),
+      asset: (assetId) => cloudApi.fetchAsset(recordId, assetId, session),
+    },
+    onProgress
+  );
+  const failed = fetched.notDownloaded.media.length + fetched.notDownloaded.fonts.length;
+  if (failed) {
+    throw new Error(`${failed} ${failed === 1 ? 'file' : 'files'} in this project didn't download. Try again`);
+  }
+  return projectFileOf(fetched);
 }
 
 function openedWith(project: Project, fetched: { notDownloaded: LeftBehind; notUpThere: string[] }): OpenedFromCloud {

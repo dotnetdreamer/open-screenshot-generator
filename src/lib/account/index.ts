@@ -12,8 +12,10 @@ import { githubProvider } from './providers/github';
 import {
   collectVideoMediaIds,
   importBundle,
+  projectFileOf,
   serializeProject,
   splitProgress,
+  type ProjectFile,
 } from './projectBundle';
 import {
   deleteAccountLink,
@@ -384,6 +386,26 @@ export async function loadProjectFromAccount(
   }
 }
 
+/**
+ * A project in the connected Drive or gists as one project file, the same one
+ * Export project writes, with its pictures, recordings and fonts inside.
+ *
+ * Nothing on this device changes, so no link is written either: a link is what
+ * lets auto sync write to somebody's storage, and only Save and Open give one
+ * (AGENTS.md rule 25a).
+ */
+export async function fetchAccountProjectFile(remoteId: string, onProgress?: ProgressFn): Promise<ProjectFile> {
+  const stored = getSession();
+  if (!stored) throw new AccountAuthError('Connect an account first.');
+  try {
+    const session = await withFreshSession(stored);
+    const bundle = await getProvider(session.provider).loadProject(session, remoteId, onProgress);
+    return await projectFileOf(bundle);
+  } catch (error) {
+    return handleAuthFailure(error);
+  }
+}
+
 export async function listAccountProjects(): Promise<CloudProjectSummary[]> {
   const stored = getSession();
   if (!stored) return [];
@@ -423,6 +445,9 @@ export {
   splitProgress,
   bundleToJson,
   bundleFromJson,
+  projectFileOf,
+  filesNotInBundle,
+  type ProjectFile,
   notAProjectFile,
   readProjectFile,
   collectFontFamilies,

@@ -474,6 +474,32 @@ export async function bundleToJson(
   return JSON.stringify(file, null, 2);
 }
 
+/** A saved project as one file to keep, and how many of its files it goes without. */
+export interface ProjectFile {
+  /** The file's text, the same JSON Export project writes. */
+  text: string;
+  /** Files the project uses that the file has no copy of. */
+  missingFiles: number;
+}
+
+/**
+ * How many files the project uses that the bundle has no copy of: pictures,
+ * recordings and sounds its artboards point at, and imported fonts it lists.
+ * A project made from the bundle opens with those left blank.
+ */
+export function filesNotInBundle(bundle: ProjectBundle): number {
+  const media = new Set(bundle.media.map((item) => item.meta.id));
+  const fonts = new Set(bundle.fonts.map((font) => font.meta.id));
+  const noMedia = collectMediaIds(bundle.manifest.projectData).filter((id) => !media.has(id)).length;
+  const noFonts = (bundle.manifest.fonts ?? []).filter((meta) => !fonts.has(meta.id)).length;
+  return noMedia + noFonts;
+}
+
+/** A bundle as the file Export project writes, for a Download button. */
+export async function projectFileOf(bundle: ProjectBundle, onProgress?: ProgressFn): Promise<ProjectFile> {
+  return { text: await bundleToJson(bundle, onProgress), missingFiles: filesNotInBundle(bundle) };
+}
+
 /**
  * Why parsed JSON is not a project file at all, or null when it is shaped like
  * one. bundleFromJson refuses such a file with this message. A drop of several
