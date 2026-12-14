@@ -69,6 +69,8 @@ import { uploadPlayScreenshotsForLanguages } from '@/lib/publish/googlePlay';
 import {
   appleLocaleFor,
   defaultAppStoreUploadSize,
+  isAppleWatchSize,
+  isIphoneDuoSize,
   localeForAppleLocale,
   localeForPlayLanguage,
   missesRequiredIphoneSlot,
@@ -116,6 +118,9 @@ const FORMAT_CHOICES: Record<StoreId, DeviceFormat[]> = {
   appstore: ['ios', 'ipad-pro-13', 'ipad-11'],
   playstore: ['android', 'tablet-7', 'tablet-10'],
 };
+
+/** Why Replace waits for a moment after the dialog opens. Said in the footer only, since nothing is wrong. */
+const MEASURING = 'Measuring the App Previews';
 
 const STORE_LABELS: Record<StoreId, string> = {
   appstore: 'App Store Connect',
@@ -239,12 +244,22 @@ export function PublishDialog({
   const [editingCredentials, setEditingCredentials] = useState(false);
 
   // App Store destination
+  // Each list keeps the app or version it was read for, and counts only
+  // while that app or version is the one picked. Until the new one's list
+  // arrives there is none, so a version or language of the app picked before
+  // can never be where an upload goes.
   const [apps, setApps] = useState<AppStoreApp[] | null>(null);
   const [appId, setAppId] = useState('');
-  const [versions, setVersions] = useState<AppStoreVersion[] | null>(null);
+  const [versionList, setVersionList] = useState<{ appId: string; list: AppStoreVersion[] } | null>(null);
   const [versionId, setVersionId] = useState('');
-  const [localizations, setLocalizations] = useState<AppStoreLocalization[] | null>(null);
+  const [localizationList, setLocalizationList] = useState<{
+    versionId: string;
+    list: AppStoreLocalization[];
+  } | null>(null);
   const [localizationId, setLocalizationId] = useState('');
+  const versions = versionList && versionList.appId === appId ? versionList.list : null;
+  const localizations =
+    localizationList && localizationList.versionId === versionId ? localizationList.list : null;
 
   // Play destination
   const [languages, setLanguages] = useState<PlayListing[] | null>(null);
@@ -277,6 +292,9 @@ export function PublishDialog({
   // Encoding is the only stage long enough to be worth interrupting, so it is
   // the only one with a way out.
   const encodeAbortRef = useRef<AbortController | null>(null);
+  // True while a run sends to the store, set and read without waiting for a
+  // render (see dismiss).
+  const sendingRef = useRef(false);
 
   const [loadingDestination, setLoadingDestination] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -420,17 +438,21 @@ export function PublishDialog({
     loadPlayDestination,
   ]);
 
-  // Versions follow the app, localizations follow the version.
+  // Versions follow the app, localizations follow the version. Picking an app
+  // or a version clears what was picked under it at once, before its list
+  // is asked for, and an app with no version open for edits picks none.
   useEffect(() => {
+    setVersionId('');
+    setLocalizationId('');
+    // A failure to read the last app's versions is not this one's.
+    setError(null);
     if (!appId || !credentials.appstore) return;
     let cancelled = false;
-    setVersions(null);
-    setVersionId('');
     (async () => {
       try {
         const list = await listAppStoreVersions(credentials.appstore!, appId);
         if (cancelled) return;
-        setVersions(list);
+        setVersionList({ appId, list });
         // Only ever preselect a version Apple will actually accept screenshots
         // for. Falling back to list[0] would arm the Upload button against a
         // frozen version and turn a clear warning into a 409 mid-upload.
@@ -448,15 +470,14 @@ export function PublishDialog({
   }, [appId, credentials.appstore]);
 
   useEffect(() => {
+    setLocalizationId('');
     if (!versionId || !credentials.appstore) return;
     let cancelled = false;
-    setLocalizations(null);
-    setLocalizationId('');
     (async () => {
       try {
         const list = await listAppStoreLocalizations(credentials.appstore!, versionId);
         if (cancelled) return;
-        setLocalizations(list);
+        setLocalizationList({ versionId, list });
         const preferred = list.find((entry) => entry.locale === 'en-US') ?? list[0];
         if (preferred) setLocalizationId(preferred.id);
       } catch (loadError) {
@@ -602,7 +623,12 @@ export function PublishDialog({
         // Before it comes back, assume preview: the row says "measuring" for a
         // moment rather than offering to upload a video board as a PNG.
         const isPreview = projectHasVideoContent([artboard]) && (info ? info.hasVideo : true);
-        const render = isPreview ? previewRenderSizeFor(size.width, size.height, platform) : null;
+        // Read from the board's own size: a size picked for iPhones would
+        // otherwise make a Watch or iPhone Duo recording an iPhone preview.
+        const watchRecording = isPreview && isAppleWatchSize(artboard.size.width, artboard.size.height);
+        const duoRecording = isPreview && isIphoneDuoSize(artboard.size.width, artboard.size.height);
+        const render =
+          isPreview && !watchRecording && !duoRecording ? previewRenderSizeFor(size.width, size.height, platform) : null;
         const seconds = Math.round(info?.durationSeconds ?? 0);
 
         const previewProblem = (): string | null => {
@@ -610,6 +636,8 @@ export function PublishDialog({
             return 'Google Play takes a YouTube link for a preview video, not an upload. Add it in the Play console';
           }
           if (!onCaptureVideos) return 'This build cannot encode an App Preview';
+          if (watchRecording) return 'The App Store takes no App Previews for Apple Watch';
+          if (duoRecording) return "This dialog can't send iPhone Duo App Previews yet";
           if (!render) return 'The App Store takes no App Preview for this platform';
           if (!info) return null; // Still measuring; the row says so.
           if (seconds < PREVIEW_MIN_SECONDS || seconds > PREVIEW_MAX_SECONDS) {
@@ -661,13 +689,39 @@ export function PublishDialog({
   );
   const readyCount = selected.length - blockedCount;
 
+  /**
+   * Why Replace can't run with what is ticked, or null. Replace deletes what
+   * each App Store set holds before anything goes up, so every ticked
+   * artboard has to be one the upload takes. The upload checks again before
+   * it renders anything, and every file again before its first request.
+   */
+  const replaceBlocked = (() => {
+    if (store !== 'appstore' || !replaceExisting) return null;
+    for (const row of rows) {
+      if (!selectedIds.includes(row.artboard.id)) continue;
+      if (row.problem) {
+        return `Replace needs every ticked artboard to go up. Untick "${row.artboard.name}" or turn off Replace`;
+      }
+      // A moment after the dialog opens. The upload checks the length again.
+      if (row.isPreview && !row.measured) return MEASURING;
+    }
+    return null;
+  })();
+
+  /**
+   * Whether the picked place exists and belongs together: a version of the
+   * app picked that Apple takes screenshots for, and that version's own
+   * languages. Read from the lists of the current picks only (see above), so
+   * a pick left over from another app or version is never enough.
+   */
   const destinationReady = (() => {
     const hasKey = store === 'appstore' ? !!credentials.appstore : !!credentials.playstore;
     if (!hasKey) return false;
+    if (store === 'appstore' && (!selectedVersion?.editable || !localizations)) return false;
     // Uploading every language needs at least one of them to exist in the
     // store, and nothing else: the per-language picker is not in play.
     if (uploadAllLanguages) return matchedLocales.length > 0;
-    return store === 'appstore' ? !!localizationId : true;
+    return store === 'appstore' ? localizations!.some((entry) => entry.id === localizationId) : true;
   })();
 
   /** Images per language times languages, which is what the button counts. */
@@ -675,8 +729,9 @@ export function PublishDialog({
 
   // Apple freezes screenshots the moment a version is submitted, so "no
   // editable version" is usually "it is sitting in review". Saying that beats
-  // a greyed-out dropdown the user cannot explain.
-  const noEditableVersion = !!versions && versions.length > 0 && !versions.some((v) => v.editable);
+  // a greyed-out dropdown the user cannot explain. An app with no version
+  // at all says the same thing as one with none open.
+  const noEditableVersion = !!versions && !versions.some((v) => v.editable);
   const reviewBlocked = noEditableVersion && versions!.some((v) => v.inReview);
 
   const playSlot = PLAY_IMAGE_TARGETS.find((entry) => entry.imageType === imageType);
@@ -692,13 +747,41 @@ export function PublishDialog({
   const handleUpload = async () => {
     setError(null);
     setResult(null);
-    encodeAbortRef.current = new AbortController();
+    // The button waits for both, so this only answers a press from a screen
+    // drawn just before the picks changed.
+    if (!destinationReady || replaceBlocked) {
+      setError(
+        !destinationReady
+          ? 'Pick an app, a version and a language above, then upload again.'
+          : replaceBlocked === MEASURING
+            ? 'The App Previews are still being measured. Upload again in a moment.'
+            : replaceBlocked
+      );
+      return;
+    }
+    // This run's own controller, held here: Stop, or closing the dialog while
+    // it encodes, aborts it, and the run checks it again after every render
+    // and before the first request to the store.
+    const run = new AbortController();
+    encodeAbortRef.current = run;
+    const stopIfStopped = () => {
+      if (run.signal.aborted) throw new DOMException('The upload was stopped', 'AbortError');
+    };
     setIsUploading(true);
     setProgress({ stage: 'preparing', message: 'Rendering the artboards' });
     try {
-      const uploadable = rows.filter(
-        (row) => selectedIds.includes(row.artboard.id) && !row.problem
-      );
+      const replacing = store === 'appstore' && replaceExisting;
+      const ticked = rows.filter((row) => selectedIds.includes(row.artboard.id));
+      // Replace deletes what each App Store set holds before the new files go
+      // up, so every ticked artboard has to make it. One that can't stops the
+      // run here rather than going missing from it.
+      const refused = replacing ? ticked.find((row) => row.problem) : undefined;
+      if (refused) {
+        throw new Error(
+          `"${refused.artboard.name}" can't go up: ${refused.problem}. With Replace on, every ticked artboard has to go up, since the old files are deleted first. Untick it or turn off Replace. Nothing in App Store Connect was changed.`
+        );
+      }
+      const uploadable = ticked.filter((row) => !row.problem);
       const boardIds = uploadable.filter((row) => !row.isPreview).map((row) => row.artboard.id);
       const previewIds = uploadable.filter((row) => row.isPreview).map((row) => row.artboard.id);
       const format = formatId === 'current' ? null : formatId;
@@ -707,10 +790,8 @@ export function PublishDialog({
       // without a font, and previews that could not be encoded.
       const renderWarnings: string[] = [];
 
-      // Replace deletes what each App Store set holds before the new files go
-      // up, so every picked artboard has to make it, in every language. The
+      // Every picked artboard has to make it in every language too. The
       // upload checks every file again before its first request.
-      const replacing = store === 'appstore' && replaceExisting;
 
       /** Stops a Replace run that is missing a picked artboard in one language. */
       const refuseIfMissing = (images: PublishImage[], videos: PublishVideo[], label: string | null) => {
@@ -750,7 +831,7 @@ export function PublishDialog({
             formatId: format,
             platform,
             keepOverlays,
-            signal: encodeAbortRef.current?.signal,
+            signal: run.signal,
             onProgress: ({ boardName, frame, totalFrames }) =>
               setEncoding({
                 boardName,
@@ -758,10 +839,27 @@ export function PublishDialog({
               }),
           });
           renderWarnings.push(...outcome.warnings);
+          // An encode can finish after Stop was pressed, its last read still
+          // in flight, and nothing it made may go anywhere then.
+          stopIfStopped();
           return outcome.videos.map((video) => describeVideo(video, video.locale ?? locale));
         } finally {
           setEncoding(null);
         }
+      };
+
+      /**
+       * The last point a run can be called off. From here the dialog stays
+       * open until everything is sent, and the progress the uploader reports
+       * says when only Apple's processing is left to wait on.
+       */
+      const startSending = () => {
+        stopIfStopped();
+        sendingRef.current = true;
+      };
+      const onSendProgress = (next: PublishProgress) => {
+        if (next.stage === 'processing' || next.stage === 'done') sendingRef.current = false;
+        setProgress(next);
       };
 
       let outcome: PublishResult;
@@ -782,6 +880,7 @@ export function PublishDialog({
             total: matchedLocales.length,
           });
           const images = await capture(row.code);
+          stopIfStopped();
           if (previewIds.length > 0) {
             setProgress({
               stage: 'rendering',
@@ -798,6 +897,7 @@ export function PublishDialog({
           throw new Error('Nothing was rendered, so there is nothing to upload.');
         }
 
+        startSending();
         outcome =
           store === 'appstore'
             ? await uploadAppStoreScreenshotsForLocales(
@@ -813,7 +913,7 @@ export function PublishDialog({
                   platform,
                   appId,
                 },
-                setProgress
+                onSendProgress
               )
             : await uploadPlayScreenshotsForLanguages(
                 credentials.playstore!,
@@ -825,11 +925,12 @@ export function PublishDialog({
                   })),
                   replaceExisting,
                 },
-                setProgress
+                onSendProgress
               );
       } else {
         const captureLocaleOrBase = isMultiLanguage ? captureLocale : null;
         const images = await capture(captureLocaleOrBase);
+        stopIfStopped();
         if (previewIds.length > 0) {
           setProgress({ stage: 'rendering', message: 'Encoding the App Previews' });
         }
@@ -839,17 +940,18 @@ export function PublishDialog({
           throw new Error('Nothing was rendered, so there is nothing to upload.');
         }
 
+        startSending();
         outcome =
           store === 'appstore'
             ? await uploadAppStoreScreenshots(
                 credentials.appstore!,
                 { localizationId, images, videos, replaceExisting, platform, appId },
-                setProgress
+                onSendProgress
               )
             : await uploadPlayScreenshots(
                 credentials.playstore!,
                 { language, imageType, images, replaceExisting },
-                setProgress
+                onSendProgress
               );
       }
       setResult(
@@ -904,6 +1006,7 @@ export function PublishDialog({
         if (uploadError instanceof StoreAuthError) setEditingCredentials(true);
       }
     } finally {
+      sendingRef.current = false;
       setIsUploading(false);
       setProgress(null);
       setEncoding(null);
@@ -931,6 +1034,7 @@ export function PublishDialog({
         ? 'Nothing selected that this store accepts'
         : 'Tick at least one artboard';
     }
+    if (replaceBlocked) return replaceBlocked;
     // A blocked screenshot is always a size problem; a blocked preview can be a
     // length or a format one, so the reason is only named when it is the truth.
     const anyBlockedPreview = rows.some(
@@ -956,9 +1060,12 @@ export function PublishDialog({
   /**
    * Leaving the dialog. An encode is the one stage that is still doing work the
    * user can call off, so closing stops it rather than leaving it running
-   * against a canvas nobody is watching.
+   * against a canvas nobody is watching. Once the run is sending, a press
+   * from a screen drawn a moment earlier does nothing: the run can't be called
+   * off then, and the dialog stays to say how it went.
    */
   const dismiss = () => {
+    if (sendingRef.current) return;
     encodeAbortRef.current?.abort();
     onOpenChange(false);
   };
@@ -1124,7 +1231,7 @@ export function PublishDialog({
                         value={localizationId}
                         onValueChange={setLocalizationId}
                         disabled={isUploading || uploadAllLanguages || !localizations?.length}
-                        placeholder={localizations ? 'Pick a language' : 'Loading'}
+                        placeholder={localizations ? 'Pick a language' : versionId ? 'Loading' : 'Pick a version first'}
                         options={(localizations ?? []).map((entry) => ({
                           value: entry.id,
                           label: entry.locale,
@@ -1403,7 +1510,7 @@ export function PublishDialog({
                       <p className={replaceExisting ? 'text-xs' : 'text-xs text-muted-foreground/60'}>
                         <span className="font-medium">On:</span>{' '}
                         {store === 'appstore'
-                          ? `the ${previewRows.length > 0 ? 'screenshots and App Previews' : 'screenshots'} currently on this version are deleted first, for each size you are uploading, and yours take their place. If the App Store would turn one of yours down, nothing is deleted`
+                          ? `the ${previewRows.length > 0 ? 'screenshots and App Previews' : 'screenshots'} currently on this version are deleted first, for each size you are uploading, and yours take their place. Nothing is deleted until every ticked artboard passes the checks here, but Apple can still turn a file down after that`
                           : `the images currently in ${playSlotLabel} are deleted first, and yours take their place`}
                       </p>
                       <p className={replaceExisting ? 'text-xs text-muted-foreground/60' : 'text-xs'}>
@@ -1416,6 +1523,13 @@ export function PublishDialog({
                       </p>
                     </div>
                   </div>
+
+                  {replaceBlocked && replaceBlocked !== MEASURING && (
+                    <p data-replace-blocked className="flex items-start gap-1 text-xs text-destructive">
+                      <AlertTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" />
+                      <span>{replaceBlocked}</span>
+                    </p>
+                  )}
                 </div>
               )}
             </>
@@ -1514,7 +1628,8 @@ export function PublishDialog({
                 isUploading ||
                 editingCredentials ||
                 !destinationReady ||
-                readyCount === 0
+                readyCount === 0 ||
+                !!replaceBlocked
               }
             >
               {isUploading ? (

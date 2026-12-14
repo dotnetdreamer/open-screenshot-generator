@@ -1047,4 +1047,297 @@ test.describe('replacing what App Store Connect holds', () => {
     expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
     expect(sent.filter((line) => /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews/.test(line))).toEqual([]);
   });
+  /** A board with a recording as a stored project holds it: a media row that is never read, or a real clip. */
+  const recordingAt = (name: string, size: { width: number; height: number }, extra: Record<string, unknown> = {}, footage: Record<string, unknown> = {}) => ({
+    id: name.toLowerCase().replace(/ /g, '-'),
+    name,
+    size,
+    position: { x: 50, y: 50 },
+    zoom: 1,
+    backgroundType: 'solid',
+    backgroundColor: '#225533',
+    ...extra,
+    elements: [{ id: `${name}-footage`, name: 'Footage', type: 'video', mediaId: 'clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1, ...footage }],
+  });
+
+  async function openPublish(app: Editor, page: Page, id: string, boards: unknown[]) {
+    await put(page, 'projects', { id, name: id, timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: boards });
+    await app.goto(`/?projectId=${id}`);
+    await expect(app.artboards).toHaveCount(boards.length);
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    return publish;
+  }
+
+  test('a ticked recording too short for the App Store keeps Replace from starting, until it is unticked', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 2064, height: 2752 };
+    const publish = await openPublish(app, page, 'replace-ticked', [
+      recordingAt('Short clip', size, { previewDurationSeconds: 10 }),
+      recordingAt('Long clip', size, { previewDurationSeconds: 15 }),
+    ]);
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    // Off, the short one is named and left out, and the other goes up.
+    await expect(row('Short clip')).toContainText('Runs 10s. Apple takes App Previews between 15 and 30 seconds');
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await expect(upload).toHaveText(/Upload 1$/);
+
+    // On, the old App Previews would go and only one would take their place.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText('Replace needs every ticked artboard to go up. Untick "Short clip" or turn off Replace');
+    await expect(upload).toBeDisabled();
+    await expect(publish).toContainText('Nothing is deleted until every ticked artboard passes the checks here, but Apple can still turn a file down after that');
+
+    // Unticked on purpose, the rest can replace what is there.
+    await row('Short clip').getByRole('checkbox').click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+
+  test('Stop pressed while the last App Preview is still being read sends nothing', async ({ app, page }) => {
+    test.setTimeout(240_000);
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const videoSrc = await madeClip(page, 15);
+    const publish = await openPublish(app, page, 'replace-stop', [recordingAt('Clip', size, { previewDurationSeconds: 15 }, { mediaId: undefined, videoSrc, durationSeconds: 15 })]);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+
+    // The finished App Preview's file waits to be read until the test lets it go.
+    await page.evaluate(() => {
+      const read = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = async function (this: Blob) {
+        const held = window as unknown as { releaseRead?: () => void };
+        if (this.type === 'video/mp4' && !held.releaseRead) await new Promise<void>((resolve) => (held.releaseRead = resolve));
+        return read.call(this);
+      };
+    });
+    await upload.click();
+    await page.waitForFunction(() => !!(window as unknown as { releaseRead?: () => void }).releaseRead, null, { timeout: 200_000 });
+    const stop = publish.getByRole('button', { name: 'Stop encoding', exact: true });
+    await expect(stop).toBeEnabled();
+    await stop.click();
+    await expect(publish).toBeHidden();
+    await page.evaluate(() => (window as unknown as { releaseRead: () => void }).releaseRead());
+
+    // Long enough for the old code to have deleted and uploaded by now.
+    await page.waitForTimeout(3000);
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+
+  test('Apple Watch and iPhone Duo recordings are not uploaded as iPad App Previews, and Replace waits until they are unticked', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const publish = await openPublish(app, page, 'watch-duo', [
+      recordingAt('Watch clip', { width: 422, height: 514 }, { previewDurationSeconds: 20 }),
+      recordingAt('Duo clip', { width: 2007, height: 2853 }, { previewDurationSeconds: 20 }),
+      recordingAt('Pad clip', { width: 2064, height: 2752 }, { previewDurationSeconds: 20 }),
+    ]);
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row('Watch clip')).toContainText('The App Store takes no App Previews for Apple Watch');
+    await expect(row('Watch clip')).not.toContainText('iPad');
+    await expect(row('Duo clip')).toContainText("This dialog can't send iPhone Duo App Previews yet");
+    await expect(row('Duo clip')).not.toContainText('iPad');
+
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await expect(upload).toHaveText(/Upload 1$/);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText('Replace needs every ticked artboard to go up. Untick "Watch clip" or turn off Replace');
+    await expect(upload).toBeDisabled();
+    await row('Watch clip').getByRole('checkbox').click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText('Replace needs every ticked artboard to go up. Untick "Duo clip" or turn off Replace');
+    await row('Duo clip').getByRole('checkbox').click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+});
+
+/** The key the publish dialog keeps, the test account's, so it lists apps from the canned answers. */
+async function withTestKey(page: Page) {
+  await page.addInitScript((key) => {
+    localStorage.setItem(
+      'open-screenshot-generator.store-credentials',
+      JSON.stringify({ appstore: { issuerId: '69a6de70-0000-47e3-e053-5b8c7c11a4d1', keyId: 'ABCD123456', privateKey: key } })
+    );
+  }, TEST_KEY);
+}
+
+/** Every request the desktop shell sent to a store, as "METHOD url". */
+function storeRequests(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.map(
+      (request) => `${request.method} ${request.url}`
+    )
+  );
+}
+
+/** Requests that touch a version's sets or files, the ones that can change a listing. */
+const MEDIA_REQUEST = /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews|mock\.invalid/;
+
+/**
+ * A real MP4 made in the page, as a data: URL: blue frames, or a game's
+ * screen (512 x 288, green bars at the sides and a yellow button 110 px from
+ * the left of a 2208 px wide screen, halfway down).
+ */
+async function madeClip(page: Page, seconds: number, game = false): Promise<string> {
+  await page.addScriptTag({ path: 'node_modules/mp4-muxer/build/mp4-muxer.js' });
+  return page.evaluate(
+    async ([length, isGame]) => {
+      const { Muxer, ArrayBufferTarget } = (window as unknown as { Mp4Muxer: typeof import('mp4-muxer') }).Mp4Muxer;
+      const width = isGame ? 512 : 216;
+      const height = isGame ? 288 : 468;
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width, height }, fastStart: 'in-memory' });
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d')!;
+      const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (error) => console.error(error) });
+      encoder.configure({ codec: 'avc1.42001f', width, height, bitrate: 250_000, framerate: 30, avc: { format: 'avc' } });
+      for (let i = 0; i < length * 30; i += 1) {
+        context.fillStyle = '#1153b0';
+        context.fillRect(0, 0, width, height);
+        if (isGame) {
+          context.fillStyle = '#22c08e';
+          context.fillRect(0, 0, 22, height);
+          context.fillRect(width - 22, 0, 22, height);
+          context.fillStyle = '#ffec00';
+          context.beginPath();
+          context.arc((512 * 110) / 2208, 144, 9, 0, Math.PI * 2);
+          context.fill();
+        }
+        const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / 30), duration: 33_333 });
+        encoder.encode(frame, { keyFrame: i % 30 === 0 });
+        frame.close();
+      }
+      await encoder.flush();
+      encoder.close();
+      muxer.finalize();
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      return new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+    },
+    [seconds, game] as const
+  );
+}
+
+test.describe('picking another app to upload to', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  const listed = (id: string, name: string) => ({ type: 'apps', id, attributes: { name, bundleId: `com.example.${id}`, sku: id, primaryLocale: 'en-US' } });
+  const versions = (data: unknown[]) => JSON.stringify({ data, links: {} });
+  test.use({
+    tauriConfig: {
+      http: [
+        {
+          match: `^GET ${ASC}/v1/apps\\?`,
+          body: JSON.stringify({
+            data: [listed(TEST_APP.id, 'First app'), listed('in-review', 'Second app'), listed('no-versions', 'Third app'), listed('unreadable', 'Fourth app')],
+          }),
+        },
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: versions([{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }]),
+        },
+        {
+          match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+          body: versions([
+            { id: 'first-en', type: 'appStoreVersionLocalizations', attributes: { locale: 'en-US' } },
+            { id: 'first-de', type: 'appStoreVersionLocalizations', attributes: { locale: 'de-DE' } },
+          ]),
+        },
+        {
+          match: `^GET ${ASC}/v1/apps/in-review/appStoreVersions`,
+          body: versions([{ id: 'version-30', type: 'appStoreVersions', attributes: { versionString: '3.0', appStoreState: 'IN_REVIEW', platform: 'IOS' } }]),
+        },
+        { match: `^GET ${ASC}/v1/apps/no-versions/appStoreVersions`, body: versions([]) },
+        {
+          match: `^GET ${ASC}/v1/apps/unreadable/appStoreVersions`,
+          status: 500,
+          body: JSON.stringify({ errors: [{ status: '500', code: 'UNEXPECTED_ERROR', title: 'An unexpected error occurred.', detail: 'Try again later.' }] }),
+        },
+      ],
+    },
+  });
+
+  test("an app with no version open for edits can't be uploaded to, and nothing goes to the app picked before", async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const shot = {
+      id: 'shot',
+      name: 'Shot',
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#225533',
+      elements: [],
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+    };
+    await put(page, 'projects', { id: 'switch-apps', name: 'Switch apps', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [shot] });
+    await app.goto('/?projectId=switch-apps');
+    await expect(app.artboards).toHaveCount(1);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+
+    const appPicker = publish.getByRole('combobox').first();
+    const pick = async (name: string) => {
+      await appPicker.click();
+      await page.getByRole('option', { name, exact: true }).click();
+      await expect(appPicker).toContainText(name);
+    };
+
+    // In review: Apple has locked it. The language picked for the first app goes with it.
+    await pick('Second app');
+    await expect(publish).toContainText('Apple locks screenshots once a version is submitted');
+    await expect(upload).toBeDisabled();
+    await expect(publish.getByRole('combobox').nth(2)).toHaveText('Pick a version first');
+    await expect(publish).toContainText('Pick an app, a version and a language above');
+
+    // No version at all.
+    await pick('Third app');
+    await expect(publish).toContainText('This app has no version whose screenshots can be edited');
+    await expect(upload).toBeDisabled();
+
+    // The versions can't be read.
+    await pick('Fourth app');
+    await expect(publish).toContainText('Try again later');
+    await expect(upload).toBeDisabled();
+
+    // Every language at once, on an app in review, is just as closed.
+    await pick('First app');
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(upload).toHaveText(/Upload 2$/);
+    await pick('Second app');
+    await expect(upload).toBeDisabled();
+    await page.waitForTimeout(500);
+    await expect(upload).toBeDisabled();
+
+    // Only lists were read. Nothing of the first app's was asked for, let alone changed.
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+  });
 });

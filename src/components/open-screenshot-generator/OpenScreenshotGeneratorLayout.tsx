@@ -7676,7 +7676,13 @@ export function OpenScreenshotGeneratorLayout() {
 
       const videos: PublishVideo[] = [];
       const warnings: string[] = [];
+      // Stop can land between two boards, or while a finished encode's file is
+      // still being read, and nothing is handed back after it.
+      const stopIfStopped = () => {
+        if (options.signal?.aborted) throw new DOMException('The encode was stopped', 'AbortError');
+      };
       for (const [index, board] of chosen.entries()) {
+        stopIfStopped();
         // The board is almost always drawn at the project's screenshot size,
         // which is not a preview size; the encoder rescales to this one.
         const size = previewRenderSizeFor(board.size.width, board.size.height, options.platform);
@@ -7717,12 +7723,14 @@ export function OpenScreenshotGeneratorLayout() {
           });
 
           const orderPrefix = String(list.indexOf(board) + 1).padStart(orderPadWidth, '0');
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          stopIfStopped();
           videos.push({
             artboardId: board.id,
             fileName: sanitizeFileName(
               `${orderPrefix}_${board.name.replace(/\s+/g, '_')}_AppPreview.mp4`
             ),
-            bytes: new Uint8Array(await blob.arrayBuffer()),
+            bytes,
             width: size.width,
             height: size.height,
             durationSeconds,

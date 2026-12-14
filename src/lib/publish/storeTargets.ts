@@ -232,6 +232,31 @@ export function appleDisplayAwaitingUpload(width: number, height: number): Omit<
 }
 
 /**
+ * Apple Watch screenshot sizes, with the Ultra 3's 422 x 514, which the App
+ * Store Connect website takes in the Ultra set.
+ */
+const APPLE_WATCH_SIZES = [
+  ...APPLE_DISPLAY_TARGETS.filter((target) => target.displayType.startsWith('APP_WATCH_')).flatMap((target) => target.sizes),
+  { width: 422, height: 514 },
+];
+
+/** Whether a size is an Apple Watch screenshot size. Apple takes no App Previews for Apple Watch. */
+export function isAppleWatchSize(width: number, height: number): boolean {
+  return APPLE_WATCH_SIZES.some((size) => size.width === width && size.height === height);
+}
+
+/** Whether a size is an iPhone Duo screenshot size, either way up. */
+export function isIphoneDuoSize(width: number, height: number): boolean {
+  return APPLE_DISPLAYS_AWAITING_UPLOAD.some(
+    (target) =>
+      target.label === 'iPhone Duo' &&
+      target.sizes.some(
+        (size) => (size.width === width && size.height === height) || (size.width === height && size.height === width)
+      )
+  );
+}
+
+/**
  * The iPhone set App Store Connect will not submit a listing without:
  * "iPhone with Dynamic Island (medium display)".
  */
@@ -524,6 +549,10 @@ export function previewRenderSizeFor(
   height: number,
   platform?: string | null
 ): { width: number; height: number; target: ApplePreviewTarget } | null {
+  // An Apple Watch or iPhone Duo recording has no App Preview set this
+  // dialog can send it to. Its nearest shape is an iPad's, and an upload set
+  // to replace would delete the iPad's App Previews.
+  if (isAppleWatchSize(width, height) || isIphoneDuoSize(width, height)) return null;
   const portrait = height >= width;
   const candidates = APPLE_PREVIEW_TARGETS.filter(
     (target) => !platform || target.platform === platform
