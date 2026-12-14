@@ -29,6 +29,8 @@ import { bridgeFetch } from '@/lib/account/transport';
 import { createAppStoreConnectJwt } from './jwt';
 import { md5Hex } from './md5';
 import {
+  APPLE_DISPLAY_TARGETS,
+  APPLE_PREVIEW_TARGETS,
   appleDisplayAwaitingUpload,
   appleTargetForSize,
   applePreviewTargetForSize,
@@ -701,14 +703,25 @@ async function waitForDelivery(
   return warnings;
 }
 
+/** A file a run leaves out: its name, the set its size puts it in, and why. */
+interface LeftOut {
+  fileName: string;
+  /** The set, as App Store Connect names it, or null for a size no set takes. */
+  set: string | null;
+  /** Why, worded to follow the file name: "runs 10 seconds, and Apple takes...". */
+  reason: string;
+}
+
 /**
  * Bucket images by the display type their pixel size resolves to, so a mixed
  * project (iPhone plus iPad boards) lands in the right sets in one run. Sizes
- * the App Store takes for nothing become a warning rather than a failure.
+ * the App Store takes for nothing become a warning rather than a failure, and
+ * go in `leftOut` for a run that can't go ahead without them.
  */
 function groupByDisplayType(
   images: PublishImage[],
-  warnings: string[]
+  warnings: string[],
+  leftOut: LeftOut[] = []
 ): Map<string, PublishImage[]> {
   const groups = new Map<string, PublishImage[]>();
   for (const image of images) {
@@ -720,6 +733,13 @@ function groupByDisplayType(
           ? `${image.fileName} is ${image.width}x${image.height}, an ${waiting.label} size that App Store Connect cannot take uploads for yet.`
           : `${image.fileName} is ${image.width}x${image.height}, which the App Store does not accept. Closest accepted: ${nearestAppleSizes(image.width, image.height)}.`
       );
+      leftOut.push({
+        fileName: image.fileName,
+        set: null,
+        reason: waiting
+          ? `is ${image.width}x${image.height}, an ${waiting.label} size the App Store Connect API can't take yet`
+          : `is ${image.width}x${image.height}, which the App Store does not accept`,
+      });
       continue;
     }
     const bucket = groups.get(target.displayType);
@@ -733,7 +753,8 @@ function groupByDisplayType(
  * The same for App Previews, with the checks Apple only applies during the
  * transcode: length and file size. Both are cheap to test here and expensive to
  * learn about four minutes into a poll, so a preview that cannot pass becomes a
- * warning naming the reason and the rest of the run goes ahead.
+ * warning naming the reason and the rest of the run goes ahead. With Replace
+ * on, the run stops instead (refuseReplaceWithout).
  *
  * `platform` comes from the version being published to. Without it, 1920x1080
  * resolves to an iPhone 5.5-inch landscape preview on a Mac or Apple TV app.
@@ -741,7 +762,8 @@ function groupByDisplayType(
 function groupByPreviewType(
   videos: PublishVideo[],
   platform: string | null | undefined,
-  warnings: string[]
+  warnings: string[],
+  leftOut: LeftOut[] = []
 ): Map<string, PublishVideo[]> {
   const groups = new Map<string, PublishVideo[]>();
   for (const video of videos) {
@@ -750,20 +772,36 @@ function groupByPreviewType(
       warnings.push(
         `${video.fileName} is ${video.width}x${video.height}, which the App Store does not accept for an App Preview. Closest accepted: ${nearestApplePreviewSizes(video.width, video.height, platform)}.`
       );
+      leftOut.push({
+        fileName: video.fileName,
+        set: null,
+        reason: `is ${video.width}x${video.height}, which the App Store does not accept for an App Preview`,
+      });
       continue;
     }
 
+    const set = `${target.label} App Previews`;
     const seconds = Math.round(video.durationSeconds);
     if (seconds < PREVIEW_MIN_SECONDS || seconds > PREVIEW_MAX_SECONDS) {
       warnings.push(
         `${video.fileName} runs ${seconds} seconds. Apple takes App Previews between ${PREVIEW_MIN_SECONDS} and ${PREVIEW_MAX_SECONDS} seconds, so it was left out.`
       );
+      leftOut.push({
+        fileName: video.fileName,
+        set,
+        reason: `runs ${seconds} seconds, and Apple takes App Previews between ${PREVIEW_MIN_SECONDS} and ${PREVIEW_MAX_SECONDS} seconds`,
+      });
       continue;
     }
     if (video.bytes.length > PREVIEW_MAX_BYTES) {
       warnings.push(
         `${video.fileName} is ${Math.round(video.bytes.length / 1024 / 1024)} MB, over Apple's ${Math.round(PREVIEW_MAX_BYTES / 1024 / 1024)} MB limit for an App Preview, so it was left out.`
       );
+      leftOut.push({
+        fileName: video.fileName,
+        set,
+        reason: `is ${Math.round(video.bytes.length / 1024 / 1024)} MB, over Apple's ${Math.round(PREVIEW_MAX_BYTES / 1024 / 1024)} MB limit for an App Preview`,
+      });
       continue;
     }
 
@@ -772,6 +810,55 @@ function groupByPreviewType(
     else groups.set(target.previewType, [video]);
   }
   return groups;
+}
+
+const displayTargetLabel = (displayType: string) =>
+  APPLE_DISPLAY_TARGETS.find((target) => target.displayType === displayType)?.label ?? displayType;
+
+const previewTargetLabel = (previewType: string) =>
+  APPLE_PREVIEW_TARGETS.find((target) => target.previewType === previewType)?.label ?? previewType;
+
+function overfullSetMessage(kind: 'screenshots' | 'App Previews', count: number, target: string, language?: string): string {
+  const cap = kind === 'screenshots' ? MAX_SCREENSHOTS_PER_SET : MAX_PREVIEWS_PER_SET;
+  return `The App Store keeps at most ${cap} ${kind} per size, and ${language ?? 'this language'} has ${count} for ${target}. Upload fewer. Nothing in App Store Connect was changed.`;
+}
+
+/**
+ * Refuses a batch with more screenshots or App Previews for one set than the
+ * set can hold, whatever is in it now. Runs before the first request: with
+ * Replace on, each set's old screenshots are deleted before the new ones go
+ * up, and a refusal after that would leave the set empty.
+ */
+function refuseOverfullSets(
+  groups: Map<string, PublishImage[]>,
+  previewGroups: Map<string, PublishVideo[]>,
+  language?: string
+): void {
+  for (const [displayType, images] of groups) {
+    if (images.length > MAX_SCREENSHOTS_PER_SET) {
+      throw new StoreRejectedError(overfullSetMessage('screenshots', images.length, displayTargetLabel(displayType), language));
+    }
+  }
+  for (const [previewType, videos] of previewGroups) {
+    if (videos.length > MAX_PREVIEWS_PER_SET) {
+      throw new StoreRejectedError(overfullSetMessage('App Previews', videos.length, previewTargetLabel(previewType), language));
+    }
+  }
+}
+
+/**
+ * Refuses a Replace run that leaves a file out. Replace deletes what a set
+ * holds before the new files go up, so the set would come back without a
+ * file that was picked for it, and the ones it had would be gone. Runs before
+ * the first request, for every language, so a file left out in the last
+ * language stops the first one too.
+ */
+function refuseReplaceWithout(leftOut: LeftOut[], language?: string): void {
+  const first = leftOut[0];
+  if (!first) return;
+  throw new StoreRejectedError(
+    `${language ? `In ${language}, ` : ''}${first.fileName}${first.set ? ` for the ${first.set}` : ''} ${first.reason}. With Replace on, every file has to go up, since the old ones are deleted first. Fix that file or turn off Replace. Nothing in App Store Connect was changed.`
+  );
 }
 
 /** Running 1-based image number across a whole run, so a multi-language upload
@@ -801,14 +888,25 @@ async function uploadGroupsToLocalization(
 
   for (const [displayType, images] of groups) {
     const setId = await findOrCreateScreenshotSet(credentials, localizationId, displayType);
-    let keptIds = await listSetScreenshotIds(credentials, setId);
+    const existingIds = await listSetScreenshotIds(credentials, setId);
+    const keptIds = replaceExisting ? [] : existingIds;
 
-    if (replaceExisting && keptIds.length > 0) {
+    // Checked before anything is deleted, so a set that can't take the batch
+    // keeps what it has.
+    if (keptIds.length + images.length > MAX_SCREENSHOTS_PER_SET) {
+      throw new StoreRejectedError(
+        replaceExisting
+          ? overfullSetMessage('screenshots', images.length, displayTargetLabel(displayType))
+          : `The App Store keeps at most ${MAX_SCREENSHOTS_PER_SET} screenshots per size. This set already has ${keptIds.length} and you are adding ${images.length}. Turn on "Replace what is already there" or upload fewer.`
+      );
+    }
+
+    if (replaceExisting && existingIds.length > 0) {
       onProgress?.({
         stage: 'clearing',
-        message: `Removing ${keptIds.length} existing screenshot${keptIds.length === 1 ? '' : 's'}`,
+        message: `Removing ${existingIds.length} existing screenshot${existingIds.length === 1 ? '' : 's'}`,
       });
-      for (const id of keptIds) {
+      for (const id of existingIds) {
         try {
           await apiRequest(credentials, `/v1/appScreenshots/${id}`, { method: 'DELETE' });
         } catch (error) {
@@ -817,13 +915,6 @@ async function uploadGroupsToLocalization(
           );
         }
       }
-      keptIds = [];
-    }
-
-    if (keptIds.length + images.length > MAX_SCREENSHOTS_PER_SET) {
-      throw new StoreRejectedError(
-        `The App Store keeps at most ${MAX_SCREENSHOTS_PER_SET} screenshots per size. This set already has ${keptIds.length} and you are adding ${images.length}. Turn on "Replace what is already there" or upload fewer.`
-      );
     }
 
     const newIds: string[] = [];
@@ -876,14 +967,29 @@ async function uploadPreviewGroupsToLocalization(
 
   for (const [previewType, videos] of groups) {
     const setId = await findOrCreatePreviewSet(credentials, localizationId, previewType);
-    let keptIds = await listSetPreviewIds(credentials, setId);
+    const existingIds = await listSetPreviewIds(credentials, setId);
+    const keptIds = replaceExisting ? [] : existingIds;
 
-    if (replaceExisting && keptIds.length > 0) {
+    // Checked before anything is deleted, so a set that can't take the batch
+    // keeps what it has. A warning rather than a throw, unlike the screenshot
+    // cap: previews go up AFTER the screenshots in the same run, so throwing
+    // here would report a run whose screenshots already landed as a total
+    // failure, and the obvious retry would upload those screenshots again.
+    // refuseOverfullSets turned down a batch past the cap before the run
+    // began, so only a set that already holds previews gets here.
+    if (keptIds.length + videos.length > MAX_PREVIEWS_PER_SET) {
+      warnings.push(
+        `The App Store keeps at most ${MAX_PREVIEWS_PER_SET} App Previews per size. The ${previewTargetLabel(previewType)} set already has ${keptIds.length} and you are adding ${videos.length}, so they were left out. Turn on "Replace what is already there" or upload fewer.`
+      );
+      continue;
+    }
+
+    if (replaceExisting && existingIds.length > 0) {
       onProgress?.({
         stage: 'clearing',
-        message: `Removing ${keptIds.length} existing App Preview${keptIds.length === 1 ? '' : 's'}`,
+        message: `Removing ${existingIds.length} existing App Preview${existingIds.length === 1 ? '' : 's'}`,
       });
-      for (const id of keptIds) {
+      for (const id of existingIds) {
         try {
           await apiRequest(credentials, `/v1/appPreviews/${id}`, { method: 'DELETE' });
         } catch (error) {
@@ -892,18 +998,6 @@ async function uploadPreviewGroupsToLocalization(
           );
         }
       }
-      keptIds = [];
-    }
-
-    // A warning rather than a throw, unlike the screenshot cap. Previews are
-    // uploaded AFTER the screenshots in the same run, so throwing here would
-    // report a run whose screenshots already landed as a total failure, and
-    // the obvious retry would upload those screenshots a second time.
-    if (keptIds.length + videos.length > MAX_PREVIEWS_PER_SET) {
-      warnings.push(
-        `The App Store keeps at most ${MAX_PREVIEWS_PER_SET} App Previews per size. The ${previewType} set already has ${keptIds.length} and you are adding ${videos.length}, so they were left out. Turn on "Replace what is already there" or upload fewer.`
-      );
-      continue;
     }
 
     const newIds: string[] = [];
@@ -975,13 +1069,16 @@ export async function uploadAppStoreScreenshots(
 
   onProgress?.({ stage: 'preparing', message: 'Matching files to App Store sizes' });
 
-  const groups = groupByDisplayType(options.images, warnings);
-  const previewGroups = groupByPreviewType(options.videos ?? [], options.platform, warnings);
+  const leftOut: LeftOut[] = [];
+  const groups = groupByDisplayType(options.images, warnings, leftOut);
+  const previewGroups = groupByPreviewType(options.videos ?? [], options.platform, warnings, leftOut);
+  if (options.replaceExisting) refuseReplaceWithout(leftOut);
   if (groups.size === 0 && previewGroups.size === 0) {
     throw new StoreRejectedError(
       warnings[0] ?? 'None of these artboards are an App Store screenshot or App Preview size.'
     );
   }
+  refuseOverfullSets(groups, previewGroups);
 
   const counter: UploadCounter = {
     done: 0,
@@ -1123,20 +1220,24 @@ export interface PlannedAppStoreSet {
 /**
  * What a run would send, worked out with nothing sent: each language's files
  * matched to the sets they go in, a warning for each file no set takes, and a
- * throw when nothing is left. The upload goes through here, and `osg upload
- * --dry-run` stops here, so the two agree.
+ * throw when nothing is left, when one language has more for a set than the
+ * set can hold, or when Replace is on and a file would be left out. The upload
+ * goes through here, and `osg upload --dry-run` stops here, so the two agree.
  */
 export function planAppStoreUpload(options: AppStoreBatchUploadOptions, warnings: string[]): PlannedAppStoreSet[] {
   const planned: PlannedAppStoreSet[] = [];
   for (const set of options.sets) {
-    const groups = groupByDisplayType(set.images, warnings);
-    const previewGroups = groupByPreviewType(set.videos ?? [], options.platform, warnings);
+    const leftOut: LeftOut[] = [];
+    const groups = groupByDisplayType(set.images, warnings, leftOut);
+    const previewGroups = groupByPreviewType(set.videos ?? [], options.platform, warnings, leftOut);
+    if (options.replaceExisting) refuseReplaceWithout(leftOut, set.label);
     if (groups.size === 0 && previewGroups.size === 0) {
       warnings.push(
         `${set.label ?? 'One language'} had nothing the App Store accepts at these sizes, so it was skipped.`
       );
       continue;
     }
+    refuseOverfullSets(groups, previewGroups, set.label);
     planned.push({ set, groups, previewGroups });
   }
 

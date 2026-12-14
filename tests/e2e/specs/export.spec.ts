@@ -5,6 +5,7 @@ import { test, expect } from '../fixtures/test';
 import type { TauriHarness } from '../fixtures/tauri';
 import { put, readProjects, waitForProject } from '../fixtures/db';
 import { expectBoardSize } from '../helpers/canvas';
+import { TEST_ACCOUNT_RULES, TEST_APP, TEST_KEY } from '../helpers/growth';
 import type { Editor } from '../helpers/editor';
 
 /**
@@ -972,5 +973,78 @@ test.describe('uploading to a store instead', () => {
       await expect(publish.getByRole('button', { name: /Get the desktop app/ })).toBeVisible();
       await expect(page.locator('#asc-issuer')).toHaveCount(0);
     }
+  });
+});
+
+test.describe('replacing what App Store Connect holds', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  test.use({
+    tauriConfig: {
+      http: [
+        ...TEST_ACCOUNT_RULES,
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: JSON.stringify({
+            data: [{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }],
+            links: {},
+          }),
+        },
+        {
+          match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+          body: JSON.stringify({
+            data: [
+              { id: 'loc-en', type: 'appStoreVersionLocalizations', attributes: { locale: 'en-US' } },
+              { id: 'loc-de', type: 'appStoreVersionLocalizations', attributes: { locale: 'de-DE' } },
+            ],
+            links: {},
+          }),
+        },
+      ],
+    },
+  });
+
+  test('a recording that could not be encoded stops the run before anything is sent', async ({ app, page }) => {
+    await page.addInitScript((key) => {
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: '69a6de70-0000-47e3-e053-5b8c7c11a4d1', keyId: 'ABCD123456', privateKey: key } })
+      );
+    }, TEST_KEY);
+    await app.waitForStartDialogReady();
+    // A screenshot that goes up, and a recording this device doesn't hold,
+    // which the encoder can't read.
+    const size = { width: 1206, height: 2622 };
+    const plain = { position: { x: 50, y: 50 }, zoom: 1, backgroundType: 'solid', backgroundColor: '#225533', size };
+    const shot = { ...plain, id: 'shot', name: 'Shot', elements: [] };
+    const clip = {
+      ...plain,
+      id: 'clip',
+      name: 'Clip',
+      previewDurationSeconds: 20,
+      elements: [{ id: 'footage', name: 'Footage', type: 'video', mediaId: 'not-here', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }],
+    };
+    await put(page, 'projects', { id: 'replace-lost', name: 'Replace lost', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [shot, clip] });
+    await app.goto('/?projectId=replace-lost');
+    await expect(app.artboards).toHaveCount(2);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload \d+$/ });
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await upload.click();
+
+    await expect(publish).toContainText('"Clip" could not be encoded');
+    await expect(publish).toContainText('With Replace on, every artboard has to go up, since the old files are deleted first. Try again or turn off Replace. Nothing in App Store Connect was changed.');
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.map(
+        (request) => `${request.method} ${request.url}`
+      )
+    );
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+    expect(sent.filter((line) => /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews/.test(line))).toEqual([]);
   });
 });

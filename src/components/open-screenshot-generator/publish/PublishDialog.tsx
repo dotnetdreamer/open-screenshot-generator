@@ -707,6 +707,24 @@ export function PublishDialog({
       // without a font, and previews that could not be encoded.
       const renderWarnings: string[] = [];
 
+      // Replace deletes what each App Store set holds before the new files go
+      // up, so every picked artboard has to make it, in every language. The
+      // upload checks every file again before its first request.
+      const replacing = store === 'appstore' && replaceExisting;
+
+      /** Stops a Replace run that is missing a picked artboard in one language. */
+      const refuseIfMissing = (images: PublishImage[], videos: PublishVideo[], label: string | null) => {
+        if (!replacing) return;
+        const made = new Set([...images, ...videos].map((file) => file.artboardId));
+        const missing = [...boardIds, ...previewIds].find((id) => !made.has(id));
+        if (!missing) return;
+        const name = rows.find((row) => row.artboard.id === missing)?.artboard.name ?? 'An artboard';
+        const why = renderWarnings.find((warning) => warning.startsWith(`"${name}" could not be encoded`));
+        throw new Error(
+          `${why?.replace(/\.$/, '') ?? `"${name}" could not be made${label ? ` in ${label}` : ''}`}. With Replace on, every artboard has to go up, since the old files are deleted first. Try again or turn off Replace. Nothing in App Store Connect was changed.`
+        );
+      };
+
       /** Capture one language and label every image with what it actually is. */
       const capture = async (locale: string | null): Promise<PublishImage[]> => {
         if (boardIds.length === 0) return [];
@@ -773,6 +791,7 @@ export function PublishDialog({
             });
           }
           const videos = await captureVideos(row.code);
+          refuseIfMissing(images, videos, row.label);
           if (images.length > 0 || videos.length > 0) captured.push({ row, images, videos });
         }
         if (captured.length === 0) {
@@ -815,6 +834,7 @@ export function PublishDialog({
           setProgress({ stage: 'rendering', message: 'Encoding the App Previews' });
         }
         const videos = await captureVideos(captureLocaleOrBase);
+        refuseIfMissing(images, videos, isMultiLanguage ? localeLabel(captureLocale) : null);
         if (images.length === 0 && videos.length === 0) {
           throw new Error('Nothing was rendered, so there is nothing to upload.');
         }
@@ -1383,7 +1403,7 @@ export function PublishDialog({
                       <p className={replaceExisting ? 'text-xs' : 'text-xs text-muted-foreground/60'}>
                         <span className="font-medium">On:</span>{' '}
                         {store === 'appstore'
-                          ? 'the screenshots currently on this version are deleted first, for each size you are uploading, and yours take their place'
+                          ? `the ${previewRows.length > 0 ? 'screenshots and App Previews' : 'screenshots'} currently on this version are deleted first, for each size you are uploading, and yours take their place. If the App Store would turn one of yours down, nothing is deleted`
                           : `the images currently in ${playSlotLabel} are deleted first, and yours take their place`}
                       </p>
                       <p className={replaceExisting ? 'text-xs text-muted-foreground/60' : 'text-xs'}>
