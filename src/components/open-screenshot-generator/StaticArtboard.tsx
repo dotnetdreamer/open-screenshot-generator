@@ -62,8 +62,12 @@ export function count3dDevices(board: ArtboardState, spill: BoardSpill = NO_SPIL
   return total;
 }
 
-/** One element, read-only, wrapped the way the canvas wraps it. */
-function StaticElement({ element, zoom }: { element: ArtboardElement; zoom: number }) {
+/**
+ * One element, read-only, wrapped the way the canvas wraps it. Memoised: an
+ * app preview playing in the store listing redraws its board every frame, and
+ * only the layers that move get new objects (storeCutAt).
+ */
+const StaticElement = React.memo(function StaticElement({ element, zoom }: { element: ArtboardElement; zoom: number }) {
   return (
     <div
       style={{
@@ -122,7 +126,7 @@ function StaticElement({ element, zoom }: { element: ArtboardElement; zoom: numb
       )}
     </div>
   );
-}
+});
 
 // Renders an artboard exactly as it exports: same element components as the
 // editor canvas, but read-only and clipped to the artboard bounds. `spill` is

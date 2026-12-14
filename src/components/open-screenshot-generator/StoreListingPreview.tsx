@@ -1,26 +1,53 @@
 "use client";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeftIcon, PanelTopIcon, SearchIcon, ShareIcon, XIcon } from 'lucide-react';
+import { PanelTopIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { StaticArtboard, getArtboardBackgroundStyle, count3dDevices } from './StaticArtboard';
+import { StaticArtboard, getArtboardBackgroundStyle } from './StaticArtboard';
 import { AppIconArt } from './appIcon/AppIconArt';
 import { projectIconBoard } from '@/lib/appIcon/specs';
 import { artboardBackground } from '@/lib/artboardBackground';
-import { detectArtboardsFormat } from '@/lib/deviceRegistry';
-import { computeSpill, spillFor, type BoardSpill } from '@/lib/spanArtboards';
-import {
-  boardForPlacement,
-  creativeSpec,
-  iphoneCropFor,
-  iphoneHeaderButtonsFor,
-  isCreativeAssetKind,
-  screenshotBoards,
-  type CreativePlacement,
-  type PixelRect,
-} from '@/lib/creative/specs';
+import { detectArtboardsFormat, type DeviceFormat } from '@/lib/deviceRegistry';
+import { computeSpill, NO_SPILL, spillFor, type BoardSpill } from '@/lib/spanArtboards';
+import { boardForPlacement, creativeSpec, isCreativeAssetKind, screenshotBoards } from '@/lib/creative/specs';
 import { checkCreativeView } from '@/lib/creative/check';
-import { headerTopEdge } from '@/lib/creative/topEdge';
 import { CreativeIssueList, useFontsLoaded } from './creative/CreativeBoardBadge';
+import { AppStorePlayButton, AppStorePreview, POSTER_CLASS, type AppStoreListingText, type ShotBox } from './storePreview/AppStorePreview';
+import { Still3DContext } from './elements/Still3D';
+import { useAutoplay } from './storePreview/useAutoplay';
+import { deviceSetView, useFontsVersion } from './devices/useDeviceSets';
+import { isStoreVideoBoard, posterFrameTime, storeCut, storeCutAt } from '@/lib/storePreview/posterFrame';
+import { artboardTimeline } from '@/lib/video/timeline';
+import {
+  DUO_SET,
+  firstDevice,
+  hasOwnScreenshots,
+  listingEntries,
+  listingFor,
+  videoLeavesOut,
+  previewLengthFits,
+  setSizeName,
+  standInSet,
+  type ListingBoard,
+  type ListingShot,
+} from '@/lib/storePreview/listingMedia';
+import { defaultAppStoreUploadSize, uploadSizeApplies } from '@/lib/publish/storeTargets';
+import { projectHasVideoContent } from '@/lib/video/content';
+import { StillRunningContext, StillTimeContext } from '@/lib/video/playback';
+import { projectSetFormats } from '@/lib/deviceSets/sets';
+import { deviceSetTarget } from '@/lib/deviceSets/targets';
+import {
+  APP_STORE_DEVICES,
+  appStoreLayout,
+  canRotate,
+  deviceOuterSize,
+  MEDIA_PLATFORMS,
+  searchSlots,
+  shelfPlatform,
+  type AppStoreDevice,
+  type DuoScreen,
+  type MediaPlatform,
+  type Orientation,
+} from '@/lib/storePreview/appStoreDevice';
 import type { ArtboardState } from '@/types/artboard';
 
 /**
@@ -31,31 +58,29 @@ import type { ArtboardState } from '@/types/artboard';
 const SpillContext = createContext<Map<string, BoardSpill> | null>(null);
 
 /**
- * The screenshots inside a mock store listing, at phone point size.
+ * The screenshots inside a mock store listing, at the size the store shows them.
  *
  * The point is scale, not decoration. A board is designed at 1206×2622 on a
  * desktop canvas and looks great there; in the actual App Store carousel it is
- * about 224pt wide, and in a search result about 105pt, which is where a
+ * about 229pt wide, and in a search result about 112pt, which is where a
  * 40px headline stops being readable. This surface is the only place in the
- * app that shows that, so the layout numbers below are the load-bearing part
- * and the chrome around them is just enough context to make the size read
- * honestly.
+ * app that shows that.
  *
- * Everything except the screenshots and the creative art (the iOS 27 header
- * and search result) is a placeholder: the ratings, counts and chart position
- * are fixed sample values, not data about anyone's app.
+ * The App Store side is laid out the way App Store Connect's device preview
+ * lays it out, for every device it offers (storePreview/AppStorePreview.tsx).
+ * The Google Play side is a sketch of a Pixel 9 listing.
+ *
+ * Everything except the screenshots, the icon and the creative art (the iOS 27
+ * header and search result) is a placeholder: the ratings, counts and chart
+ * position are not data about anyone's app.
  */
 
 export type StoreKind = 'appstore' | 'play';
 type StoreSurface = 'product' | 'search';
 type ThemeKind = 'light' | 'dark';
 
-// The phone the listing is drawn on. Sizes are logical points/dp, which is the
-// unit the store lays its listing out in.
-const PHONES: Record<StoreKind, { label: string; width: number; height: number; radius: number }> = {
-  appstore: { label: 'iPhone 16 Pro', width: 393, height: 852, radius: 54 },
-  play: { label: 'Pixel 9', width: 412, height: 915, radius: 44 },
-};
+// The phone the Play listing is drawn on, in dp, the unit Play lays its listing out in.
+const PLAY_PHONE = { label: 'Pixel 9', width: 412, height: 915, radius: 44 };
 
 const BEZEL = 11;
 
@@ -75,73 +100,39 @@ interface StoreTheme {
   statusIcon: string;
 }
 
-const THEMES: Record<StoreKind, Record<ThemeKind, StoreTheme>> = {
-  appstore: {
-    light: {
-      page: '#ffffff',
-      text: '#000000',
-      subtext: 'rgba(60,60,67,0.6)',
-      hairline: 'rgba(60,60,67,0.18)',
-      chip: '#e9e9eb',
-      accent: '#e9e9eb',
-      accentText: '#007aff',
-      link: '#007aff',
-      skeleton: 'rgba(60,60,67,0.12)',
-      shotBorder: 'rgba(0,0,0,0.12)',
-      statusIcon: '#000000',
-    },
-    dark: {
-      page: '#000000',
-      text: '#ffffff',
-      subtext: 'rgba(235,235,245,0.6)',
-      hairline: 'rgba(235,235,245,0.2)',
-      chip: '#2c2c2e',
-      accent: '#2c2c2e',
-      accentText: '#0a84ff',
-      link: '#0a84ff',
-      skeleton: 'rgba(235,235,245,0.14)',
-      shotBorder: 'rgba(255,255,255,0.16)',
-      statusIcon: '#ffffff',
-    },
+const PLAY_THEMES: Record<ThemeKind, StoreTheme> = {
+  light: {
+    page: '#ffffff',
+    text: '#1f1f1f',
+    subtext: '#5f6368',
+    hairline: 'rgba(31,31,31,0.14)',
+    chip: '#f1f3f4',
+    accent: '#01875f',
+    accentText: '#ffffff',
+    link: '#01875f',
+    skeleton: 'rgba(31,31,31,0.1)',
+    shotBorder: 'rgba(0,0,0,0.12)',
+    statusIcon: '#1f1f1f',
   },
-  play: {
-    light: {
-      page: '#ffffff',
-      text: '#1f1f1f',
-      subtext: '#5f6368',
-      hairline: 'rgba(31,31,31,0.14)',
-      chip: '#f1f3f4',
-      accent: '#01875f',
-      accentText: '#ffffff',
-      link: '#01875f',
-      skeleton: 'rgba(31,31,31,0.1)',
-      shotBorder: 'rgba(0,0,0,0.12)',
-      statusIcon: '#1f1f1f',
-    },
-    dark: {
-      page: '#131314',
-      text: '#e3e3e3',
-      subtext: '#a8abaf',
-      hairline: 'rgba(227,227,227,0.16)',
-      chip: '#1f2023',
-      accent: '#a8c7fa',
-      accentText: '#062e6f',
-      link: '#a8c7fa',
-      skeleton: 'rgba(227,227,227,0.12)',
-      shotBorder: 'rgba(255,255,255,0.14)',
-      statusIcon: '#e3e3e3',
-    },
+  dark: {
+    page: '#131314',
+    text: '#e3e3e3',
+    subtext: '#a8abaf',
+    hairline: 'rgba(227,227,227,0.16)',
+    chip: '#1f2023',
+    accent: '#a8c7fa',
+    accentText: '#062e6f',
+    link: '#a8c7fa',
+    skeleton: 'rgba(227,227,227,0.12)',
+    shotBorder: 'rgba(255,255,255,0.14)',
+    statusIcon: '#e3e3e3',
   },
 };
 
-const FONTS: Record<StoreKind, string> = {
-  appstore: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-  play: 'Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
-};
+const PLAY_FONT = 'Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
 // --- screenshot sizing -------------------------------------------------------
 
-const APPSTORE_PAD = 20;
 const PLAY_PAD = 16;
 const SHOT_GAP = 8;
 // Play scales a listing's screenshots to a fixed row height, so a taller
@@ -149,35 +140,12 @@ const SHOT_GAP = 8;
 const PLAY_ROW_HEIGHT = 240;
 
 /**
- * How wide one screenshot actually is in each context, in points.
- *
- * App Store: the product-page carousel gives a portrait shot a little over half
- * the screen (you always see the edge of the next one), and lets a landscape
- * shot run the full content width. Search results pack three across.
- *
- * Play: the row is height-driven, so a taller aspect comes out narrower — which
- * is exactly why 9:19.5 art reads smaller on Play than the same art on iOS.
+ * How wide one screenshot is in a Play listing, in dp. The row is height
+ * driven, so a taller aspect comes out narrower, which is why 9:19.5 art reads
+ * smaller on Play than the same art on iOS. Search results pack three across.
  */
-function shotBox(
-  store: StoreKind,
-  surface: StoreSurface,
-  viewportWidth: number,
-  board: ArtboardState
-): { width: number; height: number } {
+function shotBox(surface: StoreSurface, viewportWidth: number, board: ArtboardState): { width: number; height: number } {
   const aspect = board.size.width / board.size.height;
-  const portrait = aspect < 0.95;
-
-  if (store === 'appstore') {
-    const content = viewportWidth - APPSTORE_PAD * 2;
-    const width =
-      surface === 'search'
-        ? (content - SHOT_GAP * 2) / 3
-        : portrait
-          ? Math.round(viewportWidth * 0.57)
-          : content;
-    return { width, height: width / aspect };
-  }
-
   const content = viewportWidth - PLAY_PAD * 2;
   if (surface === 'search') {
     const width = (content - SHOT_GAP * 2) / 3;
@@ -193,28 +161,64 @@ function shotBox(
 
 // --- shared bits -------------------------------------------------------------
 
-/** A board drawn at store size, or its flat background while it waits its turn. */
+/**
+ * A board drawn at store size, or its flat background while it waits its turn.
+ * An app preview is drawn at its poster frame, the still the App Store shows
+ * until the video plays, and plays as the App Store plays it once most of it
+ * is on screen (useAutoplay), under its play button.
+ */
 function Shot({
   board,
+  video = false,
+  spill: ownSpill,
   width,
   height,
   radius,
-  theme,
+  border,
+  turned = false,
   live,
   index,
   observer,
+  children,
 }: {
   board: ArtboardState;
+  /** An app preview (isStoreVideoBoard). */
+  video?: boolean;
+  /** What it shows of its neighbours. Read from SpillContext when absent. */
+  spill?: BoardSpill;
   width: number;
   height: number;
-  radius: number;
-  theme: StoreTheme;
+  /** Points, or any CSS border-radius. */
+  radius: number | string;
+  /** A hairline colour around the shot, or none. */
+  border?: string;
+  /** Lies on its side and is drawn a quarter turn anticlockwise to stand upright. */
+  turned?: boolean;
   live: boolean;
   index: number;
   observer: IntersectionObserver | null;
+  /** Drawn over the shot. */
+  children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const spill = useContext(SpillContext);
+  const spillMap = useContext(SpillContext);
+  const across = turned ? height : width;
+  const down = turned ? width : height;
+  // A video's place has the shape it is encoded at. Read as a ratio, so a
+  // place that only grows or shrinks keeps the same cut and its recording.
+  const shape = Math.round((across / down) * 10_000) / 10_000;
+  // What the upload of an app preview plays, with the second it shows.
+  const cut = useMemo(
+    () => (video ? storeCut(board, shape > 0 ? { width: shape, height: 1 } : undefined) : null),
+    [board, video, shape]
+  );
+  const length = useMemo(() => (cut ? artboardTimeline(board).duration : 0), [cut, board]);
+  const autoplay = useAutoplay(ref, length, !!cut);
+  const second = autoplay.time ?? posterFrameTime(board, length);
+  const shown = useMemo(() => (cut ? storeCutAt(cut, second) : board), [cut, second, board]);
+  const neighbours = ownSpill ?? spillFor(spillMap, board.id);
+  // The upload's cut of a video has nothing of the neighbours in it.
+  const boardSpill = cut ? NO_SPILL : neighbours;
 
   useEffect(() => {
     const node = ref.current;
@@ -223,25 +227,68 @@ function Shot({
     return () => observer.unobserve(node);
   }, [observer]);
 
+  // The board fills its place and is centred in it, as the video encoder
+  // fills its output (videoExport.ts). A video is encoded at Apple's size,
+  // whose shape can differ from the board's, so its poster loses the same
+  // edges the video does. A screenshot's place has the board's own shape.
+  const fill = Math.max(across / board.size.width, down / board.size.height);
+  const drawn = (
+    <div
+      style={{
+        position: 'absolute',
+        left: `${(across - board.size.width * fill) / 2}px`,
+        top: `${(down - board.size.height * fill) / 2}px`,
+      }}
+    >
+      <StaticArtboard artboard={shown} scale={fill} spill={boardSpill} />
+    </div>
+  );
+  const art = live ? (
+    cut ? (
+      <StillTimeContext.Provider value={second}>
+        <StillRunningContext.Provider value={autoplay.running}>{drawn}</StillRunningContext.Provider>
+      </StillTimeContext.Provider>
+    ) : (
+      drawn
+    )
+  ) : (
+    <div className="h-full w-full" style={getArtboardBackgroundStyle(shown)} />
+  );
+
   return (
     <div
       ref={ref}
       data-shot-index={index}
+      className={cut ? POSTER_CLASS : undefined}
       style={{
+        position: 'relative',
         width: `${width}px`,
         height: `${height}px`,
-        borderRadius: `${radius}px`,
+        borderRadius: typeof radius === 'number' ? `${radius}px` : radius,
         overflow: 'hidden',
         flexShrink: 0,
-        boxShadow: `inset 0 0 0 1px ${theme.shotBorder}`,
+        boxShadow: border ? `inset 0 0 0 1px ${border}` : undefined,
         scrollSnapAlign: 'start',
       }}
     >
-      {live ? (
-        <StaticArtboard artboard={board} scale={width / board.size.width} spill={spillFor(spill, board.id)} />
+      {turned ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: `${height}px`,
+            height: `${width}px`,
+            transform: 'translate(-50%, -50%) rotate(-90deg)',
+          }}
+        >
+          {art}
+        </div>
       ) : (
-        <div className="h-full w-full" style={getArtboardBackgroundStyle(board)} />
+        art
       )}
+      {cut && <AppStorePlayButton playing={autoplay.playing} onPlay={autoplay.play} />}
+      {children}
     </div>
   );
 }
@@ -345,16 +392,11 @@ function AppIcon({
   );
 }
 
-function StatusBar({ store, theme }: { store: StoreKind; theme: StoreTheme }) {
+function StatusBar({ theme }: { theme: StoreTheme }) {
   const color = theme.statusIcon;
   return (
-    <div
-      className="flex flex-shrink-0 items-center justify-between"
-      style={{ height: store === 'appstore' ? 54 : 34, padding: '0 26px', color }}
-    >
-      <span style={{ fontSize: '15px', fontWeight: 600, letterSpacing: '0.01em' }}>
-        {store === 'appstore' ? '9:41' : '12:30'}
-      </span>
+    <div className="flex flex-shrink-0 items-center justify-between" style={{ height: 34, padding: '0 26px', color }}>
+      <span style={{ fontSize: '15px', fontWeight: 600, letterSpacing: '0.01em' }}>12:30</span>
       <div className="flex items-center gap-1.5">
         {/* signal */}
         <svg width="17" height="11" viewBox="0 0 17 11" fill={color} aria-hidden="true">
@@ -401,601 +443,7 @@ function StatusBar({ store, theme }: { store: StoreKind; theme: StoreTheme }) {
   );
 }
 
-// --- App Store ---------------------------------------------------------------
-
-function AppStoreProduct({
-  artboards,
-  appName,
-  developerName,
-  theme,
-  icon,
-  liveIndexes,
-  observer,
-  width,
-}: SurfaceProps) {
-  return (
-    <>
-      <div style={{ padding: `4px ${APPSTORE_PAD}px 0` }}>
-        <div className="flex gap-4">
-          <AppIcon
-            size={118}
-            radius={26}
-            initials={icon.initials}
-            background={icon.background}
-            foreground={icon.foreground}
-            board={icon.board}
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span
-              style={{
-                fontSize: '22px',
-                lineHeight: '26px',
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-                color: theme.text,
-              }}
-            >
-              {appName}
-            </span>
-            <span style={{ fontSize: '15px', lineHeight: '20px', color: theme.subtext }}>
-              {developerName}
-            </span>
-            <div className="mt-auto flex items-end justify-between">
-              <div className="flex flex-col gap-1">
-                <div
-                  className="flex items-center justify-center"
-                  style={{
-                    width: '74px',
-                    height: '30px',
-                    borderRadius: '15px',
-                    background: theme.accent,
-                  }}
-                >
-                  <span
-                    style={{ fontSize: '17px', fontWeight: 700, color: theme.accentText }}
-                  >
-                    GET
-                  </span>
-                </div>
-                <span style={{ fontSize: '10px', color: theme.subtext }}>In-App Purchases</span>
-              </div>
-              <svg width="18" height="22" viewBox="0 0 18 22" fill="none" aria-hidden="true">
-                <path
-                  d="M9 1v13M9 1 4.5 5.5M9 1l4.5 4.5M1 12v7.5A1.5 1.5 0 0 0 2.5 21h13a1.5 1.5 0 0 0 1.5-1.5V12"
-                  stroke={theme.link}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        {/* Ratings / age / chart strip */}
-        <div
-          className="mt-5 flex items-stretch"
-          style={{ borderTop: `1px solid ${theme.hairline}`, paddingTop: '12px' }}
-        >
-          {[
-            { label: '1.2K RATINGS', value: '4.8', sub: '★★★★★' },
-            { label: 'AGE', value: '4+', sub: 'Years Old' },
-            { label: 'CHART', value: '#12', sub: 'Productivity' },
-          ].map((cell, i) => (
-            <div
-              key={cell.label}
-              className="flex flex-1 flex-col items-center justify-center gap-0.5"
-              style={i > 0 ? { borderLeft: `1px solid ${theme.hairline}` } : undefined}
-            >
-              <span
-                style={{ fontSize: '11px', fontWeight: 600, color: theme.subtext, letterSpacing: '0.02em' }}
-              >
-                {cell.label}
-              </span>
-              <span style={{ fontSize: '19px', fontWeight: 700, color: theme.subtext }}>
-                {cell.value}
-              </span>
-              <span style={{ fontSize: '10px', color: theme.subtext }}>{cell.sub}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <ShotRow
-        artboards={artboards}
-        store="appstore"
-        surface="product"
-        theme={theme}
-        radius={12}
-        padding={APPSTORE_PAD}
-        marginTop={18}
-        liveIndexes={liveIndexes}
-        observer={observer}
-        width={width}
-      />
-
-      <div style={{ padding: `20px ${APPSTORE_PAD}px 32px` }}>
-        <span
-          style={{ fontSize: '20px', fontWeight: 700, color: theme.text, letterSpacing: '-0.02em' }}
-        >
-          Description
-        </span>
-        <div className="mt-3">
-          <SkeletonLines theme={theme} widths={['100%', '96%', '88%', '64%']} />
-        </div>
-        <div className="mt-7" style={{ borderTop: `1px solid ${theme.hairline}`, paddingTop: '18px' }}>
-          <span
-            style={{ fontSize: '20px', fontWeight: 700, color: theme.text, letterSpacing: '-0.02em' }}
-          >
-            Ratings &amp; Reviews
-          </span>
-          <div className="mt-3">
-            <SkeletonLines theme={theme} widths={['46%', '90%', '72%']} />
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function AppStoreSearch({
-  artboards,
-  appName,
-  developerName,
-  theme,
-  icon,
-  liveIndexes,
-  observer,
-  width,
-}: SurfaceProps) {
-  return (
-    <>
-      <div style={{ padding: `0 ${APPSTORE_PAD}px` }}>
-        <span
-          style={{ fontSize: '34px', fontWeight: 700, letterSpacing: '-0.03em', color: theme.text }}
-        >
-          Search
-        </span>
-        <div
-          className="mt-3 flex items-center gap-2"
-          style={{ height: '36px', borderRadius: '10px', background: theme.chip, padding: '0 10px' }}
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="6.8" cy="6.8" r="5" stroke={theme.subtext} strokeWidth="1.8" />
-            <path d="m10.6 10.6 4 4" stroke={theme.subtext} strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          <span style={{ fontSize: '17px', color: theme.text }}>{appName}</span>
-        </div>
-
-        <div className="mt-6 flex items-center gap-3">
-          <AppIcon
-            size={62}
-            radius={14}
-            initials={icon.initials}
-            background={icon.background}
-            foreground={icon.foreground}
-            board={icon.board}
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span
-              className="truncate"
-              style={{ fontSize: '17px', fontWeight: 600, color: theme.text }}
-            >
-              {appName}
-            </span>
-            <span className="truncate" style={{ fontSize: '13px', color: theme.subtext }}>
-              {developerName}
-            </span>
-            <span style={{ fontSize: '11px', color: theme.subtext }}>★★★★★ 4.8</span>
-          </div>
-          <div
-            className="flex items-center justify-center"
-            style={{ width: '68px', height: '28px', borderRadius: '14px', background: theme.accent }}
-          >
-            <span style={{ fontSize: '15px', fontWeight: 700, color: theme.accentText }}>GET</span>
-          </div>
-        </div>
-      </div>
-
-      <ShotRow
-        artboards={artboards.slice(0, 3)}
-        store="appstore"
-        surface="search"
-        theme={theme}
-        radius={8}
-        padding={APPSTORE_PAD}
-        marginTop={12}
-        liveIndexes={liveIndexes}
-        observer={observer}
-        width={width}
-      />
-
-      <div style={{ borderTop: `1px solid ${theme.hairline}`, marginTop: '20px' }}>
-        <SkeletonResults theme={theme} count={3} iconSize={62} radius={14} padding={APPSTORE_PAD} />
-      </div>
-    </>
-  );
-}
-
-// --- App Store with creative art (iOS 27) ---------------------------------------
-//
-// From iOS 27 a listing can open with a header above the icon and name, and a
-// search result can show art of its own in place of three screenshots. The
-// page around the art follows the device renders on Apple's asset best
-// practices page. How much of the art shows, and where the header's buttons
-// sit on it, comes from lib/creative/specs.ts, measured off App Store
-// Connect's own iPhone preview: the renders crop far tighter than the preview.
-
-/** The part of a creative artboard an iPhone shows in one placement, or all of it. */
-function cropOf(board: ArtboardState, placement: CreativePlacement): PixelRect {
-  return iphoneCropFor(board, placement) ?? { x: 0, y: 0, width: board.size.width, height: board.size.height };
-}
-
-/** Creative art the way a phone shows it in one placement. */
-function CreativeCrop({
-  board,
-  placement,
-  width,
-  radius = 0,
-}: {
-  board: ArtboardState;
-  placement: CreativePlacement;
-  width: number;
-  radius?: number;
-}) {
-  const crop = cropOf(board, placement);
-  const scale = width / crop.width;
-  return (
-    <div
-      data-creative-crop={placement}
-      style={{
-        position: 'relative',
-        width: `${width}px`,
-        height: `${Math.round(crop.height * scale)}px`,
-        overflow: 'hidden',
-        borderRadius: `${radius}px`,
-        flexShrink: 0,
-      }}
-    >
-      <div style={{ position: 'absolute', left: `${-crop.x * scale}px`, top: `${-crop.y * scale}px` }}>
-        <StaticArtboard artboard={board} scale={scale} />
-      </div>
-    </div>
-  );
-}
-
-/** How far down the page the header art starts on this phone: the height of its status bar. */
-const HEADER_STATUS_STRIP = 59;
-
-/**
- * The strip of page above the header art, under the status bar. iOS fills it
- * with the colour of the art's top edge, so this is the top row of the art,
- * stretched. `edge` is the board with only the layers that reach that row
- * (lib/creative/topEdge.ts): a picture laid over the ground is part of the
- * edge, and a 3D device is not worth a second WebGL context for one row.
- *
- * A stretched row is right for a plain or graded edge. What iOS does with a
- * busy one, such as a photo, has not been measured.
- */
-function HeaderTopEdge({ edge, crop, width }: { edge: ArtboardState; crop: PixelRect; width: number }) {
-  const scale = width / crop.width;
-  return (
-    <div
-      style={{
-        position: 'relative',
-        // Over the art, and two pixels down onto it. The phone is drawn
-        // scaled, so the art's top row is part ground and part layer wherever
-        // a layer covers the ground there, which shows as a pale line under
-        // the strip. Those two pixels are the colour the strip already is.
-        zIndex: 1,
-        width: `${width}px`,
-        height: `${HEADER_STATUS_STRIP + 2}px`,
-        marginBottom: '-2px',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          width: `${width}px`,
-          height: '1px',
-          overflow: 'hidden',
-          // Stretched past the strip, so its soft lower edge is clipped away.
-          transform: `scaleY(${HEADER_STATUS_STRIP + 4})`,
-          transformOrigin: 'top left',
-        }}
-      >
-        <div style={{ position: 'absolute', left: `${-crop.x * scale}px`, top: `${-crop.y * scale}px` }}>
-          <StaticArtboard artboard={edge} scale={scale} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** The round see-through buttons iOS 27 floats over the header. */
-function GlassButton({ dark, size, children }: { dark: boolean; size: number; children: React.ReactNode }) {
-  return (
-    <div
-      className="flex items-center justify-center"
-      style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        borderRadius: `${size / 2}px`,
-        background: dark ? 'rgba(28,28,30,0.45)' : 'rgba(255,255,255,0.45)',
-        backdropFilter: 'blur(14px) saturate(1.6)',
-        WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
-        boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.6), 0 2px 10px rgba(0,0,0,0.14)',
-        color: dark ? '#ffffff' : '#1c1c1e',
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function RatingsStrip({ theme }: { theme: StoreTheme }) {
-  return (
-    <div
-      className="mt-5 flex items-stretch"
-      style={{ borderTop: `1px solid ${theme.hairline}`, paddingTop: '12px' }}
-    >
-      {[
-        { label: '1.2K RATINGS', value: '4.8', sub: '★★★★★' },
-        { label: 'AGE RATING', value: '4+', sub: 'Years' },
-        { label: 'CHART', value: '#12', sub: 'Productivity' },
-      ].map((cell, i) => (
-        <div
-          key={cell.label}
-          className="flex flex-1 flex-col items-center justify-center gap-0.5"
-          style={i > 0 ? { borderLeft: `1px solid ${theme.hairline}` } : undefined}
-        >
-          <span style={{ fontSize: '11px', fontWeight: 600, color: theme.subtext, letterSpacing: '0.02em' }}>
-            {cell.label}
-          </span>
-          <span style={{ fontSize: '19px', fontWeight: 700, color: theme.subtext }}>{cell.value}</span>
-          <span style={{ fontSize: '10px', color: theme.subtext }}>{cell.sub}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AppStoreProduct27({
-  header,
-  dark,
-  artboards,
-  appName,
-  developerName,
-  theme,
-  icon,
-  liveIndexes,
-  observer,
-  width,
-}: SurfaceProps & { header: ArtboardState; dark: boolean }) {
-  const crop = cropOf(header, 'header');
-  const scale = width / crop.width;
-  // The strip is one screen pixel of the art deep, which is this many of the art's own.
-  const edge = useMemo(
-    () => headerTopEdge(header, crop, 1 / scale),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [header, crop.x, crop.y, crop.width, crop.height, scale]
-  );
-  // Dark status icons over an edge that is plainly light, white otherwise,
-  // and white over a picture, whose colour is not known here.
-  const tone =
-    edge.cover === 'picture'
-      ? null
-      : edge.cover === 'ground'
-        ? header.backgroundImage
-          ? null
-          : artboardBackground(header).backgroundColor
-        : edge.cover.fill;
-  const light = tone === null ? null : hexLightness(tone);
-  const statusIcon = light !== null && light > 0.72 ? '#000000' : '#ffffff';
-  return (
-    <>
-      {/* Its own stacking context, so the layering below stays inside the header. */}
-      <div className="relative" style={{ isolation: 'isolate' }}>
-        <HeaderTopEdge edge={edge.board} crop={crop} width={width} />
-        <CreativeCrop board={header} placement="header" width={width} />
-        {/* Both above the strip, which sits above the art. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0" style={{ zIndex: 2 }}>
-          <StatusBar store="appstore" theme={{ ...theme, statusIcon }} />
-        </div>
-        {iphoneHeaderButtonsFor(header).map((button, index) => (
-          <div
-            key={index}
-            className="pointer-events-none absolute"
-            style={{
-              zIndex: 2,
-              left: `${(button.x - crop.x) * scale}px`,
-              top: `${HEADER_STATUS_STRIP + (button.y - crop.y) * scale}px`,
-            }}
-          >
-            <GlassButton dark={dark} size={button.width * scale}>
-              {index === 0 ? (
-                <ChevronLeftIcon className="h-6 w-6" strokeWidth={2.2} />
-              ) : (
-                <ShareIcon className="h-5 w-5" strokeWidth={2} />
-              )}
-            </GlassButton>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ padding: `20px ${APPSTORE_PAD}px 0` }}>
-        <div className="flex gap-4">
-          <AppIcon
-            size={108}
-            radius={24}
-            initials={icon.initials}
-            background={icon.background}
-            foreground={icon.foreground}
-            board={icon.board}
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span
-              style={{ fontSize: '22px', lineHeight: '26px', fontWeight: 700, letterSpacing: '-0.02em', color: theme.text }}
-            >
-              {appName}
-            </span>
-            <span style={{ fontSize: '15px', lineHeight: '20px', color: theme.subtext }}>{developerName}</span>
-            <div className="mt-auto">
-              <div
-                className="flex items-center justify-center"
-                style={{ width: '74px', height: '32px', borderRadius: '16px', background: theme.link }}
-              >
-                <span style={{ fontSize: '16px', fontWeight: 600, color: '#ffffff' }}>Get</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <RatingsStrip theme={theme} />
-      </div>
-
-      <ShotRow
-        artboards={artboards}
-        store="appstore"
-        surface="product"
-        theme={theme}
-        radius={16}
-        padding={APPSTORE_PAD}
-        marginTop={18}
-        liveIndexes={liveIndexes}
-        observer={observer}
-        width={width}
-      />
-
-      <div style={{ padding: `20px ${APPSTORE_PAD}px 32px` }}>
-        <span style={{ fontSize: '20px', fontWeight: 700, color: theme.text, letterSpacing: '-0.02em' }}>
-          Description
-        </span>
-        <div className="mt-3">
-          <SkeletonLines theme={theme} widths={['100%', '96%', '88%', '64%']} />
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Short English words a search suggestion would never be. */
-const FILLER_WORDS = new Set([
-  'your', 'with', 'that', 'this', 'from', 'have', 'more', 'what', 'when', 'plus', 'into', 'just',
-  'them', 'they', 'every', 'their', 'about', 'which', 'today', 'know', 'make', 'left', 'than',
-]);
-
-/** Words from the art's own copy, for the suggestion chips under the field. */
-function chipWords(board: ArtboardState, appName: string): string[] {
-  const name = appName.toLowerCase();
-  const words = board.elements
-    .filter((el): el is Extract<ArtboardState['elements'][number], { type: 'text' }> => el.type === 'text')
-    .flatMap((el) => el.content.toLowerCase().split(/[^\p{L}]+/u))
-    .filter((word) => word.length >= 4 && !FILLER_WORDS.has(word) && !name.includes(word));
-  return Array.from(new Set(words)).slice(0, 4);
-}
-
-function AppStoreSearch27({
-  search,
-  appName,
-  developerName,
-  theme,
-  icon,
-  width,
-}: SurfaceProps & { search: ArtboardState }) {
-  const chips = chipWords(search, appName);
-  return (
-    <>
-      <div style={{ padding: `6px ${APPSTORE_PAD - 4}px 0` }}>
-        <div className="flex items-center gap-2.5">
-          <div
-            className="flex min-w-0 flex-1 items-center gap-2"
-            style={{ height: '44px', borderRadius: '22px', background: theme.chip, padding: '0 14px' }}
-          >
-            <SearchIcon className="h-[18px] w-[18px] shrink-0" style={{ color: theme.subtext }} strokeWidth={2.2} />
-            <span className="flex-1 truncate" style={{ fontSize: '17px', color: theme.text }}>
-              {appName}
-            </span>
-            <span
-              className="flex shrink-0 items-center justify-center"
-              style={{ width: '18px', height: '18px', borderRadius: '9px', background: theme.subtext }}
-            >
-              <XIcon className="h-3 w-3" style={{ color: theme.page }} strokeWidth={3} />
-            </span>
-          </div>
-          <div
-            className="flex shrink-0 items-center justify-center"
-            style={{ width: '44px', height: '44px', borderRadius: '22px', background: theme.chip }}
-          >
-            <XIcon className="h-5 w-5" style={{ color: theme.text }} strokeWidth={2} />
-          </div>
-        </div>
-
-        <div className="mt-3 flex gap-2 overflow-hidden">
-          {(chips.length > 0 ? chips : ['', '', '', '']).map((chip, i) => (
-            <span
-              key={`${chip}-${i}`}
-              className="flex shrink-0 items-center"
-              style={{
-                height: '34px',
-                padding: '0 14px',
-                minWidth: chip ? undefined : `${56 + (i % 2) * 18}px`,
-                borderRadius: '17px',
-                border: `1px solid ${theme.hairline}`,
-                fontSize: '15px',
-                color: theme.text,
-              }}
-            >
-              {chip}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-5 flex items-center gap-3" style={{ padding: '0 4px' }}>
-          <AppIcon
-            size={60}
-            radius={14}
-            initials={icon.initials}
-            background={icon.background}
-            foreground={icon.foreground}
-            board={icon.board}
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate" style={{ fontSize: '17px', fontWeight: 600, color: theme.text }}>
-              {appName}
-            </span>
-            <span className="truncate" style={{ fontSize: '14px', color: theme.subtext }}>
-              {developerName}
-            </span>
-            <span style={{ fontSize: '11px', color: theme.subtext }}>★★★★★ 1.2K</span>
-          </div>
-          <div className="flex shrink-0 flex-col items-center gap-0.5">
-            <div
-              className="flex items-center justify-center"
-              style={{ width: '72px', height: '30px', borderRadius: '15px', background: theme.accent }}
-            >
-              <span style={{ fontSize: '16px', fontWeight: 700, color: theme.accentText }}>Get</span>
-            </div>
-            <span style={{ fontSize: '9px', color: theme.subtext }}>In-App Purchases</span>
-          </div>
-        </div>
-        <div className="mt-2 truncate" style={{ padding: '0 4px', fontSize: '13px', color: theme.subtext }}>
-          #12 in Productivity
-        </div>
-      </div>
-
-      <div style={{ padding: `10px ${APPSTORE_PAD}px 0` }}>
-        <CreativeCrop board={search} placement="search" width={width - APPSTORE_PAD * 2} radius={16} />
-      </div>
-
-      <div style={{ borderTop: `1px solid ${theme.hairline}`, marginTop: '22px' }}>
-        <SkeletonResults theme={theme} count={2} iconSize={60} radius={14} padding={APPSTORE_PAD} />
-      </div>
-    </>
-  );
-}
+// --- App Store art panel ------------------------------------------------------
 
 /**
  * Beside the phone: what the store check finds in the creative art in this
@@ -1061,8 +509,104 @@ function StoreArtPanel({
         </button>
       )}
       <p className="px-1 text-[11px] leading-relaxed text-white/40">
-        The crop follows App Store Connect&apos;s iPhone preview, which also shows iPad and landscape
+        Laid out like the device preview in App Store Connect, on each device it offers
       </p>
+    </div>
+  );
+}
+
+/** The name, subtitle and developer the App Store listing shows in one language. */
+interface ListingText {
+  name?: string;
+  subtitle?: string;
+  developer?: string;
+}
+
+/**
+ * A project's listing text as kept on this device: one developer, and a name
+ * and subtitle for each language, under its code ('' for the main one).
+ */
+interface StoredListingText {
+  developer?: string;
+  languages?: Record<string, { name?: string; subtitle?: string }>;
+}
+
+function readListingText(key: string): StoredListingText {
+  const field = (from: Record<string, unknown>, name: string) => (typeof from[name] === 'string' ? (from[name] as string) : undefined);
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const stored = parsed as Record<string, unknown>;
+    const languages: NonNullable<StoredListingText['languages']> = {};
+    if (stored.languages && typeof stored.languages === 'object') {
+      for (const [code, value] of Object.entries(stored.languages as Record<string, unknown>)) {
+        if (!value || typeof value !== 'object') continue;
+        const entry = value as Record<string, unknown>;
+        languages[code] = { name: field(entry, 'name'), subtitle: field(entry, 'subtitle') };
+      }
+    }
+    return { developer: field(stored, 'developer'), languages };
+  } catch {
+    return {};
+  }
+}
+
+function writeListingText(key: string, text: StoredListingText) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(text));
+  } catch {
+    // Storage full or blocked: the preview still shows what was typed.
+  }
+}
+
+/** Beside the phone: the words the App Store shows next to the screenshots, which the project does not hold. */
+function ListingTextPanel({
+  text,
+  defaults,
+  onChange,
+}: {
+  text: ListingText;
+  defaults: { name: string; developer: string };
+  onChange: (text: ListingText) => void;
+}) {
+  const input =
+    'mt-1 w-full rounded-md border border-white/10 bg-white/[0.06] px-2 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none';
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+      <p className="text-sm font-semibold text-white">Listing text</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+        Shown in this preview only, so you can see how the name and subtitle fit. Each language keeps its own
+      </p>
+      <label className="mt-3 block text-[11px] font-medium text-white/60">
+        App name
+        <input
+          className={input}
+          value={text.name ?? ''}
+          maxLength={30}
+          placeholder={defaults.name}
+          onChange={(event) => onChange({ ...text, name: event.target.value })}
+        />
+      </label>
+      <label className="mt-2 block text-[11px] font-medium text-white/60">
+        Subtitle
+        <input
+          className={input}
+          value={text.subtitle ?? ''}
+          maxLength={30}
+          placeholder="Up to 30 characters"
+          onChange={(event) => onChange({ ...text, subtitle: event.target.value })}
+        />
+      </label>
+      <label className="mt-2 block text-[11px] font-medium text-white/60">
+        Developer
+        <input
+          className={input}
+          value={text.developer ?? ''}
+          placeholder={defaults.developer}
+          onChange={(event) => onChange({ ...text, developer: event.target.value })}
+        />
+      </label>
     </div>
   );
 }
@@ -1075,7 +619,7 @@ function PlayProduct({
   developerName,
   theme,
   icon,
-  liveIndexes,
+  drawn,
   observer,
   width,
 }: SurfaceProps) {
@@ -1132,13 +676,12 @@ function PlayProduct({
 
       <ShotRow
         artboards={artboards}
-        store="play"
         surface="product"
         theme={theme}
         radius={8}
         padding={PLAY_PAD}
         marginTop={24}
-        liveIndexes={liveIndexes}
+        drawn={drawn}
         observer={observer}
         width={width}
       />
@@ -1165,7 +708,7 @@ function PlaySearch({
   developerName,
   theme,
   icon,
-  liveIndexes,
+  drawn,
   observer,
   width,
 }: SurfaceProps) {
@@ -1212,13 +755,12 @@ function PlaySearch({
 
       <ShotRow
         artboards={artboards.slice(0, 3)}
-        store="play"
         surface="search"
         theme={theme}
         radius={8}
         padding={PLAY_PAD}
         marginTop={14}
-        liveIndexes={liveIndexes}
+        drawn={drawn}
         observer={observer}
         width={width}
       />
@@ -1228,7 +770,7 @@ function PlaySearch({
   );
 }
 
-// --- the row every surface shares -------------------------------------------
+// --- the row every Play surface shares ---------------------------------------
 
 interface SurfaceProps {
   artboards: ArtboardState[];
@@ -1236,31 +778,34 @@ interface SurfaceProps {
   developerName: string;
   theme: StoreTheme;
   icon: { initials: string; background: React.CSSProperties; foreground: string; board?: ArtboardState | null };
-  liveIndexes: Set<number>;
+  drawn: DrawnShots;
   observer: IntersectionObserver | null;
   width: number;
 }
 
+/** Which shots on screen are drawn. */
+interface DrawnShots {
+  live: Set<number>;
+}
+
 function ShotRow({
   artboards,
-  store,
   surface,
   theme,
   radius,
   padding,
   marginTop,
-  liveIndexes,
+  drawn,
   observer,
   width,
 }: {
   artboards: ArtboardState[];
-  store: StoreKind;
   surface: StoreSurface;
   theme: StoreTheme;
   radius: number;
   padding: number;
   marginTop: number;
-  liveIndexes: Set<number>;
+  drawn: DrawnShots;
   observer: IntersectionObserver | null;
   width: number;
 }) {
@@ -1278,7 +823,7 @@ function ShotRow({
       }}
     >
       {artboards.map((board, index) => {
-        const box = shotBox(store, surface, width, board);
+        const box = shotBox(surface, width, board);
         return (
           <Shot
             key={board.id}
@@ -1286,8 +831,8 @@ function ShotRow({
             width={box.width}
             height={box.height}
             radius={radius}
-            theme={theme}
-            live={liveIndexes.has(index)}
+            border={theme.shotBorder}
+            live={drawn.live.has(index)}
             index={index}
             observer={observer}
           />
@@ -1350,12 +895,21 @@ function deriveIcon(board: ArtboardState | undefined, name: string) {
 
 // --- the surface itself ------------------------------------------------------
 
-/** Mounting every board live would exhaust the WebGL contexts; see count3dDevices. */
-const LIVE_3D_BUDGET = 6;
+/**
+ * How many shots are drawn at once, the ones on screen first. Their 3D
+ * devices are drawn once and kept as pictures (Still3DContext), so they
+ * hold no WebGL contexts, and any number of them can show.
+ */
 const MAX_LIVE_SHOTS = 12;
+const NO_SHOTS_SEEN: ReadonlySet<number> = new Set();
+
+const WHO_SHOWS: Record<AppStoreDevice, string> = { iphone: 'An iPhone', duo: 'An iPhone Duo', ipad: 'An iPad' };
+const COUNT_WORDS = ['no', 'one', 'two', 'three'];
 
 export function StoreListingPreview({
   artboards,
+  baseArtboards,
+  projectId = null,
   appName,
   developerName = 'Your Company',
   activeLocale = null,
@@ -1363,6 +917,10 @@ export function StoreListingPreview({
 }: {
   /** Every artboard, already in the language on screen. */
   artboards: ArtboardState[];
+  /** The same artboards as stored, in the main language, which the Every device sets are laid out from. */
+  baseArtboards?: ArtboardState[];
+  /** The open project, which the listing text is kept under. Null keeps it for this visit only. */
+  projectId?: string | null;
   appName: string;
   developerName?: string;
   /** The language on screen, null for the base one. */
@@ -1371,8 +929,90 @@ export function StoreListingPreview({
   onAddStoreArt?: () => void;
 }) {
   const detected = useMemo(() => detectArtboardsFormat(artboards), [artboards]);
-  // The carousel is screenshots; the creative art has places of its own.
-  const shots = useMemo(() => screenshotBoards(artboards), [artboards]);
+  // The carousels are screenshots; the creative art has places of its own.
+  const screens = useMemo(() => screenshotBoards(artboards), [artboards]);
+  const spill = useMemo(() => computeSpill(artboards), [artboards]);
+  const bases = baseArtboards ?? artboards;
+  // Whether a board is an app preview is read from the main language, as the
+  // publish dialog reads it: a recording that only a translation has goes up
+  // as a screenshot.
+  const isVideo = useMemo(() => {
+    const baseOf = new Map(bases.map((board) => [board.id, board]));
+    return (board: ArtboardState) => isStoreVideoBoard(baseOf.get(board.id) ?? board);
+  }, [bases]);
+  // A video's length as the upload counts it in the language on screen: the
+  // length set on the board, else what its layers run to there. A language's
+  // own recording can be shorter than the main one.
+  const lengthOf = useMemo(() => {
+    const baseOf = new Map(bases.map((board) => [board.id, board]));
+    return (board: ArtboardState) => {
+      const base = baseOf.get(board.id) ?? board;
+      return base.previewDurationSeconds ?? artboardTimeline(board).duration;
+    };
+  }, [bases]);
+  // Google Play takes a video as a YouTube link, never an upload, so its row is the other boards in canvas order.
+  const playShots = useMemo(() => screens.filter((board) => !isVideo(board)), [screens, isVideo]);
+
+  // The size the publish dialog uploads at unless someone picks another
+  // (PublishDialog.tsx): iPhone boards go up at 6.3 inches when the project
+  // has none at that size.
+  const uploadsAt63 = useMemo(() => {
+    const stills = screenshotBoards(bases).filter((board) => !projectHasVideoContent([board]));
+    return defaultAppStoreUploadSize(stills.map((board) => board.size), detectArtboardsFormat(stills)) === 'ios';
+  }, [bases]);
+
+  // Each board in the App Store set it would go up to, at the size Publish
+  // uploads it at. A platform the project has no screenshots of shows the
+  // Every device set the project makes for it, the one its export would write.
+  const fonts = useFontsVersion(bases);
+  const entries = useMemo(() => {
+    const listed = (board: ArtboardState, boardSpill: BoardSpill): ListingBoard => {
+      const video = isVideo(board);
+      return { board, spill: boardSpill, video, ...(video ? { seconds: lengthOf(board) } : {}) };
+    };
+    /**
+     * The project on one device as Publish captures it at that size, by
+     * artboard, each with what it shows of its neighbours there. The boards
+     * outside the set's layouts are in it too: a landscape screenshot at the
+     * device's landscape size.
+     */
+    const onDevice = (format: DeviceFormat): Map<string, ListingBoard> => {
+      const target = deviceSetTarget(format);
+      if (!target) return new Map();
+      const boards = deviceSetView(bases, artboards, target, false, activeLocale).every;
+      const neighbours = computeSpill(boards);
+      return new Map(boards.map((board) => [board.id, listed(board, spillFor(neighbours, board.id))]));
+    };
+    const at63 = uploadsAt63 ? onDevice('ios') : null;
+    // The boards the iPhone size applies to, as Publish picks them: the
+    // iPad, Watch and iPhone Duo ones keep their own size, and so does a
+    // recording at an iPad App Preview size.
+    const sizes = screens.map((board) => ({ ...board.size, video: isVideo(board) }));
+    const own = listingEntries(
+      screens.map(
+        (board) =>
+          (uploadSizeApplies({ ...board.size, video: isVideo(board) }, 'iphone', sizes) ? at63?.get(board.id) : undefined) ??
+          listed(board, spillFor(spill, board.id))
+      )
+    );
+    const makes = projectSetFormats(artboards);
+    const standIns = (['iphone', 'ipad'] as const).flatMap((platform) => {
+      const format = hasOwnScreenshots(own, platform) ? null : standInSet(platform, makes);
+      if (!format) return [];
+      // The boards Publish makes into this device's screenshots, a landscape
+      // one included, at the size Publish takes them at.
+      const converted = onDevice(format);
+      const stills = screens
+        .filter((board) => !isVideo(board) && uploadSizeApplies({ ...board.size, video: false }, platform, sizes))
+        .map((board) => converted.get(board.id))
+        .filter((item): item is ListingBoard => !!item);
+      return listingEntries(stills).filter((entry) => entry.platform === platform);
+    });
+    return [...own, ...standIns];
+    // `fonts` is in the list so a face that arrives lays the sets out again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artboards, screens, bases, spill, activeLocale, fonts, isVideo, lengthOf, uploadsAt63]);
+
   const headerBoard = useMemo(() => boardForPlacement(artboards, 'header'), [artboards]);
   const searchBoard = useMemo(() => boardForPlacement(artboards, 'search'), [artboards]);
   const [store, setStore] = useState<StoreKind>(() =>
@@ -1382,15 +1022,55 @@ export function StoreListingPreview({
   );
   const [surface, setSurface] = useState<StoreSurface>('product');
   const [themeKind, setThemeKind] = useState<ThemeKind>('light');
+  // App Store Connect's devices. A set of iPad screenshots opens on the iPad,
+  // and a listing with nothing for the iPhone on the device that has some.
+  const [device, setDevice] = useState<AppStoreDevice>(() =>
+    detected === 'ipad-pro-13' || detected === 'ipad-11' ? 'ipad' : firstDevice(entries)
+  );
+  const [orientation, setOrientation] = useState<Orientation>('portrait');
+  const [duoScreen, setDuoScreen] = useState<DuoScreen>('outer');
+  const view = useMemo(
+    () => ({ device, screen: duoScreen, orientation: canRotate(device) ? orientation : ('portrait' as Orientation) }),
+    [device, duoScreen, orientation]
+  );
+  const viewKey = `${view.device}-${view.screen}-${view.orientation}`;
+  const appLayout = useMemo(() => appStoreLayout(view), [view]);
+  // What this device shows: one set of screenshots per platform, the videos
+  // of one set, and what search leads with (listingMedia.ts).
+  const { media, search: searchMedia, closerLook, videoSets } = useMemo(() => listingFor(entries, device), [entries, device]);
+
+  // The name, subtitle and developer are not part of the project, so they are
+  // kept on this device under the project's id. App Store Connect has a name
+  // and subtitle for each language, so each language keeps its own.
+  const textKey = projectId ? `osg.storeListingText.${projectId}` : null;
+  const [stored, setStored] = useState<StoredListingText>({});
+  useEffect(() => setStored(textKey ? readListingText(textKey) : {}), [textKey]);
+  const language = activeLocale ?? '';
+  const text: ListingText = { ...stored.languages?.[language], developer: stored.developer };
+  const updateText = (next: ListingText) => {
+    const updated: StoredListingText = {
+      developer: next.developer,
+      languages: { ...stored.languages, [language]: { name: next.name, subtitle: next.subtitle } },
+    };
+    setStored(updated);
+    if (textKey) writeListingText(textKey, updated);
+  };
+  const listing: AppStoreListingText = {
+    name: text.name?.trim() ? text.name : appName,
+    subtitle: text.subtitle ?? '',
+    developer: text.developer?.trim() ? text.developer : developerName,
+  };
 
   const boxRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [observer, setObserver] = useState<IntersectionObserver | null>(null);
-  const [visible, setVisible] = useState<Set<number>>(() => new Set());
+  // The shots on screen, for the page they were seen on. Shots on two pages
+  // share numbers, so a set kept for another page would draw the new page's
+  // shots for a frame and then blank them.
+  const [seen, setSeen] = useState<{ page: string; shots: Set<number> }>(() => ({ page: '', shots: new Set() }));
 
-  const phone = PHONES[store];
-  const theme = THEMES[store][themeKind];
+  const theme = PLAY_THEMES[themeKind];
 
   useEffect(() => {
     const node = boxRef.current;
@@ -1403,26 +1083,29 @@ export function StoreListingPreview({
     return () => ro.disconnect();
   }, []);
 
-  const frameWidth = phone.width + BEZEL * 2;
-  const frameHeight = phone.height + BEZEL * 2;
+  const deviceSize =
+    store === 'appstore'
+      ? deviceOuterSize(appLayout)
+      : { width: PLAY_PHONE.width + BEZEL * 2, height: PLAY_PHONE.height + BEZEL * 2 };
   const scale =
     box.width > 0 && box.height > 0
-      ? Math.min(1, (box.height - 16) / frameHeight, (box.width - 16) / frameWidth)
+      ? Math.min(1, (box.height - 16) / deviceSize.height, (box.width - 16) / deviceSize.width)
       : 0;
   // The phone only renders once the box has been measured, so the observer has
   // to wait for it or it would bind to the viewport instead of the screen.
   const phoneMounted = scale > 0;
 
   // Which shots are on screen. The row scrolls horizontally and the page
-  // scrolls vertically, so this watches the phone screen as the root and lets
+  // scrolls vertically, so this watches the screen as the root and lets
   // whatever is off to the right stay a flat background until it arrives.
+  const pageKey = `${store}-${surface}-${viewKey}`;
   useEffect(() => {
     if (!phoneMounted) return;
     const io = new IntersectionObserver(
       (entries) => {
-        setVisible((prev) => {
-          const next = new Set(prev);
-          let changed = false;
+        setSeen((prev) => {
+          const next = new Set(prev.page === pageKey ? prev.shots : []);
+          let changed = prev.page !== pageKey;
           for (const entry of entries) {
             const raw = (entry.target as HTMLElement).dataset.shotIndex;
             if (raw === undefined) continue;
@@ -1436,60 +1119,144 @@ export function StoreListingPreview({
               changed = true;
             }
           }
-          return changed ? next : prev;
+          return changed ? { page: pageKey, shots: next } : prev;
         });
       },
       { root: screenRef.current, rootMargin: '200px' }
     );
     setObserver(io);
     return () => io.disconnect();
-    // Rebound when the store or surface changes: the row is a different set of
-    // nodes each time, and the indexes reset with it.
-  }, [store, surface, phoneMounted]);
-
-  useEffect(() => {
-    setVisible(new Set());
-  }, [store, surface]);
-
-  const spill = useMemo(() => computeSpill(artboards), [artboards]);
+    // Rebound when the store, surface or device changes: the rows are new
+    // nodes each time, and the screen may be too.
+  }, [pageKey, phoneMounted]);
+  const visible = seen.page === pageKey ? seen.shots : NO_SHOTS_SEEN;
 
   const showsHeader = store === 'appstore' && surface === 'product' && !!headerBoard;
   const showsSearchArt = store === 'appstore' && surface === 'search' && !!searchBoard;
 
-  const liveIndexes = useMemo(() => {
+  // Every shot on the page shown, in reading order: the App Store's numbered
+  // across its platforms with "A Closer Look" below them, Play's by place in its row.
+  const ordered = useMemo<Pick<ListingShot, 'index'>[]>(
+    () =>
+      store === 'appstore'
+        ? surface === 'search'
+          ? MEDIA_PLATFORMS.flatMap((platform) => searchMedia[platform])
+          : [...MEDIA_PLATFORMS.flatMap((platform) => media[platform]), ...closerLook]
+        : playShots.map((_, index) => ({ index })),
+    [store, surface, media, searchMedia, closerLook, playShots]
+  );
+
+  // Reading order, so a shot left undrawn is always at the far end of the
+  // row rather than a different one on every scroll.
+  const drawn = useMemo<DrawnShots>(() => {
     const live = new Set<number>();
-    // The art on screen is always drawn, so it pays first.
-    let budget =
-      LIVE_3D_BUDGET -
-      (showsHeader && headerBoard ? count3dDevices(headerBoard) : 0) -
-      (showsSearchArt && searchBoard ? count3dDevices(searchBoard) : 0);
-    // Reading order, so what goes without is always the far end of the row
-    // rather than a different shot on every scroll.
-    for (let i = 0; i < shots.length; i += 1) {
-      if (!visible.has(i)) continue;
+    for (const shot of ordered) {
+      if (!visible.has(shot.index)) continue;
       if (live.size >= MAX_LIVE_SHOTS) break;
-      const cost = count3dDevices(shots[i], spillFor(spill, shots[i].id));
-      if (cost > budget) continue;
-      budget -= cost;
-      live.add(i);
+      live.add(shot.index);
     }
-    return live;
-  }, [shots, visible, spill, showsHeader, showsSearchArt, headerBoard, searchBoard]);
+    return { live };
+  }, [ordered, visible]);
 
   // The project's own icon when it has one (src/lib/appIcon/), else initials on the screenshots' colours.
   const iconBoard = useMemo(() => projectIconBoard(artboards) ?? null, [artboards]);
-  const icon = useMemo(() => ({ ...deriveIcon(shots[0], appName), board: iconBoard }), [shots, appName, iconBoard]);
+  const icon = useMemo(() => ({ ...deriveIcon(screens[0], appName), board: iconBoard }), [screens, appName, iconBoard]);
 
   const surfaceProps: SurfaceProps = {
-    artboards: shots,
+    artboards: playShots,
     appName,
     developerName,
     theme,
     icon,
-    liveIndexes,
+    drawn,
     observer,
-    width: phone.width,
+    width: PLAY_PHONE.width,
   };
+
+  const renderShot = (shot: ListingShot, box: ShotBox) => (
+    <Shot
+      board={shot.board}
+      video={shot.video}
+      spill={shot.spill}
+      width={box.width}
+      height={box.height}
+      radius={box.radius}
+      turned={box.turned}
+      live={drawn.live.has(shot.index)}
+      index={shot.index}
+      observer={observer}
+    />
+  );
+
+  // How many screenshots the search art stands in for on this device.
+  const artSlots = useMemo(() => {
+    const platform = shelfPlatform(device, { ipad: media.ipad.length > 0 });
+    return searchSlots(device, searchMedia[platform].map((shot) => shot.size)) || (device === 'ipad' ? 2 : 3);
+  }, [media, searchMedia, device]);
+
+  // Where the store's copy differs from the canvas, said under the phone.
+  const notes = useMemo(() => {
+    if (store !== 'appstore') return [];
+    const platform = shelfPlatform(device, { ipad: media.ipad.length > 0 });
+    const shown = surface === 'search' ? (searchBoard ? [] : searchMedia[platform]) : media[platform];
+    const list: string[] = [];
+    if (uploadsAt63 && shown.some((shot) => !shot.video && shot.set === 'APP_IPHONE_61')) {
+      list.push("The screenshots are shown at 6.3 inches, the size they're uploaded at.");
+    }
+    const videoSet = videoSets[platform];
+    if (surface === 'search' && !searchBoard && videoSet && !shown.some((shot) => shot.video)) {
+      // The Duo looks in its own set first, so screenshots of another size
+      // would not bring an iPhone video back there.
+      const size = videoSet === DUO_SET ? 'iPhone Duo' : setSizeName(videoSet);
+      list.push(
+        shown.some((shot) => shot.set === DUO_SET)
+          ? "On the iPhone Duo, search leads with a video only when it's made on an iPhone Duo artboard."
+          : size
+            ? `Search leads with the video only when there are ${size} screenshots too.`
+            : 'Search leads with the video only when there are screenshots of its size too.'
+      );
+    }
+    // A recording on an iPhone Duo artboard goes up in the Duo's own set, which no other iPhone looks in.
+    const duoOnly = device === 'iphone' ? entries.find((entry) => entry.video && entry.set === DUO_SET) : undefined;
+    if (duoOnly) list.push(`"${duoOnly.board.name}" goes up in the iPhone Duo set, so only the iPhone Duo shows it.`);
+    // Publish leaves out a video Apple would turn down for its length, so the listing does too.
+    const offLength = screens.find((board) => isVideo(board) && !previewLengthFits(lengthOf(board)));
+    if (offLength) {
+      list.push(
+        `"${offLength.name}" runs ${Math.round(lengthOf(offLength))} seconds, so it's left out. Apple takes App Previews between 15 and 30 seconds.`
+      );
+    }
+    const videos = surface === 'product' ? [...shown, ...closerLook] : shown;
+    const cut = videos.find((shot) => shot.video && videoLeavesOut(shot.board, shot.size));
+    if (cut) {
+      const left = videoLeavesOut(cut.board, cut.size);
+      list.push(
+        left === 'sides'
+          ? `"${cut.board.name}" is wider than an App Store video, so the video cuts off its sides.`
+          : left === 'top and bottom'
+            ? `"${cut.board.name}" is taller than an App Store video, so the video cuts off its top and bottom.`
+            : `Text on "${cut.board.name}" goes past the edges of the App Store video and gets cut off. Move it toward the middle.`
+      );
+    }
+    return list;
+  }, [store, surface, device, entries, media, searchMedia, closerLook, searchBoard, uploadsAt63, videoSets, screens, isVideo, lengthOf]);
+
+  const label =
+    store === 'play'
+      ? `${PLAY_PHONE.label}, ${PLAY_PHONE.width} × ${PLAY_PHONE.height}pt`
+      : `${device === 'duo' ? `iPhone Duo, ${duoScreen} screen` : device === 'ipad' ? 'iPad' : 'iPhone'}, ${appLayout.width} × ${appLayout.height}pt`;
+  const hint =
+    store === 'play'
+      ? surface === 'search'
+        ? 'Search results are where small text disappears first.'
+        : 'Scroll the phone. The row swipes sideways.'
+      : showsHeader
+        ? `${WHO_SHOWS[device]} shows this much of the header. Keep text in the safe area, which every device shows.`
+        : showsSearchArt
+          ? `Your search art takes the place of ${COUNT_WORDS[artSlots] ?? artSlots} ${artSlots === 1 ? 'screenshot' : 'screenshots'} here.`
+          : surface === 'search'
+            ? 'Search results are where small text disappears first.'
+            : 'Scroll the screen. The screenshots swipe sideways.';
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -1519,18 +1286,77 @@ export function StoreListingPreview({
           value={themeKind}
           onChange={(v) => setThemeKind(v as ThemeKind)}
         />
+        {store === 'appstore' && (
+          <>
+            <Segmented
+              options={APP_STORE_DEVICES.map((option) => ({ value: option.id, label: option.label }))}
+              value={device}
+              onChange={(v) => setDevice(v as AppStoreDevice)}
+            />
+            {device === 'duo' && (
+              <Segmented
+                options={[
+                  { value: 'outer', label: 'Outer screen' },
+                  { value: 'inner', label: 'Inner screen' },
+                ]}
+                value={duoScreen}
+                onChange={(v) => setDuoScreen(v as DuoScreen)}
+              />
+            )}
+            {canRotate(device) && (
+              <Segmented
+                options={[
+                  { value: 'portrait', label: 'Portrait' },
+                  { value: 'landscape', label: 'Landscape' },
+                ]}
+                value={orientation}
+                onChange={(v) => setOrientation(v as Orientation)}
+              />
+            )}
+          </>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
       <div ref={boxRef} className="flex flex-1 items-center justify-center overflow-hidden px-4">
-        {scale > 0 && (
+        {scale > 0 && store === 'appstore' && (
           <div
             style={{
-              width: `${frameWidth}px`,
-              height: `${frameHeight}px`,
+              width: `${deviceSize.width}px`,
+              height: `${deviceSize.height}px`,
               transform: `scale(${scale})`,
               transformOrigin: 'center center',
-              borderRadius: `${phone.radius + BEZEL}px`,
+              flexShrink: 0,
+            }}
+          >
+            <SpillContext.Provider value={spill}>
+              <Still3DContext.Provider value>
+                <AppStorePreview
+                  view={view}
+                  page={surface}
+                  theme={themeKind}
+                  listing={listing}
+                  icon={iconBoard}
+                  header={headerBoard}
+                  search={searchBoard}
+                  media={media}
+                  searchMedia={searchMedia}
+                  closerLook={closerLook}
+                  renderShot={renderShot}
+                  screenRef={screenRef}
+                />
+              </Still3DContext.Provider>
+            </SpillContext.Provider>
+          </div>
+        )}
+        {scale > 0 && store === 'play' && (
+          <div
+            style={{
+              width: `${deviceSize.width}px`,
+              height: `${deviceSize.height}px`,
+              transform: `scale(${scale})`,
+              transformOrigin: 'center center',
+              borderRadius: `${PLAY_PHONE.radius + BEZEL}px`,
               padding: `${BEZEL}px`,
               background: '#0b0b0d',
               boxShadow: '0 0 0 1px rgba(255,255,255,0.14), 0 30px 60px rgba(0,0,0,0.55)',
@@ -1541,54 +1367,29 @@ export function StoreListingPreview({
               ref={screenRef}
               className="relative overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden"
               style={{
-                width: `${phone.width}px`,
-                height: `${phone.height}px`,
-                borderRadius: `${phone.radius}px`,
+                width: `${PLAY_PHONE.width}px`,
+                height: `${PLAY_PHONE.height}px`,
+                borderRadius: `${PLAY_PHONE.radius}px`,
                 background: theme.page,
                 color: theme.text,
-                fontFamily: FONTS[store],
+                fontFamily: PLAY_FONT,
                 scrollbarWidth: 'none',
               }}
             >
-              {/* Over a header the status bar is part of the header instead. */}
-              {!showsHeader && <StatusBar store={store} theme={theme} />}
-
-              {store === 'appstore' && (
-                // The Dynamic Island sits over the page, so it has to float
-                // rather than take part in the scroll.
-                <div
-                  className="pointer-events-none absolute left-1/2 -translate-x-1/2"
-                  style={{
-                    top: '11px',
-                    width: '125px',
-                    height: '36px',
-                    borderRadius: '18px',
-                    background: '#000',
-                    boxShadow: themeKind === 'dark' ? '0 0 0 1px rgba(255,255,255,0.08)' : 'none',
-                  }}
-                />
-              )}
-
+              <StatusBar theme={theme} />
               <SpillContext.Provider value={spill}>
-                {store === 'appstore' && surface === 'product' && (showsHeader && headerBoard ? (
-                  <AppStoreProduct27 {...surfaceProps} header={headerBoard} dark={themeKind === 'dark'} />
-                ) : (
-                  <AppStoreProduct {...surfaceProps} />
-                ))}
-                {store === 'appstore' && surface === 'search' && (showsSearchArt && searchBoard ? (
-                  <AppStoreSearch27 {...surfaceProps} search={searchBoard} />
-                ) : (
-                  <AppStoreSearch {...surfaceProps} />
-                ))}
-                {store === 'play' && surface === 'product' && <PlayProduct {...surfaceProps} />}
-                {store === 'play' && surface === 'search' && <PlaySearch {...surfaceProps} />}
+                <Still3DContext.Provider value>
+                  {surface === 'product' && <PlayProduct {...surfaceProps} />}
+                  {surface === 'search' && <PlaySearch {...surfaceProps} />}
+                </Still3DContext.Provider>
               </SpillContext.Provider>
             </div>
           </div>
         )}
       </div>
       {store === 'appstore' && (
-        <aside className="hidden w-72 shrink-0 overflow-y-auto py-2 pr-6 lg:block" aria-label="App Store header and search">
+        <aside className="hidden w-72 shrink-0 space-y-3 overflow-y-auto py-2 pr-6 lg:block" aria-label="App Store header and search">
+          <ListingTextPanel text={text} defaults={{ name: appName, developer: developerName }} onChange={updateText} />
           <StoreArtPanel header={headerBoard} search={searchBoard} locale={activeLocale} onAddStoreArt={onAddStoreArt} />
         </aside>
       )}
@@ -1596,17 +1397,16 @@ export function StoreListingPreview({
 
       <div className="flex flex-col items-center gap-0.5 px-4 pb-4 pt-3 text-center">
         <span className="text-xs text-white/60">
-          {phone.label}, {phone.width} × {phone.height}pt
+          {label}
           {scale > 0 && scale < 0.999 ? `, shown at ${Math.round(scale * 100)}%` : ''}
           {'. '}
-          {showsHeader
-            ? 'An iPhone shows this much of the header. Other devices and orientations crop it differently, so keep text in the safe area.'
-            : showsSearchArt
-              ? 'Your search art takes the place of three screenshots here.'
-              : surface === 'search'
-                ? 'Search results are where small text disappears first.'
-                : 'Scroll the phone. The row swipes sideways.'}
+          {hint}
         </span>
+        {notes.length > 0 && (
+          <span className="text-xs text-amber-400" data-listing-notes>
+            {notes.join(' ')}
+          </span>
+        )}
         {store === 'appstore' && !headerBoard && !searchBoard && onAddStoreArt && (
           // The side panel is hidden on narrow windows, and this is its way in.
           <button
@@ -1618,7 +1418,9 @@ export function StoreListingPreview({
           </button>
         )}
         <span className="text-[11px] text-white/35">
-          Ratings, downloads and chart position are placeholders.
+          {store === 'play'
+            ? 'Ratings, downloads and chart position are placeholders.'
+            : 'Ratings, age rating and the text under the screenshots are placeholders.'}
         </span>
       </div>
     </div>
@@ -1640,6 +1442,7 @@ function Segmented({
         <button
           key={option.value}
           type="button"
+          aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
             'rounded-full px-3 py-1 text-xs font-medium transition-colors',

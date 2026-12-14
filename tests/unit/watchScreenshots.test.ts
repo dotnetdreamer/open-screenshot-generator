@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frameTakesScreenshot, isWatchScreenshotSize } from '@/lib/deviceRegistry';
+import { appleTargetForSize, isAppleWatchSize, previewRenderSizeFor } from '@/lib/publish/storeTargets';
+import { CANVAS_SIZE_PRESET_GROUPS } from '@/lib/sizePresets';
 import { detectDevice } from '@/lib/intake/screenshotAnalysis';
 import { slotOwners } from '@/lib/intake/autoFill';
 import { buildIntakeProfile, indexTemplate, rankTemplates, scoreTemplate } from '@/lib/intake/templateIndex';
@@ -46,6 +48,29 @@ function withWatches(): Project {
 
 const PHONE = { width: 1206, height: 2622 };
 const WATCH = { width: 422, height: 514 };
+
+test('every Apple Watch canvas size has an App Store slot, the Ultra 3 one included', () => {
+  // The App Store Connect website puts 422 x 514 and 410 x 502 in one Ultra set.
+  assert.equal(appleTargetForSize(422, 514)?.displayType, 'APP_WATCH_ULTRA');
+  assert.equal(appleTargetForSize(410, 502)?.displayType, 'APP_WATCH_ULTRA');
+  const watchPresets = CANVAS_SIZE_PRESET_GROUPS.find((group) => group.key === 'appstore-watch')?.presets ?? [];
+  assert.ok(watchPresets.length >= 6);
+  for (const preset of watchPresets) assert.ok(appleTargetForSize(preset.width, preset.height), preset.label);
+});
+
+test('a recording on an Apple Watch board has no App Preview slot, so it can never replace the iPad previews', () => {
+  // Apple takes no Watch previews. The nearest shape among the preview sizes
+  // is the iPad's 1200 x 1600, where the upload used to send it.
+  const watchPresets = CANVAS_SIZE_PRESET_GROUPS.find((group) => group.key === 'appstore-watch')?.presets ?? [];
+  for (const preset of watchPresets) {
+    assert.ok(isAppleWatchSize(preset.width, preset.height), preset.label);
+    assert.equal(previewRenderSizeFor(preset.width, preset.height, 'IOS'), null, preset.label);
+    assert.equal(previewRenderSizeFor(preset.width, preset.height), null, preset.label);
+  }
+  assert.equal(isAppleWatchSize(2064, 2752), false);
+  assert.equal(previewRenderSizeFor(2064, 2752, 'IOS')?.target.previewType, 'IPAD_PRO_3GEN_129');
+  assert.equal(previewRenderSizeFor(1206, 2622, 'IOS')?.target.previewType, 'IPHONE_67');
+});
 
 test('only a small, nearly 5:6 picture is a watch screenshot', () => {
   for (const [w, h] of [[422, 514], [416, 496], [410, 502], [396, 484], [368, 448], [312, 390]]) {

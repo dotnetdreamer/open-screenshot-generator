@@ -31,6 +31,8 @@ import {
   type DeviceFormat,
 } from '@/lib/deviceRegistry';
 import { isScreenshotBoard } from '@/lib/creative/specs';
+import { appleDeviceKind } from '@/lib/publish/storeTargets';
+import { isStoreVideoBoard, storeRecording } from '@/lib/storePreview/posterFrame';
 import { withLanguageMedia, withoutLanguageMedia } from '@/lib/i18n/project';
 import { deviceSetTarget, type DeviceSetTarget } from './targets';
 import { applyPlan, isSwappableDevice, planBoard, type BoardPlan, type DeviceLayout, type TextMeasure } from './layout';
@@ -171,9 +173,24 @@ export function ownFormatOf(boards: ArtboardState[]): DeviceFormat | null {
   return (matches.find((entry) => (tablets ? entry.id.startsWith('tablet') : !entry.id.startsWith('tablet'))) ?? matches[0]).id;
 }
 
-/** The layout an artboard has on that device: the one picked, else the automatic one. */
+/** Every layout this build can draw. A new layout won't compile until it's listed here. */
+const KNOWN_LAYOUTS: Record<DeviceLayout, true> = {
+  template: true,
+  stacked: true,
+  beside: true,
+  'beside-flipped': true,
+  scaled: true,
+};
+
+/**
+ * The layout an artboard has on that device: the one picked, else the
+ * automatic one. A project saved by a newer build can name a layout this one
+ * doesn't have. It counts as automatic here, and the file keeps the name for
+ * the build that saved it.
+ */
 export function chosenLayout(board: ArtboardState, format: DeviceFormat): DeviceLayout | 'auto' {
-  return boardSetOf(board, format).layout ?? 'auto';
+  const layout = boardSetOf(board, format).layout;
+  return layout && Object.prototype.hasOwnProperty.call(KNOWN_LAYOUTS, layout) ? layout : 'auto';
 }
 
 /** Works out the artboard on the device. `base` is the artboard in the main language. */
@@ -183,7 +200,8 @@ export function planFor(
   options: { layout?: DeviceLayout | 'auto'; measure?: TextMeasure | null } = {}
 ): BoardPlan | null {
   const target = deviceSetTarget(format);
-  if (!target || !takesPart(base)) return null;
+  // A landscape screen keeps its shape on an upright device (presetFacing).
+  if (!target || !takesPart(base) || presetFacing(base, target.preset) !== target.preset) return null;
   return planBoard(base, target.preset.artboard, options.layout ?? chosenLayout(base, format), {
     measure: options.measure,
     frames: framesOn(base, target),
@@ -229,11 +247,63 @@ export function boardOnDevice(
 /** Plans kept between calls, so a set of languages lays each artboard out once. */
 export type PlanCache = Map<string, BoardPlan | null>;
 
+type FormatPreset = (typeof DEVICE_FORMAT_PRESETS)[number];
+
+/**
+ * Whether the artboard is a landscape screen of the app itself, such as a
+ * game's: at an iPhone or iPad landscape screenshot or App Preview size, with
+ * no device frame on it. Laid out upright, its sides would be cut off. A
+ * landscape design with a frame, or at a Mac's size, is laid out again.
+ *
+ * An App Preview goes up as its recording alone (storeCut), so there only a
+ * frame the recording plays in counts. A phone beside a full-screen recording
+ * is left out of the upload and says nothing about which way up it is.
+ */
+function landscapeScreen(board: ArtboardState): boolean {
+  const { width, height } = board.size;
+  if (width <= height) return false;
+  const framed = isStoreVideoBoard(board)
+    ? storeRecording(board)?.type === 'video-device'
+    : board.elements.some((el) => !el.hidden && (el.type === 'device' || el.type === 'video-device'));
+  if (framed) return false;
+  const kind = appleDeviceKind(width, height, true);
+  return kind === 'iphone' || kind === 'ipad';
+}
+
+/**
+ * The device's size the way a board outside its layouts is scaled to it. A
+ * landscape screenshot keeps its orientation when it is too wide for any
+ * layout, such as 2796 x 1290, or a landscape screen of the app: on an iPhone
+ * it becomes the iPhone's landscape size, which Apple takes in the same set as
+ * the portrait one.
+ */
+function presetFacing(board: ArtboardState, preset: FormatPreset): FormatPreset {
+  const { width, height } = preset.artboard;
+  const turned =
+    board.size.width > board.size.height &&
+    height > width &&
+    isScreenshotBoard(board) &&
+    (!takesPart(board) || landscapeScreen(board));
+  return turned ? { ...preset, artboard: { width: height, height: width } } : preset;
+}
+
+/**
+ * The size an artboard goes up at on the device: the device's size, or its
+ * landscape size for a landscape screenshot. Header and search art keeps its
+ * own. The same rule boardsOnDevice lays the artboard out by.
+ */
+export function sizeOnDevice(board: ArtboardState, format: DeviceFormat): { width: number; height: number } {
+  const preset = DEVICE_FORMAT_PRESETS.find((entry) => entry.id === format);
+  if (!preset || !isScreenshotBoard(board)) return board.size;
+  return presetFacing(board, preset).artboard;
+}
+
 /**
  * Every artboard of the project on the device, in one language. Header and
- * search art comes back as it is. Artboards that are not a device's
- * screenshot (a Watch artboard, a Play feature graphic) are scaled to the
- * size by convertArtboardsToFormat, one factor and centred.
+ * search art comes back as it is. Artboards outside the device's layouts (a
+ * Watch artboard, a landscape screenshot) are scaled to the size by
+ * convertArtboardsToFormat, one factor and centred, a landscape one to the
+ * device's landscape size.
  *
  * `bases` is the project as stored, `shown` the same artboards in the
  * language being drawn, in the same order.
@@ -251,7 +321,8 @@ export function boardsOnDevice(
   return shown.map((board) => {
     if (!isScreenshotBoard(board)) return board;
     const base = byId.get(board.id) ?? board;
-    if (!takesPart(base)) return convertArtboardsToFormat([board], preset).artboards[0];
+    const facing = presetFacing(base, preset);
+    if (!takesPart(base) || facing !== preset) return convertArtboardsToFormat([board], facing).artboards[0];
     const key = `${format}:${base.id}`;
     let plan = options.cache?.get(key);
     if (plan === undefined) {

@@ -1,0 +1,1495 @@
+/*
+ * App Store Connect's device preview, ported from its own style sheets as
+ * read on 13 December 2026. Sizes are points. Whatever changes with the width
+ * of the screen (page margins, columns, the header's height) is worked out in
+ * src/lib/storePreview/appStoreDevice.ts and set inline, so there are no
+ * width breakpoints here.
+ */
+
+/* --- the device ------------------------------------------------------------ */
+
+.rim {
+  width: fit-content;
+  padding: 4.8px;
+  background: #cecece;
+}
+
+.frame {
+  position: relative;
+  width: fit-content;
+  overflow: hidden;
+  background: #1c1c1c;
+}
+
+/* Lies over the screen's outer pixel, which antialiasing leaves pale against the frame. */
+.aperture {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px #1c1c1c;
+}
+
+.camera {
+  position: absolute;
+  z-index: 10;
+  background: #1c1c1c;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.screen {
+  --color-primary: #000;
+  --color-secondary: #8e8e92;
+  --color-tertiary: rgba(60, 60, 67, 0.3);
+  --color-quaternary: #efefef;
+  --color-sysblue: #2787fb;
+  --color-border: #e0e0e1;
+  --color-background: #fff;
+  --color-placeholder: rgba(120, 120, 120, 0.2);
+  --color-kpi-badge: #c7c7cc;
+  --color-pill-title: rgba(0, 0, 0, 0.65);
+  --font-text: 'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', HelveticaNeue,
+    Helvetica, Arial, sans-serif;
+  --font-rounded: 'SF Pro Rounded', ui-rounded, 'SF Pro Text', 'SF Pro Display', -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', HelveticaNeue, Helvetica, Arial, sans-serif;
+  /*
+   * Letter spacing to add at each type size. App Store Connect sets its text in
+   * Apple's web copy of SF Pro Text, which is not tracked by size. Chrome and
+   * Safari track the system font by size on Apple devices, so there these give
+   * the tracking back (it matches Apple's published table) and each line comes
+   * out as long as App Store Connect's.
+   */
+  --trak-9: 0px;
+  --trak-11: 0px;
+  --trak-13: 0px;
+  --trak-14: 0px;
+  --trak-15: 0px;
+  --trak-16: 0px;
+  --trak-20: 0px;
+  --trak-22: 0px;
+  --trak-28: 0px;
+  position: relative;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: normal;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  transform: translateZ(0);
+}
+
+.screen[data-tracking='size'] {
+  --trak-9: -0.17px;
+  --trak-11: -0.06px;
+  --trak-13: 0.08px;
+  --trak-14: 0.15px;
+  --trak-15: 0.24px;
+  --trak-16: 0.32px;
+  --trak-20: 0.46px;
+  --trak-22: 0.27px;
+  --trak-28: -0.36px;
+}
+
+/* Above 17 points the system font turns into its Display design; App Store Connect keeps the Text one. */
+.screen[data-tracking='size'] :is(.lockupTitle, .lockupSubtitle, .blockTitle) {
+  font-variation-settings: 'opsz' 17;
+}
+
+.screen[data-theme='dark'] {
+  --color-primary: #fff;
+  --color-secondary: #8f8f94;
+  --color-tertiary: rgba(235, 235, 245, 0.3);
+  --color-quaternary: #1c1c1c;
+  --color-sysblue: #0b82fd;
+  --color-border: #1b1b1c;
+  --color-background: #000;
+  --color-placeholder: rgba(120, 120, 128, 0.36);
+  --color-kpi-badge: #79797d;
+  --color-pill-title: rgba(255, 255, 255, 0.65);
+}
+
+/* --- glass, buttons and tab bars --------------------------------------------- */
+
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: #ffffffb3;
+  -webkit-backdrop-filter: blur(3px) saturate(100%);
+  backdrop-filter: blur(3px) saturate(100%);
+  box-shadow: 0 0 2px #0000001a, 0 1px 8px #0000001f, inset 3px 3px 0.5px -3.5px #ffffffbf;
+}
+
+.glass::before,
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass::before {
+  z-index: 1;
+  mix-blend-mode: overlay;
+  box-shadow: inset -3px -3px 0.5px -3.5px #fffc, inset 1px 1px 1px -0.5px #ffffffbf;
+}
+
+.glass::after {
+  z-index: 2;
+  mix-blend-mode: darken;
+  box-shadow: inset 0 0 16px #f2f2f2;
+}
+
+.screen[data-theme='dark'] .glass {
+  background: #32323280;
+  box-shadow: 0 0 2px #0000001a, 0 1px 8px #0000001f, inset 3px 3px 0.5px -3.5px #ffffff80, inset 0 0 1px 1px #ffffff26;
+}
+
+.screen[data-theme='dark'] .glass::before,
+.screen[data-theme='dark'] .glass::after {
+  box-shadow: none;
+}
+
+.button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--color-primary);
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  letter-spacing: var(--trak-15);
+}
+
+.circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+.circleSmall {
+  width: 43px;
+  height: 43px;
+}
+
+.pill {
+  min-width: 74px;
+  height: 43px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+/* App Store Connect mixes #007aff into the glass: 90% over the light page, 85% with white over the dark one. */
+.blueGlass {
+  background: rgba(0, 122, 255, 0.9);
+  color: #d9ebff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: var(--trak-16);
+}
+
+.screen[data-theme='dark'] .blueGlass {
+  background: #268eff;
+}
+
+/* An SF Symbol's room: the width comes from the component, the height is its line. */
+.glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 1.2em;
+}
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  line-height: normal;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+  padding: 4px 24px;
+  color: var(--color-primary);
+  font-size: 20px;
+}
+
+.tabLabel {
+  font-size: 9px;
+  white-space: nowrap;
+  letter-spacing: var(--trak-9);
+}
+
+.topTabBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 43px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  line-height: normal;
+}
+
+.topTab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 6px 12px;
+  color: var(--color-primary);
+  font-size: 14px;
+  white-space: nowrap;
+  letter-spacing: var(--trak-14);
+}
+
+.sideTabs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  margin-top: auto;
+  padding: 8px 0;
+  border-radius: 999px;
+  line-height: normal;
+}
+
+.sideTab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 11px 4px;
+  color: var(--color-primary);
+  font-size: 22px;
+}
+
+.tabActive {
+  color: var(--color-sysblue);
+  font-weight: 500;
+}
+
+.tabActive::before {
+  content: '';
+  position: absolute;
+  inset: 4px -4px;
+  border-radius: 999px;
+  background: #00000014;
+}
+
+.sideTab.tabActive::before {
+  inset: -4px 4px;
+}
+
+.screen[data-theme='dark'] .tabActive::before {
+  background: #ffffff1a;
+}
+
+/* --- the chrome over each page ------------------------------------------------ */
+
+.chrome {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.content {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.content::-webkit-scrollbar {
+  display: none;
+}
+
+.tint {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 9;
+  height: var(--scroll-backdrop-height);
+  background: #ffffffd1;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+  pointer-events: none;
+}
+
+.screen[data-theme='dark'] .tint {
+  background: #000000d1;
+}
+
+.backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 8;
+  height: var(--scroll-backdrop-height);
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+  pointer-events: none;
+}
+
+.backdropFaded {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(var(--chrome-top) / 2), transparent 100%);
+  mask-image: linear-gradient(to bottom, black calc(var(--chrome-top) / 2), transparent 100%);
+}
+
+.on {
+  opacity: 1;
+}
+
+.navRow {
+  position: absolute;
+  top: var(--chrome-top);
+  right: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateY(0);
+  transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+  pointer-events: none;
+}
+
+.navEnd {
+  justify-content: flex-end;
+}
+
+.navHidden {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.navIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 43px;
+  height: 43px;
+  transform: translate(-50%, -50%);
+}
+
+.top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  padding: 0 16px 20px;
+  pointer-events: none;
+}
+
+.topRow {
+  position: relative;
+  top: var(--chrome-top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 20px 16px;
+  pointer-events: none;
+}
+
+/* The search page's tab bar is a block, so it runs as wide as it may. */
+.bottomBlock {
+  display: block;
+}
+
+.pillWrapper {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px;
+  opacity: 0;
+  transform: translateY(100%);
+  transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out;
+  pointer-events: none;
+}
+
+.pillWrapper.on {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scrolledPill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  height: 50px;
+  padding: 4px 4px 4px 20px;
+  border-radius: 999px;
+}
+
+.pillIcon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
+.pillTitle {
+  overflow: hidden;
+  color: var(--color-pill-title);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: var(--trak-13);
+}
+
+.pillGet {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 6px 24px;
+  border-radius: 999px;
+  background: #007aff;
+  color: #ffffffe6;
+  font-size: 15px;
+  white-space: nowrap;
+  letter-spacing: var(--trak-15);
+}
+
+/* iPhone Duo: the lockup that slides in at the top once the page scrolls past it. */
+.scrolledLockup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--scroll-backdrop-height);
+  padding-top: var(--chrome-top);
+  padding-right: 104px;
+  padding-left: var(--side-padding);
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+  pointer-events: none;
+}
+
+.screen[data-screen='inner'][data-orientation='portrait'] .scrolledLockup {
+  padding-right: 216px;
+  padding-left: 78px;
+}
+
+.scrolledLockup.on {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.miniIcon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.miniTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: var(--trak-16);
+}
+
+.miniGet {
+  min-width: 75px;
+  height: 45px;
+  margin-bottom: 3px;
+}
+
+.duoNavRow {
+  position: absolute;
+  top: var(--chrome-top);
+  right: 20px;
+  left: 20px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.navTrailing {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.statusPill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.statusPillGrey {
+  background: #78788033;
+}
+
+/* iPhone Duo's upright bar, centred on a line 48 points in from the right edge. */
+.sideBar {
+  position: absolute;
+  top: 0;
+  right: 48px;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: var(--chrome-top) 8px 24px;
+  transform: translateX(50%);
+  pointer-events: none;
+}
+
+/* --- the product page ---------------------------------------------------------- */
+
+.icon {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.screen[data-theme='light'] .iconBordered::after {
+  box-shadow: inset 0 0 0 1px #f0f0f0;
+}
+
+.iconPlaceholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--color-secondary);
+}
+
+.section {
+  padding-right: calc(var(--side-padding) + var(--inset-end, 0px));
+  padding-left: calc(var(--side-padding) + var(--inset-start, 0px));
+}
+
+.hero {
+  position: relative;
+}
+
+.heroFrame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.heroFlip {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  transform: scaleY(-1);
+}
+
+.heroMaterial {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 70px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1), transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent);
+  mask-image: linear-gradient(to bottom, black 75%, transparent);
+  pointer-events: none;
+}
+
+.lockupWrapper {
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+
+.screen[data-size-class='regular'] .lockupWrapper {
+  margin-bottom: 36px;
+}
+
+.lockup {
+  display: flex;
+}
+
+.sentinel {
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lockupIcon {
+  flex-shrink: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.appDetails {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin-left: 16px;
+}
+
+.screen[data-size-class='regular'] .appDetails {
+  margin-left: 28px;
+}
+
+.upperDetails {
+  flex: 1;
+}
+
+.lockupTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: calc(-0.5px + var(--trak-22));
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.screen[data-size-class='regular'] .lockupTitle {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: calc(-0.5px + var(--trak-28));
+}
+
+.lockupSubtitle {
+  color: var(--color-secondary);
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: calc(-0.05px + var(--trak-15));
+}
+
+.screen[data-size-class='regular'] .lockupSubtitle {
+  margin-top: 7px;
+  font-size: 20px;
+  line-height: 25px;
+  letter-spacing: calc(-0.05px + var(--trak-20));
+}
+
+/* The developer's name, then the subtitle three seconds later, in the same place. The line takes no height of its own. */
+.crossFade {
+  position: relative;
+}
+
+.crossFade > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity 0.5s ease-in;
+}
+
+.cta {
+  margin-top: 13px;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.scrolled .lockupIcon,
+.scrolled .cta {
+  opacity: 0;
+}
+
+.getButton {
+  display: inline-block;
+  min-width: 72px;
+  max-width: 90px;
+  height: 32px;
+  padding: 0;
+  border-radius: 32px;
+  background: var(--color-sysblue);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: calc(-0.2px + var(--trak-16));
+  text-align: center;
+  white-space: nowrap;
+}
+
+.kpiWrapper {
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kpiItem {
+  position: relative;
+}
+
+.kpiItem:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  right: 0;
+  bottom: 25%;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 8px;
+}
+
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.kpiItem:first-child .kpi {
+  padding-left: 0;
+}
+
+.kpiItem:last-child .kpi {
+  padding-right: 0;
+}
+
+.kpiBadge,
+.kpiValue,
+.kpiSub {
+  display: flex;
+  align-items: center;
+  letter-spacing: var(--trak-13);
+}
+
+.kpiBadge,
+.kpiSub {
+  max-width: 100%;
+  overflow: clip;
+  white-space: nowrap;
+}
+
+.kpiBadge {
+  height: 20px;
+  color: var(--color-kpi-badge);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--trak-11);
+}
+
+.kpiValue {
+  height: 30px;
+  color: var(--color-secondary);
+  font-family: var(--font-rounded);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.kpiSub {
+  height: 20px;
+  color: var(--color-secondary);
+  font-size: 13px;
+  font-weight: 300;
+}
+
+.dash {
+  width: 0.62em;
+  height: 0.18em;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+}
+
+.media {
+  padding-top: 9px;
+  margin-bottom: 5px;
+}
+
+.carousel {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-right: calc(var(--side-padding) + var(--inset-end, 0px));
+  padding-left: calc(var(--side-padding) + var(--inset-start, 0px));
+  scroll-padding-left: calc(var(--side-padding) + var(--inset-start, 0px));
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.mediaItem {
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  scroll-snap-align: start;
+}
+
+.platformRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: flex-start;
+  margin-top: 10px;
+  margin-bottom: 25px;
+  color: var(--color-secondary);
+  font-size: 16px;
+}
+
+.screen[data-size-class='regular'] .platformRow {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: 10px;
+}
+
+.platforms {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.platformIcons {
+  display: inline-flex;
+  gap: 8px;
+  color: var(--color-secondary);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.platformNames {
+  color: var(--color-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  letter-spacing: var(--trak-13);
+}
+
+.details {
+  margin-bottom: 30px;
+}
+
+.detailsInner {
+  padding-top: 15px;
+  border-top: 1px solid var(--color-border);
+}
+
+.screen[data-size-class='regular'] .descriptionRow {
+  display: grid;
+  grid-template-columns: 1fr 190px;
+  align-items: start;
+}
+
+/* Three lines of 15/18 body text, drawn as bars. */
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.screen[data-size-class='regular'] .description {
+  margin-bottom: 0;
+}
+
+.bar {
+  height: 12px;
+  border-radius: 5px;
+  background: var(--color-placeholder);
+}
+
+.developer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.screen[data-size-class='regular'] .developer {
+  grid-template-columns: 1fr;
+  margin-left: 30px;
+  padding-top: 19px;
+  text-align: right;
+}
+
+.developerName {
+  color: var(--color-sysblue);
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: calc(-0.2px + var(--trak-15));
+}
+
+.developerTitle {
+  color: var(--color-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: calc(-0.12px + var(--trak-13));
+}
+
+.muted {
+  color: var(--color-secondary);
+}
+
+.block {
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+/* "A Closer Look": App Store Connect's shelf of app previews ("_wrapper_1u88h_1" and its title section on iOS 26). */
+.closerLook {
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+.shelfTitle {
+  margin-bottom: 8px;
+}
+
+.blockTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 22.88px;
+  letter-spacing: calc(-0.5px + var(--trak-22));
+}
+
+.ratingsRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.bigDash {
+  width: 24.8px;
+  height: 7.2px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--color-placeholder);
+}
+
+.ratingsCount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--color-secondary);
+  font-size: 13px;
+  line-height: 13px;
+  letter-spacing: var(--trak-13);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 0;
+  font-size: 15px;
+  letter-spacing: calc(-0.2px + var(--trak-15));
+}
+
+.infoRow + .infoRow {
+  border-top: 0.5px solid var(--color-border);
+}
+
+/* --- the search page ----------------------------------------------------------- */
+
+.searchTop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: var(--chrome-top) 16px 12px;
+  pointer-events: none;
+}
+
+.searchTop::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -25px;
+  z-index: -1;
+  background: #ffffffd1;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0,
+    black calc(var(--chrome-top) / 3),
+    transparent calc(var(--chrome-top) + 43px / 2)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black 0,
+    black calc(var(--chrome-top) / 3),
+    transparent calc(var(--chrome-top) + 43px / 2)
+  );
+}
+
+.screen[data-theme='dark'] .searchTop::before {
+  background: #000000d1;
+}
+
+.searchTopDuo {
+  gap: 11px;
+}
+
+.searchTopDuo::before {
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 10%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 10%, transparent 100%);
+}
+
+.searchBlur {
+  position: absolute;
+  inset: 0 0 -25px;
+  z-index: -2;
+  -webkit-backdrop-filter: blur(2px) saturate(150%);
+  backdrop-filter: blur(2px) saturate(150%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0,
+    black calc(var(--chrome-top) + 43px / 3),
+    transparent calc(var(--chrome-top) + 43px / 2)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black 0,
+    black calc(var(--chrome-top) + 43px / 3),
+    transparent calc(var(--chrome-top) + 43px / 2)
+  );
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.searchAxisRow {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.searchBar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 43px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+
+.searchIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  font-size: 14px;
+}
+
+.searchText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 14px;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: var(--trak-14);
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  row-gap: var(--grid-row-gap);
+  padding: 0 calc(var(--grid-margin) + var(--inset-end, 0px)) var(--grid-margin)
+    calc(var(--grid-margin) + var(--inset-start, 0px));
+}
+
+.gridCentered {
+  grid-template-columns: min(100%, var(--grid-max-col-width));
+  justify-content: center;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 568px;
+}
+
+.cardHeader {
+  display: flex;
+  gap: 12px;
+}
+
+.cardIcon {
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 60px;
+  height: 60px;
+}
+
+.cardMeta {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.cardDetails {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  min-width: 0;
+}
+
+.cardName {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  letter-spacing: var(--trak-15);
+}
+
+.cardSubtitle {
+  margin-right: 10px;
+  overflow: hidden;
+  color: var(--color-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cardRating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--color-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--trak-11);
+}
+
+.cardButtonWrap {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.cardGet {
+  align-self: center;
+  min-width: 72px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: var(--color-quaternary);
+  color: var(--color-sysblue);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: normal;
+  text-align: center;
+  letter-spacing: var(--trak-15);
+}
+
+.ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  height: 14.3px;
+  margin-top: 10px;
+  overflow: hidden;
+  color: var(--color-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  letter-spacing: var(--trak-11);
+}
+
+.ribbonDeveloper {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 14.224em;
+}
+
+.ribbonName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shots {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.shotsCentered {
+  justify-content: center;
+}
+
+.searchShot {
+  flex: none;
+  overflow: hidden;
+  background: var(--color-placeholder);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 568px;
+  opacity: 0.8;
+}
+
+.skeletonHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skeletonIcon {
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 60px;
+  height: 60px;
+  border-radius: 22%;
+  background: var(--color-placeholder);
+}
+
+.skeletonMeta {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  min-width: 0;
+}
+
+.skeletonTitle {
+  grid-column: 1 / -1;
+  width: 30%;
+  height: 15px;
+  border-radius: 5px;
+  background: var(--color-placeholder);
+}
+
+.skeletonSubtitle {
+  grid-column: 1;
+  align-self: center;
+  width: 75%;
+  height: 12px;
+  border-radius: 5px;
+  background: var(--color-placeholder);
+}
+
+.skeletonRating {
+  display: flex;
+  grid-column: 1;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-placeholder);
+  font-size: 11px;
+}
+
+.skeletonButton {
+  flex-shrink: 0;
+  grid-row: 2;
+  grid-column: 2;
+  align-self: stretch;
+  width: 72px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--color-placeholder);
+}
+
+.skeletonRibbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.skeletonFirst {
+  display: inline-flex;
+  align-items: center;
+}
+
+.skeletonFirst::after {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 10px;
+  margin-left: 8px;
+  background: var(--color-quaternary);
+}
+
+.skeletonBar {
+  width: 65px;
+  height: 13px;
+  border-radius: 5px;
+  background: var(--color-placeholder);
+}
+
+.placeholder {
+  min-width: 0;
+  border: 1px solid var(--color-placeholder);
+  background: var(--color-placeholder);
+}
+
+/* The play button over an app preview, with App Store Connect's sizes and colours. */
+.playSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.playInert {
+  pointer-events: none;
+}
+
+.playCircle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding-left: 2px;
+  border-radius: 50%;
+  background: #32323280;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 2px #0000001a, 0 1px 8px #0000001f, inset 3px 3px 0.5px -3.5px #ffffffbf;
+  color: #ffffffbf;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.playCircle.playing {
+  opacity: 0;
+}
+
+.screen[data-theme='dark'] .playCircle {
+  box-shadow: 0 0 2px #0000001a, 0 1px 8px #0000001f, inset 3px 3px 0.5px -3.5px #ffffff80, inset 0 0 1px 1px #ffffff26;
+}
+
+/*
+ * WebKit, the Mac app's web view, can paint a video that is cropped to fill
+ * its box over the captions on it: an iPad set's poster of a phone recording
+ * lost its caption this way. Giving each layer after the footage its own
+ * compositing layer keeps them on top.
+ */
+.poster [data-artboard-surface] > * + * {
+  will-change: transform;
+}

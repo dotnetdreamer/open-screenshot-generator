@@ -104,15 +104,10 @@ async function uploadToAppStore(lib: PublishModule, request: HeadlessPublishRequ
   const warnings: string[] = [];
   const plan: HeadlessPlanRow[] = [];
   for (const entry of lib.planAppStoreUpload(options, warnings)) {
+    // planAppStoreUpload has already refused a set past its cap, and a
+    // Replace run that leaves a file out, the same way the upload does.
     for (const [displayType, images] of entry.groups) {
       const target = lib.APPLE_DISPLAY_TARGETS.find((item) => item.displayType === displayType)?.label ?? displayType;
-      // Apple turns down a set past its cap whatever it already holds, so a
-      // dry run says so now rather than an upload saying it later.
-      if (images.length > lib.MAX_SCREENSHOTS_PER_SET) {
-        throw new lib.StoreRejectedError(
-          `The App Store keeps at most ${lib.MAX_SCREENSHOTS_PER_SET} screenshots per size, and ${entry.set.label ?? 'this language'} has ${images.length} for ${target}. Upload fewer.`
-        );
-      }
       plan.push({ label: entry.set.label ?? 'Images', target, count: images.length, files: images.map((image) => image.fileName) });
     }
   }

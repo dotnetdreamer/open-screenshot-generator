@@ -34,6 +34,12 @@ export interface DeviceSetView {
   /** The project is already this size: the boards show as they are. */
   own: boolean;
   boards: BoardOnDevice[];
+  /**
+   * Every artboard of the project on the device, in canvas order, the ones
+   * outside the set's layouts too (a landscape screenshot, a Watch artboard),
+   * as the export and the store upload make them.
+   */
+  every: ArtboardState[];
   /** Artboards whose layout did not fit, so they are shrunk to fit instead. */
   shrunk: number;
   /** Frames that still show a phone screenshot on a tablet or a Mac. */
@@ -94,6 +100,7 @@ export function deviceSetView(
     target,
     own,
     boards,
+    every: whole,
     shrunk: boards.filter((board) => board.plan?.fellBack).length,
     phoneShots: boards.reduce((sum, board) => sum + board.frames.filter((frame) => frame.showsPhoneShot).length, 0),
     needsShots: boards.reduce((sum, board) => sum + board.frames.filter((frame) => frame.showsPhoneShot || frame.wrongShape).length, 0),

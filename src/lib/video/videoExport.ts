@@ -23,7 +23,8 @@ import type {
   VideoElementProps,
   VideoDeviceElementProps,
 } from '@/types/artboard';
-import { getDeviceDescriptor } from '@/lib/deviceRegistry';
+import { deviceScreenRectLocal } from './deviceScreen';
+import { gestureOnStoreFootage, shownPart } from '@/lib/storePreview/posterFrame';
 import { assetIdFromRef, getMediaAsset, getMediaUrl, isAssetRef, settleDuration } from '@/lib/mediaStore';
 import { ARTBOARD_BACKING, artboardBackgroundImageBox, artboardPaint, normalizeGradient } from '@/lib/artboardBackground';
 import { imageTint } from '@/lib/elementStyle';
@@ -614,6 +615,14 @@ async function seekVideo(video: HTMLVideoElement, t: number): Promise<void> {
   });
 }
 
+/**
+ * How far into an output frame a recording is read, as a share of the frame.
+ * A quarter lands inside the recording's own frame for a 30 or 60 frames a
+ * second recording, clear of both edges. The store listing's still frames
+ * read their recording the same way (useTimelineVideo.ts).
+ */
+const RECORDING_FRAME_OFFSET = 0.25;
+
 /** Source-local playback time for output time `t`: trims, then holds the last frame. */
 function sourceTimeAt(source: VideoSource, t: number): number {
   const playable = Math.max(0, source.trimEnd - source.trimStart);
@@ -875,23 +884,8 @@ function withElementTransform(
   ctx.restore();
 }
 
-// Screen rect relative to the element box — mirrors deviceChrome's
-// bezelPx()/screen style math exactly (all four insets derive from width).
-export function deviceScreenRectLocal(el: VideoDeviceElementProps) {
-  const screen = getDeviceDescriptor(el.deviceType).screen;
-  const boxW = el.size.width * (el.scale || 1);
-  const boxH = el.size.height * (el.scale || 1);
-  const padding = screen?.paddingPercent ?? { top: 3.5, right: 3.5, bottom: 3.5, left: 3.5 };
-  const px = (percent: number) => (boxW * percent) / 100;
-  return {
-    x: px(padding.left),
-    y: px(padding.top),
-    width: boxW - px(padding.left) - px(padding.right),
-    height: boxH - px(padding.top) - px(padding.bottom),
-    radius: screen ? boxW * screen.radiusFactor : boxW * 0.05,
-    ...(screen?.radiusBottomFactor !== undefined ? { radiusBottom: boxW * screen.radiusBottomFactor } : {}),
-  };
-}
+// Also importable from here, beside the drawing code that uses it.
+export { deviceScreenRectLocal };
 
 // ---------------------------------------------------------------------------
 // Encoder
@@ -1021,6 +1015,16 @@ export async function exportArtboardVideo(
       groundColour = solidGround(artboard, root);
     }
     if (settings.rawRecordingOnly) {
+      // The recording the cut plays and its own size, which the gesture
+      // hints below move with (gestureOnStoreFootage).
+      let played: { el: VideoElementProps | VideoDeviceElementProps; shape?: { width: number; height: number } } | null = null;
+      const shapeOf = (width: number, height: number) => (width > 0 && height > 0 ? { width, height } : undefined);
+      // The recording fills what the video shows of the board, and nothing
+      // more: filled to the board first, a recording already the video's
+      // shape on a board of another shape would lose its edges twice.
+      const output = { width: outW, height: outH };
+      const part = shownPart(artboard.size, output);
+      const fullBleed = { position: { x: part.x, y: part.y }, size: { width: part.width, height: part.height } };
       // First recording only, full-bleed. Guideline-2.3.4-safe output.
       for (const el of artboard.elements) {
         // A recording hidden in the Layers panel is not the one to export.
@@ -1028,8 +1032,9 @@ export async function exportArtboardVideo(
         if (el.type === 'video' && (el.mediaId || el.videoSrc)) {
           const source = await loadVideoSource(el, el.trimStart, el.trimEnd);
           if (source) {
-            layers.push({ kind: 'video', el: { ...el, position: { x: 0, y: 0 }, size: artboard.size, scale: 1, rotation: 0, borderRadius: 0, objectFit: 'cover', animation: undefined }, source });
+            layers.push({ kind: 'video', el: { ...el, ...fullBleed, scale: 1, rotation: 0, borderRadius: 0, objectFit: 'cover', animation: undefined }, source });
             keepSound(el, source);
+            played = { el, shape: shapeOf(source.video.videoWidth, source.video.videoHeight) };
             break;
           }
         }
@@ -1041,11 +1046,12 @@ export async function exportArtboardVideo(
           );
           if (source) {
             const full: VideoElementProps = {
-              id: `${el.id}_raw`, type: 'video', position: { x: 0, y: 0 }, size: artboard.size,
+              id: `${el.id}_raw`, type: 'video', ...fullBleed,
               rotation: 0, scale: 1, objectFit: 'cover',
             };
             layers.push({ kind: 'video', el: full, source });
             keepSound(el, source);
+            played = { el, shape: shapeOf(source.video.videoWidth, source.video.videoHeight) };
             break;
           }
         }
@@ -1060,11 +1066,12 @@ export async function exportArtboardVideo(
           layers.push({
             kind: 'still',
             el: {
-              id: `${el.id}_poster`, type: 'video', position: { x: 0, y: 0 },
-              size: artboard.size, rotation: 0, scale: 1, objectFit: 'cover',
+              id: `${el.id}_poster`, type: 'video', ...fullBleed,
+              rotation: 0, scale: 1, objectFit: 'cover',
             },
             image,
           });
+          played = { el, shape: shapeOf(image.naturalWidth, image.naturalHeight) };
           break;
         }
       }
@@ -1084,7 +1091,11 @@ export async function exportArtboardVideo(
           throwIfAborted(signal);
           if (el.hidden) continue;
           if (el.type === 'gesture') {
-            layers.push({ kind: 'gesture', el });
+            // On the same spot of the app as on the board, where the recording fills the frame.
+            layers.push({
+              kind: 'gesture',
+              el: played ? gestureOnStoreFootage(el, played.el, artboard.size, played.shape, output) : el,
+            });
             continue;
           }
           if (el.type !== 'text') continue;
@@ -1202,10 +1213,13 @@ export async function exportArtboardVideo(
       if (encoderError) throw encoderError;
       const t = i / fps;
 
-      // Seek every video to its frame time before drawing.
+      // Seek every video to its frame before drawing, a quarter of a frame
+      // in. At the frame's exact start, rounding in the recording's own
+      // timestamps can hand back the frame before, which shows some frames
+      // twice and skips others.
       for (const layer of layers) {
         if (layer.kind === 'video' || layer.kind === 'device-video') {
-          await seekVideo(layer.source.video, sourceTimeAt(layer.source, t));
+          await seekVideo(layer.source.video, sourceTimeAt(layer.source, t + RECORDING_FRAME_OFFSET / fps));
         }
       }
 

@@ -84,8 +84,14 @@ export interface PublishVideo {
   /** What the encoder actually produced, which Apple holds to 15-30 seconds. */
   durationSeconds: number;
   /**
-   * Poster frame, as Apple's HH:MM:SS;FF timecode. Left unset means Apple picks
-   * its own, which it takes from 5 seconds in.
+   * The PreviewType the board was encoded for (previewRenderSizeFor). The size
+   * alone can't say: an iPhone Duo preview is 886x1920 like every modern
+   * iPhone's. Absent, the set is found from the size.
+   */
+  previewType?: string;
+  /**
+   * Poster frame, as Apple's HH:MM:SS:FF timecode at 30 frames a second.
+   * Left unset means Apple picks its own, which it takes from 5 seconds in.
    */
   previewFrameTimeCode?: string;
   /** The project language this was rendered in. Absent on single-language projects. */

@@ -707,6 +707,10 @@ export interface ArtboardState {
   // recording add up to). Set from the timeline bar, and it is what both the
   // canvas player and the video export use.
   previewDurationSeconds?: number;
+  // App Preview boards: the second the App Store shows as the video's poster
+  // before it plays, set from the timeline bar. Unset means Apple's own
+  // choice, 5 seconds in. The upload sends it as the preview frame time code.
+  previewPosterSeconds?: number;
   // Language its text elements were last translated into (a code from the
   // translate dialog's list). Set only when a whole artboard translated
   // cleanly, so the next run knows what to use as the source instead of

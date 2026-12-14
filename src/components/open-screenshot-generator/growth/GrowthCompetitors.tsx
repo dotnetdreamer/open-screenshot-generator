@@ -83,7 +83,7 @@ import { localeLabel } from '@/lib/i18n/locales';
 import { cn } from '@/lib/utils';
 import type { ArtboardState } from '@/types/artboard';
 import { StaticArtboard, count3dDevices } from '../StaticArtboard';
-import { flattenBoard3d, flattenElement3d } from '../start/quickstart/deckLayout';
+import { flattenBoard3d, flattenSpill3d } from '../start/quickstart/deckLayout';
 import { EmptyState, Gated, Panel, SectionTitle, Stars, StoreImage, useGrowthView } from './GrowthShared';
 
 type Device = ShotDevice;
@@ -713,12 +713,6 @@ function ProjectBoard({ board, spill, height, fit }: { board: ArtboardState; spi
  */
 const LIVE_3D_BUDGET = 6;
 
-/** What the boards past LIVE_3D_BUDGET show of a neighbour's 3D frame, drawn flat as well. */
-function flatSpill(spill: BoardSpill): BoardSpill {
-  const flat = (copies: BoardSpill['behind']) => copies.map((copy) => ({ ...copy, element: flattenElement3d(copy.element), source: flattenElement3d(copy.source) }));
-  return { behind: flat(spill.behind), front: flat(spill.front) };
-}
-
 /** The first `limit` boards of the project row, each with what it shows of its neighbours, and whether its 3D frames are drawn flat. */
 function projectShots(boards: ArtboardState[], spill: Map<string, BoardSpill>, limit?: number): { board: ArtboardState; spill: BoardSpill; flat: boolean }[] {
   let budget = LIVE_3D_BUDGET;
@@ -729,7 +723,7 @@ function projectShots(boards: ArtboardState[], spill: Map<string, BoardSpill>, l
       budget -= cost;
       return { board, spill: boardSpill, flat: false };
     }
-    return { board: flattenBoard3d(board), spill: flatSpill(boardSpill), flat: true };
+    return { board: flattenBoard3d(board), spill: flattenSpill3d(boardSpill), flat: true };
   });
 }
 

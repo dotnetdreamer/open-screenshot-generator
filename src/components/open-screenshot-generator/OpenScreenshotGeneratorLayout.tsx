@@ -262,6 +262,7 @@ import { loadProjectTemplates } from '@/services/projectService';
 import { TEMPLATE_CATEGORIES, type TemplateCategory } from '@/lib/templateCategories';
 import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, frameTakesScreenshot, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
 import { boardsOnDevice, mirrorSetFormats, ownFormatOf, projectForDevice, projectSetFormats, type PlanCache } from '@/lib/deviceSets/sets';
+import { posterFrameTime } from '@/lib/storePreview/posterFrame';
 import { facesReady, measureText } from '@/lib/deviceSets/measure';
 import { deviceSetTarget } from '@/lib/deviceSets/targets';
 import { EveryDeviceDialog } from './devices/EveryDeviceDialog';
@@ -296,6 +297,7 @@ import { localeForAppleLocale, localeForPlayLanguage } from '@/lib/publish/store
 import { ProjectNameField } from './ProjectNameField';
 import {
   decodeDataUrl,
+  previewFrameTimeCode,
   previewRenderSizeFor,
   type PublishImage,
   type PublishVideo,
@@ -4495,6 +4497,20 @@ export function OpenScreenshotGeneratorLayout() {
     commitView(updatedArtboards);
   };
 
+  // The App Store preview's poster frame, picked in the timeline bar. The
+  // upload sends it, and null goes back to Apple's own 5 seconds in.
+  const handleSetPosterFrame = (artboardId: string, seconds: number | null) => {
+    const updatedArtboards = viewArtboards.map((ab) => {
+      if (ab.id !== artboardId) return ab;
+      if (seconds === null) {
+        const { previewPosterSeconds: _cleared, ...rest } = ab;
+        return rest;
+      }
+      return { ...ab, previewPosterSeconds: Math.max(0, seconds) };
+    });
+    commitView(updatedArtboards);
+  };
+
   // The mockup platform and canvas size drive the toolbar's format label and
   // checkmarks. Mixed projects have no active format.
   const activeDeviceFormat = useMemo(() => {
@@ -7725,7 +7741,13 @@ export function OpenScreenshotGeneratorLayout() {
 
       const videos: PublishVideo[] = [];
       const warnings: string[] = [];
+      // Stop can land between two boards, or while a finished encode's file is
+      // still being read, and nothing is handed back after it.
+      const stopIfStopped = () => {
+        if (options.signal?.aborted) throw new DOMException('The encode was stopped', 'AbortError');
+      };
       for (const [index, board] of chosen.entries()) {
+        stopIfStopped();
         // The board is almost always drawn at the project's screenshot size,
         // which is not a preview size; the encoder rescales to this one.
         const size = previewRenderSizeFor(board.size.width, board.size.height, options.platform);
@@ -7766,15 +7788,25 @@ export function OpenScreenshotGeneratorLayout() {
           });
 
           const orderPrefix = String(list.indexOf(board) + 1).padStart(orderPadWidth, '0');
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          stopIfStopped();
           videos.push({
             artboardId: board.id,
             fileName: sanitizeFileName(
               `${orderPrefix}_${board.name.replace(/\s+/g, '_')}_AppPreview.mp4`
             ),
-            bytes: new Uint8Array(await blob.arrayBuffer()),
+            bytes,
             width: size.width,
             height: size.height,
             durationSeconds,
+            // An iPhone Duo preview is 886x1920 like a large display's, so the
+            // set goes with the video rather than being read off its size.
+            previewType: size.target.previewType,
+            // The poster picked in the timeline bar, the frame the listing
+            // shows, no later than the last frame. Unset, Apple takes 5 s in.
+            ...(board.previewPosterSeconds !== undefined
+              ? { previewFrameTimeCode: previewFrameTimeCode(posterFrameTime(board, durationSeconds)) }
+              : {}),
             locale: stamp ?? undefined,
           });
           // The text kept over the footage is captured like a PNG's, so it can
@@ -14224,6 +14256,7 @@ const generateRandomProjectName = (): string => {
                 onReorderElement={handleReorderElementNextTo}
                 onSetDuration={handleSetPreviewDuration}
                 onAddSound={handleAddSound}
+                onSetPosterFrame={handleSetPosterFrame}
               />
               <Input
                 type="file"
@@ -14763,6 +14796,7 @@ const generateRandomProjectName = (): string => {
               onSelectLocale={handleSelectLocale}
               initialArtboardId={activeArtboardId}
               projectName={currentProjectName}
+              projectId={activeProjectId}
               initialMode={previewMode}
               onClose={() => setIsPreviewOpen(false)}
               onAddStoreArt={() => openCreativeDialog(true)}

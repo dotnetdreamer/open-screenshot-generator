@@ -8,6 +8,7 @@
 
 import type { ArtboardElement, ArtboardState, DeviceFrameElementProps, Size } from '@/types/artboard';
 import { isDevice3dStyle } from '@/lib/devicePerspective';
+import type { BoardSpill } from '@/lib/spanArtboards';
 
 /**
  * Every card's boards are this tall, so the deck reads as one row of cards.
@@ -135,4 +136,11 @@ export function flattenElement3d(element: ArtboardElement): ArtboardElement {
   if (element.type !== 'device') return element;
   const device = element as DeviceFrameElementProps;
   return isDevice3dStyle(device.styleType) ? { ...device, styleType: 'normal' as const } : element;
+}
+
+/** What a board drawn with flattenBoard3d shows of its neighbours' elements, their 3D frames drawn flat as well. */
+export function flattenSpill3d(spill: BoardSpill): BoardSpill {
+  const flat = (copies: BoardSpill['behind']) =>
+    copies.map((copy) => ({ ...copy, element: flattenElement3d(copy.element), source: flattenElement3d(copy.source) }));
+  return { behind: flat(spill.behind), front: flat(spill.front) };
 }

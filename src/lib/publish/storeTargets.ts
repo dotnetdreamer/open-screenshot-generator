@@ -31,6 +31,12 @@ export interface AppleDisplayTarget {
   note?: string;
 }
 
+/** The iPhone Duo's screenshot sizes, for its outer and inner display, held upright. */
+export const IPHONE_DUO_SCREENSHOT_SIZES: Array<{ width: number; height: number }> = [
+  { width: 1398, height: 2034 },
+  { width: 2007, height: 2853 },
+];
+
 /**
  * Order matters: the first entry whose sizes match wins, and 2048x2732 is
  * valid for two iPad types. The modern one is listed first on purpose.
@@ -97,6 +103,16 @@ export const APPLE_DISPLAY_TARGETS: AppleDisplayTarget[] = [
     allowRotated: true,
   },
   {
+    // Not in the API's published ScreenshotDisplayType list yet, but the API
+    // took this set and a screenshot at each size, outer and inner display,
+    // in a write test on 13 December 2026. The website names it the same way.
+    displayType: 'APP_IPHONE_DUO',
+    label: 'iPhone Duo',
+    sizes: IPHONE_DUO_SCREENSHOT_SIZES,
+    allowRotated: true,
+    note: 'Required from April 2027 for apps built with the iOS 27.1 SDK',
+  },
+  {
     displayType: 'APP_IPAD_PRO_3GEN_129',
     label: 'iPad 13-inch',
     sizes: [
@@ -142,7 +158,12 @@ export const APPLE_DISPLAY_TARGETS: AppleDisplayTarget[] = [
   {
     displayType: 'APP_WATCH_ULTRA',
     label: 'Apple Watch Ultra',
-    sizes: [{ width: 410, height: 502 }],
+    // The App Store Connect website's own size table takes the Ultra 3's
+    // 422 x 514 here too (read 13 December 2026).
+    sizes: [
+      { width: 410, height: 502 },
+      { width: 422, height: 514 },
+    ],
     allowRotated: false,
   },
   {
@@ -197,28 +218,30 @@ export function appleTargetForSize(width: number, height: number): AppleDisplayT
   return null;
 }
 
+/** Whether a size is one of the Apple Watch screenshot sizes App Store Connect takes. */
+export function isAppleWatchSize(width: number, height: number): boolean {
+  return appleTargetForSize(width, height)?.displayType.startsWith('APP_WATCH_') ?? false;
+}
+
+/** Whether a size is an iPhone Duo screenshot size, either way up. */
+export function isIphoneDuoSize(width: number, height: number): boolean {
+  return IPHONE_DUO_SCREENSHOT_SIZES.some(
+    (size) => (size.width === width && size.height === height) || (size.width === height && size.height === width)
+  );
+}
+
 /**
- * Displays on Apple's screenshot specifications page that App Store Connect
- * cannot take an upload for yet. The iPhone Duo's sizes, for its outer and
- * inner displays either way up, are listed there, but ScreenshotDisplayType
- * has no case for them, and Apple answered on its developer forums in
- * September 2026 that uploading them would come later in the year
- * (https://developer.apple.com/forums/thread/845505). A board at one of these
- * sizes is a real store screenshot that has to wait, which is a different
- * thing to tell someone than "not an App Store size". Move an entry into
- * APPLE_DISPLAY_TARGETS once its display type is published.
+ * Displays App Store Connect takes screenshots for on its website that the
+ * App Store Connect API can't upload yet. A board at one of these sizes is a
+ * real store screenshot that goes up by hand, which is a different thing to
+ * tell someone than "not an App Store size". Move an entry into
+ * APPLE_DISPLAY_TARGETS once the API takes its display type.
+ *
+ * Empty since 13 December 2026, when the iPhone Duo moved there: the API took
+ * its set (APP_IPHONE_DUO) and both of its sizes in a write test, though its
+ * published ScreenshotDisplayType list still left it out.
  */
-export const APPLE_DISPLAYS_AWAITING_UPLOAD: Array<Omit<AppleDisplayTarget, 'displayType'>> = [
-  {
-    label: 'iPhone Duo',
-    sizes: [
-      { width: 1398, height: 2034 },
-      { width: 2007, height: 2853 },
-    ],
-    allowRotated: true,
-    note: 'Required from April 2027 for apps built with the iOS 27.1 SDK',
-  },
-];
+export const APPLE_DISPLAYS_AWAITING_UPLOAD: Array<Omit<AppleDisplayTarget, 'displayType'>> = [];
 
 /** The display Apple lists a pixel size for but App Store Connect cannot take yet, or null. */
 export function appleDisplayAwaitingUpload(width: number, height: number): Omit<AppleDisplayTarget, 'displayType'> | null {
@@ -254,18 +277,82 @@ export function missesRequiredIphoneSlot(sizes: ReadonlyArray<{ width: number; h
   return iphone;
 }
 
+/** The App Store devices an upload size in the publish dialog is made for. */
+export type AppleUploadDevice = 'iphone' | 'ipad';
+
+/** A board as the upload sorts it: its size, and whether it goes up as an App Preview. */
+export interface AppleUploadBoard {
+  width: number;
+  height: number;
+  /** A recording, which also counts as its device at an App Preview size. */
+  video?: boolean;
+}
+
+/**
+ * Which device a board at this size goes up for: an iPhone, an iPad, another
+ * Apple display with a set of its own (Watch, Mac, Apple TV, Vision Pro,
+ * iPhone Duo), or null for a size the App Store takes for nothing. A
+ * recording at an App Preview size counts as the device that preview is for,
+ * so the iPad preset's 1200x1600 is an iPad board.
+ */
+export function appleDeviceKind(width: number, height: number, video = false): AppleUploadDevice | 'other' | null {
+  const type = appleTargetForSize(width, height)?.displayType;
+  if (!type) {
+    if (appleDisplayAwaitingUpload(width, height)) return 'other';
+    const preview = video ? applePreviewTargetForSize(width, height, 'IOS') : null;
+    if (!preview) return null;
+    if (preview.previewType === 'IPHONE_DUO') return 'other';
+    return preview.previewType.startsWith('IPAD_') ? 'ipad' : 'iphone';
+  }
+  if (type === 'APP_IPHONE_DUO') return 'other';
+  if (type.startsWith('APP_IPHONE_')) return 'iphone';
+  if (type.startsWith('APP_IPAD_')) return 'ipad';
+  return 'other';
+}
+
+/** The device a publish dialog size is for, by its device format id, or null for a Google Play size. */
+export function appleUploadDevice(formatId: string): AppleUploadDevice | null {
+  if (formatId === 'ios' || formatId === 'ios-large') return 'iphone';
+  if (formatId === 'ipad-pro-13' || formatId === 'ipad-11') return 'ipad';
+  return null;
+}
+
+/**
+ * Whether the upload size picked for `device` is the size a board goes up at.
+ * It turns the boards of that device into it, and boards at a size the App
+ * Store takes for nothing. A board for another device keeps its own size and
+ * goes up in its own set: an iPad, Watch, Mac or iPhone Duo board is never
+ * made into an iPhone screenshot. The one exception is a project with no
+ * boards for the picked device, whose iPhone boards become iPad ones or the
+ * other way round, which is how one device's set is made from another's.
+ * `projectSizes` are the sizes of every board the dialog offers.
+ */
+export function uploadSizeApplies(
+  board: AppleUploadBoard,
+  device: AppleUploadDevice,
+  projectSizes: ReadonlyArray<AppleUploadBoard>
+): boolean {
+  const kind = appleDeviceKind(board.width, board.height, board.video);
+  if (kind === null || kind === device) return true;
+  if (kind === 'other') return false;
+  return !projectSizes.some((size) => appleDeviceKind(size.width, size.height, size.video) === device);
+}
+
 /**
  * The size the publish dialog starts on for an App Store upload. iPhone boards
  * at a size Apple does not require go up at the required one, so the listing
- * can be submitted; everything else goes up as it is. `deviceFormat` is what
- * detectArtboardsFormat reports for the boards.
+ * can be submitted; everything else goes up as it is (uploadSizeApplies).
+ * `deviceFormat` is what detectArtboardsFormat reports for the boards. A
+ * project whose only iPhone screenshots are iPhone Duo ones has nothing that
+ * size would change, so it starts on the canvas size.
  */
 export function defaultAppStoreUploadSize(
   screenshotSizes: ReadonlyArray<{ width: number; height: number }>,
   deviceFormat: string | null
 ): 'ios' | 'current' {
   const iphone = deviceFormat === null || deviceFormat === 'ios' || deviceFormat === 'ios-large';
-  return iphone && missesRequiredIphoneSlot(screenshotSizes) ? 'ios' : 'current';
+  if (!iphone || !missesRequiredIphoneSlot(screenshotSizes)) return 'current';
+  return screenshotSizes.some((size) => appleDeviceKind(size.width, size.height) === 'iphone') ? 'ios' : 'current';
 }
 
 /** Every size Apple would have accepted, for the "this will not upload" hint. */
@@ -377,6 +464,17 @@ export const APPLE_PREVIEW_TARGETS: ApplePreviewTarget[] = [
     platform: 'IOS',
   },
   {
+    // After the other 886x1920 types, so a video found by its size alone goes
+    // to the large display. Only an iPhone Duo board is sent here
+    // (previewRenderSizeFor). The API took this type in a write test on 13
+    // December 2026, and the website's own table takes 886x1920 for it.
+    previewType: 'IPHONE_DUO',
+    label: 'iPhone Duo',
+    sizes: [{ width: 886, height: 1920 }],
+    allowRotated: true,
+    platform: 'IOS',
+  },
+  {
     previewType: 'IPAD_PRO_3GEN_129',
     label: 'iPad 13-inch',
     sizes: [{ width: 1200, height: 1600 }],
@@ -451,6 +549,33 @@ export const PREVIEW_MAX_BYTES = 500 * 1024 * 1024;
 export const MAX_PREVIEWS_PER_SET = 3;
 
 /**
+ * Where the App Preview frame that shows second `seconds` starts, at the 30
+ * frames a second the encoder writes. The encoder draws frame n at n / 30, so
+ * this is the second it draws that frame at. The small allowance keeps a
+ * second that is already a frame's start, such as 92 / 30, from landing on
+ * the frame before through rounding.
+ */
+export function previewFrameStart(seconds: number): number {
+  return Math.max(0, Math.floor(seconds * PREVIEW_MAX_FPS + 1e-6)) / PREVIEW_MAX_FPS;
+}
+
+/**
+ * A second of an App Preview as Apple's preview frame time code, HH:MM:SS:FF
+ * at the 30 frames a second the encoder writes: the frame that shows that
+ * second, never the next one, which a scene change can make a different
+ * picture. Apple took "00:00:05:00" in a test upload on 13 December 2026 and
+ * stored the frame after it, 05:01.
+ */
+export function previewFrameTimeCode(seconds: number): string {
+  const frames = Math.round(previewFrameStart(seconds) * PREVIEW_MAX_FPS);
+  const two = (value: number) => String(value).padStart(2, '0');
+  const hours = Math.floor(frames / (3600 * PREVIEW_MAX_FPS));
+  const minutes = Math.floor(frames / (60 * PREVIEW_MAX_FPS)) % 60;
+  const wholeSeconds = Math.floor(frames / PREVIEW_MAX_FPS) % 60;
+  return `${two(hours)}:${two(minutes)}:${two(wholeSeconds)}:${two(frames % PREVIEW_MAX_FPS)}`;
+}
+
+/**
  * The preview type a pixel size belongs to, or null when Apple takes none.
  *
  * `platform` narrows the table to the version being published to. Without it
@@ -518,15 +643,26 @@ export function nearestApplePreviewSizes(
  * project uses — and 1290x2796 is not an App Preview size at all. The encoder
  * rescales, so this only has to answer which accepted size to rescale to: same
  * orientation as the board, closest aspect among the sizes this platform takes.
+ *
+ * An iPhone Duo board is the exception. Its shape is closer to an iPad's, but
+ * Apple takes the standard iPhone size for Duo previews, 886 x 1920 either
+ * way up (App preview specifications), in the Duo's own set. It never goes
+ * into an iPad set, and no other board goes into the Duo's.
+ *
+ * An Apple Watch board gets none. Apple takes no previews for Apple Watch,
+ * and the nearest shape is an iPad's, where an upload set to replace would
+ * delete the iPad previews.
  */
 export function previewRenderSizeFor(
   width: number,
   height: number,
   platform?: string | null
 ): { width: number; height: number; target: ApplePreviewTarget } | null {
+  if (isAppleWatchSize(width, height)) return null;
   const portrait = height >= width;
+  const duo = isIphoneDuoSize(width, height);
   const candidates = APPLE_PREVIEW_TARGETS.filter(
-    (target) => !platform || target.platform === platform
+    (target) => (!platform || target.platform === platform) && duo === (target.previewType === 'IPHONE_DUO')
   ).flatMap((target) =>
     target.sizes.map((size) => {
       const rotate = target.allowRotated && portrait !== size.height >= size.width;

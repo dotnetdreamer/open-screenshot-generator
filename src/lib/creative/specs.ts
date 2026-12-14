@@ -13,15 +13,16 @@
  *     Sketch file and all three Photoshop files agree to the pixel. It is the
  *     part that survives on every device and orientation, which makes it far
  *     smaller than what an iPhone shows.
- *   - The iPhone windows (IPHONE_WINDOW_ASPECT, the header buttons): measured
- *     off App Store Connect's own iPhone preview, in the screenshots posted to
- *     issue #46 on 8 November 2026. The search art in them looks like one of
- *     this editor's designs, so it was rebuilt and its layers placed against
- *     what the preview showed of them. The project was not to hand, and
- *     nothing says no layer had been moved, so where the layers sat is
- *     inferred. Two other developers who measured the same preview report the
- *     same header crop. Apple publishes no crop numbers and calls its preview
- *     a reference, so these are close, not exact.
+ *   - The iPhone windows (IPHONE_WINDOW_ASPECT, the header buttons): read
+ *     off the Device Preview in App Store Connect on 13 December 2026, from
+ *     the sizes its page lays out, then checked by uploading a test header and
+ *     search art made in this editor to a draft version and measuring what the
+ *     preview showed of them. Apple publishes no crop numbers, so these are
+ *     what App Store Connect draws.
+ *   - The universal image's cut for each placement (UNIVERSAL_BAND): read
+ *     from the same preview's script, which asks Apple's image server for the
+ *     "UAS.ApGCL01" crop of it, then measured by asking that server for the
+ *     crop of three pictures of different sizes in six shapes.
  *     The device renders on Apple's "App Store asset best practices" page show
  *     a far tighter crop, about the width of the safe area, which the preview
  *     does not bear out.
@@ -74,7 +75,8 @@ export const CREATIVE_ASSETS: readonly CreativeAssetSpec[] = [
     height: 1646,
     safe: { x: 1097, y: 493, width: 1646, height: 661 },
     placements: ['header'],
-    imageFormats: ['PNG', 'JPEG'],
+    // App Store Connect's header picker takes PNG images, and video.
+    imageFormats: ['PNG'],
     video: { width: 3840, height: 1646, minSeconds: 5, maxSeconds: 30, fps: [30, 60] },
     fileTag: 'AppStore_Header',
     presetId: 'appstore-header',
@@ -205,28 +207,63 @@ export function safeAreaFor(board: Pick<ArtboardState, 'creativeAsset' | 'size'>
   return scaleRect(spec.safe, spec, board.size);
 }
 
+/** The biggest rect of a shape, width over height, that fits in `region`, centred in it. */
+function centredIn(region: PixelRect, aspect: number): PixelRect {
+  if (region.width > region.height * aspect) {
+    const width = region.height * aspect;
+    return { x: region.x + (region.width - width) / 2, y: region.y, width, height: region.height };
+  }
+  const height = region.width / aspect;
+  return { x: region.x, y: region.y + (region.height - height) / 2, width: region.width, height };
+}
+
+/**
+ * The part of a universal image App Store Connect keeps, at Apple's size: a
+ * band from 416 pixels below the top to 1085 pixels above the bottom, the
+ * full width. That is the safe area with 244 pixels to spare above and below
+ * it. Each placement then gets the biggest cut of its shape from the middle
+ * of the band (UNIVERSAL_ASPECT).
+ */
+export const UNIVERSAL_BAND = { top: 416, bottom: 1085, imageHeight: 2950 };
+
+/** The shape of the picture each placement gets from a universal image: a 2950:900 strip for the header, 3:2 for search. */
+export const UNIVERSAL_ASPECT: Record<CreativePlacement, number> = { header: 2950 / 900, search: 3 / 2 };
+
+/**
+ * The part of an artboard that App Store Connect turns into a placement's
+ * picture: all of header or search art, and a cut of a universal image. Every
+ * device fills its box with that picture. A universal board of another size
+ * has the band scaled with it.
+ */
+export function placementCropFor(board: Pick<ArtboardState, 'creativeAsset' | 'size'>, placement: CreativePlacement): PixelRect {
+  const whole = { x: 0, y: 0, width: board.size.width, height: board.size.height };
+  if (board.creativeAsset !== 'universal') return whole;
+  const scale = board.size.height / UNIVERSAL_BAND.imageHeight;
+  const band = {
+    x: 0,
+    y: UNIVERSAL_BAND.top * scale,
+    width: board.size.width,
+    height: board.size.height - (UNIVERSAL_BAND.top + UNIVERSAL_BAND.bottom) * scale,
+  };
+  return centredIn(band, UNIVERSAL_ASPECT[placement]);
+}
+
 /**
  * The window an iPhone shows each placement through, as width over height.
- * The art fills the window. Art wider than the window loses its two sides
- * evenly. Art taller than it loses its bottom, because the window keeps the
- * top of the art: measured on the search card, and taken to hold for a
- * universal image in the header.
+ * The placement's picture fills the window and is centred in it: a picture
+ * wider than the window loses its two sides evenly, and one taller than it
+ * loses its top and bottom evenly.
  *
- * So an iPhone shows a header's full height and about 84% of its width, and
- * the whole width of search art down to about 84% of its height. The header
- * window starts under the status bar, and the page fills the strip above it
- * with the colour of the art's top edge.
+ * The header window is 393 by 200 points, so an iPhone shows a header's full
+ * height and about 84% of its width. Search art is shown whole, at 3:2. Above
+ * the header, behind the status bar and the buttons, App Store Connect draws a
+ * 60 point mirror image of the art's top edge.
  */
-export const IPHONE_WINDOW_ASPECT: Record<CreativePlacement, number> = { header: 1.95, search: 1.79 };
+export const IPHONE_WINDOW_ASPECT: Record<CreativePlacement, number> = { header: 393 / 200, search: 3 / 2 };
 
-/** The part of an artboard of `size` that an iPhone shows in one placement. */
-function iphoneWindow(size: Size, placement: CreativePlacement): PixelRect {
-  const aspect = IPHONE_WINDOW_ASPECT[placement];
-  if (size.width > size.height * aspect) {
-    const width = size.height * aspect;
-    return { x: (size.width - width) / 2, y: 0, width, height: size.height };
-  }
-  return { x: 0, y: 0, width: size.width, height: size.width / aspect };
+/** The part of an artboard that an iPhone shows in one placement. */
+function iphoneWindow(board: Pick<ArtboardState, 'creativeAsset' | 'size'>, placement: CreativePlacement): PixelRect {
+  return centredIn(placementCropFor(board, placement), IPHONE_WINDOW_ASPECT[placement]);
 }
 
 /** What an iPhone shows of this artboard in one placement, or null if it does not fill it. */
@@ -236,7 +273,7 @@ export function iphoneCropFor(
 ): PixelRect | null {
   if (!isCreativeAssetKind(board.creativeAsset)) return null;
   if (!creativeSpec(board.creativeAsset).placements.includes(placement)) return null;
-  return iphoneWindow(board.size, placement);
+  return iphoneWindow(board, placement);
 }
 
 /**
@@ -248,7 +285,7 @@ export function iphoneAreaFor(board: Pick<ArtboardState, 'creativeAsset' | 'size
   if (!isCreativeAssetKind(board.creativeAsset)) return null;
   let area: PixelRect | null = null;
   for (const placement of creativeSpec(board.creativeAsset).placements) {
-    const crop = iphoneWindow(board.size, placement);
+    const crop = iphoneWindow(board, placement);
     if (!area) {
       area = crop;
       continue;
@@ -290,9 +327,9 @@ export function creativeSummary(
 }
 
 /**
- * How wide each placement is on the phone the store preview draws, an iPhone 16
- * Pro: the header runs edge to edge, the search card sits inside the page
- * margins.
+ * How wide each placement is on the 393 point iPhone that App Store Connect
+ * previews: the header runs edge to edge, the search card sits inside the
+ * 20 point page margins.
  */
 export const IPHONE_PLACEMENT_POINTS: Record<CreativePlacement, number> = { header: 393, search: 353 };
 
@@ -302,8 +339,8 @@ export const IPHONE_PLACEMENT_POINTS: Record<CreativePlacement, number> = { head
  * preview draws them. Both sit well clear of the art safe area.
  */
 export const IPHONE_HEADER_BUTTONS_POINTS: readonly PixelRect[] = [
-  { x: 14, y: 1, width: 49, height: 49 },
-  { x: 330, y: 1, width: 49, height: 49 },
+  { x: 16, y: 1, width: 48, height: 48 },
+  { x: 329, y: 1, width: 48, height: 48 },
 ];
 
 /** The header buttons over this artboard, in artboard pixels. Empty when it is never a header. */

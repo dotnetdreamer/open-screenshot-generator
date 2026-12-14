@@ -5,6 +5,7 @@ import { test, expect } from '../fixtures/test';
 import type { TauriHarness } from '../fixtures/tauri';
 import { put, readProjects, waitForProject } from '../fixtures/db';
 import { expectBoardSize } from '../helpers/canvas';
+import { TEST_ACCOUNT_RULES, TEST_APP, TEST_KEY } from '../helpers/growth';
 import type { Editor } from '../helpers/editor';
 
 /**
@@ -143,7 +144,7 @@ test.describe('the export dialog', () => {
     await expect(app.exportDialog.getByText('Upload 1290×2796 images to "iPhone with Dynamic Island (large display)" in App Store Connect', { exact: true })).toBeVisible();
   });
 
-  test('an iPhone Duo canvas says App Store Connect cannot take its screenshots yet', async ({ app, page }) => {
+  test("an iPhone Duo canvas names the iPhone Duo's own App Store Connect set", async ({ app }) => {
     await app.startBlankProject();
     await app.canvasSizeButton.click();
     await expect(app.canvasSizeDialog).toBeVisible();
@@ -152,9 +153,11 @@ test.describe('the export dialog', () => {
     await expect(app.canvasSizeDialog).toBeHidden();
     await app.openExportDialog();
 
-    // Apple lists the size, but no upload slot takes it yet: say that, and name no slot.
-    await expect(app.exportDialog.getByText('App Store Connect takes no iPhone Duo screenshots yet', { exact: true })).toBeVisible();
-    await expect(app.exportDialog.getByText(/^Upload \d+×\d+ images to /)).toHaveCount(0);
+    // The App Store Connect API took an iPhone Duo set in a write test, so the upload goes there.
+    await expect(
+      app.exportDialog.getByText('Upload 2007×2853 images to "iPhone Duo" in App Store Connect', { exact: true })
+    ).toBeVisible();
+    await expect(app.exportDialog.getByText(/on the App Store Connect website/)).toHaveCount(0);
   });
 
   test('a Google Play foldable canvas says its screenshots go in Play Console', async ({ app, page }) => {
@@ -972,5 +975,909 @@ test.describe('uploading to a store instead', () => {
       await expect(publish.getByRole('button', { name: /Get the desktop app/ })).toBeVisible();
       await expect(page.locator('#asc-issuer')).toHaveCount(0);
     }
+  });
+
+  test('a recording on an Apple Watch artboard is not uploaded as an iPad preview', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'the web build cannot upload, so it lists no artboards');
+    // Apple takes no Watch previews. The nearest video shape is an iPad's, and
+    // an upload set to replace would delete the iPad previews there.
+    const size = { width: 422, height: 514 };
+    const watchBoard = (name: string, footage: boolean) => ({
+      id: name.toLowerCase().replace(' ', '-'),
+      name,
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#225533',
+      ...(footage ? { previewDurationSeconds: 20 } : {}),
+      elements: footage
+        ? [{ id: 'footage', name: 'Footage', type: 'video', mediaId: 'watch-clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }]
+        : [],
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: 'offline', keyId: 'LOCAL-TEST', privateKey: 'invalid' } })
+      )
+    );
+    await app.waitForStartDialogReady();
+    await put(page, 'projects', {
+      id: 'watch-upload',
+      name: 'Watch upload',
+      timestamp: new Date(Date.UTC(2026, 11, 13, 9)),
+      projectData: [watchBoard('Watch still', false), watchBoard('Watch recording', true)],
+    });
+    await app.goto('/?projectId=watch-upload');
+    await expect(app.artboards).toHaveCount(2);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    const recording = publish.locator('li').filter({ hasText: 'Watch recording' });
+    await expect(recording).toContainText('The App Store takes no App Previews for Apple Watch');
+    await expect(recording).not.toContainText('iPad');
+    await expect(publish.locator('li').filter({ hasText: 'Watch still' })).toContainText('422x514');
+  });
+
+  test('an upload at the iPhone size keeps the iPad, Watch and iPhone Duo artboards at their own sizes', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'the web build cannot upload, so it lists no artboards');
+    const board = (name: string, size: { width: number; height: number }, footage = false) => ({
+      id: name.toLowerCase().replace(/ /g, '-'),
+      name,
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#225533',
+      ...(footage ? { previewDurationSeconds: 20 } : {}),
+      elements: footage
+        ? [{ id: `${name}-footage`, name: 'Footage', type: 'video', mediaId: 'fold-clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }]
+        : [],
+    });
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: 'offline', keyId: 'LOCAL-TEST', privateKey: 'invalid' } })
+      )
+    );
+    await app.waitForStartDialogReady();
+    const fold = { width: 2007, height: 2853 };
+    await put(page, 'projects', {
+      id: 'mixed-upload',
+      name: 'Mixed upload',
+      timestamp: new Date(Date.UTC(2026, 11, 13, 9)),
+      projectData: [
+        board('Phone shot', { width: 1320, height: 2868 }),
+        board('Pad shot', { width: 2064, height: 2752 }),
+        board('Watch shot', { width: 422, height: 514 }),
+        board('Fold shot', fold),
+        board('Fold recording', fold, true),
+      ],
+    });
+    await app.goto('/?projectId=mixed-upload');
+    await expect(app.artboards).toHaveCount(5);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    // The project has no 6.3-inch set, which App Store Connect needs, so the
+    // upload starts on it: only the iPhone artboard is laid out again.
+    await expect(row('Phone shot')).toContainText('1206x2622');
+    await expect(row('Pad shot')).toContainText('2064x2752');
+    await expect(row('Watch shot')).toContainText('422x514');
+    await expect(row('Fold shot')).toContainText('2007x2853, iPhone Duo');
+    await expect(row('Fold shot')).not.toContainText('website');
+    await expect(row('Fold recording')).toContainText('886x1920, iPhone Duo App Preview');
+  });
+
+  /** A plain board as a stored project holds it, with a recording when `footage` is set. */
+  const uploadBoard = (name: string, size: { width: number; height: number }, footage = false) => ({
+    id: name.toLowerCase().replace(/ /g, '-'),
+    name,
+    size,
+    position: { x: 50, y: 50 },
+    zoom: 1,
+    backgroundType: 'solid',
+    backgroundColor: '#225533',
+    ...(footage ? { previewDurationSeconds: 20 } : {}),
+    elements: footage
+      ? [{ id: `${name}-footage`, name: 'Footage', type: 'video', mediaId: 'clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }]
+      : [],
+  });
+
+  /** The publish dialog on a stored project, with a key in place so it lists the artboards. */
+  async function publishRows(app: Editor, page: Page, id: string, boards: unknown[]) {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: 'offline', keyId: 'LOCAL-TEST', privateKey: 'invalid' } })
+      )
+    );
+    await app.waitForStartDialogReady();
+    await put(page, 'projects', { id, name: id, timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: boards });
+    await app.goto(`/?projectId=${id}`);
+    await expect(app.artboards).toHaveCount(boards.length);
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    return publish;
+  }
+
+  test('an iPad App Preview and a landscape screenshot keep their shape when iPhones go up at 6.3 inches', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'the web build cannot upload, so it lists no artboards');
+    const publish = await publishRows(app, page, 'shapes-upload', [
+      uploadBoard('Phone shot', { width: 1290, height: 2796 }),
+      uploadBoard('Pad shot', { width: 2064, height: 2752 }),
+      uploadBoard('Pad preview', { width: 1200, height: 1600 }, true),
+      uploadBoard('Landscape game', { width: 2796, height: 1290 }),
+    ]);
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row('Phone shot')).toContainText('1206x2622, iPhone with Dynamic Island (medium display)');
+    await expect(row('Pad shot')).toContainText('2064x2752, iPad 13-inch');
+    // The iPad App Preview size, which no screenshot has, is still the iPad's.
+    await expect(row('Pad preview')).toContainText('1200x1600, iPad 13-inch App Preview');
+    // On its side, at the 6.3-inch landscape size, not shrunk into an upright one.
+    await expect(row('Landscape game')).toContainText('2622x1206, iPhone with Dynamic Island (medium display)');
+    await expect(publish.locator('[data-overfull-set]')).toHaveCount(0);
+  });
+
+  test("a game's landscape screenshot and recording go up on their side when iPhones go up at 6.3 inches", async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'the web build cannot upload, so it lists no artboards');
+    // 2208 x 1242 is the iPhone 5.5-inch landscape size. Neither has a frame
+    // on it: it is the game itself, and upright its sides would be cut off.
+    const size = { width: 2208, height: 1242 };
+    const publish = await publishRows(app, page, 'game-upload', [uploadBoard('Landscape clip', size, true), uploadBoard('Wide shot', size)]);
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row('Landscape clip')).toContainText('1920x886, iPhone with Dynamic Island (large display) App Preview');
+    await expect(row('Wide shot')).toContainText('2622x1206, iPhone with Dynamic Island (medium display)');
+  });
+
+  test('more screenshots than one App Store set holds are named before the upload, and unticking one clears it', async ({ app, page, isDesktop }) => {
+    test.skip(!isDesktop, 'the web build cannot upload, so it lists no artboards');
+    const boards = Array.from({ length: 11 }, (_, i) => uploadBoard(`Shot ${i + 1}`, { width: 1206, height: 2622 }));
+    const publish = await publishRows(app, page, 'overfull-upload', boards);
+    const warning = publish.locator('[data-overfull-set]');
+    await expect(warning).toHaveText('iPhone with Dynamic Island (medium display) holds 10 screenshots and 11 are ticked. Untick 1');
+    await publish.locator('li').filter({ has: page.getByText('Shot 11', { exact: true }) }).getByRole('checkbox').click();
+    await expect(warning).toHaveCount(0);
+  });
+});
+
+test.describe('replacing what App Store Connect holds', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  test.use({
+    tauriConfig: {
+      http: [
+        ...TEST_ACCOUNT_RULES,
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: JSON.stringify({
+            data: [{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }],
+            links: {},
+          }),
+        },
+        {
+          match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+          body: JSON.stringify({
+            data: [
+              { id: 'loc-en', type: 'appStoreVersionLocalizations', attributes: { locale: 'en-US' } },
+              { id: 'loc-de', type: 'appStoreVersionLocalizations', attributes: { locale: 'de-DE' } },
+            ],
+            links: {},
+          }),
+        },
+      ],
+    },
+  });
+
+  test('a German recording too short for the App Store keeps Replace from starting, and nothing is encoded or sent', async ({ app, page }) => {
+    await page.addInitScript((key) => {
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: '69a6de70-0000-47e3-e053-5b8c7c11a4d1', keyId: 'ABCD123456', privateKey: key } })
+      );
+    }, TEST_KEY);
+    await app.waitForStartDialogReady();
+    // Two App Previews as long as their recordings, 20 seconds. German's
+    // first recording runs 10.
+    const size = { width: 1206, height: 2622 };
+    const clip = (name: string) => ({
+      id: name.toLowerCase().replace(/ /g, '-'),
+      name,
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#225533',
+      elements: [{ id: `${name}-footage`, name: 'Footage', type: 'video', mediaId: 'clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }],
+    });
+    const first = clip('First clip');
+    const clipKeys = ['naturalVideoWidth', 'naturalVideoHeight', 'durationSeconds', 'trimStart', 'trimEnd', 'keepAudio', 'videoSrc'];
+    Object.assign(first, {
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: {
+        'de-DE': { 'First clip-footage': { ...Object.fromEntries(clipKeys.map((key) => [key, null])), mediaId: 'clip-de', durationSeconds: 10, detached: clipKeys } },
+      },
+    });
+    await put(page, 'projects', { id: 'replace-short', name: 'Replace short', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [first, clip('Second clip')] });
+    await app.goto('/?projectId=replace-short');
+    await expect(app.artboards).toHaveCount(2);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    const upload = publish.getByRole('button', { name: /^Upload \d+$/ });
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish).toContainText('the screenshots and App Previews currently on this version are deleted first');
+
+    // English is fine, so the row is too. The German recording is what stops it.
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText(
+      'Replace needs every ticked artboard to go up, and "First clip" runs 10s in Deutsch (de-DE). Change its length, untick it or turn off Replace'
+    );
+    await expect(upload).toBeDisabled();
+    // Off, the German one is left out with a note and the rest go up.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+    // App Store Connect was only read: no set was asked for, nothing deleted or reserved.
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.map(
+        (request) => `${request.method} ${request.url}`
+      )
+    );
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+    expect(sent.filter((line) => /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews/.test(line))).toEqual([]);
+  });
+
+  test('a recording that could not be encoded stops the run before anything is sent', async ({ app, page }) => {
+    await page.addInitScript((key) => {
+      localStorage.setItem(
+        'open-screenshot-generator.store-credentials',
+        JSON.stringify({ appstore: { issuerId: '69a6de70-0000-47e3-e053-5b8c7c11a4d1', keyId: 'ABCD123456', privateKey: key } })
+      );
+    }, TEST_KEY);
+    await app.waitForStartDialogReady();
+    // A screenshot that goes up, and a recording this device doesn't hold,
+    // which the encoder can't read.
+    const size = { width: 1206, height: 2622 };
+    const plain = { position: { x: 50, y: 50 }, zoom: 1, backgroundType: 'solid', backgroundColor: '#225533', size };
+    const shot = { ...plain, id: 'shot', name: 'Shot', elements: [] };
+    const clip = {
+      ...plain,
+      id: 'clip',
+      name: 'Clip',
+      previewDurationSeconds: 20,
+      elements: [{ id: 'footage', name: 'Footage', type: 'video', mediaId: 'not-here', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1 }],
+    };
+    await put(page, 'projects', { id: 'replace-lost', name: 'Replace lost', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [shot, clip] });
+    await app.goto('/?projectId=replace-lost');
+    await expect(app.artboards).toHaveCount(2);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload \d+$/ });
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await upload.click();
+
+    await expect(publish).toContainText('"Clip" could not be encoded');
+    await expect(publish).toContainText('With Replace on, every artboard has to go up, since the old files are deleted first. Try again or turn off Replace. Nothing in App Store Connect was changed.');
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.map(
+        (request) => `${request.method} ${request.url}`
+      )
+    );
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+    expect(sent.filter((line) => /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews/.test(line))).toEqual([]);
+  });
+
+  /** A board with a recording as a stored project holds it: a media row that is never read, or a real clip. */
+  const recordingAt = (name: string, size: { width: number; height: number }, extra: Record<string, unknown> = {}, footage: Record<string, unknown> = {}) => ({
+    id: name.toLowerCase().replace(/ /g, '-'),
+    name,
+    size,
+    position: { x: 50, y: 50 },
+    zoom: 1,
+    backgroundType: 'solid',
+    backgroundColor: '#225533',
+    ...extra,
+    elements: [{ id: `${name}-footage`, name: 'Footage', type: 'video', mediaId: 'clip', durationSeconds: 20, size, position: { x: 0, y: 0 }, rotation: 0, scale: 1, ...footage }],
+  });
+
+  async function openPublish(app: Editor, page: Page, id: string, boards: unknown[]) {
+    await put(page, 'projects', { id, name: id, timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: boards });
+    await app.goto(`/?projectId=${id}`);
+    await expect(app.artboards).toHaveCount(boards.length);
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await expect(publish.getByText(/measuring/i)).toHaveCount(0);
+    return publish;
+  }
+
+  test('a ticked recording too short for the App Store keeps Replace from starting, until it is unticked', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 2064, height: 2752 };
+    const publish = await openPublish(app, page, 'replace-ticked', [
+      recordingAt('Short clip', size, { previewDurationSeconds: 10 }),
+      recordingAt('Long clip', size, { previewDurationSeconds: 15 }),
+    ]);
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    // Off, the short one is named and left out, and the other goes up.
+    await expect(row('Short clip')).toContainText('Runs 10s. Apple takes App Previews between 15 and 30 seconds');
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await expect(upload).toHaveText(/Upload 1$/);
+
+    // On, the old App Previews would go and only one would take their place.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveText('Replace needs every ticked artboard to go up. Untick "Short clip" or turn off Replace');
+    await expect(upload).toBeDisabled();
+    await expect(publish).toContainText('Nothing is deleted until every ticked artboard passes the checks here, but Apple can still turn a file down after that');
+
+    // Unticked on purpose, the rest can replace what is there.
+    await row('Short clip').getByRole('checkbox').click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+
+  test("with the German listing picked, the rows are about German's recordings, and a short English one doesn't hold it back", async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    // English's first recording runs 10 seconds, German's own 20.
+    const first = recordingAt('First clip', size, {}, { durationSeconds: 10 });
+    const clipKeys = ['naturalVideoWidth', 'naturalVideoHeight', 'durationSeconds', 'trimStart', 'trimEnd', 'keepAudio', 'videoSrc'];
+    Object.assign(first, {
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: {
+        'de-DE': { 'First clip-footage': { ...Object.fromEntries(clipKeys.map((key) => [key, null])), mediaId: 'clip-de', durationSeconds: 20, detached: clipKeys } },
+      },
+    });
+    const publish = await openPublish(app, page, 'german-rows', [first, recordingAt('Second clip', size)]);
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row('First clip')).toContainText('Runs 10s. Apple takes App Previews between 15 and 30 seconds', { timeout: 15_000 });
+    await expect(upload).toHaveText(/Upload 1$/);
+
+    const language = publish.getByRole('combobox').nth(2);
+    await language.click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(row('First clip')).toContainText('886x1920, iPhone with Dynamic Island (large display) App Preview, 20s');
+    await expect(row('First clip')).not.toContainText('Runs 10s');
+    await expect(upload).toHaveText(/Upload 2$/);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(publish.locator('[data-replace-blocked]')).toHaveCount(0);
+    await expect(upload).toBeEnabled();
+  });
+
+  test('Stop pressed while the last App Preview is still being read sends nothing', async ({ app, page }) => {
+    test.setTimeout(240_000);
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const videoSrc = await madeClip(page, 15);
+    const publish = await openPublish(app, page, 'replace-stop', [recordingAt('Clip', size, { previewDurationSeconds: 15 }, { mediaId: undefined, videoSrc, durationSeconds: 15 })]);
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+
+    // The finished App Preview's file waits to be read until the test lets it go.
+    await page.evaluate(() => {
+      const read = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = async function (this: Blob) {
+        const held = window as unknown as { releaseRead?: () => void };
+        if (this.type === 'video/mp4' && !held.releaseRead) await new Promise<void>((resolve) => (held.releaseRead = resolve));
+        return read.call(this);
+      };
+    });
+    await upload.click();
+    await page.waitForFunction(() => !!(window as unknown as { releaseRead?: () => void }).releaseRead, null, { timeout: 200_000 });
+    const stop = publish.getByRole('button', { name: 'Stop encoding', exact: true });
+    await expect(stop).toBeEnabled();
+    await stop.click();
+    await expect(publish).toBeHidden();
+    await page.evaluate(() => (window as unknown as { releaseRead: () => void }).releaseRead());
+
+    // Long enough for the old code to have deleted and uploaded by now.
+    await page.waitForTimeout(3000);
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+  });
+
+  test("a game's tap hint is on its button in the App Preview that goes up at the 6.3-inch iPhone size", async ({ app, page }) => {
+    test.setTimeout(240_000);
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    // 2208 x 1242, the recording filling it, and a tap on its yellow button
+    // 110 px from the left, halfway down.
+    const size = { width: 2208, height: 1242 };
+    const videoSrc = await madeClip(page, 15, true);
+    const clip = recordingAt('Tap clip', size, { previewDurationSeconds: 15 }, { mediaId: undefined, videoSrc, durationSeconds: 15 });
+    clip.elements.push({
+      id: 'tap',
+      name: 'Tap',
+      type: 'gesture',
+      gestureType: 'tap',
+      color: '#ff00ff',
+      position: { x: 60, y: 571 },
+      size: { width: 100, height: 100 },
+      rotation: 0,
+      scale: 1,
+      triggerTime: 0.5,
+      gestureDuration: 1.2,
+    } as never);
+    const wide = { ...recordingAt('Wide shot', size), elements: [] };
+
+    const publish = await openPublish(app, page, 'tap-clip', [clip, wide]);
+    // The frame one second in, as it goes to the encoder: where the yellow
+    // button and the tap's dot are along the middle row.
+    await page.evaluate(() => {
+      const Native = window.VideoFrame;
+      window.VideoFrame = new Proxy(Native, {
+        construct(target, args, newTarget) {
+          const [source, init] = args as [unknown, { timestamp?: number } | undefined];
+          const seen = window as unknown as { atOneSecond?: unknown };
+          if (source instanceof HTMLCanvasElement && !seen.atOneSecond && Math.abs((init?.timestamp ?? -1) - 1_000_000) < 4000) {
+            const row = source.getContext('2d')!.getImageData(0, Math.floor(source.height / 2), source.width, 1).data;
+            const yellow: number[] = [];
+            const pink: number[] = [];
+            for (let x = 0; x < source.width; x += 1) {
+              const [r, g, b] = [row[x * 4], row[x * 4 + 1], row[x * 4 + 2]];
+              if (r > 200 && g > 180 && b < 90) yellow.push(x);
+              if (r > 180 && g < 100 && b > 165) pink.push(x);
+            }
+            seen.atOneSecond = { width: source.width, height: source.height, yellow: [yellow[0], yellow.at(-1)], pink: [pink[0], pink.at(-1)] };
+          }
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+    });
+
+    const row = (name: string) => publish.locator('li').filter({ has: page.getByText(name, { exact: true }) });
+    await row('Wide shot').getByRole('checkbox').click();
+    await expect(row('Tap clip')).toContainText('1920x886, iPhone with Dynamic Island (large display) App Preview');
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await upload.click();
+    await page.waitForFunction(() => !!(window as unknown as { atOneSecond?: unknown }).atOneSecond, null, { timeout: 200_000 });
+    await publish.getByRole('button', { name: 'Stop encoding', exact: true }).click();
+
+    const frame = await page.evaluate(
+      () => (window as unknown as { atOneSecond: { width: number; height: number; yellow: number[]; pink: number[] } }).atOneSecond
+    );
+    expect([frame.width, frame.height]).toEqual([1920, 886]);
+    const middle = ([first, last]: number[]) => (first + last) / 2;
+    expect(frame.yellow[0], 'the button is in the frame').toBeDefined();
+    expect(frame.pink[0], 'the tap is in the frame').toBeDefined();
+    expect(Math.abs(middle(frame.pink) - middle(frame.yellow)), `button ${frame.yellow}, tap ${frame.pink}`).toBeLessThan(12);
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+  });
+
+  test('a recording only German has goes up as its App Preview, and waits for a run of its own when every language goes up', async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    // English has the empty video layer only. German has a recording in it.
+    const board = recordingAt('Only German', size, { previewDurationSeconds: 20 }, { mediaId: undefined });
+    const clipKeys = ['naturalVideoWidth', 'naturalVideoHeight', 'durationSeconds', 'trimStart', 'trimEnd', 'keepAudio', 'videoSrc'];
+    Object.assign(board, {
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: {
+        'de-DE': { 'Only German-footage': { ...Object.fromEntries(clipKeys.map((key) => [key, null])), mediaId: 'clip-de', durationSeconds: 20, detached: clipKeys } },
+      },
+    });
+    const publish = await openPublish(app, page, 'only-german', [board]);
+    const row = publish.locator('li').filter({ has: page.getByText('Only German', { exact: true }) });
+    await expect(row).toContainText('1206x2622', { timeout: 15_000 });
+    await expect(row).not.toContainText('App Preview');
+
+    const language = publish.getByRole('combobox').nth(2);
+    await language.click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(row).toContainText('886x1920, iPhone with Dynamic Island (large display) App Preview, 20s');
+
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(row).toContainText('Has a recording in Deutsch (de-DE) only. Upload that language on its own');
+  });
+
+  test('an iPhone Duo recording already the shape of its App Preview goes up whole', async ({ app, page }) => {
+    test.setTimeout(240_000);
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    // The outer screen, 1398 x 2034, with a recording the shape of the
+    // 886 x 1920 App Preview fitted inside it. Its yellow edges are its
+    // first and last 28 of 444 columns.
+    const size = { width: 1398, height: 2034 };
+    const videoSrc = await madeClip(page, 15, false, true);
+    const clip = recordingAt('Duo clip', size, { previewDurationSeconds: 15 }, {
+      mediaId: undefined,
+      videoSrc,
+      durationSeconds: 15,
+      objectFit: 'contain',
+      naturalVideoWidth: 444,
+      naturalVideoHeight: 962,
+    });
+    const publish = await openPublish(app, page, 'duo-clip', [clip]);
+    // Where the yellow is along the middle row of the frame one second in, as it goes to the encoder.
+    await page.evaluate(() => {
+      const Native = window.VideoFrame;
+      window.VideoFrame = new Proxy(Native, {
+        construct(target, args, newTarget) {
+          const [source, init] = args as [unknown, { timestamp?: number } | undefined];
+          const seen = window as unknown as { atOneSecond?: unknown };
+          if (source instanceof HTMLCanvasElement && !seen.atOneSecond && Math.abs((init?.timestamp ?? -1) - 1_000_000) < 4000) {
+            const row = source.getContext('2d')!.getImageData(0, Math.floor(source.height / 2), source.width, 1).data;
+            const yellow: number[] = [];
+            for (let x = 0; x < source.width; x += 1) {
+              const [r, g, b] = [row[x * 4], row[x * 4 + 1], row[x * 4 + 2]];
+              if (r > 200 && g > 180 && b < 90) yellow.push(x);
+            }
+            seen.atOneSecond = { width: source.width, height: source.height, yellow };
+          }
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+    });
+
+    const row = publish.locator('li').filter({ has: page.getByText('Duo clip', { exact: true }) });
+    await expect(row).toContainText('886x1920, iPhone Duo App Preview, 15s');
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await upload.click();
+    await page.waitForFunction(() => !!(window as unknown as { atOneSecond?: unknown }).atOneSecond, null, { timeout: 200_000 });
+    await publish.getByRole('button', { name: 'Stop encoding', exact: true }).click();
+
+    const frame = await page.evaluate(
+      () => (window as unknown as { atOneSecond: { width: number; height: number; yellow: number[] } }).atOneSecond
+    );
+    expect([frame.width, frame.height]).toEqual([886, 1920]);
+    // Both edges are in the video, about 56 of its 886 columns each: the
+    // recording was fitted to the video once, not to the artboard first.
+    const left = frame.yellow.filter((x) => x < 443);
+    const right = frame.yellow.filter((x) => x >= 443);
+    expect(left[0], `yellow at ${left[0]} to ${left.at(-1)}`).toBeLessThanOrEqual(2);
+    expect(left.length).toBeGreaterThan(48);
+    expect(right.at(-1), `yellow at ${right[0]} to ${right.at(-1)}`).toBeGreaterThanOrEqual(883);
+    expect(right.length).toBeGreaterThan(48);
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+  });
+});
+
+/** The key the publish dialog keeps, the test account's, so it lists apps from the canned answers. */
+async function withTestKey(page: Page) {
+  await page.addInitScript((key) => {
+    localStorage.setItem(
+      'open-screenshot-generator.store-credentials',
+      JSON.stringify({ appstore: { issuerId: '69a6de70-0000-47e3-e053-5b8c7c11a4d1', keyId: 'ABCD123456', privateKey: key } })
+    );
+  }, TEST_KEY);
+}
+
+/** Every request the desktop shell sent to a store, as "METHOD url". */
+function storeRequests(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string }> } }).__E2E_TAURI__.httpRequests.map(
+      (request) => `${request.method} ${request.url}`
+    )
+  );
+}
+
+/** Requests that touch a version's sets or files, the ones that can change a listing. */
+const MEDIA_REQUEST = /appScreenshotSets|appPreviewSets|appScreenshots|appPreviews|mock\.invalid/;
+
+/**
+ * A real MP4 made in the page, as a data: URL: blue frames, or a game's
+ * screen (512 x 288, green bars at the sides and a yellow button 110 px from
+ * the left of a 2208 px wide screen, halfway down), or an app's screen the
+ * shape of an iPhone App Preview (444 x 962, yellow edges 28 px wide).
+ */
+async function madeClip(page: Page, seconds: number, game = false, duo = false): Promise<string> {
+  await page.addScriptTag({ path: 'node_modules/mp4-muxer/build/mp4-muxer.js' });
+  return page.evaluate(
+    async ([length, isGame, isDuo]) => {
+      const { Muxer, ArrayBufferTarget } = (window as unknown as { Mp4Muxer: typeof import('mp4-muxer') }).Mp4Muxer;
+      const width = isGame ? 512 : isDuo ? 444 : 216;
+      const height = isGame ? 288 : isDuo ? 962 : 468;
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width, height }, fastStart: 'in-memory' });
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d')!;
+      const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (error) => console.error(error) });
+      encoder.configure({ codec: 'avc1.42001f', width, height, bitrate: 250_000, framerate: 30, avc: { format: 'avc' } });
+      for (let i = 0; i < length * 30; i += 1) {
+        context.fillStyle = '#1153b0';
+        context.fillRect(0, 0, width, height);
+        if (isGame) {
+          context.fillStyle = '#22c08e';
+          context.fillRect(0, 0, 22, height);
+          context.fillRect(width - 22, 0, 22, height);
+          context.fillStyle = '#ffec00';
+          context.beginPath();
+          context.arc((512 * 110) / 2208, 144, 9, 0, Math.PI * 2);
+          context.fill();
+        }
+        if (isDuo) {
+          context.fillStyle = '#ffdd00';
+          context.fillRect(0, 0, 28, height);
+          context.fillRect(width - 28, 0, 28, height);
+        }
+        const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / 30), duration: 33_333 });
+        encoder.encode(frame, { keyFrame: i % 30 === 0 });
+        frame.close();
+      }
+      await encoder.flush();
+      encoder.close();
+      muxer.finalize();
+      const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+      return new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+    },
+    [seconds, game, duo] as const
+  );
+}
+
+test.describe('picking another app to upload to', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  const listed = (id: string, name: string) => ({ type: 'apps', id, attributes: { name, bundleId: `com.example.${id}`, sku: id, primaryLocale: 'en-US' } });
+  const versions = (data: unknown[]) => JSON.stringify({ data, links: {} });
+  test.use({
+    tauriConfig: {
+      http: [
+        {
+          match: `^GET ${ASC}/v1/apps\\?`,
+          body: JSON.stringify({
+            data: [listed(TEST_APP.id, 'First app'), listed('in-review', 'Second app'), listed('no-versions', 'Third app'), listed('unreadable', 'Fourth app')],
+          }),
+        },
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: versions([{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }]),
+        },
+        {
+          match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+          body: versions([
+            { id: 'first-en', type: 'appStoreVersionLocalizations', attributes: { locale: 'en-US' } },
+            { id: 'first-de', type: 'appStoreVersionLocalizations', attributes: { locale: 'de-DE' } },
+          ]),
+        },
+        {
+          match: `^GET ${ASC}/v1/apps/in-review/appStoreVersions`,
+          body: versions([{ id: 'version-30', type: 'appStoreVersions', attributes: { versionString: '3.0', appStoreState: 'IN_REVIEW', platform: 'IOS' } }]),
+        },
+        { match: `^GET ${ASC}/v1/apps/no-versions/appStoreVersions`, body: versions([]) },
+        {
+          match: `^GET ${ASC}/v1/apps/unreadable/appStoreVersions`,
+          status: 500,
+          body: JSON.stringify({ errors: [{ status: '500', code: 'UNEXPECTED_ERROR', title: 'An unexpected error occurred.', detail: 'Try again later.' }] }),
+        },
+      ],
+    },
+  });
+
+  test("an app with no version open for edits can't be uploaded to, and nothing goes to the app picked before", async ({ app, page }) => {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const shot = {
+      id: 'shot',
+      name: 'Shot',
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#225533',
+      elements: [],
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+    };
+    await put(page, 'projects', { id: 'switch-apps', name: 'Switch apps', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [shot] });
+    await app.goto('/?projectId=switch-apps');
+    await expect(app.artboards).toHaveCount(1);
+
+    await app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+
+    const appPicker = publish.getByRole('combobox').first();
+    const pick = async (name: string) => {
+      await appPicker.click();
+      await page.getByRole('option', { name, exact: true }).click();
+      await expect(appPicker).toContainText(name);
+    };
+
+    // In review: Apple has locked it. The language picked for the first app goes with it.
+    await pick('Second app');
+    await expect(publish).toContainText('Apple locks screenshots once a version is submitted');
+    await expect(upload).toBeDisabled();
+    await expect(publish.getByRole('combobox').nth(2)).toHaveText('Pick a version first');
+    await expect(publish).toContainText('Pick an app, a version and a language above');
+
+    // No version at all.
+    await pick('Third app');
+    await expect(publish).toContainText('This app has no version whose screenshots can be edited');
+    await expect(upload).toBeDisabled();
+
+    // The versions can't be read.
+    await pick('Fourth app');
+    await expect(publish).toContainText('Try again later');
+    await expect(upload).toBeDisabled();
+
+    // Every language at once, on an app in review, is just as closed.
+    await pick('First app');
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    await publish.getByText('Upload every language', { exact: true }).click();
+    await expect(upload).toHaveText(/Upload 2$/);
+    await pick('Second app');
+    await expect(upload).toBeDisabled();
+    await page.waitForTimeout(500);
+    await expect(upload).toBeDisabled();
+
+    // Only lists were read. Nothing of the first app's was asked for, let alone changed.
+    const sent = await storeRequests(page);
+    expect(sent.filter((line) => !line.startsWith('GET '))).toEqual([]);
+    expect(sent.filter((line) => MEDIA_REQUEST.test(line))).toEqual([]);
+  });
+});
+
+test.describe('opening Publish again', () => {
+  test.skip(({ isDesktop }) => !isDesktop, 'App Store Connect is reached through the desktop shell only');
+  const ASC = 'https://api\\.appstoreconnect\\.apple\\.com';
+  const list = (data: unknown) => JSON.stringify({ data, links: {} });
+  const language = (id: string, locale: string) => ({ id, type: 'appStoreVersionLocalizations', attributes: { locale } });
+  test.use({
+    tauriConfig: {
+      http: [
+        ...TEST_ACCOUNT_RULES,
+        {
+          match: `^GET ${ASC}/v1/apps/${TEST_APP.id}/appStoreVersions`,
+          body: list([{ id: 'version-25', type: 'appStoreVersions', attributes: { versionString: '2.5', appStoreState: 'PREPARE_FOR_SUBMISSION', platform: 'IOS' } }]),
+        },
+        { match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`, body: list([language('loc-en', 'en-US'), language('loc-de', 'de-DE')]) },
+        // What the German listing holds, and what a Replace run does to it.
+        { match: `^GET ${ASC}/v1/appStoreVersionLocalizations/loc-de/appScreenshotSets`, body: list([{ id: 'set-de', type: 'appScreenshotSets', attributes: { screenshotDisplayType: 'APP_IPHONE_61' } }]) },
+        { match: `^GET ${ASC}/v1/appScreenshotSets/set-de/appScreenshots`, body: list([{ id: 'old-a', type: 'appScreenshots' }, { id: 'old-b', type: 'appScreenshots' }]) },
+        { match: `^DELETE ${ASC}/v1/appScreenshots/old-`, body: '{}' },
+        { match: `^POST ${ASC}/v1/appScreenshots$`, body: JSON.stringify({ data: { id: 'new', attributes: { uploadOperations: [{ url: 'https://mock.invalid/media', offset: 0, length: 1 }] } } }) },
+        { match: '^PUT https://mock\\.invalid/media', body: '{}' },
+        { match: `^PATCH ${ASC}/v1/appScreenshot`, body: '{}' },
+        { match: `^GET ${ASC}/v1/appScreenshots/new`, body: JSON.stringify({ data: { id: 'new', attributes: { assetDeliveryState: { state: 'COMPLETE' } } } }) },
+      ],
+    },
+  });
+
+  /** A screenshot that says HELLO in English and HALLO in German. */
+  async function openWelcome(app: Editor, page: Page) {
+    await withTestKey(page);
+    await app.waitForStartDialogReady();
+    const size = { width: 1206, height: 2622 };
+    const welcome = {
+      id: 'welcome',
+      name: 'Welcome',
+      size,
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      backgroundType: 'solid',
+      backgroundColor: '#287254',
+      elements: [
+        { id: 'welcome-text', name: 'Words', type: 'text', content: 'HELLO', size: { width: 1100, height: 190 }, position: { x: 50, y: 800 }, rotation: 0, scale: 1, fontSize: 104, fontFamily: 'Arial', color: '#ffffff', textAlign: 'center', lineHeight: 1.15 },
+      ],
+      localization: { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] },
+      localized: { 'de-DE': { 'welcome-text': { content: 'HALLO' } } },
+    };
+    await put(page, 'projects', { id: 'reopen-publish', name: 'Reopen publish', timestamp: new Date(Date.UTC(2026, 11, 14, 9)), projectData: [welcome] });
+    await app.goto('/?projectId=reopen-publish');
+    await expect(app.artboards).toHaveCount(1);
+    const open = () => app.chooseFromMenu(app.saveButton, /To App Store Connect or Google Play/i);
+    await open();
+    const publish = page.getByRole('dialog').filter({ hasText: 'What gets uploaded' });
+    await expect(publish).toBeVisible();
+    const upload = publish.getByRole('button', { name: /^Upload/ }).last();
+    await expect(upload).toBeEnabled({ timeout: 15_000 });
+    return { publish, upload, open, pickers: publish.getByRole('combobox') };
+  }
+
+  test('the language to render stays the listing\'s own, and Replace starts off each time', async ({ app, page }) => {
+    const { publish, upload, open, pickers } = await openWelcome(app, page);
+    const replace = publish.locator('#publish-replace');
+    const note = publish.locator('[data-render-mismatch]');
+
+    // The German listing picked: German is what renders.
+    await pickers.nth(2).click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    await expect(note).toHaveCount(0);
+    // English picked by hand is allowed, and said.
+    await pickers.nth(3).click();
+    await page.getByRole('option', { name: 'English (US) (en-US)', exact: true }).click();
+    await expect(note).toHaveText('The de-DE listing gets the English (US) (en-US) artboards. To send Deutsch (de-DE), pick it under Language to render');
+    await pickers.nth(3).click();
+    await page.getByRole('option', { name: 'Deutsch (de-DE)', exact: true }).click();
+    await expect(note).toHaveCount(0);
+
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(replace).toHaveAttribute('aria-checked', 'true');
+    await publish.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(publish).toBeHidden();
+
+    // Opened again with English still on the canvas: the listing is the
+    // German one, so is what renders, and Replace is off.
+    await open();
+    await expect(publish).toBeVisible();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    await expect(replace).toHaveAttribute('aria-checked', 'false');
+    await expect(note).toHaveCount(0);
+
+    // Turned on again, the German screenshots make way for the German one.
+    await publish.getByText('Replace what is already there', { exact: true }).click();
+    await expect(upload).toBeEnabled();
+    await upload.click();
+    await expect(publish).toContainText('uploaded to App Store Connect', { timeout: 30_000 });
+    const sent = await page.evaluate(() =>
+      (window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ method: string; url: string; body: string | null }> } }).__E2E_TAURI__.httpRequests
+        .filter((request) => /appScreenshot/.test(request.url))
+        .map((request) => ({
+          request: `${request.method} ${request.url.split('/v1/')[1].split('?')[0]}`,
+          file: request.method === 'POST' ? (JSON.parse(request.body ?? '{}').data?.attributes?.fileName as string) : null,
+        }))
+    );
+    expect(sent.map((line) => line.request)).toContain('GET appStoreVersionLocalizations/loc-de/appScreenshotSets');
+    expect(sent.filter((line) => line.file).map((line) => line.file)).toEqual(['01_Welcome_de-DE_1206x2622.png']);
+  });
+
+  test('the reload button reads the version\'s languages again, and the one picked stays picked', async ({ app, page }) => {
+    const { publish, pickers } = await openWelcome(app, page);
+    await pickers.nth(2).click();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+
+    // French is added in App Store Connect while the dialog is open.
+    await page.evaluate(
+      (rule) => (window as unknown as { __E2E_TAURI__: { config: { http: unknown[] } } }).__E2E_TAURI__.config.http.unshift(rule),
+      {
+        match: `^GET ${ASC}/v1/appStoreVersions/version-25/appStoreVersionLocalizations`,
+        body: list([language('loc-en', 'en-US'), language('loc-de', 'de-DE'), language('loc-fr', 'fr-FR')]),
+      }
+    );
+    await publish.getByTitle('Reload from the store').click();
+    // The languages were asked for again, not only the apps.
+    await expect
+      .poll(async () => (await storeRequests(page)).filter((line) => line.includes('/appStoreVersions/version-25/appStoreVersionLocalizations')).length)
+      .toBe(2);
+    // The answer is in a moment after it is asked for. German stays picked,
+    // and so does what renders.
+    await page.waitForTimeout(1000);
+    await expect(pickers.nth(2)).toHaveText('de-DE');
+    await expect(pickers.nth(3)).toHaveText('Deutsch (de-DE)');
+    // French can be picked now.
+    await pickers.nth(2).click();
+    await expect(page.getByRole('option', { name: 'fr-FR', exact: true })).toBeVisible();
+    await page.getByRole('option', { name: 'de-DE', exact: true }).click();
+    await expect(pickers.nth(2)).toHaveText('de-DE');
   });
 });

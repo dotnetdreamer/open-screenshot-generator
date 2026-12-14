@@ -390,18 +390,19 @@ function gesture(spec: GestureSpec): GestureElementProps {
 const tap = (id: string, y: number, color: string, at: number, dx = 0, kind: 'tap' | 'double-tap' = 'tap') =>
   gesture({ id, gestureType: kind, x: (W - 150) / 2 + dx, y, width: 150, height: 150, color, triggerTime: at });
 
-/** Swipe trail over the phone's screen. */
+/** Swipe trail over the phone's screen. `size` makes a shorter one where cards leave less room. */
 const swipe = (
   id: string,
   gestureType: GestureType,
   y: number,
   color: string,
   at: number,
-  dx = 0
+  dx = 0,
+  size?: Size
 ) => {
   const vertical = gestureType === 'swipe-up' || gestureType === 'swipe-down';
-  const width = vertical ? 200 : 360;
-  const height = vertical ? 340 : 190;
+  const width = size?.width ?? (vertical ? 200 : 360);
+  const height = size?.height ?? (vertical ? 340 : 190);
   return gesture({
     id,
     gestureType,
@@ -901,13 +902,27 @@ const VOICE = {
 
 // Where things go in the classic grid. Stated once so the floating cards and
 // the gesture hints cannot end up on the same pixels: cards take the 980 and
-// 1500 lanes, gestures take 610 and 1120, and the two never meet.
+// 1440 lanes, gestures take 860 and 1080, and a scene with a card beside the
+// phone in the 980 lane moves its gestures clear of it (SHORT_SWIPE).
+//
+// Gesture hints sit in the middle of the phone, not at its top. In the cut the
+// App Store gets, the recording fills the frame and the hints move with it
+// (gestureOnStoreFootage) while the copy stays where it is, so a hint near
+// the top of the phone would land on the headline. tests/unit/previewScenes
+// checks every scene in both views.
 const CLASSIC_PHONE_Y = 520;
 const CLASSIC_CARD_LANE_A = 980;
 const CLASSIC_CARD_LANE_B = 1440;
 const CLASSIC_CTA_Y = 1755;
 const CARD_X_LEFT = 20;
 const CARD_X_RIGHT = W - CHIP_W - 20;
+/** A swipe short enough to pass between the cards of the 980 and 1440 lanes. */
+const SHORT_SWIPE: Size = { width: 180, height: 300 };
+/** The gestures of a classic scene with a card on each side, between the two lanes. */
+const besideCards = (color: string) => [
+  tap('tap-1', 1200, color, 2.4, -130),
+  swipe('swipe-1', 'swipe-up', 1120, color, 6.4, 120, SHORT_SWIPE),
+];
 
 /**
  * Grid A, "classic": copy at the top, phone in the middle, call to action at
@@ -961,8 +976,8 @@ function classicScene(o: {
       ...copy.elements,
       ...(o.overlay ?? []),
       ...(o.gestures ?? [
-        tap('tap-1', 610, o.accent, 2.4, -130),
-        swipe('swipe-1', 'swipe-up', 1120, o.accent, 6.4, 120),
+        tap('tap-1', 860, o.accent, 2.4, -130),
+        swipe('swipe-1', 'swipe-up', 1080, o.accent, 6.4, 120),
       ]),
       ...cta({
         y: CLASSIC_CTA_Y,
@@ -1084,7 +1099,7 @@ function posterScene(o: {
       }),
       phone({ y: phoneY, poster: o.poster, frameColor: o.frameColor, at: 0.15 }),
       ...(o.gestures ?? [
-        tap('tap-1', phoneY + 230, o.accent, 2.6, -130),
+        tap('tap-1', phoneY + 520, o.accent, 2.6, -130),
         swipe('swipe-1', 'swipe-up', phoneY + 520, o.accent, 6.8, 130),
       ]),
     ],
@@ -1197,8 +1212,8 @@ function proofScene(o: {
       }),
       ...(o.overlay ? o.overlay(phoneBox) : []),
       ...(o.gestures ?? [
-        tap('tap-1', phoneTop + 120, o.accent, 2.2, -125),
-        tap('tap-2', phoneTop + 420, o.accent, 9.4, 135, 'double-tap'),
+        tap('tap-1', phoneTop + 350, o.accent, 2.2, -125),
+        tap('tap-2', phoneTop + 375, o.accent, 9.4, 125, 'double-tap'),
       ]),
       ...cta({
         y: PROOF_CTA_Y,
@@ -1286,8 +1301,8 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
         ...chip({ key: 'chip-a', label: 'Ready in a minute', x: CARD_X_LEFT, y: 760, at: 1.9, from: 'slide-right', iconColor: '#4F46E5', labelColor: '#101534', font: 'Outfit' }),
         ...chip({ key: 'chip-b', label: 'Works offline', x: CARD_X_RIGHT, y: 1080, at: 4.4, from: 'slide-left', iconColor: '#0EA5E9', labelColor: '#101534', font: 'Outfit' }),
         ...chip({ key: 'chip-c', label: 'All in one place', x: CARD_X_LEFT, y: 1400, at: 6.9, from: 'slide-right', iconColor: '#F97316', labelColor: '#101534', font: 'Outfit' }),
-        tap('tap-1', 600, '#4F46E5', 1.3, -150),
-        swipe('swipe-1', 'swipe-up', 1210, '#0EA5E9', 5.2, 175),
+        tap('tap-1', 1060, '#4F46E5', 1.3, -150),
+        swipe('swipe-1', 'swipe-up', 1260, '#0EA5E9', 5.2, 170, SHORT_SWIPE),
         ...cta({ y: 1755, label: 'Try it free', fill: '#4F46E5', labelColor: '#FFFFFF', font: 'Outfit', glow: 'rgba(79,70,229,0.4)', at: 12.4 }),
       ];
     })(),
@@ -1384,8 +1399,8 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
         ...step({ key: 'step-2', numeral: '2', title: 'Pick what you care about', y: 600, at: 2.6, accent: '#0D9488', ink: '#0F172A', font: 'Poppins', onDark: false }),
         ...step({ key: 'step-3', numeral: '3', title: 'That is the whole setup', y: 700, at: 3.8, accent: '#0D9488', ink: '#0F172A', font: 'Poppins', onDark: false }),
         phone({ y: 810, poster: SCREEN('app-list-eco'), frameColor: '#101418', width: 560, at: 0.1 }),
-        tap('tap-1', 960, '#0D9488', 5.4, -140),
-        swipe('swipe-1', 'swipe-up', 1200, '#0EA5E9', 8.2, 140),
+        tap('tap-1', 1270, '#0D9488', 5.4, -140),
+        swipe('swipe-1', 'swipe-up', 1270, '#0EA5E9', 8.2, 140),
         ...cta({ y: 1690, label: 'Get started free', fill: '#0D9488', labelColor: '#FFFFFF', font: 'Poppins', glow: 'rgba(13,148,136,0.42)', at: 13.6 }),
       ];
     })(),
@@ -1416,6 +1431,7 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
       ...chip({ key: 'chip-a', label: 'Rent 42 percent', x: CARD_X_LEFT, y: CLASSIC_CARD_LANE_A, at: 2.2, from: 'slide-right', iconColor: '#065F46', fill: '#F7FDF9', labelColor: '#062B23', font: 'Space Grotesk' }),
       ...chip({ key: 'chip-b', label: 'Saved 312 so far', x: CARD_X_RIGHT, y: CLASSIC_CARD_LANE_B, at: 5.4, from: 'slide-left', iconColor: '#B45309', fill: '#F7FDF9', labelColor: '#062B23', font: 'Space Grotesk' }),
     ],
+    gestures: besideCards('#F0C36B'),
   }),
 
   // 7
@@ -1466,7 +1482,7 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
     ctaGlow: 'rgba(47,94,78,0.35)',
     phoneEnter: 'fade',
     decor: [wash('wash-sage', 460, 1140, 620, '#8FCBAE', 0.5, 0, 170), wash('wash-mist', -120, 260, 480, '#BFD9E8', 0.45, 0.3, 170)],
-    gestures: [tap('tap-1', 640, '#4B7F6B', 3, -130), swipe('swipe-1', 'swipe-up', 1140, '#4B7F6B', 7.4, 120)],
+    gestures: [tap('tap-1', 860, '#4B7F6B', 3, -130), swipe('swipe-1', 'swipe-up', 1080, '#4B7F6B', 7.4, 120)],
   }),
 
   // 9
@@ -1638,7 +1654,7 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
           animation: enters('fade', 1, 0.7),
         }),
         tap('tap-1', 300, '#111111', 2.4, -140),
-        swipe('swipe-1', 'swipe-up', 720, '#111111', 6.2, 140),
+        swipe('swipe-1', 'swipe-up', 515, '#111111', 6.2, 140),
         ...cta({ y: 1700, label: 'Get early access', fill: '#111111', labelColor: '#FFFFFF', font: 'Bricolage Grotesque', glow: 'rgba(17,17,17,0.32)', at: 12.8 }),
       ];
     })(),
@@ -1692,6 +1708,7 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
       ...chip({ key: 'chip-a', label: 'Skin stays real', x: CARD_X_LEFT, y: CLASSIC_CARD_LANE_A, at: 2.4, from: 'slide-right', iconColor: '#B45309', fill: '#FFFFFF', labelColor: '#111114', font: 'Space Grotesk' }),
       ...chip({ key: 'chip-b', label: 'Exports instantly', x: CARD_X_RIGHT, y: CLASSIC_CARD_LANE_B, at: 6, from: 'slide-left', iconColor: '#2563EB', fill: '#FFFFFF', labelColor: '#111114', font: 'Space Grotesk' }),
     ],
+    gestures: besideCards('#F5B841'),
   }),
 
   // 17
@@ -1722,6 +1739,11 @@ const PREVIEW_SCENE_LIST: PreviewSceneDef[] = [
       circle({ id: 'avatar-d', name: 'Teammate 4', x: 408, y: CLASSIC_CARD_LANE_A + 26, size: 68, fill: '#EA580C', animation: enters('pop', 3.85, 0.5) }),
       text({ id: 'crew-label', name: 'Who is here label', content: '4 here now', x: 486, y: CLASSIC_CARD_LANE_A + 34, width: 176, fontSize: SIZE_CHIP, lineHeight: 1.15, color: '#0E1B36', fontFamily: 'Outfit', fontWeight: '600', onDark: false, animation: enters('fade', 3.9, 0.5) }),
       ...chip({ key: 'chip-edit', label: 'Ana edited 4m ago', x: 200, y: CLASSIC_CARD_LANE_B, at: 4.6, from: 'slide-up', iconColor: '#2563EB', labelColor: '#0E1B36', font: 'Outfit' }),
+    ],
+    // The two cards span the phone, so the gestures share the gap between them.
+    gestures: [
+      tap('tap-1', 1220, '#2563EB', 2.4, 110),
+      swipe('swipe-1', 'swipe-up', 1120, '#2563EB', 6.4, -75, SHORT_SWIPE),
     ],
   }),
 

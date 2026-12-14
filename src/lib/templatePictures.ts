@@ -21,7 +21,10 @@
 //   phone either.
 // - asks again for every template picture that failed when the computer comes
 //   back online or the window comes back to the front (`watchForReconnect`),
-//   so the canvas recovers without reloading the editor.
+//   so the canvas recovers without reloading the editor. A request on its way
+//   when the computer comes back online that fails just after is asked for
+//   again too, an <img>'s by watchForReconnect and a drawn one's by
+//   loadDrawnPicture.
 // - finds the template pictures that saved projects use
 //   (`collectTemplatePictures`), so the desktop app can download them once per
 //   launch (`prefetchTemplatePictures`). After an update from a version that
@@ -178,6 +181,24 @@ interface Drawn {
   done: Promise<void>;
 }
 
+/**
+ * How many times the computer has come back online. A request already on its
+ * way then can still fail a moment later, after the "online" event that asks
+ * failed pictures again has passed. A failure is checked against this count,
+ * and one that crossed a reconnect is asked for again at once.
+ */
+let reconnects = 0;
+let countingReconnects = false;
+
+/** Starts the count, once, before the first drawn picture is asked for. */
+function countReconnects(): void {
+  if (countingReconnects || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  countingReconnects = true;
+  window.addEventListener('online', () => {
+    reconnects += 1;
+  });
+}
+
 const drawn = new WeakMap<Element, Drawn>();
 
 function drawnPath(owner: Element): string | null {
@@ -192,6 +213,7 @@ function drawnPath(owner: Element): string | null {
  * `onLoad` gets the loaded image. Returns a function that stops it.
  */
 export function loadDrawnPicture(owner: HTMLElement, src: string, onLoad: (image: HTMLImageElement) => void): () => void {
+  countReconnects();
   let stopped = false;
   let image: HTMLImageElement | null = null;
   let settle = () => {};
@@ -199,13 +221,18 @@ export function loadDrawnPicture(owner: HTMLElement, src: string, onLoad: (image
     retry: () => start(retryAddress(withBasePath(src))),
     done: Promise.resolve(),
   };
-  function start(address: string) {
+  // `again` is a request that failed across a reconnect, asked for once more:
+  // a capture waiting on the first one waits on for this one.
+  function start(address: string, again = false) {
     if (stopped) return;
-    settle();
+    if (!again) settle();
     owner.setAttribute(DRAWN_STATE, 'loading');
-    entry.done = new Promise<void>((resolve) => {
-      settle = resolve;
-    });
+    if (!again) {
+      entry.done = new Promise<void>((resolve) => {
+        settle = resolve;
+      });
+    }
+    const askedAfter = reconnects;
     const loading = new window.Image();
     // WebGL refuses a picture from another site that came without CORS: the
     // screen draws black while the picture counts as loaded, and a capture
@@ -220,6 +247,10 @@ export function loadDrawnPicture(owner: HTMLElement, src: string, onLoad: (image
     };
     loading.onerror = () => {
       if (stopped || image !== loading) return;
+      if (reconnects !== askedAfter) {
+        start(retryAddress(withBasePath(src)), true);
+        return;
+      }
       owner.setAttribute(DRAWN_STATE, 'failed');
       settle();
     };
@@ -376,15 +407,26 @@ export function retryFailedTemplatePictures(root: ParentNode = document): number
   return asked;
 }
 
-/** Asks again for failed template pictures whenever the app is back online or in front. */
+/**
+ * Asks again for failed template pictures whenever the app is back online or
+ * in front. A picture still on its way when the computer comes back online can
+ * fail a moment after, and is asked for again then.
+ */
 export function watchForReconnect(): () => void {
   const retry = () => {
     retryFailedTemplatePictures();
   };
-  window.addEventListener('online', retry);
+  const online = () => {
+    retry();
+    for (const image of Array.from(document.querySelectorAll('img'))) {
+      if (image.complete || !shows(image)) continue;
+      image.addEventListener('error', () => askAgain(image), { once: true });
+    }
+  };
+  window.addEventListener('online', online);
   window.addEventListener('focus', retry);
   return () => {
-    window.removeEventListener('online', retry);
+    window.removeEventListener('online', online);
     window.removeEventListener('focus', retry);
   };
 }

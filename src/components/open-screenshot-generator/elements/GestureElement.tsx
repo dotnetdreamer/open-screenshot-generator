@@ -1,8 +1,8 @@
 "use client";
-import React, { useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import type { GestureElementProps } from '@/types/artboard';
 import { GESTURE_DURATION_DEFAULT, drawGesture, gesturePhaseAt } from '@/lib/video/gestures';
-import { usePlaybackTime } from '@/lib/video/playback';
+import { StillTimeContext, usePlaybackTime } from '@/lib/video/playback';
 
 interface GestureElementComponentProps {
   element: GestureElementProps;
@@ -16,6 +16,8 @@ interface GestureElementComponentProps {
 // abs-gesture-*). While the board's timeline is playing it switches to the
 // export's own procedural drawing (src/lib/video/gestures.ts) on a canvas, so
 // it appears at triggerTime and traces exactly the frames the MP4 will carry.
+// Inside a StillTimeContext it draws the one frame the MP4 has at that second,
+// which is nothing at all when the hint is not playing then.
 export function GestureElement({ element, isSelected, artboardId }: GestureElementComponentProps) {
   const color = element.color || '#ffffff';
   const duration = `${element.gestureDuration ?? GESTURE_DURATION_DEFAULT}s`;
@@ -26,7 +28,8 @@ export function GestureElement({ element, isSelected, artboardId }: GestureEleme
     ? `${(element.gestureDuration ?? GESTURE_DURATION_DEFAULT) / 2}s`
     : duration;
 
-  const playbackTime = usePlaybackTime(artboardId);
+  const still = useContext(StillTimeContext);
+  const playbackTime = usePlaybackTime(artboardId) ?? still;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const phase = playbackTime === null ? null : gesturePhaseAt(element, playbackTime);
   // Drawn in artboard pixels; the artboard's own 0.3 display transform (plus

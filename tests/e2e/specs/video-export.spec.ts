@@ -220,7 +220,89 @@ async function exportFrames(page: Page, project: ReturnType<typeof seedProject>)
   return [...frames].sort((a, b) => a.timestamp - b.timestamp);
 }
 
+/**
+ * A recording made in the page: 30 frames a second for two seconds, each of
+ * the first 31 frames its own grey, 8 levels apart, so a frame's grey says
+ * which frame it is. Timestamps as mp4-muxer writes them, to the microsecond.
+ */
+async function greyRamp(page: Page): Promise<string> {
+  await page.addScriptTag({ path: 'node_modules/mp4-muxer/build/mp4-muxer.js' });
+  return page.evaluate(async () => {
+    const { Muxer, ArrayBufferTarget } = (window as unknown as { Mp4Muxer: typeof import('mp4-muxer') }).Mp4Muxer;
+    const width = 216;
+    const height = 468;
+    const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width, height }, fastStart: 'in-memory' });
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (error) => console.error(error) });
+    encoder.configure({ codec: 'avc1.42001f', width, height, bitrate: 400_000, framerate: 30, avc: { format: 'avc' } });
+    for (let i = 0; i < 60; i += 1) {
+      const grey = Math.min(i, 31) * 8;
+      context.fillStyle = `rgb(${grey}, ${grey}, ${grey})`;
+      context.fillRect(0, 0, width, height);
+      const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / 30), duration: 33_333 });
+      encoder.encode(frame, { keyFrame: i % 30 === 0 });
+      frame.close();
+    }
+    await encoder.flush();
+    encoder.close();
+    muxer.finalize();
+    const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+    return new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+  });
+}
+
 test.describe('App Preview video export', () => {
+  test('a recording comes out frame for frame, each of its frames once', async ({ page }) => {
+    await recordFramePixels(page, [MIDDLE_POINT]);
+    const editor = new Editor(page);
+    await editor.goto();
+    test.skip(
+      !(await page.evaluate(() => typeof VideoEncoder === 'function')),
+      'This engine has no WebCodecs encoder, so it cannot export a video at all.'
+    );
+    await expect(editor.startDialog).toBeVisible();
+    await waitForProjectStore(page);
+    const clip = await greyRamp(page);
+    await put(page, 'projects', {
+      id: 'proj_ramp',
+      name: 'Ramp',
+      timestamp: new Date('2024-05-04T10:00:00.000Z'),
+      projectData: [
+        {
+          id: 'artboard_ramp',
+          name: 'Ramp',
+          size: BOARD,
+          backgroundColor: '#000000',
+          zoom: 1,
+          position: { x: 50, y: 50 },
+          previewDurationSeconds: 1,
+          elements: [{ id: 'ramp', type: 'video', name: 'Ramp', videoSrc: clip, durationSeconds: 2, position: { x: 0, y: 0 }, size: BOARD, rotation: 0, scale: 1 }],
+        },
+      ],
+    });
+    await editor.goto('/');
+    await editor.startDialog.getByText('Ramp', { exact: true }).click();
+    await expect(editor.startDialog).toBeHidden();
+
+    await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Export App Preview Video' });
+    await dialog.getByRole('button', { name: 'Export Store-Ready With Text' }).click();
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+
+    const frames = await page.evaluate(() => (window as unknown as { __framePixels: FramePixels[] }).__framePixels);
+    expect(frames).toHaveLength(30);
+    // Frame n of the video shows frame n of the recording: none twice, none left out.
+    const shown = [...frames].sort((a, b) => a.timestamp - b.timestamp).map((frame) => Math.round(frame.pixels[0][0] / 8));
+    expect(shown).toEqual(Array.from({ length: 30 }, (_, i) => i));
+  });
+
   test('every layer lands in the frame where the board has it', async ({ page }) => {
     test.setTimeout(180_000);
     const ordered = await exportFrames(page, seedProject());

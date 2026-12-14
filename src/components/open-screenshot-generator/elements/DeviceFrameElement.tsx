@@ -24,6 +24,8 @@ import {
   studioOrientationOf,
 } from '@/lib/device3dStudio';
 
+import { Still3D } from './Still3D';
+
 // three.js (~145 KB gz) only ships when a 3D device is actually rendered. A
 // static import pulled the whole WebGL renderer onto the first-paint critical
 // path of every visit, including 2D-only projects. next/dynamic (ssr:false —
@@ -354,32 +356,34 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
         data-device3d={screenshot || ''}
         data-stored-picture={screenshotState}
       >
-        {studioFinish ? (
-          <DeviceStudioRenderer
-            deviceType={element.deviceType}
-            screenshotSrc={screenshot}
-            objectFit={element.screenshotObjectFit || 'cover'}
-            orientation={studioOrientationOf(element)}
-            lens={studioLensOf(element)}
-            frameColor={studioFinish.frame}
-            backColor={studioFinish.back}
-            accentColor={studioFinish.accent}
-            light={studioLightOf(element)}
-            glare={studioGlareOf(element)}
-            opening={element.fold3d}
-            across={element.hinge3d === 'across'}
-            liveKey={element.id}
-          />
-        ) : (
-          <Device3DRenderer
-            deviceType={element.deviceType}
-            side={isStudio ? (exposedSide(studioOrientationOf(element)) < 0 ? 'left' : 'right') : element.styleType === '3d-left' ? 'left' : 'right'}
-            screenshotSrc={screenshot}
-            objectFit={element.screenshotObjectFit || 'cover'}
-            pose={isStudio ? 'front' : element.pose3d}
-            frameColor={element.frameColor3d}
-          />
-        )}
+        <Still3D from={[element, screenshot]}>
+          {studioFinish ? (
+            <DeviceStudioRenderer
+              deviceType={element.deviceType}
+              screenshotSrc={screenshot}
+              objectFit={element.screenshotObjectFit || 'cover'}
+              orientation={studioOrientationOf(element)}
+              lens={studioLensOf(element)}
+              frameColor={studioFinish.frame}
+              backColor={studioFinish.back}
+              accentColor={studioFinish.accent}
+              light={studioLightOf(element)}
+              glare={studioGlareOf(element)}
+              opening={element.fold3d}
+              across={element.hinge3d === 'across'}
+              liveKey={element.id}
+            />
+          ) : (
+            <Device3DRenderer
+              deviceType={element.deviceType}
+              side={isStudio ? (exposedSide(studioOrientationOf(element)) < 0 ? 'left' : 'right') : element.styleType === '3d-left' ? 'left' : 'right'}
+              screenshotSrc={screenshot}
+              objectFit={element.screenshotObjectFit || 'cover'}
+              pose={isStudio ? 'front' : element.pose3d}
+              frameColor={element.frameColor3d}
+            />
+          )}
+        </Still3D>
         {!screenshot && (
           // Overlay text must scale with the element: the artboard is displayed
           // CSS-scaled down, so fixed 12px text becomes unreadable.

@@ -12,8 +12,8 @@
  *   APPLE_DISPLAY_TARGETS   the exact pixel sizes each ScreenshotDisplayType
  *                           takes, and whether it also takes them rotated
  *   appleTargetForSize      the same table's own matcher
- *   appleDisplayAwaitingUpload  sizes Apple lists that App Store Connect
- *                           cannot take uploads for yet (the iPhone Duo's)
+ *   appleDisplayAwaitingUpload  sizes the App Store Connect website takes
+ *                           and its API can't yet (none today)
  *   nearestAppleSizes       the same table's own "did you mean" hint
  *   validatePlayImage       Play's 320 to 3840 px, 2.3:1 for phones and
  *                           tablets, square for Wear OS
@@ -171,11 +171,10 @@ const APPSTORE_SCREENSHOT_SIZES: AcceptedSize[] = APPLE_DISPLAY_TARGETS.flatMap(
 
 /**
  * Sizes the canvas offers as required App Store tiers that the upload table
- * does not list. Today that is the 422x514 Apple Watch Ultra 3 board:
- * sizePresets.ts marks it the required watch baseline, storeTargets.ts still
- * only lists 410x502 for APP_WATCH_ULTRA. Failing a board the editor itself
- * hands you as "required" would be the wrong call, so it warns instead, and the
- * set empties itself the day the two files agree.
+ * does not list. It held the 422x514 Apple Watch Ultra 3 board until
+ * storeTargets.ts listed that size for APP_WATCH_ULTRA, and is empty while
+ * sizePresets.ts and storeTargets.ts agree. Failing a board the editor itself
+ * hands you as "required" would be the wrong call, so a size here warns instead.
  */
 const APPSTORE_PRESET_ONLY_SIZES = new Set(
   presetsInGroups('appstore-')
@@ -335,15 +334,16 @@ export function checkPng(info: PngInfo, ruleset: StoreRuleset): Finding[] {
   if (rules.sizing === 'apple-table') {
     if (!creative && !appleTargetForSize(info.width, info.height)) {
       const preset = APPSTORE_PRESET_ONLY_SIZES.has(key(info.width, info.height));
-      // A size Apple lists for a display App Store Connect cannot take yet is
-      // right, just early: warn, so a Duo set passes but the upload gap shows.
+      // A size the App Store Connect website takes but its API can't is
+      // right, it just goes up by hand: warn, so such a set passes but the
+      // upload gap shows.
       const waiting = appleDisplayAwaitingUpload(info.width, info.height);
       findings.push(
         waiting
           ? {
               level: 'warn',
               code: 'png-size-awaiting-upload',
-              message: `${size(info.width, info.height)} is an ${waiting.label} size, which App Store Connect does not take uploads for yet`,
+              message: `${size(info.width, info.height)} is an ${waiting.label} size. Upload it on the App Store Connect website, because osg upload can't send it yet`,
             }
           : {
               level: preset ? 'warn' : 'fail',

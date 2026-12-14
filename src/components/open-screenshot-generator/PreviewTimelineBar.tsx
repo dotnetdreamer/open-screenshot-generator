@@ -1,7 +1,7 @@
 "use client";
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDownIcon, ChevronUpIcon, MusicIcon, PauseIcon, PlayIcon, RotateCcwIcon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, ImageIcon, MusicIcon, PauseIcon, PlayIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ArtboardElement, ArtboardState, ElementAnimationPreset } from '@/types/artboard';
 import { ENTER_DURATION_DEFAULT, EXIT_DURATION_DEFAULT } from '@/lib/video/animation';
@@ -9,12 +9,15 @@ import { GESTURE_DURATION_DEFAULT, GESTURE_TRIGGER_DEFAULT } from '@/lib/video/g
 import { PREVIEW_DURATION_MAX, artboardTimeline } from '@/lib/video/timeline';
 import { computeSpill, spillFor } from '@/lib/spanArtboards';
 import { audioClipRange } from '@/lib/video/audio';
+import { isStoreVideoBoard, posterFrameTime } from '@/lib/storePreview/posterFrame';
+import { previewFrameStart } from '@/lib/publish/storeTargets';
 import {
   getPlayback,
   pausePlayback,
   playArtboard,
   restartPlayback,
   seekPlayback,
+  setPlaybackDuration,
   stopPlayback,
   usePlaybackSnapshot,
 } from '@/lib/video/playback';
@@ -37,6 +40,8 @@ interface PreviewTimelineBarProps {
   onSetDuration?: (artboardId: string, seconds: number | null) => void;
   /** Pick a sound file and add it to the board, starting at `atSeconds`. */
   onAddSound?: (artboardId: string, atSeconds: number) => void;
+  /** Sets the second an App Store preview's poster frame comes from (null goes back to Apple's 5 seconds). */
+  onSetPosterFrame?: (artboardId: string, seconds: number | null) => void;
   selectedElementId?: string | null;
 }
 
@@ -282,6 +287,7 @@ export function PreviewTimelineBar({
   onReorderElement,
   onSetDuration,
   onAddSound,
+  onSetPosterFrame,
   selectedElementId,
 }: PreviewTimelineBarProps) {
   const [open, setOpen] = useState(true);
@@ -389,8 +395,16 @@ export function PreviewTimelineBar({
   );
 
   const isThisBoard = !!artboard && playback.artboardId === artboard.id;
-  const duration = (isThisBoard && playback.duration) || timeline.duration;
+  // The board's own length, which the loop follows when it changes while the
+  // board is loaded (a length typed in, a clip trimmed).
+  const duration = timeline.duration || (isThisBoard ? playback.duration : 0);
+  useEffect(() => {
+    if (artboard && isThisBoard && timeline.duration > 0) setPlaybackDuration(artboard.id, timeline.duration);
+  }, [artboard, isThisBoard, timeline.duration]);
   const time = isThisBoard ? playback.time : 0;
+  // The App Store shows an app preview's poster frame until it plays. Only a
+  // board that goes up as a video has one (isStoreVideoBoard).
+  const poster = artboard && onSetPosterFrame && isStoreVideoBoard(artboard) ? posterFrameTime(artboard, duration) : null;
 
   // Length field: free text while you type (so it can be cleared and retyped),
   // committed on Enter or blur.
@@ -693,6 +707,34 @@ export function PreviewTimelineBar({
           ) : (
             <span className="tabular-nums text-xs text-muted-foreground">{duration.toFixed(1)}s</span>
           )}
+          {poster !== null && onSetPosterFrame && (
+            <span className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                title="The still the App Store shows before the preview plays. Click to use the frame at the playhead"
+                className="flex h-7 items-center gap-1 rounded-full border border-border px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                // The frame on show, as the start of the encoded frame the
+                // playhead is in, so a scene change just after the playhead
+                // can't become the poster.
+                onClick={() => onSetPosterFrame(artboard.id, previewFrameStart(time))}
+                data-poster-frame={poster}
+              >
+                <ImageIcon className="h-3.5 w-3.5" aria-hidden />
+                <span className="tabular-nums">Poster at {Number(poster.toFixed(2))}s</span>
+              </button>
+              {artboard.previewPosterSeconds !== undefined && (
+                <button
+                  type="button"
+                  title="Back to 5 seconds in, the App Store's own choice"
+                  aria-label="Reset poster frame"
+                  className="rounded px-1 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                  onClick={() => onSetPosterFrame(artboard.id, null)}
+                >
+                  auto
+                </button>
+              )}
+            </span>
+          )}
           {onAddSound && (
             <button
               type="button"
@@ -763,7 +805,7 @@ export function PreviewTimelineBar({
             animateLayerAt(elementId, ratio * duration);
           }}
         >
-          <div className="relative h-5">
+          <div className="relative h-5" data-timeline-ruler>
             {ticks.map((s) => (
               <div
                 key={s}
@@ -773,6 +815,16 @@ export function PreviewTimelineBar({
                 <span className="ml-1 text-[10px] leading-5 text-muted-foreground">{s}s</span>
               </div>
             ))}
+            {poster !== null && duration > 0 && (
+              // Where the poster frame comes from, as a mark on the ruler.
+              <div
+                aria-hidden
+                className="pointer-events-none absolute top-0 h-full border-l-2 border-amber-400"
+                style={{ left: `${(Math.min(poster, duration) / duration) * 100}%` }}
+              >
+                <ImageIcon className="ml-0.5 mt-1 h-3 w-3 text-amber-400" />
+              </div>
+            )}
           </div>
 
           {open && (

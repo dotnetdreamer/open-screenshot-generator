@@ -353,7 +353,7 @@ export function ExportDialog({
               )}
               {currentAppleWaiting && (
                 <p className="text-xs text-muted-foreground">
-                  App Store Connect takes no {currentAppleWaiting.label} screenshots yet
+                  Upload {effectiveSize!.width}×{effectiveSize!.height} images to "{currentAppleWaiting.label}" on the App Store Connect website
                 </p>
               )}
               {currentPlayFoldable && (

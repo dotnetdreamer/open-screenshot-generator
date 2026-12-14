@@ -12,14 +12,16 @@ import type {
   ShapeElementProps,
   TextElementProps,
 } from '@/types/artboard';
-import { applyPlan, layoutsFor, planBoard, readBoard, type TextMeasure } from '@/lib/deviceSets/layout';
+import { applyPlan, layoutsFor, planBoard, readBoard, type DeviceLayout, type TextMeasure } from '@/lib/deviceSets/layout';
 import {
   boardOnDevice,
   boardsOnDevice,
+  chosenLayout,
   framesOn,
   planFor,
   projectForDevice,
   projectSetFormats,
+  sizeOnDevice,
   takesPart,
   withBoardSet,
   withScreen,
@@ -1677,6 +1679,16 @@ test('a layout pick is kept per artboard and device, and clearing it leaves noth
   assert.equal(cleared[0].deviceSets, undefined);
 });
 
+test('a layout saved by a newer build counts as no pick, and the board keeps its name', () => {
+  const automatic = planFor(headlineAndPhone(), 'mac', { measure: fakeMeasure })?.layout;
+  for (const name of ['from-a-newer-build', 'toString']) {
+    const [later] = withBoardSet([headlineAndPhone()], 'b1', 'mac', (set) => ({ ...set, layout: name as DeviceLayout }));
+    assert.equal(chosenLayout(later, 'mac'), 'auto', name);
+    assert.equal(planFor(later, 'mac', { measure: fakeMeasure })?.layout, automatic, name);
+    assert.equal(later.deviceSets?.mac?.layout, name);
+  }
+});
+
 function macTemplateBoard(): ArtboardState {
   const source = board([text('title', 'Daily wins', 353, 200, 500, 150, 24), phone('phone', 403, 600, 400, 800)]);
   const templateLayout = {
@@ -2441,4 +2453,88 @@ test("Kelpwell's dose cards and leaning otter keep their places when a Mac scree
   const four = withOwnShots(await bundledBoard('kelpwell-glp1', 4), 'mac', MAC_SHOT);
   const out = onDevice(four, 'mac');
   assert.ok(onArtboard(boxOf(placed(out, 'kw4_otter')), out.size) >= 0.5, 'the otter is off the artboard');
+});
+
+test('a landscape screenshot keeps its orientation on a device, at the size Publish names', () => {
+  const tall = headlineAndPhone();
+  const wide = board([rect('bg', 0, 0, 2796, 1290, { fillColor: '#123456' }), text('title', 'Play in landscape', 200, 200, 1200, 200, 60)], { width: 2796, height: 1290 }, 'wide');
+  assert.equal(takesPart(wide), false);
+  assert.deepEqual(sizeOnDevice(wide, 'ios'), { width: 2622, height: 1206 });
+  assert.deepEqual(sizeOnDevice(tall, 'ios'), { width: 1206, height: 2622 });
+  // A device that is landscape already, and a tall board, keep the device's size.
+  assert.deepEqual(sizeOnDevice(wide, 'mac'), DEVICE_FORMAT_PRESETS.find((entry) => entry.id === 'mac')!.artboard);
+
+  const project = [{ ...tall, id: 'first' }, wide, { ...tall, id: 'third' }];
+  const out = boardsOnDevice(project, project, 'ios', null, { measure: fakeMeasure });
+  assert.deepEqual(out.map((b) => [b.id, b.size.width, b.size.height]), [
+    ['first', 1206, 2622],
+    ['wide', 2622, 1206],
+    ['third', 1206, 2622],
+  ]);
+  // Scaled by one factor and centred: 2796 x 1290 into 2622 x 1206 leaves a
+  // sliver of edge, not a band of background above and below.
+  const title = out[1].elements.find((el) => el.id === 'title')!;
+  assert.ok(Math.abs(title.position.y - 200 * (1206 / 1290)) < 1, `${title.position.y}`);
+});
+
+test("a game's landscape screen keeps its orientation on a phone and an iPad, and a landscape design with a frame is laid out upright", () => {
+  // 2208 x 1242 is the iPhone 5.5-inch landscape size, narrow enough for the
+  // layouts. With no frame on it, it is the app's own screen, such as a game's.
+  const size = { width: 2208, height: 1242 };
+  const game = board(
+    [rect('bg', 0, 0, 2208, 1242, { fillColor: '#123456' }), rect('left', 0, 0, 110, 1242), rect('right', 2098, 0, 110, 1242), text('title', 'Play in landscape', 400, 100, 1400, 200, 60)],
+    size,
+    'game'
+  );
+  assert.equal(takesPart(game), true);
+  assert.deepEqual(sizeOnDevice(game, 'ios'), { width: 2622, height: 1206 });
+  assert.deepEqual(sizeOnDevice(game, 'ipad-pro-13'), { width: 2752, height: 2064 });
+  assert.equal(planFor(game, 'ios'), null);
+  // A recording at that size goes up the same way.
+  const clip = board(
+    [{ id: 'footage', type: 'video', videoSrc: '/clip.mp4', durationSeconds: 15, position: { x: 0, y: 0 }, size, rotation: 0, scale: 1 } as ArtboardElement],
+    size,
+    'clip'
+  );
+  assert.deepEqual(sizeOnDevice(clip, 'ios'), { width: 2622, height: 1206 });
+
+  // The markers at both sides are still on the artboard.
+  const [out] = boardsOnDevice([game], [game], 'ios', null, { measure: fakeMeasure });
+  assert.deepEqual([out.size.width, out.size.height], [2622, 1206]);
+  for (const id of ['left', 'right']) {
+    const box = elementVisualBounds(out.elements.find((el) => el.id === id)!);
+    assert.ok(box.x >= -0.5 && box.x + box.width <= 2622.5, `${id} at ${box.x} to ${box.x + box.width}`);
+  }
+
+  // A landscape design with a phone in it is laid out upright, as is one at
+  // a Mac's size, whose frames turn into the device's.
+  const framed = board([phone('p', 200, 100, 500, 1000), text('title', 'Plan your week', 900, 300, 1000, 200, 60)], size, 'framed');
+  assert.deepEqual(boardsOnDevice([framed], [framed], 'ios', null, { measure: fakeMeasure })[0].size, { width: 1206, height: 2622 });
+  const mac = board([rect('bg', 0, 0, 2560, 1600, { fillColor: '#123456' }), text('title', 'Work', 200, 200, 1200, 200, 60)], { width: 2560, height: 1600 }, 'mac');
+  assert.deepEqual(sizeOnDevice(mac, 'ios'), { width: 1206, height: 2622 });
+  assert.deepEqual(boardsOnDevice([mac], [mac], 'ios', null, { measure: fakeMeasure })[0].size, { width: 1206, height: 2622 });
+});
+
+test("a full-screen game recording keeps its orientation with a phone beside it, and one playing in a phone does not", () => {
+  // The App Store gets the recording alone, so a phone mockup beside a
+  // full-screen recording is left out of the upload. A recording that plays
+  // in the phone is the phone's screen, upright.
+  const size = { width: 2208, height: 1242 };
+  const footage = { id: 'footage', type: 'video', videoSrc: '/game.mp4', durationSeconds: 15, position: { x: 0, y: 0 }, size, rotation: 0, scale: 1 } as ArtboardElement;
+  const beside = board([footage, phone('extra', 1720, 140, 337, 741)], size, 'beside');
+  assert.deepEqual(sizeOnDevice(beside, 'ios'), { width: 2622, height: 1206 });
+  assert.equal(planFor(beside, 'ios'), null);
+  const [out] = boardsOnDevice([beside], [beside], 'ios', null, { measure: fakeMeasure });
+  assert.deepEqual(out.size, { width: 2622, height: 1206 });
+
+  const inPhone = board(
+    [{ id: 'screen', type: 'video-device', deviceType: 'iphone-17-pro', videoSrc: '/game.mp4', durationSeconds: 15, position: { x: 800, y: 60 }, size: { width: 540, height: 1120 }, rotation: 0, scale: 1 } as ArtboardElement],
+    size,
+    'in-phone'
+  );
+  assert.deepEqual(sizeOnDevice(inPhone, 'ios'), { width: 1206, height: 2622 });
+
+  // A designed screenshot with the same phone on it is laid out upright, as before.
+  const still = board([rect('bg', 0, 0, 2208, 1242, { fillColor: '#123456' }), phone('extra', 1720, 140, 337, 741)], size, 'still');
+  assert.deepEqual(sizeOnDevice(still, 'ios'), { width: 1206, height: 2622 });
 });

@@ -8,6 +8,7 @@ import { StaticArtboard, getArtboardBackgroundStyle, count3dDevices } from './St
 import { StoreListingPreview } from './StoreListingPreview';
 import { computeSpill, spillFor, type BoardSpill } from '@/lib/spanArtboards';
 import { screenshotBoards } from '@/lib/creative/specs';
+import { pausePlayback } from '@/lib/video/playback';
 import type { ArtboardState } from '@/types/artboard';
 
 /** One entry in the language pill row. `null` is the base language. */
@@ -32,6 +33,8 @@ interface PreviewDialogProps {
   onSelectLocale?: (locale: string | null) => void;
   /** Stands in for the app name in the store listing mockup. */
   projectName?: string;
+  /** The open project, so the store listing keeps its listing text apart from other projects. */
+  projectId?: string | null;
   /**
    * Which view to open on. The toolbar's Preview menu points straight at one,
    * so the store mockup and the language sheet are one click from the top bar.
@@ -276,6 +279,7 @@ export function PreviewDialog({
   activeLocale = null,
   onSelectLocale,
   projectName,
+  projectId = null,
   initialMode = 'single',
   onAddStoreArt,
 }: PreviewDialogProps) {
@@ -294,6 +298,12 @@ export function PreviewDialog({
   const [mode, setMode] = useState<PreviewMode>(
     initialMode === 'compare' && !canCompare ? 'single' : initialMode
   );
+
+  // The editor's preview would play on behind the dialog, sound and all, while
+  // the store listing plays its own previews muted. It pauses where it is.
+  useEffect(() => {
+    pausePlayback();
+  }, []);
   const compareOpen = mode === 'compare';
   const storeOpen = mode === 'store';
 
@@ -429,6 +439,8 @@ export function PreviewDialog({
         <>
           <StoreListingPreview
             artboards={artboards}
+            baseArtboards={baseArtboards}
+            projectId={projectId}
             appName={projectName?.trim() || 'Your App'}
             activeLocale={activeLocale}
             onAddStoreArt={onAddStoreArt}

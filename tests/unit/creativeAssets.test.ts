@@ -17,6 +17,7 @@ import {
   iphoneCropFor,
   iphoneHeaderButtonsFor,
   minReadableGlyph,
+  placementCropFor,
   safeAreaFor,
   screenshotBoards,
 } from '@/lib/creative/specs';
@@ -170,9 +171,11 @@ test("the sizes and safe areas are Apple's, and each safe area sits inside its c
   }
   assert.deepEqual(creativeSpec('universal').imageFormats, ['PNG']);
   assert.equal(creativeSpec('universal').video, null);
+  // App Store Connect's header picker takes PNG images, and no JPEG.
+  assert.deepEqual(creativeSpec('header').imageFormats, ['PNG']);
 });
 
-test('an iPhone shows far more than the safe area: all of a header top to bottom, and search art from edge to edge', () => {
+test('an iPhone shows far more than the safe area: all of a header top to bottom, and the whole of search art', () => {
   const header = { creativeAsset: 'header' as const, size: { width: 3840, height: 1646 } };
   const search = { creativeAsset: 'search' as const, size: { width: 3840, height: 2560 } };
   const universal = { creativeAsset: 'universal' as const, size: { width: 5244, height: 2950 } };
@@ -186,32 +189,44 @@ test('an iPhone shows far more than the safe area: all of a header top to bottom
   // The safe area is about half as wide as that, and two fifths as tall.
   assert.ok(safeAreaFor(header)!.width / headerCrop.width < 0.55);
 
-  // Search art keeps its whole width and its top, and loses a strip along the bottom.
+  // App Store Connect's header window is 393 by 200 points, on a 393 point wide iPhone.
+  assert.ok(Math.abs(headerCrop.width / headerCrop.height - 393 / 200) < 1e-9);
+
+  // Search art is 3:2 and so is its window: an iPhone shows all of it.
   const searchCrop = iphoneCropFor(search, 'search')!;
-  assert.deepEqual([searchCrop.x, searchCrop.y, searchCrop.width], [0, 0, 3840]);
-  assert.ok(searchCrop.height / 2560 > 0.82 && searchCrop.height / 2560 < 0.86, `${searchCrop.height}`);
-
-  // What App Store Connect's iPhone preview showed of the design in issue #46:
-  // the search card was 296 x 165 on screen, the copy began 75 pixels in and
-  // the phone 65 pixels down. The design looks like this editor's own, and is
-  // taken to have had no layer moved, which puts its copy at x 966 and its
-  // phone at y 844. The project itself was not to hand.
-  assert.ok(Math.abs(966 / searchCrop.width - 75 / 296) < 0.01);
-  assert.ok(Math.abs(844 / searchCrop.height - 65 / 165) < 0.01);
-
-  // A smaller search board is cropped the same way.
+  assert.deepEqual(searchCrop, { x: 0, y: 0, width: 3840, height: 2560 });
   const half = iphoneCropFor({ creativeAsset: 'search', size: { width: 1920, height: 1280 } }, 'search')!;
-  assert.equal(half.width, 1920);
-  assert.equal(Math.round(half.height * 2), Math.round(searchCrop.height));
+  assert.deepEqual(half, { x: 0, y: 0, width: 1920, height: 1280 });
 
-  // A universal image is as wide as either window, so it keeps its width in
-  // both and its top; the header window is the shorter of the two.
+  // App Store Connect cuts a universal image before any device shows it: the
+  // band from 416 pixels down to 1085 above the bottom, cut to a 2950:900
+  // strip for the header and to 3:2 for search, around the middle.
+  assert.deepEqual(placementCropFor(universal, 'header'), { x: 247.25, y: 416, width: 4749.5, height: 1449 });
+  assert.deepEqual(placementCropFor(universal, 'search'), { x: 1535.25, y: 416, width: 2173.5, height: 1449 });
+  // Header and search art go to their placement whole.
+  assert.deepEqual(placementCropFor(header, 'header'), { x: 0, y: 0, width: 3840, height: 1646 });
+  assert.deepEqual(placementCropFor(search, 'search'), { x: 0, y: 0, width: 3840, height: 2560 });
+  // The band is the safe area with 244 pixels to spare above and below.
+  const universalSafe = safeAreaFor(universal)!;
+  assert.equal(universalSafe.y - 416, 244);
+  assert.equal(2950 - 1085 - (universalSafe.y + universalSafe.height), 243);
+
+  // An iPhone's header window is narrower than the strip, so it keeps the
+  // strip's height and loses its sides evenly. Search shows its whole cut.
   const asHeader = iphoneCropFor(universal, 'header')!;
   const asSearch = iphoneCropFor(universal, 'search')!;
-  assert.deepEqual([asHeader.x, asHeader.y, asHeader.width], [0, 0, 5244]);
-  assert.deepEqual([asSearch.x, asSearch.y, asSearch.width], [0, 0, 5244]);
-  assert.ok(asHeader.height < asSearch.height && asSearch.height < 2950);
-  assert.deepEqual(iphoneAreaFor(universal), asHeader);
+  assert.deepEqual([asHeader.y, asHeader.height], [416, 1449]);
+  assert.ok(Math.abs(asHeader.width - (1449 * 393) / 200) < 1e-6);
+  assert.ok(Math.abs(asHeader.x * 2 + asHeader.width - 5244) < 1e-6);
+  assert.deepEqual(asSearch, placementCropFor(universal, 'search'));
+  assert.ok(rectInside(universalSafe, asHeader, 0) && rectInside(universalSafe, asSearch, 0));
+  // Where the art is used for both, an iPhone shows the part both windows keep.
+  assert.deepEqual(iphoneAreaFor(universal), {
+    x: asSearch.x,
+    y: asHeader.y,
+    width: asSearch.width,
+    height: asHeader.height,
+  });
   assert.deepEqual(iphoneAreaFor(header), headerCrop);
 
   // Art is only cropped for a placement it fills, and a screenshot never is.
@@ -243,13 +258,13 @@ test('creative presets are the MCP way in, and the summary carries the two areas
   assert.deepEqual(creativeSummary({ creativeAsset: 'header', size: { width: 3840, height: 1646 } }), {
     creativeAsset: 'header',
     safeArea: { x: 1097, y: 493, width: 1646, height: 661 },
-    iphoneArea: { x: 315, y: 0, width: 3210, height: 1646 },
+    iphoneArea: { x: 303, y: 0, width: 3234, height: 1646 },
   });
   assert.deepEqual(creativeSummary({ creativeAsset: 'search', size: { width: 3840, height: 2560 } }).iphoneArea, {
     x: 0,
     y: 0,
     width: 3840,
-    height: 2145,
+    height: 2560,
   });
   assert.deepEqual(creativeSummary({ size: { width: 1206, height: 2622 } }), {});
 });
@@ -369,11 +384,12 @@ test('every look lands at Apple size, its text inside the safe area at a size th
 });
 
 test('the type is sized for the phone that shows the art smallest, which is an iPhone at full width', () => {
-  // 11pt on an iPhone, in artboard pixels: a header shows 3210 of them across
-  // 393 points, a search card 3840 across 353, a universal image 5244 across 353.
-  assert.equal(Math.round(minReadableGlyph({ creativeAsset: 'header', size: { width: 3840, height: 1646 } })), 90);
+  // 11pt on an iPhone, in artboard pixels: a header shows 3234 of them across
+  // 393 points, a search card 3840 across 353, and a universal image is
+  // smallest as a header, where its strip shows 2847 across 393.
+  assert.equal(Math.round(minReadableGlyph({ creativeAsset: 'header', size: { width: 3840, height: 1646 } })), 91);
   assert.equal(Math.round(minReadableGlyph({ creativeAsset: 'search', size: { width: 3840, height: 2560 } })), 120);
-  assert.equal(Math.round(minReadableGlyph({ creativeAsset: 'universal', size: { width: 5244, height: 2950 } })), 163);
+  assert.equal(Math.round(minReadableGlyph({ creativeAsset: 'universal', size: { width: 5244, height: 2950 } })), 80);
   assert.equal(minReadableGlyph({ size: { width: 1206, height: 2622 } }), 0);
 });
 
@@ -417,13 +433,17 @@ test('the screens sit beside the safe area, so the copy has all of it and the de
 
 test('a line with no room at a size that reads is left out, and the name takes its place', () => {
   const look = readProjectLook(screenshotsProject(), 'Habit Garden');
-  // The universal safe area is about 94 points wide in a search result. A
-  // tagline does not fit there at 11pt, so the wordmark stands alone, on two
-  // lines because that sets it bigger.
-  const universal = buildCreativeBoard('universal', 'wordmark', look, 'u');
-  const texts = universal.elements.filter((el): el is TextElementProps => el.type === 'text');
-  assert.deepEqual(texts.map((t) => t.content), ['Habit\nGarden']);
-  // The same wordmark on search art has the room, and keeps its line.
+  // The universal safe area is about 194 points wide in a header. A short
+  // tagline fits under the name at 11pt.
+  const texts = (made: ArtboardState) => made.elements.filter((el): el is TextElementProps => el.type === 'text').map((t) => t.content);
+  assert.deepEqual(texts(buildCreativeBoard('universal', 'wordmark', look, 'u')), ['Habit Garden', 'Track every habit in one place']);
+  // A long one does not, so the wordmark stands alone, on two lines because that sets it bigger.
+  const wordy = readProjectLook(
+    [board('shot', [text('h1', 'Track every single habit you care about in one calm and friendly place every day', 60), phone('p1')])],
+    'Habit Garden'
+  );
+  assert.deepEqual(texts(buildCreativeBoard('universal', 'wordmark', wordy, 'u')), ['Habit\nGarden']);
+  // The same wordmark on search art has room for the short one, and keeps its line.
   const search = buildCreativeBoard('search', 'wordmark', look, 'u');
   assert.deepEqual(
     search.elements.filter((el) => el.type === 'text').map((el) => el.name),
@@ -489,12 +509,12 @@ test("a name in capitals fits its box by Arial Bold's own widths, which an avera
 });
 
 test('a name with no room on two lines takes three, at a size that still reads', () => {
-  // The universal safe area is 94 points wide on a phone. "Open Screenshot" is
-  // too long for one line of it at 11pt, so the name goes a word to a line.
-  const look = readProjectLook(arialProject(), 'Open Screenshot Generator');
+  // The universal safe area is about 194 points wide on a phone. This name
+  // is too long for two lines of it at a size that reads, so it takes three.
+  const look = readProjectLook(arialProject(), 'Open Screenshots Generator Studio Deluxe');
   const made = buildCreativeBoard('universal', 'wordmark', look, 'three');
   const [name] = made.elements.filter((el): el is TextElementProps => el.type === 'text');
-  assert.equal(name.content, 'Open\nScreenshot\nGenerator');
+  assert.equal(name.content, 'Open Screenshots\nGenerator\nStudio Deluxe');
   assert.ok(name.fontSize / 0.3 >= minReadableGlyph(made) * 0.99);
   assert.ok(inside(name, safeAreaFor(made)!));
   // In every language the name reads the same, broken the same way.
@@ -502,18 +522,18 @@ test('a name with no room on two lines takes three, at a size that still reads',
 
   // A header is wide enough for two lines, which set the name far bigger than
   // three would in its shallow safe area.
-  const header = buildCreativeBoard('header', 'wordmark', look, 'three');
+  const header = buildCreativeBoard('header', 'wordmark', readProjectLook(arialProject(), 'Open Screenshots Generator'), 'three');
   const wide = header.elements[0] as TextElementProps;
-  assert.equal(wide.content, 'Open Screenshot\nGenerator');
+  assert.equal(wide.content, 'Open Screenshots\nGenerator');
   assert.ok(wide.fontSize / 0.3 > minReadableGlyph(header) * 1.5, `${wide.fontSize / 0.3}`);
 });
 
 test('a name with no room at a size that reads is set whole and smaller, never cut and never broken inside a word', () => {
-  // One word of twenty letters, in a safe area that holds about twelve at 11pt.
-  const look = readProjectLook(arialProject(), 'Supercalifragilistic');
+  // One word of forty-five letters, in a safe area that holds about thirty at 11pt.
+  const look = readProjectLook(arialProject(), 'Pneumonoultramicroscopicsilicovolcanoconiosis');
   const made = buildCreativeBoard('universal', 'wordmark', look, 'long');
   const [name] = made.elements.filter((el): el is TextElementProps => el.type === 'text');
-  assert.equal(name.content, 'Supercalifragilistic');
+  assert.equal(name.content, 'Pneumonoultramicroscopicsilicovolcanoconiosis');
   const glyph = name.fontSize / 0.3;
   const face: Face = { fontFamily: 'Arial', fontWeight: '700', lineHeight: name.lineHeight!, tracking: -0.02 };
   // On one line, inside its box.
@@ -1054,7 +1074,7 @@ test("the header's back and share buttons sit over the top corners of what an iP
   assert.ok(keys.includes('safe:corner'));
 });
 
-test('the strip above a header takes the layers that reach its top edge, not only the ground', () => {
+test('the mirror above a header draws the layers that reach the top of the part on show, not only the ground', () => {
   const header = (elements: ArtboardElement[]): ArtboardState =>
     board('hdr', elements, { size: { width: 3840, height: 1646 }, creativeAsset: 'header', backgroundColor: '#FFFFFF' });
   const layer = { rotation: 0, scale: 1 };
@@ -1066,22 +1086,20 @@ test('the strip above a header takes the layers that reach its top edge, not onl
     size: { width: 3840, height: 1646 },
     imageSrc: 'asset:photo',
   };
-  // The preview's strip is one screen pixel of the art deep: about 8 of its own.
-  const depth = 8;
+  // The mirror is 60 points deep, about 494 pixels of the art at 393 points across.
   const shown = iphoneCropFor(header([]), 'header')!;
+  const depth = (60 * shown.width) / 393;
 
   // A picture laid over a white artboard is the top edge of that art. Cut from
-  // the ground alone, the strip came out white above it.
+  // the ground alone, the mirror would come out white above it.
   const covered = headerTopEdge(header([picture]), shown, depth);
   assert.deepEqual(covered.board.elements.map((el) => el.id), ['pic']);
-  assert.equal(covered.cover, 'picture');
 
-  // Layers that start lower are not part of the edge, and the ground sets its colour.
-  const lower = headerTopEdge(header([{ ...picture, position: { x: 0, y: 200 } }, inSafe('t', 'Plan your week')]), shown, depth);
+  // Layers that start below the mirror's depth are not part of the edge.
+  const lower = headerTopEdge(header([{ ...picture, position: { x: 0, y: 600 } }, inSafe('t', 'Plan your week')]), shown, depth);
   assert.deepEqual(lower.board.elements, []);
-  assert.equal(lower.cover, 'ground');
 
-  // A solid rectangle over the edge gives its own colour, which is what the status icons go by.
+  // A logo in a corner the iPhone cuts off is not drawn, one inside the part on show is.
   const band: ShapeElementProps = {
     ...layer,
     id: 'band',
@@ -1093,12 +1111,25 @@ test('the strip above a header takes the layers that reach its top edge, not onl
     strokeColor: '#000000',
     strokeWidth: 0,
   };
-  assert.deepEqual(headerTopEdge(header([band]), shown, depth).cover, { fill: '#0B132B' });
-  // A logo in one corner reaches the edge and is drawn, without changing what the status bar sits on.
+  const cut = { ...picture, id: 'cut', position: { x: 0, y: 0 }, size: { width: 200, height: 200 } };
   const logo = { ...picture, id: 'logo', position: { x: 400, y: 0 }, size: { width: 300, height: 300 } };
-  const cornered = headerTopEdge(header([band, logo]), shown, depth);
+  const cornered = headerTopEdge(header([band, cut, logo]), shown, depth);
   assert.deepEqual(cornered.board.elements.map((el) => el.id), ['band', 'logo']);
-  assert.deepEqual(cornered.cover, { fill: '#0B132B' });
+
+  // On an iPhone a universal image loses some of its top, so the edge starts
+  // lower down: a strip across the very top of the artboard is not on show.
+  const universal = (elements: ArtboardElement[]): ArtboardState =>
+    board('uni', elements, { size: { width: 5244, height: 2950 }, creativeAsset: 'universal', backgroundColor: '#FFFFFF' });
+  const uniShown = iphoneCropFor(universal([]), 'header')!;
+  const uniDepth = (60 * uniShown.width) / 393;
+  assert.ok(uniShown.y > 100);
+  const topStrip = { ...band, id: 'top', size: { width: 5244, height: 100 } };
+  const atEdge = { ...band, id: 'edge', position: { x: 0, y: uniShown.y + 10 }, size: { width: 5244, height: 100 } };
+  const below = { ...band, id: 'below', position: { x: 0, y: uniShown.y + uniDepth + 10 }, size: { width: 5244, height: 100 } };
+  assert.deepEqual(
+    headerTopEdge(universal([topStrip, atEdge, below]), uniShown, uniDepth).board.elements.map((el) => el.id),
+    ['edge']
+  );
 
   // A 3D device costs a WebGL context to draw, so it is left out even when it reaches the edge.
   const tilted = phone('tilt', { position: { x: 1500, y: -100 }, size: { width: 800, height: 1700 }, styleType: '3d-left' });

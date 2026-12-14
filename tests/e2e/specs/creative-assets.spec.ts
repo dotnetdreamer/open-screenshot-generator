@@ -333,13 +333,14 @@ test.describe('App Store header and search art', () => {
     const centre = (box: { x: number; width: number }) => box.x + box.width / 2;
     expect(Math.abs(centre(header.shown) - centre(header.art))).toBeLessThan(1.5);
 
-    // Search art shows edge to edge from its top, less a strip at the bottom.
+    // Search art shows whole, at 3:2, as App Store Connect shows it on an iPhone.
     await dialog.getByRole('button', { name: 'Search results', exact: true }).click();
     const search = await boxes('search');
     expect(Math.abs(search.shown.width - search.art.width)).toBeLessThan(1.5);
+    expect(Math.abs(search.shown.height - search.art.height)).toBeLessThan(1.5);
+    expect(Math.abs(search.shown.x - search.art.x)).toBeLessThan(1.5);
     expect(Math.abs(search.shown.y - search.art.y)).toBeLessThan(1.5);
-    expect(search.shown.height / search.art.height).toBeGreaterThan(0.82);
-    expect(search.shown.height / search.art.height).toBeLessThan(0.86);
+    expect(search.shown.width / search.shown.height).toBeCloseTo(1.5, 1);
   });
 
   test('a listing with no art says what iOS 27 adds, and the way in opens the dialog', async ({ app, page }) => {

@@ -12,7 +12,22 @@
 // The frame math is the export's own (lib/video/animation.ts +
 // lib/video/gestures.ts), so what plays here is what encodes into the MP4.
 
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
+
+/**
+ * The second a board drawn as a single frame of its video shows, such as an
+ * app preview's poster frame in the store listing preview. Recordings seek
+ * to it and hold still, and gesture hints draw the frame the export draws at
+ * that second. Null everywhere else, where the transport runs the clock.
+ */
+export const StillTimeContext = createContext<number | null>(null);
+
+/**
+ * Whether the second in StillTimeContext is moving on: an app preview
+ * playing on its own in the store listing preview. Recordings play along,
+ * muted, instead of holding still.
+ */
+export const StillRunningContext = createContext(false);
 
 export interface PlaybackSnapshot {
   /** Board currently loaded in the transport, null when nothing is. */
@@ -112,6 +127,18 @@ export function stopPlayback() {
   setSnapshot({ artboardId: null, time: 0, duration: 0, playing: false });
 }
 
+/**
+ * The loaded board's length changed while it was loaded, such as a length
+ * typed into the timeline: the loop follows it, and a playhead past the new
+ * end moves back to it.
+ */
+export function setPlaybackDuration(artboardId: string, duration: number) {
+  if (snapshot.artboardId !== artboardId) return;
+  const next = Math.max(0.1, duration);
+  if (next === snapshot.duration) return;
+  setSnapshot({ duration: next, time: Math.min(snapshot.time, next) });
+}
+
 export function seekPlayback(time: number) {
   if (!snapshot.artboardId) return;
   lastTs = 0; // don't bill the scrub gap to the next frame
@@ -171,6 +198,18 @@ export function usePlaybackRunning(artboardId: string | null | undefined): boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artboardId]);
   return running;
+}
+
+/** The loop length of this board while it is loaded in the transport, or null. */
+export function usePlaybackDuration(artboardId: string | null | undefined): number | null {
+  const read = () => (artboardId && snapshot.artboardId === artboardId ? snapshot.duration : null);
+  const [duration, setDuration] = useState<number | null>(read);
+  useEffect(() => {
+    setDuration(read());
+    return subscribe(() => setDuration(read()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artboardId]);
+  return duration;
 }
 
 /** True while this board is in preview mode at all, running or paused. */

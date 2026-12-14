@@ -39,7 +39,7 @@ import { getBaseLocale, getProjectLocales } from '@/lib/i18n/localization';
 import { localeName } from '@/lib/i18n/locales';
 import { DEVICE_SET_STORES, DEVICE_SET_TARGETS, type DeviceSetTarget } from '@/lib/deviceSets/targets';
 import { layoutsFor, sameShape, type DeviceLayout } from '@/lib/deviceSets/layout';
-import { boardOnDevice, ownFormatOf, planFor, projectSetFormats, withBoardSet, withScreen, withSetFormats } from '@/lib/deviceSets/sets';
+import { boardOnDevice, chosenLayout, ownFormatOf, planFor, projectSetFormats, withBoardSet, withScreen, withSetFormats } from '@/lib/deviceSets/sets';
 import { getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { measureText } from '@/lib/deviceSets/measure';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
@@ -755,7 +755,11 @@ function LayoutPicker({
 }) {
   const { target } = set;
   const size = target.preset.artboard;
-  const picked = board.base.deviceSets?.[target.id]?.layout ?? null;
+  // Read through chosenLayout, which treats a layout from a newer build as no
+  // pick at all. Its name isn't in LAYOUT_NAMES, and the caption below would
+  // throw on it.
+  const stored = chosenLayout(board.base, target.id);
+  const picked = stored === 'auto' ? null : stored;
   const used = board.plan?.layout ?? 'scaled';
   // The layout the automatic choice lands on, which is the one in use unless
   // another was picked.
