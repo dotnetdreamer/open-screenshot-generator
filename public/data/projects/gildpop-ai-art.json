@@ -1,0 +1,6036 @@
+{
+  "id": "template_gildpop_ai_art",
+  "name": "Gildpop AI Art",
+  "description": "App Store & Play Store screenshots for an AI art, image generator, painting or creative challenge game. Heavy Plus Jakarta Sans headlines with one word on a pop pink pill, oil paintings in gilt and gallery frames, orange vote flames and gold point stars. Five boards: a framed landscape on a painted floral wallpaper under a level bar, a rival's card tapped by a pointing hand and a 1st place seal; an empty canvas in a carved gilt frame with its paint button glowing, before a dark gallery wall and two visitors; a painting coming through under a prompt sheet with style chips, with an arrow that carries on to the next board; the blood orange painting framed over a gallery wall label, above a sheet of frames to pick; and two framed paintings in a vote above the week's top artists. The sheets, chips, pills, buttons, level bar, seal, wall label, vote and leaderboard cards, the colour wheel, the pointing hand and the visitors are shapes and text, so their colours and words change in the editor. The paintings, frames and frame corners are pictures in the Images palette (Paintings and Frames), and so are the stars, flames and medals (3D objects); the wallpaper and the loading picture are pictures: swap them for your own. The points, level, votes, players, rating, prompt, painting title and medium, prices, theme, names, wins and the rank are samples, marked in the layer names.",
+  "previewImage": "/data/projects/previews/gildpop-ai-art.jpg",
+  "timestamp": "2026-12-14T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "gildpop_1",
+      "name": "Turn AI art into a game",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#1D2A22",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "gp1_wallpaper",
+          "type": "image",
+          "name": "Floral wallpaper (painting)",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "size": {
+            "width": 1206,
+            "height": 2622
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/data/projects/gildpop-wallpaper.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp1_shade_top",
+          "type": "shape",
+          "name": "Shade",
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "size": {
+            "width": 1206,
+            "height": 1260
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_shade",
+          "groupName": "Wallpaper shade",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(12,16,14,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(12,16,14,0.9)",
+            "color2": "rgba(12,16,14,0)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp1_shade_foot",
+          "type": "shape",
+          "name": "Shade",
+          "position": {
+            "x": 0,
+            "y": 1900
+          },
+          "size": {
+            "width": 1206,
+            "height": 722
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_shade",
+          "groupName": "Wallpaper shade",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(12,16,14,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "rgba(12,16,14,0)",
+            "color2": "rgba(12,16,14,0.72)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp1_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 161.7,
+            "y": 118.5
+          },
+          "size": {
+            "width": 384.4,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "content": "Turn",
+          "fontSize": 51.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp1_l1_2_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 528.8,
+            "y": 161.5
+          },
+          "size": {
+            "width": 260.4,
+            "height": 189.2
+          },
+          "rotation": -4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 0,
+            "color": "#A51C60"
+          },
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 94.60000000000001,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp1_l1_2_shine",
+          "type": "shape",
+          "name": "Pill shine",
+          "position": {
+            "x": 585.5,
+            "y": 180.5
+          },
+          "size": {
+            "width": 139.3,
+            "height": 41.6
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 20.812
+        },
+        {
+          "id": "gp1_l1_2_text",
+          "type": "text",
+          "name": "Headline, on the pill",
+          "position": {
+            "x": 577.7,
+            "y": 116.8
+          },
+          "size": {
+            "width": 211.2,
+            "height": 258
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "content": "AI",
+          "fontSize": 51.6,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp1_l1_3",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 815.9,
+            "y": 118.5
+          },
+          "size": {
+            "width": 272.5,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "content": "art",
+          "fontSize": 51.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp1_l2_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 161,
+            "y": 348.5
+          },
+          "size": {
+            "width": 475.2,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "content": "into a",
+          "fontSize": 51.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp1_l2_2",
+          "type": "text",
+          "name": "Headline, script",
+          "position": {
+            "x": 630.6,
+            "y": 283.5
+          },
+          "size": {
+            "width": 508.4,
+            "height": 363
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_head",
+          "groupName": "Headline",
+          "content": "game",
+          "fontSize": 58.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Pacifico",
+          "fontWeight": "400",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp1_xp_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 196,
+            "y": 732
+          },
+          "size": {
+            "width": 80,
+            "height": 78.1
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_xp",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 288,
+            "y": 731
+          },
+          "size": {
+            "width": 244.6,
+            "height": 87
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "content": "12,480",
+          "fontSize": 17.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp1_lv",
+          "type": "text",
+          "name": "Level (sample)",
+          "position": {
+            "x": 580,
+            "y": 747.5
+          },
+          "size": {
+            "width": 260,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "content": "Level 7",
+          "fontSize": 12,
+          "color": "rgba(255,255,255,0.72)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp1_bar",
+          "type": "shape",
+          "name": "Bar",
+          "position": {
+            "x": 150,
+            "y": 840
+          },
+          "size": {
+            "width": 760,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.14)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 5,
+          "borderRadius": 33
+        },
+        {
+          "id": "gp1_bar_fill",
+          "type": "shape",
+          "name": "Bar fill",
+          "position": {
+            "x": 160,
+            "y": 850
+          },
+          "size": {
+            "width": 470,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 23,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp1_bar_shine",
+          "type": "shape",
+          "name": "Bar shine",
+          "position": {
+            "x": 176,
+            "y": 856
+          },
+          "size": {
+            "width": 438,
+            "height": 12
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.4)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 6
+        },
+        {
+          "id": "gp1_bar_mark",
+          "type": "shape",
+          "name": "Bar marker",
+          "position": {
+            "x": 612,
+            "y": 838
+          },
+          "size": {
+            "width": 30,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_level",
+          "groupName": "Level bar",
+          "shapeType": "rectangle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#16121A",
+          "strokeWidth": 4,
+          "borderRadius": 12
+        },
+        {
+          "id": "gp1_card",
+          "type": "shape",
+          "name": "Card",
+          "position": {
+            "x": 862,
+            "y": 760
+          },
+          "size": {
+            "width": 300,
+            "height": 404
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.6)"
+          },
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "shapeType": "rectangle",
+          "fillColor": "#0E0F12",
+          "strokeColor": "rgba(255,255,255,0.14)",
+          "strokeWidth": 3,
+          "borderRadius": 34
+        },
+        {
+          "id": "gp1_card_art",
+          "type": "image",
+          "name": "Rival painting (picture)",
+          "position": {
+            "x": 884.8,
+            "y": 778.3
+          },
+          "size": {
+            "width": 264,
+            "height": 290
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "imageSrc": "/elements/images/paintings/painting-avatar-2.jpg",
+          "objectFit": "cover",
+          "borderRadius": 22
+        },
+        {
+          "id": "gp1_card_flame",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 882.3,
+            "y": 1071.4
+          },
+          "size": {
+            "width": 36.3,
+            "height": 58
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_card_votes",
+          "type": "text",
+          "name": "Votes (sample)",
+          "position": {
+            "x": 927.7,
+            "y": 1078.4
+          },
+          "size": {
+            "width": 140.6,
+            "height": 66
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "content": "1.2K",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp1_art_painting",
+          "type": "image",
+          "name": "Painting (picture)",
+          "position": {
+            "x": 235.9,
+            "y": 1204.3
+          },
+          "size": {
+            "width": 734.1,
+            "height": 973
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "groupId": "gp1_framed",
+          "groupName": "Framed painting",
+          "imageSrc": "/elements/images/paintings/painting-cypress-sunset.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp1_art_frame",
+          "type": "image",
+          "name": "Frame (picture)",
+          "position": {
+            "x": 113,
+            "y": 1080
+          },
+          "size": {
+            "width": 980,
+            "height": 1221.6
+          },
+          "rotation": -1.5,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 40,
+            "blur": 80,
+            "color": "rgba(0,0,0,0.65)"
+          },
+          "groupId": "gp1_framed",
+          "groupName": "Framed painting",
+          "imageSrc": "/elements/images/frames/frame-gilt-classic.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_1",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 52,
+            "y": 1300
+          },
+          "size": {
+            "width": 96,
+            "height": 93.7
+          },
+          "rotation": -12,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_2",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 168,
+            "y": 1470
+          },
+          "size": {
+            "width": 70,
+            "height": 68.3
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_3",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 60,
+            "y": 1650
+          },
+          "size": {
+            "width": 84,
+            "height": 82
+          },
+          "rotation": 14,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_4",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 190,
+            "y": 1820
+          },
+          "size": {
+            "width": 62,
+            "height": 60.5
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_5",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 78,
+            "y": 1980
+          },
+          "size": {
+            "width": 100,
+            "height": 97.6
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_6",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 222,
+            "y": 2110
+          },
+          "size": {
+            "width": 70,
+            "height": 68.3
+          },
+          "rotation": -14,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_star_7",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 120,
+            "y": 2250
+          },
+          "size": {
+            "width": 82,
+            "height": 80
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "gp1_points",
+          "groupName": "Point stars",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_tap_hand",
+          "type": "shape",
+          "name": "Pointing hand",
+          "position": {
+            "x": 846,
+            "y": 1124
+          },
+          "size": {
+            "width": 170,
+            "height": 183.6
+          },
+          "rotation": -26,
+          "scale": 1,
+          "shadow": {
+            "x": 4,
+            "y": 10,
+            "blur": 16,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#16121A",
+          "strokeWidth": 8,
+          "customPath": "M36 8 C31 8 28 12 28 17 L28 56 L22 50 C18 46 11 46 8 51 C5 55 6 60 9 64 L27 90 C31 96 37 100 45 100 L64 100 C77 100 86 91 86 78 L86 55 C86 50 82 47 78 47 C75 47 72 49 71 52 L71 50 C71 45 67 42 63 42 C60 42 57 44 56 47 L56 45 C56 40 52 37 48 37 C46 37 45 38 44 39 L44 17 C44 12 41 8 36 8 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 108"
+          }
+        },
+        {
+          "id": "gp1_tap_lines",
+          "type": "shape",
+          "name": "Pointing hand",
+          "position": {
+            "x": 846,
+            "y": 1124
+          },
+          "size": {
+            "width": 170,
+            "height": 183.6
+          },
+          "rotation": -26,
+          "scale": 1,
+          "groupId": "gp1_rival",
+          "groupName": "Rival card",
+          "shapeType": "custom-svg",
+          "fillColor": "#16121A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M44 40 L44 62 M56 47 L56 66 M71 52 L71 68",
+          "specialProps": {
+            "viewBox": "0 0 100 108",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "gp1_flame_1",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 935,
+            "y": 1150
+          },
+          "size": {
+            "width": 92,
+            "height": 147.2
+          },
+          "rotation": 8,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_2",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 1035,
+            "y": 1290
+          },
+          "size": {
+            "width": 70,
+            "height": 112
+          },
+          "rotation": -6,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_3",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 905,
+            "y": 1430
+          },
+          "size": {
+            "width": 104,
+            "height": 166.4
+          },
+          "rotation": 4,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_4",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 1048,
+            "y": 1560
+          },
+          "size": {
+            "width": 80,
+            "height": 128
+          },
+          "rotation": 12,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_5",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 955,
+            "y": 1700
+          },
+          "size": {
+            "width": 94,
+            "height": 150.4
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_6",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 1062,
+            "y": 1850
+          },
+          "size": {
+            "width": 66,
+            "height": 105.6
+          },
+          "rotation": 6,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_7",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 910,
+            "y": 1960
+          },
+          "size": {
+            "width": 86,
+            "height": 137.6
+          },
+          "rotation": -4,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_flame_8",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 1000,
+            "y": 2090
+          },
+          "size": {
+            "width": 74,
+            "height": 118.4
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "gp1_votes",
+          "groupName": "Vote flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp1_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 300,
+            "y": 2240
+          },
+          "size": {
+            "width": 34,
+            "height": 34
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE9A8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp1_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 880,
+            "y": 2230
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE9A8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp1_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 420,
+            "y": 2420
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE9A8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp1_spark_4",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 790,
+            "y": 2440
+          },
+          "size": {
+            "width": 38,
+            "height": 38
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE9A8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp1_spark_5",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 355,
+            "y": 2350
+          },
+          "size": {
+            "width": 20,
+            "height": 20
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFE9A8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp1_seal",
+          "type": "shape",
+          "name": "Seal",
+          "position": {
+            "x": 468,
+            "y": 2200
+          },
+          "size": {
+            "width": 270,
+            "height": 270
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 16,
+            "blur": 34,
+            "color": "rgba(0,0,0,0.5)"
+          },
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "shapeType": "custom-svg",
+          "fillColor": "#F7C531",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 8 A7.29 7.29 0 0 1 64.36 10.53 A7.29 7.29 0 0 1 77 17.83 A7.29 7.29 0 0 1 86.37 29 A7.29 7.29 0 0 1 91.36 42.71 A7.29 7.29 0 0 1 91.36 57.29 A7.29 7.29 0 0 1 86.37 71 A7.29 7.29 0 0 1 77 82.17 A7.29 7.29 0 0 1 64.36 89.47 A7.29 7.29 0 0 1 50 92 A7.29 7.29 0 0 1 35.64 89.47 A7.29 7.29 0 0 1 23 82.17 A7.29 7.29 0 0 1 13.63 71 A7.29 7.29 0 0 1 8.64 57.29 A7.29 7.29 0 0 1 8.64 42.71 A7.29 7.29 0 0 1 13.63 29 A7.29 7.29 0 0 1 23 17.83 A7.29 7.29 0 0 1 35.64 10.53 A7.29 7.29 0 0 1 50 8 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          },
+          "fillGradient": {
+            "color1": "#FFE58A",
+            "color2": "#F3B41A",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp1_seal_text",
+          "type": "text",
+          "name": "Rank (sample)",
+          "position": {
+            "x": 483,
+            "y": 2254
+          },
+          "size": {
+            "width": 240,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp1_rank",
+          "groupName": "Rank seal",
+          "content": "1st",
+          "fontSize": 30,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.9
+        }
+      ]
+    },
+    {
+      "id": "gildpop_2",
+      "name": "From blank to brilliant",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#222325",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "gp2_spot",
+          "type": "shape",
+          "name": "Spotlight",
+          "position": {
+            "x": 83,
+            "y": 420
+          },
+          "size": {
+            "width": 1040,
+            "height": 1040
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.1,
+          "blur": 170,
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_lau1_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 100,
+            "y": 140
+          },
+          "size": {
+            "width": 72,
+            "height": 178
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "gp2_lau1_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 488,
+            "y": 140
+          },
+          "size": {
+            "width": 72,
+            "height": 178
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "gp2_players",
+          "type": "text",
+          "name": "Players (sample)",
+          "position": {
+            "x": 170,
+            "y": 115.5
+          },
+          "size": {
+            "width": 320,
+            "height": 177
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "content": "50K+",
+          "fontSize": 35.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.42
+        },
+        {
+          "id": "gp2_players_label",
+          "type": "text",
+          "name": "Badge text",
+          "position": {
+            "x": 170,
+            "y": 262
+          },
+          "size": {
+            "width": 320,
+            "height": 57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "content": "daily artists",
+          "fontSize": 11.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp2_lau2_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 646,
+            "y": 140
+          },
+          "size": {
+            "width": 72,
+            "height": 178
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M34.9 99.42 L30.98 96.52 L27.34 93.28 L24 89.73 L20.98 85.9 L18.32 81.81 L16.03 77.51 L14.13 73.01 L12.64 68.37 L11.56 63.61 L10.92 58.78 L10.7 53.91 L10.92 49.04 L11.56 44.21 L12.64 39.45 L14.13 34.81 L16.03 30.31 L18.32 26.01 L20.98 21.92 L24 18.09 L27.34 14.54 L30.98 11.3 L34.9 8.4 L35.91 9.89 L32.12 12.7 L28.59 15.83 L25.36 19.26 L22.44 22.97 L19.87 26.92 L17.65 31.09 L15.82 35.43 L14.38 39.92 L13.34 44.52 L12.71 49.2 L12.5 53.91 L12.71 58.62 L13.34 63.3 L14.38 67.9 L15.82 72.39 L17.65 76.73 L19.87 80.9 L22.44 84.85 L25.36 88.56 L28.59 91.99 L32.12 95.12 L35.91 97.93 Z M33.1 97.04 Q37.93 87.52 29.89 80.51 Q25.06 90.02 33.1 97.04 Z M29.15 93.76 Q20.93 87.22 12.6 93.63 Q20.83 100.17 29.15 93.76 Z M25.53 90.11 Q31.92 81.97 25.51 73.85 Q19.12 82 25.53 90.11 Z M22.28 86.15 Q15.69 78.38 6.62 83 Q13.2 90.77 22.28 86.15 Z M19.41 81.89 Q27 75.35 22.35 66.48 Q14.76 73.01 19.41 81.89 Z M16.96 77.37 Q12.17 68.76 2.72 71.54 Q7.51 80.15 16.96 77.37 Z M14.95 72.65 Q23.39 67.88 20.54 58.61 Q12.1 63.38 14.95 72.65 Z M13.4 67.75 Q10.48 58.68 1 59.65 Q3.92 68.72 13.4 67.75 Z M12.33 62.73 Q21.22 59.8 20.15 50.49 Q11.26 53.43 12.33 62.73 Z M11.73 57.63 Q10.67 48.49 1.5 47.73 Q2.56 56.88 11.73 57.63 Z M11.62 52.5 Q20.59 51.4 21.22 42.38 Q12.24 43.48 11.62 52.5 Z M12 47.38 Q12.72 38.53 4.15 36.2 Q3.43 45.05 12 47.38 Z M12.86 42.32 Q21.55 42.97 23.73 34.53 Q15.04 33.88 12.86 42.32 Z M14.2 37.36 Q16.55 29.14 8.85 25.43 Q6.49 33.65 14.2 37.36 Z M16 32.55 Q24.08 34.81 27.62 27.21 Q19.54 24.94 16 32.55 Z M18.26 27.94 Q22.03 20.63 15.39 15.77 Q11.62 23.08 18.26 27.94 Z M20.94 23.56 Q28.12 27.22 32.79 20.65 Q25.61 16.98 20.94 23.56 Z M24.02 19.45 Q28.96 13.29 23.53 7.54 Q18.59 13.71 24.02 19.45 Z M27.48 15.66 Q33.55 20.47 39.1 15.07 Q33.03 10.26 27.48 15.66 Z M31.29 12.21 Q37.11 7.35 32.97 1 Q27.16 5.86 31.29 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "gp2_lau2_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 1034,
+            "y": 140
+          },
+          "size": {
+            "width": 72,
+            "height": 178
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M6.1 99.42 L10.02 96.52 L13.66 93.28 L17 89.73 L20.02 85.9 L22.68 81.81 L24.97 77.51 L26.87 73.01 L28.36 68.37 L29.44 63.61 L30.08 58.78 L30.3 53.91 L30.08 49.04 L29.44 44.21 L28.36 39.45 L26.87 34.81 L24.97 30.31 L22.68 26.01 L20.02 21.92 L17 18.09 L13.66 14.54 L10.02 11.3 L6.1 8.4 L5.09 9.89 L8.88 12.7 L12.41 15.83 L15.64 19.26 L18.56 22.97 L21.13 26.92 L23.35 31.09 L25.18 35.43 L26.62 39.92 L27.66 44.52 L28.29 49.2 L28.5 53.91 L28.29 58.62 L27.66 63.3 L26.62 67.9 L25.18 72.39 L23.35 76.73 L21.13 80.9 L18.56 84.85 L15.64 88.56 L12.41 91.99 L8.88 95.12 L5.09 97.93 Z M7.9 97.04 Q3.07 87.52 11.11 80.51 Q15.94 90.02 7.9 97.04 Z M11.85 93.76 Q20.07 87.22 28.4 93.63 Q20.17 100.17 11.85 93.76 Z M15.47 90.11 Q9.08 81.97 15.49 73.85 Q21.88 82 15.47 90.11 Z M18.72 86.15 Q25.31 78.38 34.38 83 Q27.8 90.77 18.72 86.15 Z M21.59 81.89 Q14 75.35 18.65 66.48 Q26.24 73.01 21.59 81.89 Z M24.04 77.37 Q28.83 68.76 38.28 71.54 Q33.49 80.15 24.04 77.37 Z M26.05 72.65 Q17.61 67.88 20.46 58.61 Q28.9 63.38 26.05 72.65 Z M27.6 67.75 Q30.52 58.68 40 59.65 Q37.08 68.72 27.6 67.75 Z M28.67 62.73 Q19.78 59.8 20.85 50.49 Q29.74 53.43 28.67 62.73 Z M29.27 57.63 Q30.33 48.49 39.5 47.73 Q38.44 56.88 29.27 57.63 Z M29.38 52.5 Q20.41 51.4 19.78 42.38 Q28.76 43.48 29.38 52.5 Z M29 47.38 Q28.28 38.53 36.85 36.2 Q37.57 45.05 29 47.38 Z M28.14 42.32 Q19.45 42.97 17.27 34.53 Q25.96 33.88 28.14 42.32 Z M26.8 37.36 Q24.45 29.14 32.15 25.43 Q34.51 33.65 26.8 37.36 Z M25 32.55 Q16.92 34.81 13.38 27.21 Q21.46 24.94 25 32.55 Z M22.74 27.94 Q18.97 20.63 25.61 15.77 Q29.38 23.08 22.74 27.94 Z M20.06 23.56 Q12.88 27.22 8.21 20.65 Q15.39 16.98 20.06 23.56 Z M16.98 19.45 Q12.04 13.29 17.47 7.54 Q22.41 13.71 16.98 19.45 Z M13.52 15.66 Q7.45 20.47 1.9 15.07 Q7.97 10.26 13.52 15.66 Z M9.71 12.21 Q3.89 7.35 8.03 1 Q13.84 5.86 9.71 12.21 Z",
+          "specialProps": {
+            "viewBox": "0 0 41 101"
+          }
+        },
+        {
+          "id": "gp2_rating",
+          "type": "text",
+          "name": "Rating (sample)",
+          "position": {
+            "x": 716,
+            "y": 115.5
+          },
+          "size": {
+            "width": 320,
+            "height": 177
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "content": "4.9",
+          "fontSize": 35.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -1.42
+        },
+        {
+          "id": "gp2_rstar_1",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 764,
+            "y": 272
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_rstar_2",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 810,
+            "y": 272
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_rstar_3",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 856,
+            "y": 272
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_rstar_4",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 902,
+            "y": 272
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_rstar_5",
+          "type": "shape",
+          "name": "Star",
+          "position": {
+            "x": 948,
+            "y": 272
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_ratings",
+          "groupName": "Ratings",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 L61.8 35.6 L95.6 37.1 L69 58.1 L78.2 90.6 L50 72 L21.8 90.6 L31 58.1 L4.4 37.1 L38.2 35.6 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_art_canvas",
+          "type": "shape",
+          "name": "Blank canvas",
+          "position": {
+            "x": 343.8,
+            "y": 711.9
+          },
+          "size": {
+            "width": 518.8,
+            "height": 685.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "#DEDCD5",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#E6E4DE",
+            "color2": "#CBC9C2",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp2_art_frame",
+          "type": "image",
+          "name": "Frame (picture)",
+          "position": {
+            "x": 233,
+            "y": 600
+          },
+          "size": {
+            "width": 740,
+            "height": 909.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 64,
+            "color": "rgba(0,0,0,0.5)"
+          },
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "imageSrc": "/elements/images/frames/frame-gilt-baroque.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp2_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 403,
+            "y": 860
+          },
+          "size": {
+            "width": 400,
+            "height": 400
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.42,
+          "blur": 48,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "circle",
+          "fillColor": "#FFE066",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_ring",
+          "type": "shape",
+          "name": "Ring",
+          "position": {
+            "x": 453,
+            "y": 910
+          },
+          "size": {
+            "width": 300,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFE14D",
+          "strokeWidth": 24
+        },
+        {
+          "id": "gp2_paint_bg",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 525,
+            "y": 982
+          },
+          "size": {
+            "width": 156,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(120,10,60,0.4)"
+          },
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7,
+          "borderRadius": 42.120000000000005,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp2_paint_pic",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 562.4,
+            "y": 1022.6
+          },
+          "size": {
+            "width": 81.1,
+            "height": 71.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12.48
+        },
+        {
+          "id": "gp2_paint_hills",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 567.1,
+            "y": 1025.7
+          },
+          "size": {
+            "width": 71.8,
+            "height": 65.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M8 82 L36 46 L54 66 L66 54 L92 82 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_paint_sun",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 606.1,
+            "y": 1033.5
+          },
+          "size": {
+            "width": 17.2,
+            "height": 17.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "circle",
+          "fillColor": "#FFC93C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_wheel_ring",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 371.9,
+            "y": 739.9
+          },
+          "size": {
+            "width": 85.8,
+            "height": 85.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 14,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_wheel_w1",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF4D4D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L50.00 0.00 A50 50 0 0 1 85.36 14.64 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w2",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF9A2E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L85.36 14.64 A50 50 0 0 1 100.00 50.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w3",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L100.00 50.00 A50 50 0 0 1 85.36 85.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w4",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#7BD84A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L85.36 85.36 A50 50 0 0 1 50.00 100.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w5",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#2EC4B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L50.00 100.00 A50 50 0 0 1 14.64 85.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w6",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#3E7BFA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L14.64 85.36 A50 50 0 0 1 0.00 50.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w7",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#8B5CF6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L0.00 50.00 A50 50 0 0 1 14.64 14.64 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_wheel_w8",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 377.8,
+            "y": 745.9
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#F25BC8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L14.64 14.64 A50 50 0 0 1 50.00 0.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 734.7,
+            "y": 779.9
+          },
+          "size": {
+            "width": 40,
+            "height": 40
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 784.7,
+            "y": 869.9
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 793,
+            "y": 900
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_spark_4",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 373,
+            "y": 1250
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_flame",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 128,
+            "y": 870
+          },
+          "size": {
+            "width": 88,
+            "height": 140.8
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "gp2_decor",
+          "groupName": "Stars and flames",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp2_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 120,
+            "y": 1380
+          },
+          "size": {
+            "width": 86,
+            "height": 83.9
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "gp2_decor",
+          "groupName": "Stars and flames",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp2_star_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 960,
+            "y": 520
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.5,
+          "blur": 30,
+          "groupId": "gp2_decor",
+          "groupName": "Stars and flames",
+          "shapeType": "circle",
+          "fillColor": "#FFB347",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_star_top",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 990,
+            "y": 548
+          },
+          "size": {
+            "width": 92,
+            "height": 89.8
+          },
+          "rotation": 10,
+          "scale": 1,
+          "groupId": "gp2_decor",
+          "groupName": "Stars and flames",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp2_visitor_l",
+          "type": "shape",
+          "name": "Visitor",
+          "position": {
+            "x": -110,
+            "y": 1430
+          },
+          "size": {
+            "width": 700,
+            "height": 820
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 9,
+          "groupId": "gp2_visitors",
+          "groupName": "Visitors",
+          "shapeType": "custom-svg",
+          "fillColor": "#0A0A0B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C63 4 71 15 71 29 C71 40 66 48 60 52 C79 56 95 67 100 82 L100 100 L0 100 L0 82 C5 67 21 56 40 52 C34 48 29 40 29 29 C29 15 37 4 50 4 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_visitor_r",
+          "type": "shape",
+          "name": "Visitor",
+          "position": {
+            "x": 690,
+            "y": 1360
+          },
+          "size": {
+            "width": 640,
+            "height": 760
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 9,
+          "groupId": "gp2_visitors",
+          "groupName": "Visitors",
+          "shapeType": "custom-svg",
+          "fillColor": "#0D0D0F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C63 4 71 15 71 29 C71 40 66 48 60 52 C79 56 95 67 100 82 L100 100 L0 100 L0 82 C5 67 21 56 40 52 C34 48 29 40 29 29 C29 15 37 4 50 4 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp2_visitor_bun",
+          "type": "shape",
+          "name": "Visitor",
+          "position": {
+            "x": 940,
+            "y": 1300
+          },
+          "size": {
+            "width": 150,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 9,
+          "groupId": "gp2_visitors",
+          "groupName": "Visitors",
+          "shapeType": "circle",
+          "fillColor": "#0D0D0F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp2_frames_bg",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 924,
+            "y": 1150
+          },
+          "size": {
+            "width": 86,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 18,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#FF4FA3",
+          "strokeWidth": 6,
+          "borderRadius": 22.36
+        },
+        {
+          "id": "gp2_frames_glyph",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 947.2,
+            "y": 1170.6
+          },
+          "size": {
+            "width": 39.6,
+            "height": 44.7
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7,
+          "borderRadius": 4.3
+        },
+        {
+          "id": "gp2_frames_glyph_in",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 957.5,
+            "y": 1181.8
+          },
+          "size": {
+            "width": 18.9,
+            "height": 22.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_canvas",
+          "groupName": "Blank canvas",
+          "shapeType": "rectangle",
+          "fillColor": "#E8A06A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 1.72
+        },
+        {
+          "id": "gp2_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 176.5,
+            "y": 1923.5
+          },
+          "size": {
+            "width": 897.1,
+            "height": 252
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_head",
+          "groupName": "Headline",
+          "content": "From blank",
+          "fontSize": 50.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.76
+        },
+        {
+          "id": "gp2_l2_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 170.9,
+            "y": 2155.5
+          },
+          "size": {
+            "width": 216.3,
+            "height": 252
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp2_head",
+          "groupName": "Headline",
+          "content": "to",
+          "fontSize": 50.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.76
+        },
+        {
+          "id": "gp2_l2_2_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 369.2,
+            "y": 2197.1
+          },
+          "size": {
+            "width": 663.9,
+            "height": 184.8
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 0,
+            "color": "#A51C60"
+          },
+          "groupId": "gp2_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 92.4,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp2_l2_2_shine",
+          "type": "shape",
+          "name": "Pill shine",
+          "position": {
+            "x": 425.5,
+            "y": 2215.7
+          },
+          "size": {
+            "width": 545.7,
+            "height": 40.7
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp2_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 20.328000000000003
+        },
+        {
+          "id": "gp2_l2_2_text",
+          "type": "text",
+          "name": "Headline, on the pill",
+          "position": {
+            "x": 417.1,
+            "y": 2154.2
+          },
+          "size": {
+            "width": 617,
+            "height": 252
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp2_head",
+          "groupName": "Headline",
+          "content": "brilliant",
+          "fontSize": 50.4,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.76
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#4A4B4E",
+        "color2": "#121314",
+        "angle": 180
+      }
+    },
+    {
+      "id": "gildpop_3",
+      "name": "Dream it paint it",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#CFCFCB",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "gp3_visitor",
+          "type": "shape",
+          "name": "Visitor",
+          "position": {
+            "x": -360,
+            "y": 1250
+          },
+          "size": {
+            "width": 640,
+            "height": 780
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 16,
+          "groupId": "gp3_visitor",
+          "groupName": "Visitor",
+          "shapeType": "custom-svg",
+          "fillColor": "#141416",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 4 C63 4 71 15 71 29 C71 40 66 48 60 52 C79 56 95 67 100 82 L100 100 L0 100 L0 82 C5 67 21 56 40 52 C34 48 29 40 29 29 C29 15 37 4 50 4 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 225.8,
+            "y": 103.5
+          },
+          "size": {
+            "width": 798.5,
+            "height": 294
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_head",
+          "groupName": "Headline",
+          "content": "Dream it",
+          "fontSize": 58.8,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -2.06
+        },
+        {
+          "id": "gp3_l2_1_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 242.2,
+            "y": 387.6
+          },
+          "size": {
+            "width": 721.7,
+            "height": 215.6
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#A51C60"
+          },
+          "groupId": "gp3_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 107.80000000000001,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp3_l2_1_shine",
+          "type": "shape",
+          "name": "Pill shine",
+          "position": {
+            "x": 307.9,
+            "y": 409.3
+          },
+          "size": {
+            "width": 583.7,
+            "height": 47.4
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp3_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 23.716
+        },
+        {
+          "id": "gp3_l2_1_text",
+          "type": "text",
+          "name": "Headline, on the pill",
+          "position": {
+            "x": 298.5,
+            "y": 338.2
+          },
+          "size": {
+            "width": 658.9,
+            "height": 294
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp3_head",
+          "groupName": "Headline",
+          "content": "paint it",
+          "fontSize": 58.8,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -2.06
+        },
+        {
+          "id": "gp3_board",
+          "type": "shape",
+          "name": "Canvas",
+          "position": {
+            "x": 291,
+            "y": 720
+          },
+          "size": {
+            "width": 624,
+            "height": 900
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 64,
+            "color": "rgba(40,40,35,0.28)"
+          },
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "rectangle",
+          "fillColor": "#F7F5F0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 8
+        },
+        {
+          "id": "gp3_loading",
+          "type": "image",
+          "name": "Painting coming through (picture)",
+          "position": {
+            "x": 305,
+            "y": 734
+          },
+          "size": {
+            "width": 596,
+            "height": 872
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "imageSrc": "/data/projects/gildpop-loading.jpg",
+          "objectFit": "cover",
+          "borderRadius": 3
+        },
+        {
+          "id": "gp3_spark_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 493,
+            "y": 1020
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.55,
+          "blur": 34,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp3_spark_mid",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 541,
+            "y": 1068
+          },
+          "size": {
+            "width": 124,
+            "height": 124
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_spark_mid2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 655,
+            "y": 1040
+          },
+          "size": {
+            "width": 46,
+            "height": 46
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_status_bg",
+          "type": "shape",
+          "name": "Status backing",
+          "position": {
+            "x": 343,
+            "y": 1376
+          },
+          "size": {
+            "width": 520,
+            "height": 170
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(20,16,22,0.42)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "gp3_painting",
+          "type": "text",
+          "name": "Status",
+          "position": {
+            "x": 323,
+            "y": 1399
+          },
+          "size": {
+            "width": 560,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "content": "Painting your idea",
+          "fontSize": 12.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp3_track",
+          "type": "shape",
+          "name": "Progress track",
+          "position": {
+            "x": 393,
+            "y": 1490
+          },
+          "size": {
+            "width": 420,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.5)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 11
+        },
+        {
+          "id": "gp3_progress",
+          "type": "shape",
+          "name": "Progress",
+          "position": {
+            "x": 393,
+            "y": 1490
+          },
+          "size": {
+            "width": 286,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 11
+        },
+        {
+          "id": "gp3_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 318,
+            "y": 748
+          },
+          "size": {
+            "width": 70,
+            "height": 68.3
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp3_spark_1",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 200,
+            "y": 860
+          },
+          "size": {
+            "width": 30,
+            "height": 30
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_spark_2",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 150,
+            "y": 1040
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_spark_3",
+          "type": "shape",
+          "name": "Sparkle",
+          "position": {
+            "x": 244,
+            "y": 1200
+          },
+          "size": {
+            "width": 36,
+            "height": 36
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 2 Q54.41 45.59 98 50 Q54.41 54.41 50 98 Q45.59 54.41 2 50 Q45.59 45.59 50 2 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_paint_bg",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 994,
+            "y": 1030
+          },
+          "size": {
+            "width": 150,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(120,10,60,0.4)"
+          },
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "circle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp3_paint_pic",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 1030,
+            "y": 1069
+          },
+          "size": {
+            "width": 78,
+            "height": 69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 12
+        },
+        {
+          "id": "gp3_paint_hills",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 1034.5,
+            "y": 1072
+          },
+          "size": {
+            "width": 69,
+            "height": 63
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M8 82 L36 46 L54 66 L66 54 L92 82 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp3_paint_sun",
+          "type": "shape",
+          "name": "Paint button",
+          "position": {
+            "x": 1072,
+            "y": 1079.5
+          },
+          "size": {
+            "width": 16.5,
+            "height": 16.5
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_canvas",
+          "groupName": "Painting in progress",
+          "shapeType": "circle",
+          "fillColor": "#FFC93C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp3_arrow_shaft",
+          "type": "shape",
+          "name": "Arrow",
+          "position": {
+            "x": 870,
+            "y": 470
+          },
+          "size": {
+            "width": 720,
+            "height": 470
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 26,
+            "color": "rgba(40,40,35,0.25)"
+          },
+          "groupId": "gp3_arrow",
+          "groupName": "Arrow",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 46,
+          "customPath": "M70 380 C190 120 390 40 560 150",
+          "specialProps": {
+            "viewBox": "0 0 720 470",
+            "strokeOnly": true,
+            "baseStrokeWidth": 46
+          }
+        },
+        {
+          "id": "gp3_arrow_head",
+          "type": "shape",
+          "name": "Arrow",
+          "position": {
+            "x": 870,
+            "y": 470
+          },
+          "size": {
+            "width": 720,
+            "height": 470
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 26,
+            "color": "rgba(40,40,35,0.25)"
+          },
+          "groupId": "gp3_arrow",
+          "groupName": "Arrow",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M628.8 194.5 L589.1 90.2 Q558.3 148.9 517.4 201.1 Z",
+          "specialProps": {
+            "viewBox": "0 0 720 470"
+          }
+        },
+        {
+          "id": "gp3_sheet",
+          "type": "shape",
+          "name": "Sheet",
+          "position": {
+            "x": 53,
+            "y": 1792
+          },
+          "size": {
+            "width": 1100,
+            "height": 920
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -12,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.25)"
+          },
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#0E0E10",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 64
+        },
+        {
+          "id": "gp3_sheet_back",
+          "type": "shape",
+          "name": "Back",
+          "position": {
+            "x": 103,
+            "y": 1834
+          },
+          "size": {
+            "width": 58,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M16 50 H84 M16 50 L40 26 M16 50 L40 74",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6
+          }
+        },
+        {
+          "id": "gp3_sheet_title",
+          "type": "text",
+          "name": "Sheet title",
+          "position": {
+            "x": 253,
+            "y": 1822
+          },
+          "size": {
+            "width": 700,
+            "height": 75
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "content": "Describe your idea",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp3_sheet_close_bg",
+          "type": "shape",
+          "name": "Close",
+          "position": {
+            "x": 1027,
+            "y": 1822
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "circle",
+          "fillColor": "#2A2A2F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp3_sheet_close",
+          "type": "shape",
+          "name": "Close",
+          "position": {
+            "x": 1041,
+            "y": 1836
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M28 28 L72 72 M72 28 L28 72",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6
+          }
+        },
+        {
+          "id": "gp3_input",
+          "type": "shape",
+          "name": "Prompt box",
+          "position": {
+            "x": 93,
+            "y": 1948
+          },
+          "size": {
+            "width": 1020,
+            "height": 410
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#000000",
+          "strokeColor": "#35353B",
+          "strokeWidth": 4,
+          "borderRadius": 46
+        },
+        {
+          "id": "gp3_prompt",
+          "type": "text",
+          "name": "Prompt (sample)",
+          "position": {
+            "x": 133,
+            "y": 1990
+          },
+          "size": {
+            "width": 780,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "content": "Blood oranges painted\nin oils, morning light",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.28
+        },
+        {
+          "id": "gp3_send",
+          "type": "shape",
+          "name": "Send",
+          "position": {
+            "x": 974,
+            "y": 1984
+          },
+          "size": {
+            "width": 112,
+            "height": 112
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "circle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp3_send_arrow",
+          "type": "shape",
+          "name": "Send",
+          "position": {
+            "x": 1000,
+            "y": 2010
+          },
+          "size": {
+            "width": 60,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "custom-svg",
+          "fillColor": "#16121A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M16 50 L82 50 M56 24 L82 50 L56 76",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 9
+          }
+        },
+        {
+          "id": "gp3_chip_1",
+          "type": "shape",
+          "name": "Style chip, picked",
+          "position": {
+            "x": 93,
+            "y": 2400
+          },
+          "size": {
+            "width": 238.8,
+            "height": 88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 44,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp3_chip_1_text",
+          "type": "text",
+          "name": "Style chip text",
+          "position": {
+            "x": 93,
+            "y": 2411.5
+          },
+          "size": {
+            "width": 238.8,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "content": "Oil paint",
+          "fontSize": 12,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp3_chip_2",
+          "type": "shape",
+          "name": "Style chip",
+          "position": {
+            "x": 349.8,
+            "y": 2400
+          },
+          "size": {
+            "width": 295.3,
+            "height": 88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 44
+        },
+        {
+          "id": "gp3_chip_2_text",
+          "type": "text",
+          "name": "Style chip text",
+          "position": {
+            "x": 349.8,
+            "y": 2411.5
+          },
+          "size": {
+            "width": 295.3,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "content": "Watercolor",
+          "fontSize": 12,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp3_chip_3",
+          "type": "shape",
+          "name": "Style chip",
+          "position": {
+            "x": 663.1,
+            "y": 2400
+          },
+          "size": {
+            "width": 216.4,
+            "height": 88
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "rgba(255,255,255,0.5)",
+          "strokeWidth": 3,
+          "borderRadius": 44
+        },
+        {
+          "id": "gp3_chip_3_text",
+          "type": "text",
+          "name": "Style chip text",
+          "position": {
+            "x": 663.1,
+            "y": 2411.5
+          },
+          "size": {
+            "width": 216.4,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp3_sheet",
+          "groupName": "Prompt sheet",
+          "content": "Pop art",
+          "fontSize": 12,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D9D9D5",
+        "color2": "#C2C3BE",
+        "angle": 180
+      }
+    },
+    {
+      "id": "gildpop_4",
+      "name": "Frame it your way",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#CFCFCB",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "gp4_l1_1_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 190.2,
+            "y": 143.6
+          },
+          "size": {
+            "width": 825.6,
+            "height": 215.6
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 0,
+            "color": "#A51C60"
+          },
+          "groupId": "gp4_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 107.80000000000001,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_l1_1_shine",
+          "type": "shape",
+          "name": "Pill shine",
+          "position": {
+            "x": 255.9,
+            "y": 165.3
+          },
+          "size": {
+            "width": 687.6,
+            "height": 47.4
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp4_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 23.716
+        },
+        {
+          "id": "gp4_l1_1_text",
+          "type": "text",
+          "name": "Headline, on the pill",
+          "position": {
+            "x": 246.5,
+            "y": 94.2
+          },
+          "size": {
+            "width": 762.8,
+            "height": 294
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp4_head",
+          "groupName": "Headline",
+          "content": "Frame it",
+          "fontSize": 58.8,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -2.06
+        },
+        {
+          "id": "gp4_l2_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 188.9,
+            "y": 333.5
+          },
+          "size": {
+            "width": 872.2,
+            "height": 294
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_head",
+          "groupName": "Headline",
+          "content": "your way",
+          "fontSize": 58.8,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -2.06
+        },
+        {
+          "id": "gp4_art_painting",
+          "type": "image",
+          "name": "Painting (picture)",
+          "position": {
+            "x": 330.3,
+            "y": 842.3
+          },
+          "size": {
+            "width": 546,
+            "height": 721.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "imageSrc": "/elements/images/paintings/painting-blood-oranges.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp4_art_frame",
+          "type": "image",
+          "name": "Frame (picture)",
+          "position": {
+            "x": 213,
+            "y": 724
+          },
+          "size": {
+            "width": 780,
+            "height": 958.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 48,
+            "blur": 64,
+            "color": "rgba(45,38,30,0.4)"
+          },
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "imageSrc": "/elements/images/frames/frame-gilt-baroque.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp4_wheel_ring",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 356.3,
+            "y": 868.4
+          },
+          "size": {
+            "width": 85.8,
+            "height": 85.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 14,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp4_wheel_w1",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF4D4D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L50.00 0.00 A50 50 0 0 1 85.36 14.64 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w2",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#FF9A2E",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L85.36 14.64 A50 50 0 0 1 100.00 50.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w3",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD93D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L100.00 50.00 A50 50 0 0 1 85.36 85.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w4",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#7BD84A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L85.36 85.36 A50 50 0 0 1 50.00 100.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w5",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#2EC4B6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L50.00 100.00 A50 50 0 0 1 14.64 85.36 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w6",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#3E7BFA",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L14.64 85.36 A50 50 0 0 1 0.00 50.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w7",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#8B5CF6",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L0.00 50.00 A50 50 0 0 1 14.64 14.64 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_wheel_w8",
+          "type": "shape",
+          "name": "Colour wheel",
+          "position": {
+            "x": 362.3,
+            "y": 874.3
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#F25BC8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M50 50 L14.64 14.64 A50 50 0 0 1 50.00 0.00 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp4_frames_bg",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 912,
+            "y": 1541
+          },
+          "size": {
+            "width": 92,
+            "height": 92
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 18,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#FF4FA3",
+          "strokeWidth": 6,
+          "borderRadius": 23.92
+        },
+        {
+          "id": "gp4_frames_glyph",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 936.8,
+            "y": 1563.1
+          },
+          "size": {
+            "width": 42.3,
+            "height": 47.8
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 7,
+          "borderRadius": 4.6000000000000005
+        },
+        {
+          "id": "gp4_frames_glyph_in",
+          "type": "shape",
+          "name": "Frame button",
+          "position": {
+            "x": 947.9,
+            "y": 1575
+          },
+          "size": {
+            "width": 20.2,
+            "height": 23.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "rectangle",
+          "fillColor": "#E8A06A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 1.84
+        },
+        {
+          "id": "gp4_tap_hand",
+          "type": "shape",
+          "name": "Pointing hand",
+          "position": {
+            "x": 962,
+            "y": 1585
+          },
+          "size": {
+            "width": 176,
+            "height": 190.1
+          },
+          "rotation": -24,
+          "scale": 1,
+          "shadow": {
+            "x": 4,
+            "y": 10,
+            "blur": 16,
+            "color": "rgba(0,0,0,0.35)"
+          },
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#16121A",
+          "strokeWidth": 8,
+          "customPath": "M36 8 C31 8 28 12 28 17 L28 56 L22 50 C18 46 11 46 8 51 C5 55 6 60 9 64 L27 90 C31 96 37 100 45 100 L64 100 C77 100 86 91 86 78 L86 55 C86 50 82 47 78 47 C75 47 72 49 71 52 L71 50 C71 45 67 42 63 42 C60 42 57 44 56 47 L56 45 C56 40 52 37 48 37 C46 37 45 38 44 39 L44 17 C44 12 41 8 36 8 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 108"
+          }
+        },
+        {
+          "id": "gp4_tap_lines",
+          "type": "shape",
+          "name": "Pointing hand",
+          "position": {
+            "x": 962,
+            "y": 1585
+          },
+          "size": {
+            "width": 176,
+            "height": 190.1
+          },
+          "rotation": -24,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "shapeType": "custom-svg",
+          "fillColor": "#16121A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 7,
+          "customPath": "M44 40 L44 62 M56 47 L56 66 M71 52 L71 68",
+          "specialProps": {
+            "viewBox": "0 0 100 108",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "gp4_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 80,
+            "y": 1300
+          },
+          "size": {
+            "width": 96,
+            "height": 93.7
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "gp4_framed",
+          "groupName": "Framed painting",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp4_label",
+          "type": "shape",
+          "name": "Wall label",
+          "position": {
+            "x": 413,
+            "y": 1740
+          },
+          "size": {
+            "width": 380,
+            "height": 132
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 16,
+            "color": "rgba(40,34,26,0.18)"
+          },
+          "groupId": "gp4_label",
+          "groupName": "Wall label",
+          "shapeType": "rectangle",
+          "fillColor": "#F7F5F0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 14
+        },
+        {
+          "id": "gp4_label_title",
+          "type": "text",
+          "name": "Title (sample)",
+          "position": {
+            "x": 423,
+            "y": 1753
+          },
+          "size": {
+            "width": 360,
+            "height": 57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_label",
+          "groupName": "Wall label",
+          "content": "Blood oranges",
+          "fontSize": 11.4,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_label_medium",
+          "type": "text",
+          "name": "Medium (sample)",
+          "position": {
+            "x": 423,
+            "y": 1810.5
+          },
+          "size": {
+            "width": 360,
+            "height": 42
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_label",
+          "groupName": "Wall label",
+          "content": "Oil on canvas",
+          "fontSize": 8.4,
+          "color": "#6B6862",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_sheet",
+          "type": "shape",
+          "name": "Sheet",
+          "position": {
+            "x": 53,
+            "y": 1930
+          },
+          "size": {
+            "width": 1100,
+            "height": 742
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": -12,
+            "blur": 50,
+            "color": "rgba(0,0,0,0.25)"
+          },
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#0E0E10",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 64,
+          "borderRadiusTopRight": 64,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_sheet_back",
+          "type": "shape",
+          "name": "Back",
+          "position": {
+            "x": 103,
+            "y": 1972
+          },
+          "size": {
+            "width": 58,
+            "height": 58
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M16 50 H84 M16 50 L40 26 M16 50 L40 74",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6
+          }
+        },
+        {
+          "id": "gp4_sheet_title",
+          "type": "text",
+          "name": "Sheet title",
+          "position": {
+            "x": 253,
+            "y": 1960
+          },
+          "size": {
+            "width": 700,
+            "height": 75
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Frames",
+          "fontSize": 15,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_sheet_close_bg",
+          "type": "shape",
+          "name": "Close",
+          "position": {
+            "x": 1027,
+            "y": 1960
+          },
+          "size": {
+            "width": 84,
+            "height": 84
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "#2A2A2F",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp4_sheet_close",
+          "type": "shape",
+          "name": "Close",
+          "position": {
+            "x": 1041,
+            "y": 1974
+          },
+          "size": {
+            "width": 56,
+            "height": 56
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 6,
+          "customPath": "M28 28 L72 72 M72 28 L28 72",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 6
+          }
+        },
+        {
+          "id": "gp4_tile_1",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 83,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile_1_corner",
+          "type": "image",
+          "name": "Frame corner (picture)",
+          "position": {
+            "x": 83,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "imageSrc": "/elements/images/frames/frame-corner-white.png",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp4_tile_1_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 83,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(244,243,239,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#F4F3EF",
+            "color2": "rgba(244,243,239,0)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_1_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 83,
+            "y": 2121
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Gallery white",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_1_foot",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 83,
+            "y": 2402
+          },
+          "size": {
+            "width": 248,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomLeft": 26,
+          "borderRadiusBottomRight": 26
+        },
+        {
+          "id": "gp4_tile_1_price",
+          "type": "text",
+          "name": "Price",
+          "position": {
+            "x": 105,
+            "y": 2424.5
+          },
+          "size": {
+            "width": 125.5,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Free",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_2",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 347,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile_2_corner",
+          "type": "image",
+          "name": "Frame corner (picture)",
+          "position": {
+            "x": 347,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "imageSrc": "/elements/images/frames/frame-corner-black.png",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp4_tile_2_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 347,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(244,243,239,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#F4F3EF",
+            "color2": "rgba(244,243,239,0)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_2_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 347,
+            "y": 2121
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Ink black",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_2_foot",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 347,
+            "y": 2402
+          },
+          "size": {
+            "width": 248,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomLeft": 26,
+          "borderRadiusBottomRight": 26
+        },
+        {
+          "id": "gp4_tile_2_coin_c",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 369,
+            "y": 2432
+          },
+          "size": {
+            "width": 42,
+            "height": 42
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "#F3B41A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FFE58A",
+            "color2": "#F3B41A",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_2_coin_r",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 377.4,
+            "y": 2440.4
+          },
+          "size": {
+            "width": 25.2,
+            "height": 25.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C98A0C",
+          "strokeWidth": 3
+        },
+        {
+          "id": "gp4_tile_2_price",
+          "type": "text",
+          "name": "Price (sample)",
+          "position": {
+            "x": 421,
+            "y": 2424.5
+          },
+          "size": {
+            "width": 109.5,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "120",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_3",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 611,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile_3_corner",
+          "type": "image",
+          "name": "Frame corner (picture)",
+          "position": {
+            "x": 611,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "imageSrc": "/elements/images/frames/frame-corner-oak.png",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp4_tile_3_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 611,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(244,243,239,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#F4F3EF",
+            "color2": "rgba(244,243,239,0)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_3_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 611,
+            "y": 2121
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Light oak",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_3_foot",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 611,
+            "y": 2402
+          },
+          "size": {
+            "width": 248,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomLeft": 26,
+          "borderRadiusBottomRight": 26
+        },
+        {
+          "id": "gp4_tile_3_coin_c",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 633,
+            "y": 2432
+          },
+          "size": {
+            "width": 42,
+            "height": 42
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "#F3B41A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FFE58A",
+            "color2": "#F3B41A",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_3_coin_r",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 641.4,
+            "y": 2440.4
+          },
+          "size": {
+            "width": 25.2,
+            "height": 25.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C98A0C",
+          "strokeWidth": 3
+        },
+        {
+          "id": "gp4_tile_3_price",
+          "type": "text",
+          "name": "Price (sample)",
+          "position": {
+            "x": 685,
+            "y": 2424.5
+          },
+          "size": {
+            "width": 110.1,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "150",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_4",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 875,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile_4_corner",
+          "type": "image",
+          "name": "Frame corner (picture)",
+          "position": {
+            "x": 875,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 300
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "imageSrc": "/elements/images/frames/frame-corner-plum.png",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp4_tile_4_fade",
+          "type": "shape",
+          "name": "Fade",
+          "position": {
+            "x": 875,
+            "y": 2102
+          },
+          "size": {
+            "width": 248,
+            "height": 130
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(244,243,239,0)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#F4F3EF",
+            "color2": "rgba(244,243,239,0)",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_4_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 875,
+            "y": 2121
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Plum",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile_4_foot",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 875,
+            "y": 2402
+          },
+          "size": {
+            "width": 248,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#2B2B30",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 0,
+          "borderRadiusTopRight": 0,
+          "borderRadiusBottomLeft": 26,
+          "borderRadiusBottomRight": 26
+        },
+        {
+          "id": "gp4_tile_4_coin_c",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 897,
+            "y": 2432
+          },
+          "size": {
+            "width": 42,
+            "height": 42
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "#F3B41A",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "fillGradient": {
+            "color1": "#FFE58A",
+            "color2": "#F3B41A",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp4_tile_4_coin_r",
+          "type": "shape",
+          "name": "Coin",
+          "position": {
+            "x": 905.4,
+            "y": 2440.4
+          },
+          "size": {
+            "width": 25.2,
+            "height": 25.2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0)",
+          "strokeColor": "#C98A0C",
+          "strokeWidth": 3
+        },
+        {
+          "id": "gp4_tile_4_price",
+          "type": "text",
+          "name": "Price (sample)",
+          "position": {
+            "x": 949,
+            "y": 2424.5
+          },
+          "size": {
+            "width": 110.1,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "150",
+          "fontSize": 10.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile2_1",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 83,
+            "y": 2532
+          },
+          "size": {
+            "width": 248,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile2_1_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 83,
+            "y": 2551
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Walnut",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile2_2",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 347,
+            "y": 2532
+          },
+          "size": {
+            "width": 248,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile2_2_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 347,
+            "y": 2551
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Sage",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile2_3",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 611,
+            "y": 2532
+          },
+          "size": {
+            "width": 248,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile2_3_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 611,
+            "y": 2551
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Navy",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp4_tile2_4",
+          "type": "shape",
+          "name": "Frame tile",
+          "position": {
+            "x": 875,
+            "y": 2532
+          },
+          "size": {
+            "width": 248,
+            "height": 140
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "shapeType": "rectangle",
+          "fillColor": "#F4F3EF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadiusType": "individual",
+          "borderRadiusTopLeft": 26,
+          "borderRadiusTopRight": 26,
+          "borderRadiusBottomLeft": 0,
+          "borderRadiusBottomRight": 0
+        },
+        {
+          "id": "gp4_tile2_4_label",
+          "type": "text",
+          "name": "Frame name",
+          "position": {
+            "x": 875,
+            "y": 2551
+          },
+          "size": {
+            "width": 248,
+            "height": 48
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp4_sheet",
+          "groupName": "Frames sheet",
+          "content": "Gold",
+          "fontSize": 9.6,
+          "color": "#2B2B30",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#D9D9D5",
+        "color2": "#C2C3BE",
+        "angle": 180
+      }
+    },
+    {
+      "id": "gildpop_5",
+      "name": "Win daily art battles",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#1B1820",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "gp5_l1_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 245.5,
+            "y": 100.5
+          },
+          "size": {
+            "width": 759,
+            "height": 258
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_head",
+          "groupName": "Headline",
+          "content": "Win daily",
+          "fontSize": 51.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp5_l2_1_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 152,
+            "y": 371.5
+          },
+          "size": {
+            "width": 902,
+            "height": 189.2
+          },
+          "rotation": -3,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 0,
+            "color": "#A51C60"
+          },
+          "groupId": "gp5_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 94.60000000000001,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp5_l2_1_shine",
+          "type": "shape",
+          "name": "Pill shine",
+          "position": {
+            "x": 209.7,
+            "y": 390.5
+          },
+          "size": {
+            "width": 780.9,
+            "height": 41.6
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp5_head",
+          "groupName": "Headline",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.32)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 20.812
+        },
+        {
+          "id": "gp5_l2_1_text",
+          "type": "text",
+          "name": "Headline, on the pill",
+          "position": {
+            "x": 201.1,
+            "y": 327.2
+          },
+          "size": {
+            "width": 852.8,
+            "height": 258
+          },
+          "rotation": -3,
+          "scale": 1,
+          "groupId": "gp5_head",
+          "groupName": "Headline",
+          "content": "art battles",
+          "fontSize": 51.6,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1,
+          "letterSpacing": -1.81
+        },
+        {
+          "id": "gp5_theme_bg",
+          "type": "shape",
+          "name": "Theme chip",
+          "position": {
+            "x": 278,
+            "y": 598
+          },
+          "size": {
+            "width": 650,
+            "height": 78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_theme",
+          "groupName": "Theme",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.08)",
+          "strokeColor": "rgba(255,255,255,0.3)",
+          "strokeWidth": 3,
+          "borderRadius": 39
+        },
+        {
+          "id": "gp5_theme",
+          "type": "text",
+          "name": "Theme (sample)",
+          "position": {
+            "x": 283,
+            "y": 606
+          },
+          "size": {
+            "width": 640,
+            "height": 57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_theme",
+          "groupName": "Theme",
+          "content": "Theme: dreamy gardens",
+          "fontSize": 11.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_glow",
+          "type": "shape",
+          "name": "Glow",
+          "position": {
+            "x": 153,
+            "y": 884
+          },
+          "size": {
+            "width": 900,
+            "height": 600
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.18,
+          "blur": 170,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "shapeType": "circle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_left_painting",
+          "type": "image",
+          "name": "Painting (picture)",
+          "position": {
+            "x": 126.1,
+            "y": 896.8
+          },
+          "size": {
+            "width": 345.8,
+            "height": 455.4
+          },
+          "rotation": -7,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/paintings/painting-portrait-teal.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp5_left_frame",
+          "type": "image",
+          "name": "Frame (picture)",
+          "position": {
+            "x": 74,
+            "y": 844
+          },
+          "size": {
+            "width": 450,
+            "height": 561
+          },
+          "rotation": -7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 64,
+            "color": "rgba(0,0,0,0.5)"
+          },
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/frames/frame-gilt-classic.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_right_painting",
+          "type": "image",
+          "name": "Painting (picture)",
+          "position": {
+            "x": 764.7,
+            "y": 933
+          },
+          "size": {
+            "width": 284.6,
+            "height": 409.6
+          },
+          "rotation": 7,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/paintings/painting-lavender-field.jpg",
+          "objectFit": "cover"
+        },
+        {
+          "id": "gp5_right_frame",
+          "type": "image",
+          "name": "Frame (picture)",
+          "position": {
+            "x": 682,
+            "y": 850
+          },
+          "size": {
+            "width": 450,
+            "height": 575.7
+          },
+          "rotation": 7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 34,
+            "blur": 64,
+            "color": "rgba(0,0,0,0.5)"
+          },
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/frames/frame-gallery-black.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_crown",
+          "type": "shape",
+          "name": "Crown",
+          "position": {
+            "x": 208.9,
+            "y": 782
+          },
+          "size": {
+            "width": 112,
+            "height": 112
+          },
+          "rotation": -7,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 8,
+            "blur": 18,
+            "color": "rgba(0,0,0,0.4)"
+          },
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M12 72 L8 28 L32 46 L50 16 L68 46 L92 28 L88 72 Z M15 78 H85 A3 3 0 0 1 88 81 V85 A3 3 0 0 1 85 88 H15 A3 3 0 0 1 12 85 V81 A3 3 0 0 1 15 78 Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100"
+          }
+        },
+        {
+          "id": "gp5_vs",
+          "type": "shape",
+          "name": "VS badge",
+          "position": {
+            "x": 523,
+            "y": 1034
+          },
+          "size": {
+            "width": 160,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 12,
+            "blur": 28,
+            "color": "rgba(0,0,0,0.5)"
+          },
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "shapeType": "circle",
+          "fillColor": "#FF4FA3",
+          "strokeColor": "#FFFFFF",
+          "strokeWidth": 8,
+          "fillGradient": {
+            "color1": "#FF86C4",
+            "color2": "#F0338E",
+            "angle": 180
+          }
+        },
+        {
+          "id": "gp5_vs_text",
+          "type": "text",
+          "name": "VS badge",
+          "position": {
+            "x": 523,
+            "y": 1059
+          },
+          "size": {
+            "width": 160,
+            "height": 105
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "content": "VS",
+          "fontSize": 21,
+          "color": "#16121A",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.63
+        },
+        {
+          "id": "gp5_vote_l_bg",
+          "type": "shape",
+          "name": "Votes",
+          "position": {
+            "x": 142,
+            "y": 1470
+          },
+          "size": {
+            "width": 330,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.1)",
+          "strokeColor": "rgba(255,255,255,0.22)",
+          "strokeWidth": 3,
+          "borderRadius": 48
+        },
+        {
+          "id": "gp5_vote_l_flame",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 172,
+            "y": 1482
+          },
+          "size": {
+            "width": 43.8,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_vote_l_n",
+          "type": "text",
+          "name": "Votes (sample)",
+          "position": {
+            "x": 232,
+            "y": 1481.5
+          },
+          "size": {
+            "width": 171.7,
+            "height": 69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "content": "2,481",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_vote_r_bg",
+          "type": "shape",
+          "name": "Votes",
+          "position": {
+            "x": 734,
+            "y": 1470
+          },
+          "size": {
+            "width": 330,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.1)",
+          "strokeColor": "rgba(255,255,255,0.22)",
+          "strokeWidth": 3,
+          "borderRadius": 48
+        },
+        {
+          "id": "gp5_vote_r_flame",
+          "type": "image",
+          "name": "Flame (3D picture)",
+          "position": {
+            "x": 764,
+            "y": 1482
+          },
+          "size": {
+            "width": 43.8,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "imageSrc": "/elements/images/objects/object-flame.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_vote_r_n",
+          "type": "text",
+          "name": "Votes (sample)",
+          "position": {
+            "x": 824,
+            "y": 1481.5
+          },
+          "size": {
+            "width": 166.6,
+            "height": 69
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_battle",
+          "groupName": "Battle",
+          "content": "1,973",
+          "fontSize": 13.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_board",
+          "type": "shape",
+          "name": "Leaderboard card",
+          "position": {
+            "x": 70,
+            "y": 1620
+          },
+          "size": {
+            "width": 1066,
+            "height": 854
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 24,
+            "blur": 60,
+            "color": "rgba(0,0,0,0.45)"
+          },
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "rectangle",
+          "fillColor": "#1D1B22",
+          "strokeColor": "rgba(255,255,255,0.09)",
+          "strokeWidth": 3,
+          "borderRadius": 52
+        },
+        {
+          "id": "gp5_board_title",
+          "type": "text",
+          "name": "Card title",
+          "position": {
+            "x": 118,
+            "y": 1662.5
+          },
+          "size": {
+            "width": 526.7,
+            "height": 72
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "Top artists this week",
+          "fontSize": 14.4,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_1_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 108,
+            "y": 1788
+          },
+          "size": {
+            "width": 140.4,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-medal-gold.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_1_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 266,
+            "y": 1780
+          },
+          "size": {
+            "width": 172,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "circle",
+          "fillColor": "#FFD84D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_row_1_avatar",
+          "type": "image",
+          "name": "Avatar (painting)",
+          "position": {
+            "x": 274,
+            "y": 1788
+          },
+          "size": {
+            "width": 156,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/paintings/painting-avatar-1.jpg",
+          "objectFit": "cover",
+          "borderRadius": 78
+        },
+        {
+          "id": "gp5_row_1_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 470,
+            "y": 1795.5
+          },
+          "size": {
+            "width": 179.2,
+            "height": 81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "Noor",
+          "fontSize": 16.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_1_wins",
+          "type": "text",
+          "name": "Wins (sample)",
+          "position": {
+            "x": 470,
+            "y": 1870.5
+          },
+          "size": {
+            "width": 178.1,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "38 wins",
+          "fontSize": 10.8,
+          "color": "rgba(255,255,255,0.6)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_1_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 808,
+            "y": 1828
+          },
+          "size": {
+            "width": 66,
+            "height": 64.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_1_pts",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 870,
+            "y": 1824
+          },
+          "size": {
+            "width": 220,
+            "height": 78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "9,840",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_2_rule",
+          "type": "shape",
+          "name": "Rule",
+          "position": {
+            "x": 120,
+            "y": 1974
+          },
+          "size": {
+            "width": 966,
+            "height": 2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.1)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_row_2_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 108,
+            "y": 2010
+          },
+          "size": {
+            "width": 140.4,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-medal-silver.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_2_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 266,
+            "y": 2002
+          },
+          "size": {
+            "width": 172,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.85)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_row_2_avatar",
+          "type": "image",
+          "name": "Avatar (painting)",
+          "position": {
+            "x": 274,
+            "y": 2010
+          },
+          "size": {
+            "width": 156,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/paintings/painting-avatar-3.jpg",
+          "objectFit": "cover",
+          "borderRadius": 78
+        },
+        {
+          "id": "gp5_row_2_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 470,
+            "y": 2017.5
+          },
+          "size": {
+            "width": 219.1,
+            "height": 81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "Mateo",
+          "fontSize": 16.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_2_wins",
+          "type": "text",
+          "name": "Wins (sample)",
+          "position": {
+            "x": 470,
+            "y": 2092.5
+          },
+          "size": {
+            "width": 169.5,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "31 wins",
+          "fontSize": 10.8,
+          "color": "rgba(255,255,255,0.6)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_2_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 808,
+            "y": 2050
+          },
+          "size": {
+            "width": 66,
+            "height": 64.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_2_pts",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 870,
+            "y": 2046
+          },
+          "size": {
+            "width": 220,
+            "height": 78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "8,215",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_3_rule",
+          "type": "shape",
+          "name": "Rule",
+          "position": {
+            "x": 120,
+            "y": 2196
+          },
+          "size": {
+            "width": 966,
+            "height": 2
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "rectangle",
+          "fillColor": "rgba(255,255,255,0.1)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_row_3_medal",
+          "type": "image",
+          "name": "Medal (3D picture)",
+          "position": {
+            "x": 108,
+            "y": 2232
+          },
+          "size": {
+            "width": 140.4,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-medal-bronze.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_3_ring",
+          "type": "shape",
+          "name": "Avatar ring",
+          "position": {
+            "x": 266,
+            "y": 2224
+          },
+          "size": {
+            "width": 172,
+            "height": 172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "shapeType": "circle",
+          "fillColor": "rgba(255,255,255,0.85)",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "gp5_row_3_avatar",
+          "type": "image",
+          "name": "Avatar (painting)",
+          "position": {
+            "x": 274,
+            "y": 2232
+          },
+          "size": {
+            "width": 156,
+            "height": 156
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/paintings/painting-avatar-4.jpg",
+          "objectFit": "cover",
+          "borderRadius": 78
+        },
+        {
+          "id": "gp5_row_3_name",
+          "type": "text",
+          "name": "Name (sample)",
+          "position": {
+            "x": 470,
+            "y": 2239.5
+          },
+          "size": {
+            "width": 182.8,
+            "height": 81
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "Hana",
+          "fontSize": 16.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_3_wins",
+          "type": "text",
+          "name": "Wins (sample)",
+          "position": {
+            "x": 470,
+            "y": 2314.5
+          },
+          "size": {
+            "width": 174.8,
+            "height": 54
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "27 wins",
+          "fontSize": 10.8,
+          "color": "rgba(255,255,255,0.6)",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1
+        },
+        {
+          "id": "gp5_row_3_star",
+          "type": "image",
+          "name": "Star (3D picture)",
+          "position": {
+            "x": 808,
+            "y": 2272
+          },
+          "size": {
+            "width": 66,
+            "height": 64.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "imageSrc": "/elements/images/objects/object-star.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "gp5_row_3_pts",
+          "type": "text",
+          "name": "Points (sample)",
+          "position": {
+            "x": 870,
+            "y": 2268
+          },
+          "size": {
+            "width": 220,
+            "height": 78
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "gp5_board",
+          "groupName": "Leaderboard",
+          "content": "7,602",
+          "fontSize": 15.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Plus Jakarta Sans",
+          "fontWeight": "800",
+          "textAlign": "right",
+          "lineHeight": 1
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#2E2936",
+        "color2": "#0F0E12",
+        "angle": 180
+      }
+    }
+  ]
+}

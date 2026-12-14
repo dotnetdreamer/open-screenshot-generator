@@ -320,7 +320,7 @@ stood, the setting is filled in from its own colours either side. So is
 larderbee-kitchen.jpg, a kitchen drawn in soft shapes and blurred.
 
 
-## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
+## 5. Original illustrations (`mascots/`, `objects/`, `stickers/`, `comic/`, `pixel/`, `products/`, `cards/`, `covers/`, `paintings/`, `frames/`, `drawings/`, `sketches/`, `line-art/`, `cartoon/`, `flat/`, `emoji/`)
 
 The Mascots, 3D objects, Stickers, Products, Cards, Drawings and Line art
 groups are original artwork drawn for this project (SVG and HTML written for
@@ -616,4 +616,27 @@ The blocked app on its screen is the invented heart app icon from 3D objects wit
 the library's padlock, and the photo in the proof screen is listed in section 4.
 The app (Daisynap), the badge claims, the rules, times, rewards, the to-do list
 and the review are made up, and no screen or board shows a real brand, shop or
+app.
+
+The Paintings group (`paintings/`) is made in code for the Gildpop template by
+`.claude/skills/template-art/scripts/art/painter.js`, which paints a picture
+over with simulated brush strokes and lights their ridges.
+painting-cypress-sunset and painting-lavender-field paint scenes drawn in code
+(`art/paint-scenes.js`), and painting-blood-oranges paints a still life modelled
+in code and rendered with three.js (MIT License; `art3d/gallery.js`), so none of
+the three has a photo in it. painting-portrait-teal and painting-avatar-1 to -4
+are painted versions of section 1 photos, each over a painted colour backdrop:
+portrait-as168466766, portrait-as342057151, portrait-as555020605,
+portrait-as488338515 and portrait-as133944415, in that order. The Frames group
+(`frames/`) is 3D models built in code in `art3d/gallery.js` and rendered with
+three.js: the carved gilt frame (its shells, acanthus leaves, beads and
+gadrooning are generated, not copied from a real frame), the plain gilt frame,
+the gallery frames (black with a white mat, oak, white) and the frame corners
+in white, black, oak, walnut, plum, sage, navy and gold. The template's floral
+wallpaper (`public/data/projects/gildpop-wallpaper.jpg`) is flowers drawn in
+code and painted the same way, and its loading picture
+(`gildpop-loading.jpg`) is painting-blood-oranges blurred. The boards are set
+in Plus Jakarta Sans and Pacifico (both SIL Open Font License). The app
+(Gildpop), the points, level, votes, player count, rating, prompt, prices,
+theme, names and wins are made up, and no board shows a real brand, shop or
 app.

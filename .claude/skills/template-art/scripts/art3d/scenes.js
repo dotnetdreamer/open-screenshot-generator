@@ -18,6 +18,8 @@
 //           Larderbee's food and kitchen props, see pantry.js for their options
 //   peacehand, wandhand  Daisynap's cartoon hands, see hands.js for their options
 //   phonenap, meadow  Daisynap's napping phone and its daisy meadow, see nap.js for their options
+//   ornateframe, modernframe, stilllife  Gildpop's picture frames and the still lifes its paintings are made from,
+//           see gallery.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -31,6 +33,7 @@ import { vintagecamera } from './camera.js';
 import { carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, skillet, minifridge } from './pantry.js';
 import { peacehand, wandhand } from './hands.js';
 import { phonenap, meadow } from './nap.js';
+import { ornateframe, modernframe, stilllife } from './gallery.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -489,6 +492,9 @@ const SCENES = {
   wandhand,
   phonenap,
   meadow,
+  ornateframe,
+  modernframe,
+  stilllife,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
     s.rotation.set(deg(12), deg(-24), deg(-6));
@@ -533,6 +539,12 @@ export async function render(name, size, params) {
   if (params.fov) camera.fov = Number(params.fov);
   const object = build(params);
   scene.add(object);
+  // A scene can bring its own surroundings to reflect (gilt wants a dark room with a few bright
+  // softboxes; the shared room makes metal look flat).
+  if (object.userData.envScene) {
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(object.userData.envScene, 0.02).texture;
+  }
   // A scene can set its own view (the Earth's horizon, seen from orbit); the rest are framed whole.
   const view = object.userData.view;
   if (view) {

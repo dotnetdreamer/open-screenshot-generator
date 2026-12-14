@@ -8,6 +8,7 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'gildpop-ai-art', card: 'Gildpop AI Art', boards: 5 },
   { slug: 'verbivy-language', card: 'Verbivy Language Tutor', boards: 6 },
   { slug: 'daisynap-screen-time', card: 'Daisynap Screen Time', boards: 5 },
   { slug: 'kelpwell-glp1', card: 'Kelpwell GLP-1 Tracker', boards: 5 },

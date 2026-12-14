@@ -31,6 +31,7 @@ const MAX_SCREENS = 8;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
+  'gildpop-ai-art',
   'verbivy-language',
   'daisynap-screen-time', 'kelpwell-glp1', 'orlume-portraits', 'larderbee-pantry', 'textferry-sms', 'jetpeek-flights', 'tickrow-tasks', 'stepjam-clubs', 'medlark-study', 'popsleeve-covers', 'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
   'clacksum-calculator', 'propfern-props', 'snugmallow-meditation', 'lullquilt-sleep',
