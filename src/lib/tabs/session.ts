@@ -174,6 +174,28 @@ export function writeSession(
   } catch {}
 }
 
+/**
+ * Take one project's tab out of this window's saved tabs, before the strip
+ * reads them, so the page about to start does not bring it back. Returns the
+ * tab's name, or null when there was no such tab or it had no name.
+ */
+export function forgetWindowTab(projectId: string, windowKey?: string | null): string | null {
+  const session = readWindowSession(windowKey);
+  const tab = session?.tabs.find((entry) => entry.projectId === projectId);
+  if (!session || !tab) return null;
+  try {
+    storage('session')?.setItem(
+      sessionKey(windowKey),
+      serializeSession({
+        tabs: session.tabs.filter((entry) => entry.projectId !== projectId),
+        activeProjectId: session.activeProjectId === projectId ? null : session.activeProjectId,
+        closed: session.closed,
+      })
+    );
+  } catch {}
+  return tab.name || null;
+}
+
 /** Forget this window's tabs, so a fresh start does not inherit them. */
 export function clearWindowSession(windowKey?: string | null): void {
   try {

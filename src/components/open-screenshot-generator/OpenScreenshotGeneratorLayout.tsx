@@ -144,6 +144,7 @@ import type { LocaleOverrideState } from './LayersPanel';
 import { ExportDialog, type ExportSelection, type VideoExportRequest, type VideoExportProgress } from './ExportDialog';
 import { installHeadlessBridge, type HeadlessHost } from '@/lib/headless/bridge';
 import { canOpenAsProject, canvasStillHolds, sameDocument, type RenderedCanvas } from '@/lib/projectCanvas';
+import { markOpened, markOpening, OPENING_SETTLE_MS, recoveryMessage, takeStartupRecovery } from '@/lib/editorRecovery';
 import { pngSize } from '@/lib/pngSize';
 import { createProjectSaveQueue } from '@/lib/projectSaveQueue';
 import { useProjectTabs } from '@/lib/tabs/useProjectTabs';
@@ -1225,6 +1226,13 @@ export function OpenScreenshotGeneratorLayout() {
   // one window may run: the MCP bridge, the coding agents, detached panels.
   const [tabWindowKeyValue] = useState(() => tabWindowKey());
   const isSecondaryWindow = tabWindowKeyValue !== null;
+  // The page before this one died while opening a project, or twice in a row
+  // with it open, or threw (src/lib/editorRecovery.ts). Read before anything
+  // else reads the address or the saved tabs, because it takes that project
+  // out of both. The blank project that replaces it opens once the editor is up.
+  const [startupRecovery] = useState(() => takeStartupRecovery(tabWindowKeyValue));
+  // Until that blank project is open, nothing opens the start dialog over it.
+  const recoveringRef = useRef(startupRecovery !== null);
   const [artboards, setArtboards] = useState<ArtboardState[]>([]);
   const [activeArtboardId, setActiveArtboardId] = useState<string | null>(null);
   const [canvasZoom, setCanvasZoom] = useState(1);
@@ -1336,7 +1344,7 @@ export function OpenScreenshotGeneratorLayout() {
   // (?projectId present), open on a fresh visit. Prevents the selector flashing
   // open-then-closed on refresh. See getInitialProjectIdFromUrl.
   const [isTemplateSelectorOpen, setIsTemplateSelectorOpen] = useState(
-    () => getInitialProjectIdFromUrl() === null
+    () => getInitialProjectIdFromUrl() === null && startupRecovery === null
   );
   // A ?shared= link is arriving. Seeded from the URL for the same reason the
   // line above is: the import is a network round trip, and without this the
@@ -1428,7 +1436,8 @@ export function OpenScreenshotGeneratorLayout() {
   useLayoutEffect(() => {
     // Not in front of an arriving ?shared= link: somebody who followed a link to
     // a design should land on the design, not on a wizard about this editor.
-    if (readSharedSlugFromUrl()) return;
+    // Nor in front of the blank project a recovery opens, and what it says.
+    if (readSharedSlugFromUrl() || startupRecovery) return;
     if (shouldShowTipsOnStartup()) setIsTipsOpen(true);
   }, []);
   // Settings. Same footer slot the Tips button held, and the way back to the
@@ -1736,7 +1745,15 @@ export function OpenScreenshotGeneratorLayout() {
    * so a stop before that lets the tab go at once rather than after the
    * pictures and fonts are in, and `write` refuses the row from then on.
    */
-  const beginOpen = (projectId: string, { tabRead = false, importing = false } = {}) => {
+  const beginOpen = (
+    projectId: string,
+    { tabRead = false, importing = false, name = null as string | null } = {}
+  ) => {
+    // Marked as opening, so a page that dies on the way does not open it
+    // again (editorRecovery.ts). Not an import: its row is not written until
+    // the end, so there is nothing for the next page to reopen, and a mark
+    // would send the user to a project that is not there.
+    if (!importing) markOpening(projectId, name, tabWindowKeyValue);
     let stopped = false;
     let writing = 0;
     let settle!: () => void;
@@ -1768,11 +1785,14 @@ export function OpenScreenshotGeneratorLayout() {
       end: () => {
         opens.delete(open);
         if (opens.size === 0 && pendingOpensRef.current.get(projectId) === opens) pendingOpensRef.current.delete(projectId);
+        // Never reached the canvas: gone, refused or stopped. One that did
+        // keeps its mark until it has settled (putProjectOnCanvas).
+        if (opens.size === 0 && loadedProjectIdRef.current !== projectId) markOpened(projectId, tabWindowKeyValue);
         settle();
       },
     };
   };
-  const putProjectOnCanvas = useCallback((projectId: string) => {
+  const putProjectOnCanvas = useCallback((projectId: string, name?: string) => {
     // The project leaving the canvas waits in its tab, undo stack and all,
     // before anything of the incoming one is set. Whatever was parked for the
     // incoming id is being replaced by the document about to go on the canvas.
@@ -1785,10 +1805,18 @@ export function OpenScreenshotGeneratorLayout() {
     const written = projectSaves.flushOtherThan(projectId);
     loadedProjectIdRef.current = projectId;
     canvasSerialRef.current += 1;
+    // Still opening until its pictures have drawn, which is where a big
+    // project runs out of memory (editorRecovery.ts). A project put on the
+    // canvas after this one marks itself, and this timer leaves that mark be.
+    markOpening(projectId, name, tabWindowKeyValue);
+    const serial = canvasSerialRef.current;
+    window.setTimeout(() => {
+      if (canvasSerialRef.current === serial) markOpened(projectId, tabWindowKeyValue);
+    }, OPENING_SETTLE_MS);
     // One whose tab closed while this one was read kept its lock only for being
     // on the canvas. It lets go once those last edits are written.
     if (outgoing && outgoing !== projectId) void written.then(() => letGoIfUnused(outgoing));
-  }, [projectSaves, projectTabsParking, letGoIfUnused]);
+  }, [projectSaves, projectTabsParking, letGoIfUnused, tabWindowKeyValue]);
   // The document this render's artboards are, read once per render. Every
   // commit path and the design-tool api check it with canvasStillHolds before
   // they write: while a project opens, the canvas still holds the project
@@ -2363,7 +2391,8 @@ export function OpenScreenshotGeneratorLayout() {
     if (!isTauri()) return;
     let cancelled = false;
     fetchWebviewCrashInfo().then((crashedAt) => {
-      if (cancelled || !crashedAt) return;
+      // A recovery says it in its own words, which name the project.
+      if (cancelled || !crashedAt || startupRecovery) return;
       toast({
         title: "The editor was reloaded",
         description: "It ran out of memory and the app recovered it. Your last saved work is intact.",
@@ -2446,14 +2475,14 @@ export function OpenScreenshotGeneratorLayout() {
  useEffect(() => {
     // This effect runs only once on mount
     // If no project is active on initial load, open the template selector
-    if (activeProjectId === null) {
+    if (activeProjectId === null && !recoveringRef.current) {
       openStartDialog();
     }
  }, [activeProjectId]); // Depend on activeProjectId to react to potential initial load via URL (future)
 
  // Effect to load project when activeProjectId changes
   useEffect(() => {
-    if (!activeProjectId && artboards.length === 0) {
+    if (!activeProjectId && artboards.length === 0 && !recoveringRef.current) {
       openStartDialog();
     }
     // Only an id whose document is not on the canvas yet has a row to read,
@@ -2472,7 +2501,10 @@ export function OpenScreenshotGeneratorLayout() {
     // one whose tab left for another window meanwhile (stopOpening): checked
     // here, not left to this effect's cleanup, which can run after the read.
     let superseded = false;
-    const open = beginOpen(projectId, { tabRead: true });
+    const open = beginOpen(projectId, {
+      tabRead: true,
+      name: projectTabs.get(projectId)?.name || recentNamesRef.current.get(projectId) || null,
+    });
     const call = openCallsRef.current.get(projectId);
     const isStale = () => superseded || open.stopped() || loadedProjectIdRef.current === projectId || call?.stopped === true;
     // Until this open settles, the lock it takes is its own.
@@ -2544,7 +2576,7 @@ export function OpenScreenshotGeneratorLayout() {
             restoreParkedRef.current(parkedMeanwhile);
             return;
           }
-          putProjectOnCanvas(projectId);
+          putProjectOnCanvas(projectId, project.name);
           setArtboards(projectData);
           setCurrentProjectName(project.name || 'Untitled Project');
           const opened = openStoredUndo(projectId, project.name || 'Untitled Project', projectData, storedUndo);
@@ -3089,7 +3121,7 @@ export function OpenScreenshotGeneratorLayout() {
         // The canvas already holds this project, so the loader effect has
         // nothing to read back (see loadedProjectIdRef), and the start dialog
         // closes the way it does when any other project opens.
-        putProjectOnCanvas(projectIdToSave);
+        putProjectOnCanvas(projectIdToSave, projectNameToSave);
         setIsTemplateSelectorOpen(false);
         // The state the project starts in is what its first version keeps,
         // as with an opened project (see noteVersionCheckpoint).
@@ -5993,6 +6025,29 @@ export function OpenScreenshotGeneratorLayout() {
     }
   };
 
+  // The page before this one died with a project, or threw (startupRecovery).
+  // The editor starts on a blank project instead, the one "Start with a blank
+  // canvas" makes, and says what happened and where the project is. The start
+  // dialog only if even that could not open.
+  const recoveryStartedRef = useRef(false);
+  useEffect(() => {
+    if (!startupRecovery || recoveryStartedRef.current) return;
+    recoveryStartedRef.current = true;
+    void (async () => {
+      let opened = false;
+      try {
+        opened = (await createProjectFromTemplateData(createBlankProject(), { preview: true })) !== null;
+      } catch (error) {
+        console.error('Could not open a blank project after the editor stopped', error);
+      }
+      recoveringRef.current = false;
+      if (!opened) openStartDialog();
+      toast({ ...recoveryMessage(startupRecovery, opened), variant: 'destructive', duration: 15_000 });
+    })();
+    // Once, at start-up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Template deep links: /?template=<slug> starts a new project from that
   // catalog template (slug = the filename under public/data/projects without
   // .json, e.g. ?template=kassa-money). The marketing site's template gallery
@@ -8179,7 +8234,7 @@ export function OpenScreenshotGeneratorLayout() {
 
   restoreParkedRef.current = (parked: ParkedProject) => {
     const { projectId } = parked;
-    putProjectOnCanvas(projectId);
+    putProjectOnCanvas(projectId, parked.name);
     setCurrentProjectName(parked.name);
     setActiveProjectId(projectId);
     openedSnapshotRef.current = parked.openedSnapshot;
@@ -11222,7 +11277,7 @@ export function OpenScreenshotGeneratorLayout() {
     await claimProject(projectId, projectName);
     // A tab of this project that leaves for another window meanwhile stops
     // the open before it writes the row or reaches the canvas (stopOpening).
-    const open = beginOpen(projectId);
+    const open = beginOpen(projectId, { name: projectName });
     try {
       return await openProjectData(projectData, projectName, projectId, () => open.stopped() || call?.stopped === true, call);
     } finally {
@@ -11292,7 +11347,7 @@ export function OpenScreenshotGeneratorLayout() {
       setCurrentProjectName(projectName);
       // Before the id, so the loader effect does not read this project back
       // over the document set below.
-      putProjectOnCanvas(projectId);
+      putProjectOnCanvas(projectId, projectName);
       setActiveProjectId(projectId);
       // Every open path funnels through here, which is what makes this the one
       // place the cloud auto saver has to be re-armed from, and the one place
