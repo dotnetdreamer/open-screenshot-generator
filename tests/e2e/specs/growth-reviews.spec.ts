@@ -202,7 +202,7 @@ test.describe('growth ratings and reviews', () => {
     // Slack posts go through the desktop app's own HTTP client.
     const send = view.getByRole('button', { name: 'Send a test message' });
     await expect(send).toBeDisabled();
-    await expect(gateOf(send)).toHaveAttribute('data-gated-reason', isDesktop ? 'Paste a Slack webhook address first' : 'Slack alerts work in the desktop app only');
+    await expect(gateOf(send)).toHaveAttribute('data-gated-reason', isDesktop ? 'Paste your Slack webhook URL first' : 'Slack alerts work in the desktop app only');
   });
 
   test.describe('on a connected account', () => {
@@ -233,7 +233,7 @@ test.describe('growth ratings and reviews', () => {
       const legend = ratings.getByRole('list', { name: 'Legend' });
       await expect(legend).toContainText('5 stars');
       // Great Britain's page was not read, so its two have no stars.
-      await expect(legend).toContainText('Stars not known');
+      await expect(legend).toContainText('Star rating unavailable');
 
       const table = ratings.getByTestId('growth-ratings-countries');
       await expect(table.locator('tbody tr').first()).toContainText('United States');
@@ -268,7 +268,7 @@ test.describe('growth ratings and reviews', () => {
       const card = view.locator(`[data-review-id="${CRASH.id}"]`);
       await card.getByRole('button', { name: 'Tag the review' }).click();
       await page.getByRole('textbox', { name: 'New tag' }).fill('Bug');
-      await page.getByRole('button', { name: 'Make the tag' }).click();
+      await page.getByRole('button', { name: 'Create tag' }).click();
       await page.keyboard.press('Escape');
       await expect(card.getByText('Bug', { exact: true })).toBeVisible();
 
@@ -334,12 +334,12 @@ test.describe('growth ratings and reviews', () => {
       const view = await openApp(page);
       await section(view, 'Reviews').click();
       await expect(view.locator('[data-review-id="gp:pebble-1"]')).toHaveCount(0);
-      await view.getByRole('group', { name: 'Which apps' }).getByRole('button', { name: 'Every app' }).click();
+      await view.getByRole('group', { name: 'Which apps' }).getByRole('button', { name: 'All apps' }).click();
       const play = view.locator('[data-review-id="gp:pebble-1"]');
       await expect(play).toContainText(PLAY_PACKAGE);
       await expect(play).toContainText('in British English');
       await play.getByRole('button', { name: 'Reply', exact: true }).click();
-      await expect(play.getByText('Replies are public. Google Play shows each reply under the review.')).toBeVisible();
+      await expect(play.getByText('Google Play posts your reply publicly under the review right away')).toBeVisible();
       await expect(view.locator(`[data-review-id="${CRASH.id}"]`)).toContainText(TEST_APP.name);
     });
 
@@ -363,7 +363,7 @@ test.describe('growth ratings and reviews', () => {
       await expect(view.locator('[data-review-id]')).toHaveCount(1);
       await expect(view.locator(`[data-review-id="${CRASH.id}"]`)).toContainText('Changed from 1 to 4 stars after your reply');
       await section(view, 'Replies').click();
-      await expect(view.getByTestId('growth-reply-stats')).toContainText('1 review went up');
+      await expect(view.getByTestId('growth-reply-stats')).toContainText('1 rating went up');
     });
 
     test('Export CSV saves the reviews on the list as a file', async ({ page, tauri }) => {
@@ -383,7 +383,7 @@ test.describe('growth ratings and reviews', () => {
       await section(view, 'Competitor reviews').click();
       const screen = view.getByTestId('growth-rival-reviews');
       for (const entry of RIVAL_REVIEWS) await expect(screen.locator(`[data-rival-review="${entry.id}"]`)).toContainText(entry.body);
-      await expect(screen.getByText('What people complain about')).toBeVisible();
+      await expect(screen.getByText('Common complaints')).toBeVisible();
       // One of the two low reviews is about ads, one about crashes.
       await expect(screen.getByText('Ads', { exact: true })).toBeVisible();
       await expect(screen.getByText('Crashes', { exact: true })).toBeVisible();
@@ -399,15 +399,15 @@ test.describe('growth ratings and reviews', () => {
       await section(view, 'Replies').click();
       const alerts = view.getByTestId('growth-alerts');
       await alerts.getByRole('textbox').fill('https://example.com/not-slack');
-      await expect(alerts.getByText('A Slack webhook address starts with https://hooks.slack.com/services/')).toBeVisible();
+      await expect(alerts.getByText('A Slack webhook URL starts with https://hooks.slack.com/services/')).toBeVisible();
       await alerts.getByRole('textbox').fill(SLACK);
       await alerts.getByRole('button', { name: 'Save' }).click();
       await expect(alerts.getByRole('button', { name: 'Saved' })).toBeVisible();
       await alerts.getByRole('button', { name: 'Send a test message' }).click();
-      await expect(alerts.getByText('Sent. Look for the message in Slack')).toBeVisible();
+      await expect(alerts.getByText('Test message sent to Slack')).toBeVisible();
       const posted = (await httpRequests(page)).find((request) => request.method === 'POST' && request.url === SLACK);
-      expect(JSON.parse(posted!.body!)).toEqual({ text: `Growth in Open Screenshot Generator will post new reviews of ${TEST_APP.name} here.` });
-      await alerts.getByRole('radio', { name: 'Only 1 and 2 star reviews' }).click();
+      expect(JSON.parse(posted!.body!)).toEqual({ text: `Test message from Open Screenshot Generator for ${TEST_APP.name}` });
+      await alerts.getByRole('radio', { name: 'Only reviews with 1 or 2 stars' }).click();
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('open-screenshot-generator.growth') ?? '{}'))).toMatchObject({ slackWebhook: SLACK, reviewAlerts: 'low' });
     });
 
@@ -438,10 +438,10 @@ test.describe('growth ratings and reviews', () => {
         const theme = card.locator('[data-summary-theme="Crashes on opening"]');
         await expect(theme).toContainText('2 reviews');
         await expect(theme).toContainText(newest[0].body);
-        await expect(card.getByText('Lines for your screenshots')).toBeVisible();
+        await expect(card.getByText('Screenshot caption ideas')).toBeVisible();
 
         // A summary every week, which the background check writes when it is due.
-        await view.getByRole('combobox', { name: 'Write a summary on its own' }).click();
+        await view.getByRole('combobox', { name: 'Summary schedule' }).click();
         await page.getByRole('option', { name: 'Every week' }).click();
         await expect.poll(() => growthMeta(page, `reviews:summary-every:${TEST_APP.id}`)).toEqual({ every: 'week', appName: TEST_APP.name, own: true });
 
@@ -451,7 +451,7 @@ test.describe('growth ratings and reviews', () => {
         expect(args.prompt).toContain('[r1]');
         expect(args.system).toContain('sort them into themes');
 
-        await theme.getByRole('button', { name: 'Open the 2 reviews in Reviews' }).click();
+        await theme.getByRole('button', { name: 'Open 2 reviews' }).click();
         await expect(view.getByText(/^2 of \d+ reviews from the summary$/)).toBeVisible();
         await expect(view.locator('[data-review-id]')).toHaveCount(2);
         await expect(view.locator(`[data-review-id="${newest[0].id}"]`)).toBeVisible();
@@ -495,7 +495,7 @@ test.describe('growth ratings and reviews', () => {
         const view = await openApp(page);
         await section(view, 'Competitor reviews').click();
         const screen = view.getByTestId('growth-rival-reviews');
-        await expect(screen.getByText('The App Store did not send the reviews. Try again in a minute')).toBeVisible({ timeout: 30_000 });
+        await expect(screen.getByText('Could not load App Store reviews, please try again in a minute')).toBeVisible({ timeout: 30_000 });
         const set = await growthMeta<{ reviews: Array<{ id: string }>; pages: number; fetchedAt: number; complete: boolean }>(page, key);
         // The twelfth audit's sweep: a failure or a Stop on a later page lost
         // the pages read before it.
@@ -527,7 +527,7 @@ test.describe('growth ratings and reviews', () => {
       });
 
       const key = `rivals:reviews:${RIVAL_ID}:US`;
-      const failed = 'The App Store did not send the reviews. Try again in a minute';
+      const failed = 'Could not load App Store reviews, please try again in a minute';
       /** The three reviews kept from three pages, read at `fetchedAt`. */
       async function keepOlder(page: Page, fetchedAt: number) {
         const kept = OLDER.map((entry) => ({

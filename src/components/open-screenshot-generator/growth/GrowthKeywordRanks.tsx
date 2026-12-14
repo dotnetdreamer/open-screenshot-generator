@@ -24,7 +24,7 @@ export function RankPill({ day, large = false }: { day?: Pick<KeywordDay, 'rank'
   const size = large ? 'h-9 min-w-[3rem] px-2 text-lg' : 'h-6 min-w-[2.25rem] px-1.5 text-xs';
   if (!day) {
     return (
-      <span className={cn('inline-flex items-center justify-center rounded-md text-muted-foreground', size, !large && 'text-[11px]')} title="Growth hasn't checked this keyword yet">
+      <span className={cn('inline-flex items-center justify-center rounded-md text-muted-foreground', size, !large && 'text-[11px]')} title="Waiting for the first check">
         Waiting
       </span>
     );
@@ -33,7 +33,7 @@ export function RankPill({ day, large = false }: { day?: Pick<KeywordDay, 'rank'
     return (
       <span
         className={cn('inline-flex items-center justify-center whitespace-nowrap rounded-md border border-dashed text-muted-foreground', size, !large && 'text-[11px]', large && 'text-sm')}
-        title={`Not among the ${formatExact(day.total)} apps the search lists`}
+        title={`Not among the ${formatExact(day.total)} apps in these results`}
       >
         Not found
       </span>
@@ -52,10 +52,10 @@ export function RankPill({ day, large = false }: { day?: Pick<KeywordDay, 'rank'
 
 /** A rank as a few coloured characters, for chips inside a line of text. */
 export function RankText({ day }: { day?: Pick<KeywordDay, 'rank' | 'total'> | null }) {
-  if (!day) return <span className="text-muted-foreground" title="Growth hasn't checked this keyword yet">waiting</span>;
+  if (!day) return <span className="text-muted-foreground" title="Waiting for the first check">waiting</span>;
   if (day.rank === null) {
     return (
-      <span className="text-muted-foreground" title={`Not among the ${formatExact(day.total)} apps the search lists`}>
+      <span className="text-muted-foreground" title={`Not among the ${formatExact(day.total)} apps in these results`}>
         not found
       </span>
     );

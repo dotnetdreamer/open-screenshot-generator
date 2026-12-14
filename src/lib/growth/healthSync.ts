@@ -51,7 +51,7 @@ const doneKey = (appId: string) => `health:done:${appId}`;
 const reportsKey = (requestId: string) => `health:reports:${requestId}`;
 
 const NO_CRASH_FILES =
-  "Apple has sent no crash numbers yet. Apple counts crashes only from people who share analytics with developers, and only once at least five of them have one";
+  "Apple only reports days when at least five people who share analytics experienced a crash";
 
 interface AppleHealthOptions {
   credentials: AppStoreCredentials;
@@ -66,12 +66,12 @@ export async function syncAppleHealth(options: AppleHealthOptions, setProgress: 
     requests = (await listReportRequests(options.credentials, appId, options.signal)).filter((request) => !request.stoppedDueToInactivity);
   } catch (error) {
     if (error instanceof AscForbiddenError) {
-      return { state: 'forbidden', message: 'Apple keeps crash numbers in App Analytics, which your key cannot load. Use a key with the Admin, Sales or Finance role' };
+      return { state: 'forbidden', message: 'To load crash reports from App Analytics, use a key with the Admin, Sales or Finance role' };
     }
     throw error;
   }
   if (requests.length === 0) {
-    return { state: 'pending', message: 'Crash numbers come with App Analytics, which Growth has asked Apple to turn on. The first ones usually come within two days' };
+    return { state: 'pending', message: 'Apple usually sends the first crash reports within two days of a request for App Analytics' };
   }
 
   // Which reports to read, from each request. Their ids never change, so they are kept.
@@ -134,11 +134,11 @@ export async function syncAppleHealth(options: AppleHealthOptions, setProgress: 
   await save();
 
   const remaining = queue.length - batch.length;
-  if (remaining > 0) return { state: 'ok', message: `Loaded ${plural(batch.length, 'file')} from Apple. Files left for the next refresh: ${remaining}` };
+  if (remaining > 0) return { state: 'ok', message: `Loaded ${plural(batch.length, 'file')} from Apple with ${remaining} left for the next refresh` };
   const crashDays = health.crashDays ?? [];
-  const hangNote = hangsRefused ? ". Your key cannot read the hang rate: use one with the Admin, App Manager or Developer role" : '';
+  const hangNote = hangsRefused ? " (to see time frozen, use a key with the Admin, App Manager or Developer role)" : '';
   if (crashDays.length === 0) return { state: 'empty', message: `${NO_CRASH_FILES}${hangNote}` };
-  return { state: 'ok', message: `Crash numbers up to ${formatDay(crashDays[crashDays.length - 1], { withYear: true })}${hangNote}` };
+  return { state: 'ok', message: `Crash reports through ${formatDay(crashDays[crashDays.length - 1], { withYear: true })}${hangNote}` };
 }
 
 interface PlayHealthOptions {
@@ -163,7 +163,7 @@ export async function syncPlayHealth(options: PlayHealthOptions, setProgress: (v
   let health: AppHealth = (await readMeta<AppHealth>(healthKey(appId))) ?? emptyHealth(appId, 'playstore');
   try {
     const last = await vitalsLastDay(options.credentials, 'crashRateMetricSet', options.signal);
-    if (!last) return { state: 'empty', message: 'Google Play has no crash numbers for this app yet. Google needs enough people using it each day' };
+    if (!last) return { state: 'empty', message: 'Google Play needs more daily users before it can show crash data for this app' };
     const first = addDays(last, -(Math.min(options.historyDays, HEALTH_DAYS) - 1));
     const kept = health.through ? addDays(health.through, -VITALS_OVERLAP_DAYS) : first;
     const from = kept > first ? kept : first;
@@ -191,8 +191,8 @@ export async function syncPlayHealth(options: PlayHealthOptions, setProgress: (v
     health = { ...health, through: last };
     await writeMeta(healthKey(appId), { ...health, readAt: Date.now() });
     const any = Object.values(health.days).some((versions) => Object.values(versions).some((point) => point.users || point.anrUsers));
-    if (!any) return { state: 'empty', message: 'Google Play has no crash numbers for this app yet. Google needs enough people using it each day' };
-    return { state: 'ok', message: `Crash numbers up to ${formatDay(last, { withYear: true })}` };
+    if (!any) return { state: 'empty', message: 'Google Play needs more daily users before it can show crash data for this app' };
+    return { state: 'ok', message: `Crash reports through ${formatDay(last, { withYear: true })}` };
   } catch (error) {
     if (error instanceof PlayApiDisabledError) {
       return { state: 'needs-setup', message: error.message, ...(error.url ? { link: { label: 'Turn on the API', url: error.url } } : {}) };
@@ -200,7 +200,7 @@ export async function syncPlayHealth(options: PlayHealthOptions, setProgress: (v
     if (error instanceof PlayForbiddenError) {
       return {
         state: 'forbidden',
-        message: 'Your service account cannot read crash numbers. In Play Console, under Users and permissions, give it the View app information permission',
+        message: 'To see crash data, open Users and permissions in Play Console and give your service account the View app information permission',
       };
     }
     throw error;

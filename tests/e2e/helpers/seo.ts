@@ -7,7 +7,7 @@ import type { TauriHttpRule } from '../fixtures/tauri-runtime';
 // the Tauri HTTP plugin's stand-in in the desktop app), a fake of the user's
 // claude-seo fork, and the way into the SEO view.
 
-export const SEO_VIEW = "SEO: get your app's website found on Google and in AI answers";
+export const SEO_VIEW = "SEO, check how Google and AI tools see your website";
 export const COMMIT = 'c0ffee'.padEnd(40, '0');
 export const SITE = 'https://pebble.example';
 

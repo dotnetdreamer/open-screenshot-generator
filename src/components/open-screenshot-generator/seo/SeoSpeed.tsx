@@ -19,23 +19,23 @@ import { InfoTip } from '../capture/InfoTip';
 import { Card, CardTitle, ScoreRing, shortAddress, useSeoView } from './SeoShared';
 
 const OPPORTUNITY_WORDS: Record<string, string> = {
-  'render-blocking-resources': 'Files that hold up the first paint',
-  'uses-responsive-images': 'Pictures bigger than the space they fill',
-  'offscreen-images': 'Pictures below the screen that load first',
-  'unminified-css': 'Style files that could be smaller',
-  'unminified-javascript': 'Script files that could be smaller',
-  'unused-css-rules': "Styles the page doesn't use",
-  'unused-javascript': "Scripts the page doesn't use",
-  'uses-optimized-images': 'Pictures that could be compressed more',
-  'modern-image-formats': 'Pictures that could use WebP or AVIF',
-  'uses-text-compression': 'Files sent without compression',
-  'server-response-time': 'The server is slow to answer',
-  redirects: 'Redirects before the page loads',
-  'efficient-animated-content': 'Animated GIFs that could be videos',
-  'duplicated-javascript': 'The same script loaded twice',
-  'legacy-javascript': 'Extra script for old browsers',
-  'uses-rel-preconnect': 'Connections to other sites made late',
-  'prioritize-lcp-image': 'The main picture loads late',
+  'render-blocking-resources': 'Load less important files after the page appears',
+  'uses-responsive-images': 'Resize images to fit the page',
+  'offscreen-images': 'Wait to load images until visitors scroll near them',
+  'unminified-css': 'Shrink files that control how the page looks',
+  'unminified-javascript': 'Shrink the scripts that run on the page',
+  'unused-css-rules': "Remove styles the page doesn't use",
+  'unused-javascript': "Remove code the page doesn't use",
+  'uses-optimized-images': 'Compress images to reduce their file size',
+  'modern-image-formats': 'Save images as WebP or AVIF to reduce file size',
+  'uses-text-compression': 'Compress files before sending them',
+  'server-response-time': 'Reduce the time the server takes to respond',
+  redirects: 'Link directly to the final page address',
+  'efficient-animated-content': 'Replace animated GIFs with smaller videos',
+  'duplicated-javascript': 'Avoid loading the same script twice',
+  'legacy-javascript': 'Remove extra code for older browsers',
+  'uses-rel-preconnect': 'Start connections to other sites sooner',
+  'prioritize-lcp-image': 'Load the main image sooner',
 };
 
 const RATING_STYLE: Record<Rating, { words: string; text: string; dot: string }> = {
@@ -64,13 +64,13 @@ export function SeoSpeed() {
   const wholeHost = siteIsWholeHost(site, view.run);
   const busy = view.state.busy.speed === site?.id;
   const error = view.state.errors.speed?.siteId === site?.id ? view.state.errors.speed : null;
-  const reason = !site ? 'Add a site first' : !site.url ? 'Publish the site first: PageSpeed tests pages that are online' : !google.apiKey ? 'Add a free Google API key under Setup first' : null;
+  const reason = !site ? 'Add a site first' : !site.url ? 'Publish your site so Google can test it' : !google.apiKey ? 'Add a free Google API key in Setup' : null;
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">Speed</h2>
-          <p className="text-xs text-muted-foreground">Google tests the page the way its PageSpeed tool does. It takes up to a minute.</p>
+          <h2 className="text-base font-semibold">Page speed</h2>
+          <p className="text-xs text-muted-foreground">Google PageSpeed Insights takes up to a minute to test how fast your page loads</p>
         </div>
         <div role="group" aria-label="Test on" className="flex rounded-lg border bg-muted/30 p-0.5">
           {(['mobile', 'desktop'] as const).map((choice) => (
@@ -115,7 +115,7 @@ export function SeoSpeed() {
         <Card className="flex flex-col items-center gap-2 py-12 text-center">
           {busy ? <Loader2Icon className="h-7 w-7 animate-spin text-[hsl(var(--seo-accent))]" /> : <GaugeIcon className="h-7 w-7 text-[hsl(var(--seo-accent))]" />}
           <p className="text-sm text-muted-foreground">
-            {busy ? `Google is testing ${shortAddress(url || site?.url || '')}` : google.apiKey ? `No ${strategy === 'mobile' ? 'phone' : 'computer'} test yet` : "Google's PageSpeed only answers with a free Google API key."}
+            {busy ? `Google is testing ${shortAddress(url || site?.url || '')}` : google.apiKey ? `No ${strategy === 'mobile' ? 'phone' : 'computer'} test yet` : "You need a free Google API key to test page speed"}
           </p>
           {!busy && !google.apiKey && (
             <Button size="sm" variant="outline" className="mt-1 h-8" onClick={() => view.goTo('setup')}>
@@ -129,7 +129,7 @@ export function SeoSpeed() {
             <CardTitle
               icon={GaugeIcon}
               title={`${shortAddress(result.testedUrl ?? result.url)} on a ${strategy === 'mobile' ? 'phone' : 'computer'}`}
-              hint={`Tested ${formatAgo(result.fetchedAt)} with Google's PageSpeed Insights${result.testedUrl && result.testedUrl !== result.url ? `. ${shortAddress(result.url)} redirects here` : ''}`}
+              hint={`Tested ${formatAgo(result.fetchedAt)} with Google PageSpeed Insights${result.testedUrl && result.testedUrl !== result.url ? ` (${shortAddress(result.url)} redirects here)` : ''}`}
             />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {(
@@ -148,9 +148,9 @@ export function SeoSpeed() {
             </div>
             {Object.keys(result.lab).length > 0 && (
               <dl className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-3">
-                {result.lab.lcp && <LabFact label="Main picture shows" value={formatVital('lcp', result.lab.lcp.value)} rating={rate('lcp', result.lab.lcp.value)} />}
-                {result.lab.fcp && <LabFact label="Something shows" value={formatVital('fcp', result.lab.fcp.value)} rating={rate('fcp', result.lab.fcp.value)} />}
-                {result.lab.cls && <LabFact label="Page stays still" value={formatVital('cls', result.lab.cls.value)} rating={rate('cls', result.lab.cls.value)} />}
+                {result.lab.lcp && <LabFact label="Main content appears" value={formatVital('lcp', result.lab.lcp.value)} rating={rate('lcp', result.lab.lcp.value)} />}
+                {result.lab.fcp && <LabFact label="First text or image appears" value={formatVital('fcp', result.lab.fcp.value)} rating={rate('fcp', result.lab.fcp.value)} />}
+                {result.lab.cls && <LabFact label="How much the page shifts" value={formatVital('cls', result.lab.cls.value)} rating={rate('cls', result.lab.cls.value)} />}
               </dl>
             )}
           </Card>
@@ -160,11 +160,11 @@ export function SeoSpeed() {
             <Card>
               <CardTitle
                 icon={UsersRoundIcon}
-                title="What real visitors get"
-                hint={result.field.scope === 'page' ? 'From Chrome users who opened this page in the last 28 days' : 'For the whole site: this page alone has too few Chrome visitors'}
+                title="How the site performs for visitors"
+                hint={result.field.scope === 'page' ? 'Based on visits to this page in Chrome over the last 28 days' : 'Google shows results for the whole site because too few people visited this page in Chrome'}
                 actions={
                   <InfoTip label="About Core Web Vitals">
-                    Google uses these three numbers from real visitors to judge a page&apos;s experience. A page passes when most visits are good on all three. The test above is one run in Google&apos;s lab; these are what people actually see.
+                    Google checks how quickly the page loads, how fast it responds and how much it shifts during visits in Chrome
                   </InfoTip>
                 }
               />
@@ -179,7 +179,7 @@ export function SeoSpeed() {
 
           {result.opportunities.length > 0 && (
             <Card>
-              <CardTitle title="What would make it faster" hint="PageSpeed's suggestions, the biggest saving first. The saving is Google's estimate." />
+              <CardTitle title="Ways to speed up this page" hint="Google estimates how much time each change could save, with the largest savings first" />
               <ul className="divide-y">
                 {result.opportunities.map((entry) => (
                   <li key={entry.id} className="flex items-center gap-3 py-2 text-sm" title={entry.title}>
@@ -226,13 +226,13 @@ function CruxCard({ hasKey }: { hasKey: boolean }) {
     <Card>
       <CardTitle
         icon={UsersRoundIcon}
-        title="Real visitors over the last six months"
-        hint="From the Chrome UX Report: how fast your site was for Chrome users, week by week. Sites with few visitors don't have one yet."
+        title="Site speed over the last six months"
+        hint="Google shows weekly results once enough people have visited your site in Chrome"
         actions={
-          <Gated reason={!origin ? 'Publish the site first' : !wholeHost ? CRUX_SHARED_HOST : !hasKey ? 'Add a free Google API key under Setup first' : null}>
+          <Gated reason={!origin ? 'Publish the site first' : !wholeHost ? CRUX_SHARED_HOST : !hasKey ? 'Add a free Google API key in Setup' : null}>
             <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => site && origin && void loadCrux(site.id, origin)}>
               {busy ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              {crux ? 'Refresh' : 'Show it'}
+              {crux ? 'Refresh' : 'Show report'}
             </Button>
           </Gated>
         }

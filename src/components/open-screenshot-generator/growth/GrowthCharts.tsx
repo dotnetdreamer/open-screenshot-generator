@@ -83,7 +83,7 @@ function TrendTooltip({
       {point.previous !== undefined && (
         <p className="mt-0.5 flex items-center gap-2 text-muted-foreground">
           <span className="inline-block h-0.5 w-3 rounded border-t border-dashed" style={{ borderColor: COMPARE }} aria-hidden />
-          Period before: <span className="tabular-nums">{formatMetricValue(point.previous, metric, currency)}</span>
+          Previous period <span className="tabular-nums">{formatMetricValue(point.previous, metric, currency)}</span>
         </p>
       )}
       {events.map((event) => (

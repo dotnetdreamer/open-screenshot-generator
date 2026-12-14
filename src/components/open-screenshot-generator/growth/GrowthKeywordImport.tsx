@@ -20,11 +20,11 @@ import { territoryName } from '@/lib/growth/territories';
 
 const PROBLEMS: Record<KeywordFileProblem | 'no-keywords' | 'unreadable', string> = {
   empty: 'That file is empty',
-  'too-big': `That file is too big for a keyword list. Pick one under ${MAX_IMPORT_BYTES / 1024 / 1024} MB`,
-  spreadsheet: 'That is a spreadsheet file. Save it as CSV in your spreadsheet app, then import the CSV',
-  'not-text': "That file isn't text. Pick a CSV, TSV or text file",
+  'too-big': `Choose a file up to ${MAX_IMPORT_BYTES / 1024 / 1024} MB`,
+  spreadsheet: 'Save the spreadsheet as a CSV file and import that copy',
+  'not-text': "Choose a CSV, TSV or plain text file",
   'no-keywords': 'Growth found no keywords in that file',
-  unreadable: 'That file could not be read. Try saving it again',
+  unreadable: 'Save a fresh copy of the file and try importing it again',
 };
 
 /** Chips shown before "and N more". */
@@ -137,7 +137,7 @@ export function KeywordImport({
       .catch((error) => {
         // The keywords and the countries are one write, so a failure saved neither.
         console.error('Importing the keywords failed', error);
-        setProblem("Growth couldn't save the keywords, so nothing changed. Try again");
+        setProblem("Nothing was saved, so try importing the file again");
       })
       .finally(() => setBusy(false));
   };
@@ -150,7 +150,7 @@ export function KeywordImport({
         variant="outline"
         className="h-9"
         onClick={() => picker.current?.click()}
-        title="Track the keywords in a CSV, TSV or text file, such as an export from another tool"
+        title="Preview keywords from a CSV, TSV or text file before tracking them"
       >
         <UploadIcon className="mr-1.5 h-3.5 w-3.5" />
         Import
@@ -199,22 +199,22 @@ export function KeywordImport({
               </ul>
             </div>
           )}
-          {plan.terms.length === 0 && plan.already.length > 0 && <p className="font-medium">You track every keyword in this file already</p>}
+          {plan.terms.length === 0 && plan.already.length > 0 && <p className="font-medium">You already track every keyword in this file</p>}
           {plan.terms.length === 0 && plan.already.length === 0 && plan.overLimit.length === 0 && (
-            <p className="font-medium">No keyword in this file can be tracked</p>
+            <p className="font-medium">No keywords to add from this file</p>
           )}
           <div className="space-y-1 text-muted-foreground">
             {file.read.columns && (
               <p data-testid="growth-keyword-import-columns">
-                The first line names the columns: keywords come from &quot;{file.read.columns.keyword}&quot;
+                Using keywords from &quot;{file.read.columns.keyword}&quot;
                 {file.read.columns.country ? <> and countries from &quot;{file.read.columns.country}&quot;</> : null}
               </p>
             )}
             {countryColumns && (
               <p data-testid="growth-keyword-import-country-column">
                 {countryColumns.asCountries
-                  ? `Growth read ${countryWords} as countries. `
-                  : `${countryWords.replace(/^./, (first) => first.toUpperCase())} could be countries: ${someCountries(countryColumns.codes)}. `}
+                  ? `Using ${countryWords} for countries `
+                  : `${countryWords.replace(/^./, (first) => first.toUpperCase())} may list countries (${someCountries(countryColumns.codes)}) `}
                 <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={switchCountryColumns} disabled={busy}>
                   {countryColumns.asCountries ? `Read ${countryWords} as keywords` : `Read ${countryWords} as countries`}
                 </button>
@@ -222,39 +222,38 @@ export function KeywordImport({
             )}
             {file.read.leftOut?.map((column) => (
               <p key={column.index} data-testid="growth-keyword-import-left-out" data-column={column.index}>
-                {column.added ? `Growth read ${columnWords(column.index)} as keywords too. ` : `Growth left out ${columnWords(column.index)}: ${someCells(column.cells)}. `}
+                {column.added ? `Including keywords from ${columnWords(column.index)} ` : `Skipping ${columnWords(column.index)} (${someCells(column.cells)}) `}
                 <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={() => switchLeftOut(column.index)} disabled={busy}>
                   {column.added ? `Leave ${columnWords(column.index)} out` : `Read ${columnWords(column.index)} as keywords`}
                 </button>
               </p>
             ))}
-            {plan.already.length > 0 && plan.terms.length > 0 && <p title={plan.already.join(', ')}>{plural(plan.already.length, 'keyword', 'keywords')} you track already</p>}
+            {plan.already.length > 0 && plan.terms.length > 0 && <p title={plan.already.join(', ')}>{plural(plan.already.length, 'keyword', 'keywords')} already tracked</p>}
             {plan.overLimit.length > 0 && (
               <p title={plan.overLimit.join(', ')}>
-                {plan.terms.length > 0 ? `${plan.overLimit.length} more` : plural(plan.overLimit.length, 'new keyword', 'new keywords')} {plan.overLimit.length === 1 ? "doesn't" : "don't"} fit: you
-                can track {MAX_KEYWORDS} keywords
+                {plan.terms.length > 0 ? `${plan.overLimit.length} more` : plural(plan.overLimit.length, 'new keyword', 'new keywords')} {plan.overLimit.length === 1 ? "doesn't" : "don't"} fit within the limit of {MAX_KEYWORDS} keywords
               </p>
             )}
             {plan.tooLong.length > 0 && (
               <p title={plan.tooLong.map((entry) => entry.term).join('\n')}>
                 {plan.tooLong.length === 1
-                  ? `Line ${plan.tooLong[0].line} is left out`
+                  ? `Skipped line ${plan.tooLong[0].line}`
                   : plan.tooLong.length <= 5
-                    ? `Lines ${andList(plan.tooLong.map((entry) => String(entry.line)))} are left out`
-                    : `${plan.tooLong.length} lines are left out`}
-                : a keyword can be {MAX_TERM_LENGTH} characters at most
+                    ? `Skipped lines ${andList(plan.tooLong.map((entry) => String(entry.line)))}`
+                    : `Skipped ${plan.tooLong.length} lines`}
+                {' '}because keywords can have up to {MAX_TERM_LENGTH} characters
               </p>
             )}
             {plan.countriesOverLimit.length > 0 && (
               <p>
-                {andList(plan.countriesOverLimit.map(territoryName))} {plan.countriesOverLimit.length === 1 ? "doesn't" : "don't"} fit: Growth checks {MAX_KEYWORD_COUNTRIES} countries at most
+                {andList(plan.countriesOverLimit.map(territoryName))} {plan.countriesOverLimit.length === 1 ? "doesn't" : "don't"} fit within the limit of {MAX_KEYWORD_COUNTRIES} countries
               </p>
             )}
             {plan.unknownCountries.length > 0 && (
               <p>
                 {plan.unknownCountries.length === 1
-                  ? `Growth doesn't know the country "${plan.unknownCountries[0]}"`
-                  : `Growth doesn't know these countries: ${quoteList(plan.unknownCountries)}`}
+                  ? `Unknown country "${plan.unknownCountries[0]}"`
+                  : `Unknown countries (${quoteList(plan.unknownCountries)})`}
               </p>
             )}
           </div>
@@ -262,7 +261,7 @@ export function KeywordImport({
             <label className="flex cursor-pointer items-center gap-2">
               <Checkbox checked={withCountries} onCheckedChange={(checked) => setWithCountries(checked === true)} />
               <span>
-                Add {andList(plan.countries.map(territoryName))} to the countries Growth checks
+                Add {andList(plan.countries.map(territoryName))} to your daily checks
               </span>
             </label>
           )}

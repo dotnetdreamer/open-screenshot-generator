@@ -245,7 +245,7 @@ export function StarBars({
       <Legend
         items={[
           ...(split ? [5, 4, 3, 2, 1].map((star) => ({ label: `${star} star${star === 1 ? '' : 's'}`, color: STAR_COLORS[star - 1] })) : []),
-          ...(whole ? [{ label: 'Stars not known', color: 'hsl(var(--growth-compare))' }] : []),
+          ...(whole ? [{ label: 'Star rating unavailable', color: 'hsl(var(--growth-compare))' }] : []),
         ]}
       />
     </div>
@@ -274,7 +274,7 @@ function StarTooltip({ active, payload, granularity, what }: { active?: boolean;
           {(bucket.unknown ?? 0) > 0 && (
             <li className="flex items-center gap-2">
               <span aria-hidden className="inline-block h-2 w-2 rounded-sm" style={{ background: 'hsl(var(--growth-compare))' }} />
-              <span className="flex-1">Stars not known</span>
+              <span className="flex-1">Star rating unavailable</span>
               <span className="tabular-nums">{formatExact(bucket.unknown!)}</span>
             </li>
           )}

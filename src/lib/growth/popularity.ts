@@ -219,7 +219,7 @@ export async function fetchPopularity(
           if (!(error instanceof PopularityUnreadable)) throw error;
           // An answer in another shape is not "no score" for every term: it says nothing.
           console.error('Apple Ads answered the popularity query in a shape Growth does not read', body);
-          throw new AppleAdsError("Apple Ads sent an answer Growth couldn't read. Growth tries again later", 'request');
+          throw new AppleAdsError("Growth couldn't read the Apple Ads scores and will try again later", 'request');
         }
         rows.push(...read);
         if ((body as { result: { rows: unknown[] } }).result.rows.length < PAGE_SIZE) break;

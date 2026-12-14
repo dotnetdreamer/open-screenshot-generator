@@ -1,11 +1,9 @@
 "use client";
 
-// After your changes: how the tracked keywords' ranks moved 7, 14 and 28 days
-// after each change to the user's own store page went live, in the country on
-// screen (rankImpact.ts). Each change shows the middle move, how many
-// keywords rose and fell, and the visibility change when GrowthKeywords passes
-// its weighting. It says what moved after a change and names the other
-// changes inside the same days, never that a change moved a rank (rule 50).
+// The Rank changes tab compares rankings before a store page change and
+// 7, 14 and 28 days after it went live (rankImpact.ts). The median change,
+// counts and visibility can reflect other updates in the same period, so
+// the tab lists those updates too (rule 50).
 
 import React, { useMemo, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronUpIcon, MinusIcon } from 'lucide-react';
@@ -41,14 +39,14 @@ const places = (count: number) => `${count} ${count === 1 ? 'place' : 'places'}`
 /** The middle move as a chip: up is better. */
 function MedianChip({ window }: { window: ImpactWindow }) {
   const median = window.median;
-  if (median === null) return <span className="text-xs text-muted-foreground">No keyword found both times</span>;
+  if (median === null) return <span className="text-xs text-muted-foreground">No keyword had a rank both times</span>;
   const rounded = Math.round(median * 10) / 10;
   const words =
     rounded > 0 ? `Up ${places(rounded)}` : rounded < 0 ? `Down ${places(-rounded)}` : 'No change';
   const tone = rounded > 0 ? 'text-[hsl(var(--growth-good))]' : rounded < 0 ? 'text-[hsl(var(--growth-bad))]' : 'text-muted-foreground';
   const Icon = rounded > 0 ? ArrowUpIcon : rounded < 0 ? ArrowDownIcon : MinusIcon;
   return (
-    <span className={cn('inline-flex items-center gap-1 text-sm font-semibold tabular-nums', tone)} title="The middle move of the keywords found both times">
+    <span className={cn('inline-flex items-center gap-1 text-sm font-semibold tabular-nums', tone)} title="Median change in rank for keywords that appeared in both checks">
       <Icon className="h-3.5 w-3.5" aria-hidden />
       {words}
     </span>
@@ -59,14 +57,14 @@ function WindowCell({ window, dates }: { window: ImpactWindow; dates: Map<string
   const due = formatDay(window.due, { withYear: false });
   let body: React.ReactNode;
   if (window.status === 'waiting') body = <span className="text-xs text-muted-foreground">Waiting until {due}</span>;
-  else if (window.status === 'no-baseline') body = <span className="text-xs text-muted-foreground">No check in the week before</span>;
+  else if (window.status === 'no-baseline') body = <span className="text-xs text-muted-foreground">No check in the previous week</span>;
   else if (window.status === 'no-check') body = <span className="text-xs text-muted-foreground">No check around {due}</span>;
   else {
     const parts = [
       window.rose > 0 ? `${window.rose} up` : null,
       window.fell > 0 ? `${window.fell} down` : null,
-      window.found > 0 ? `${window.found} found` : null,
-      window.lost > 0 ? `${window.lost} lost` : null,
+      window.found > 0 ? `${window.found} newly ranked` : null,
+      window.lost > 0 ? `${window.lost} dropped out` : null,
     ].filter(Boolean);
     body = (
       <>
@@ -80,7 +78,7 @@ function WindowCell({ window, dates }: { window: ImpactWindow; dates: Map<string
               'block text-[11px] tabular-nums',
               window.visibility.change > 0 ? 'text-[hsl(var(--growth-good))]' : window.visibility.change < 0 ? 'text-[hsl(var(--growth-bad))]' : 'text-muted-foreground'
             )}
-            title={`Visibility of these keywords: ${window.visibility.before} before, ${window.visibility.after} after`}
+            title={`Visibility changed from ${window.visibility.before} to ${window.visibility.after}`}
           >
             Visibility {window.visibility.change > 0 ? '+' : ''}
             {window.visibility.change}
@@ -95,7 +93,7 @@ function WindowCell({ window, dates }: { window: ImpactWindow; dates: Map<string
       {body}
       {window.overlaps.length > 0 && window.status !== 'no-baseline' && (
         <p className="text-[10px] text-amber-700 dark:text-amber-300" title={`Also went live: ${window.overlaps.map((id) => dates.get(id) ?? id).join(', ')}`}>
-          {window.overlaps.length === 1 ? 'Another change went live in these days' : `${window.overlaps.length} other changes went live in these days`}
+          {window.overlaps.length === 1 ? 'Another change went live during this period' : `${window.overlaps.length} other changes went live during this period`}
         </p>
       )}
     </div>
@@ -138,7 +136,7 @@ function ChangeCard({ impact, dates, onSelect }: { impact: RankImpact; dates: Ma
       </div>
       {impact.baseline === null ? (
         <p className="text-xs text-muted-foreground" data-status="no-baseline">
-          Growth didn&apos;t check your keywords in the week before this change, so there&apos;s nothing to compare with
+          There are no rankings from the week before this change to compare with
         </p>
       ) : (
         <div className="grid grid-cols-3 gap-3">
@@ -203,13 +201,14 @@ export function GrowthRankImpact({ country, events, terms, history, visibility, 
   return (
     <Panel className="space-y-3" data-testid="growth-rank-impact">
       <SectionTitle
-        title="After your changes"
-        hint={`How your keywords in ${territoryName(country)} moved in the 7, 14 and 28 days after each change went live. Other things move ranks too`}
+        title="Rank changes"
+        hint={`Compare rankings for ${territoryName(country)} before each update and 7, 14 and 28 days later`}
       />
       {impacts.length === 0 ? (
-        <p className="text-xs text-muted-foreground">New versions, screenshots, store page changes and prices show here once they go live</p>
+        <p className="text-xs text-muted-foreground">New versions, screenshots, price changes and store page edits appear here once they go live</p>
       ) : (
         <>
+          <p className="text-xs text-muted-foreground">Other factors can affect your rankings, so these changes alone can&apos;t tell you what caused a rise or drop</p>
           <ul className="space-y-2" aria-label="Changes to your store page">
             {shown.map((impact) => (
               <ChangeCard key={impact.change.id} impact={impact} dates={dates} onSelect={onSelect} />

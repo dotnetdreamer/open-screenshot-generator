@@ -49,7 +49,7 @@ export function PopularityMeter({
 }) {
   const words = `Popularity ${point.score} of 100, ${tierWords(point.tier).toLowerCase()}`;
   return (
-    <span className={cn('inline-flex items-center gap-1.5', className)} role="img" aria-label={words} title={`${words}. ${periodWords(point.week, granularity)}`}>
+    <span className={cn('inline-flex items-center gap-1.5', className)} role="img" aria-label={words} title={`${words}, ${periodWords(point.week, granularity)}`}>
       <span className={cn('flex items-end gap-[2px]', large ? 'h-5' : 'h-3.5')} aria-hidden>
         {[1, 2, 3, 4, 5].map((level) => (
           <span
@@ -73,9 +73,9 @@ export function PopularityMeter({
 export function PopularityCell({ record, term, country, refreshing }: { record?: KeywordPopularity; term: string; country: string; refreshing: boolean }) {
   if (!record) {
     return refreshing ? (
-      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Asking Apple Ads" />
+      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Checking popularity" />
     ) : (
-      <span className="text-[11px] text-muted-foreground" title="Growth hasn't asked Apple Ads about this keyword yet">
+      <span className="text-[11px] text-muted-foreground" title="Waiting for the first popularity check">
         Waiting
       </span>
     );
@@ -85,7 +85,7 @@ export function PopularityCell({ record, term, country, refreshing }: { record?:
     return (
       <span
         className="whitespace-nowrap text-[11px] text-muted-foreground"
-        title={`Apple Ads has no popularity score for "${term}" in ${territoryName(country)}. Apple Ads only lists words with at least 500 searches in the ${record.granularity === 'month' ? 'month' : 'week'}`}
+        title={`No score for "${term}" in ${territoryName(country)} (at least 500 searches per ${record.granularity === 'month' ? 'month' : 'week'} required)`}
       >
         No score
       </span>
@@ -125,12 +125,12 @@ const timeOf = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 /** The score week by week. One series, so no legend: the panel's title names it. */
 export function PopularityChart({ record, term, country }: { record?: KeywordPopularity; term: string; country: string }) {
-  if (!record) return <p className="py-8 text-center text-xs text-muted-foreground">Popularity shows here after Apple Ads answers</p>;
+  if (!record) return <p className="py-8 text-center text-xs text-muted-foreground">Waiting for scores from Apple Ads</p>;
   if (record.points.length === 0) {
     return (
       <p className="py-8 text-center text-xs text-muted-foreground">
-        Apple Ads has no popularity score for &quot;{term}&quot; in {territoryName(country)}. Apple Ads only lists words with at least 500 searches in the{' '}
-        {record.granularity === 'month' ? 'month' : 'week'}.
+        Apple Ads has no score for &quot;{term}&quot; in {territoryName(country)}
+        <span className="block">A keyword needs at least 500 searches per {record.granularity === 'month' ? 'month' : 'week'} to get a score</span>
       </p>
     );
   }
@@ -141,7 +141,7 @@ export function PopularityChart({ record, term, country }: { record?: KeywordPop
   const domain: [number, number] = [first - 3 * 86_400_000, last + 3 * 86_400_000];
   return (
     <div className="space-y-2">
-      <div className="h-[200px]" role="img" aria-label={`Popularity of "${term}" in ${territoryName(country)}, week by week, from 1 to 100`}>
+      <div className="h-[200px]" role="img" aria-label={`Popularity of "${term}" in ${territoryName(country)}, ${record.granularity === 'month' ? 'month by month' : 'week by week'}, from 1 to 100`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 10, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
@@ -179,10 +179,10 @@ export function PopularityChart({ record, term, country }: { record?: KeywordPop
       </div>
       <p className="text-[11px] text-muted-foreground">
         {record.granularity === 'month'
-          ? 'One point for each month, since Apple Ads gave no weekly scores. 100 is the word people search most in the country.'
+          ? 'Each point shows a month because Apple Ads has no weekly scores (100 is the most popular search in this country)'
           : data.length === 1
-            ? 'Apple Ads gives a new score each week, so the line grows from here.'
-            : 'One point for each week. 100 is the word people search most in the country.'}
+            ? 'The line appears when Apple Ads reports another weekly score'
+            : 'Each point shows a weekly score, with 100 for the most popular search in this country'}
       </p>
     </div>
   );
@@ -317,8 +317,9 @@ export function KeywordMap({
     <div className="space-y-3 px-4 pb-4" data-testid="growth-keyword-map">
       <p className="text-xs text-muted-foreground">
         {byDifficulty
-          ? `Each dot is a keyword in ${territoryName(country)}. Higher up, the keyword is searched more. Further left, its top 10 is easier to join.`
-          : `Each dot is a keyword in ${territoryName(country)}. Higher up, the keyword is searched more. Left of the dashed line, an app with no more ratings than yours is in the top 10.`}
+          ? `Each dot is a keyword in ${territoryName(country)}, with popular keywords higher up and less competition for the top 10 on the left`
+          : `Each dot is a keyword in ${territoryName(country)}, with more popular keywords higher up`}
+        {line !== null && <span className="block">Left of the line, at least one other app in the top 10 has as few ratings as yours or fewer</span>}
       </p>
       <div ref={box} className="relative w-full" style={{ height: HEIGHT }}>
         {width > 0 && (
@@ -441,7 +442,7 @@ export function KeywordMap({
         )}
         {width > 0 && placed.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-xs text-muted-foreground" style={{ paddingLeft: PAD.left, paddingBottom: PAD.bottom }}>
-            {refreshing ? 'Asking Apple Ads for the popularity of your keywords' : 'Keywords show here after their first check'}
+            {refreshing ? 'Checking keyword popularity with Apple Ads' : 'Check your keywords to see them on the map'}
           </div>
         )}
       </div>
@@ -474,11 +475,11 @@ export function KeywordMap({
       {(noCounts.length > 0 || someCounts.length > 0 || waitingSearch.length > 0) && (
         <div className="space-y-1.5 border-t pt-3 text-[11px] text-muted-foreground">
           {noCounts.length > 0 && (
-            <OffMap label={`Not on the map, no other app in the top 10 shows its ratings (${noCounts.length})`} terms={noCounts.map((keyword) => keyword.term)} onSelect={onSelect} />
+            <OffMap label={`Not on the map because no competitor in the top 10 shows a rating count (${noCounts.length})`} terms={noCounts.map((keyword) => keyword.term)} onSelect={onSelect} />
           )}
           {someCounts.length > 0 && (
             <OffMap
-              label={`Not on the map, some apps in the top 10 don't show their ratings (${someCounts.length})`}
+              label={`Not on the map because some rating counts are missing from the top 10 (${someCounts.length})`}
               terms={someCounts.map((keyword) => keyword.term)}
               onSelect={onSelect}
             />

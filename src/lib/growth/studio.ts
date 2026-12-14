@@ -770,8 +770,8 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
         id: `refresh:${id}`,
         appId: id,
         tone: 'neutral',
-        title: 'Get the numbers',
-        detail: "Growth hasn't read this app yet. A refresh brings in downloads, reviews and ratings.",
+        title: 'Load app data',
+        detail: "Refresh to load downloads, reviews and ratings for the first time",
         weight: 45,
         action: { kind: 'refresh' },
       });
@@ -782,8 +782,8 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
         id: `stale:${id}`,
         appId: id,
         tone: 'warning',
-        title: 'Numbers are out of date',
-        detail: `The newest numbers are from ${formatDay(entry.through)}. Refresh to bring them up to date.`,
+        title: 'App data is out of date',
+        detail: `Refresh to check for reports since ${formatDay(entry.through)}`,
         weight: 50,
         action: { kind: 'refresh' },
       });
@@ -796,7 +796,7 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
         id: `setup:${id}`,
         appId: id,
         tone: setup.state === 'error' ? 'problem' : 'warning',
-        title: setup.state === 'needs-setup' ? 'Finish the setup' : 'A refresh ran into a problem',
+        title: setup.state === 'needs-setup' ? 'Finish connecting your store' : 'Check your store connection',
         detail: setup.message,
         weight: 55,
         action: { kind: 'setup' },
@@ -805,15 +805,15 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
     if (entry.waiting > 0) {
       const waited = entry.oldestWaiting ? waitedDays(entry.oldestWaiting, today) : 0;
       const parts = [
-        waited > 0 ? `The oldest has waited ${plural(waited, 'day')}.` : 'The oldest came in today.',
-        entry.waitingLow > 0 ? `${entry.waitingLow === entry.waiting && entry.waiting > 1 ? 'All' : formatCount(entry.waitingLow)} with 1 or 2 stars.` : '',
+        waited > 0 ? `Oldest review from ${plural(waited, 'day')} ago` : 'Oldest review from today',
+        entry.waitingLow > 0 ? `${entry.waitingLow === entry.waiting && entry.waiting > 1 ? 'All' : formatCount(entry.waitingLow)} with 1 or 2 stars` : '',
       ].filter(Boolean);
       out.push({
         id: `reviews:${id}`,
         appId: id,
         tone: entry.waitingLow > 0 ? 'warning' : 'neutral',
-        title: `Answer ${plural(entry.waiting, 'review')}`,
-        detail: parts.join(' '),
+        title: `Reply to ${plural(entry.waiting, 'review')}`,
+        detail: parts.join(' · '),
         weight: Math.min(95, 60 + entry.waiting * 4 + (entry.waitingLow > 0 ? 15 : 0) + Math.min(10, waited)),
         action: { kind: 'reviews', unanswered: true },
       });
@@ -824,7 +824,7 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
         appId: id,
         tone: 'problem',
         title: entry.input.healthNote.title,
-        detail: 'Ratings shows the crash numbers by version, with the reviews that mention crashes.',
+        detail: 'Open Ratings to see crashes by version and read related reviews',
         weight: 85,
         action: { kind: 'health' },
       });
@@ -837,7 +837,7 @@ export function studioTodos(apps: StudioApp[], today: DayString): StudioTodo[] {
         id: `listing:${id}`,
         appId: id,
         tone: problems > 0 ? 'problem' : 'warning',
-        title: problems > 0 ? `Fix ${plural(problems, 'problem')} on the store page` : `Check ${plural(warnings, 'thing')} on the store page`,
+        title: problems > 0 ? `Fix ${plural(problems, 'problem')} on the store page` : `Review ${plural(warnings, 'warning')} on the store page`,
         detail: listing.find((issue) => issue.severity !== 'tip')?.title ?? '',
         weight: problems > 0 ? 70 : 48,
         action: { kind: 'listing' },
@@ -951,7 +951,7 @@ export function studioActivity(apps: StudioApp[], milestones: Milestone[], today
           kind: 'rating-change',
           at: change.at,
           exact: true,
-          title: `A reviewer changed ${change.from} ${change.from === 1 ? 'star' : 'stars'} to ${change.to}`,
+          title: `A reviewer changed their rating from ${change.from} to ${change.to} ${change.to === 1 ? 'star' : 'stars'}`,
           detail: review.title.trim() || undefined,
           stars: change.to,
           tone: change.to > change.from ? 'good' : 'warning',
@@ -1035,10 +1035,10 @@ export function studioImpacts(apps: StudioApp[], today: DayString): StudioImpact
 function changeWords(change: number, days: number): { text: string; strong: string | null } | null {
   const percent = Math.round(Math.abs(change) * 100);
   const before = days === 365 ? 'the 12 months before' : `the ${days} days before`;
-  if (percent < 3) return { text: `About the same as ${before}.`, strong: null };
+  if (percent < 3) return { text: `about the same as ${before}`, strong: null };
   if (percent > 999) return null;
   const move = `${percent}% ${change > 0 ? 'more' : 'fewer'}`;
-  return { text: `That's ${move} than ${before}.`, strong: move };
+  return { text: `${move} than ${before}`, strong: move };
 }
 
 /** A sentence at the top of Today, and the words in it worth bold type. */
@@ -1065,11 +1065,11 @@ export function studioBrief(
     const subject = several ? 'Your apps' : nameOf(downloads.reporting[0]);
     const period = options.days === 365 ? 'in the last 12 months' : `in the last ${options.days} days`;
     const count = plural(downloads.value, 'new download');
-    const line: BriefLine = { text: `${subject} got ${count} ${period}.`, strong: [count] };
+    const line: BriefLine = { text: `${subject} got ${count} ${period}`, strong: [count] };
     if (downloads.change !== null && downloads.compared.length === downloads.reporting.length && downloads.value >= 10) {
       const words = changeWords(downloads.change, options.days);
       if (words) {
-        line.text += ` ${words.text}`;
+        line.text += `, ${words.text}`;
         if (words.strong) line.strong.push(words.strong);
       }
     }
@@ -1082,21 +1082,21 @@ export function studioBrief(
     const words = MILESTONE_WORDS[passed.kind];
     const name = nameOf(passed.appId!);
     const mark = `${formatCount(passed.passed)} ${passed.passed === 1 ? words.one : words.many}`;
-    lines.push({ text: `${name} passed ${mark} on ${formatDay(passed.passedOn!)}.`, strong: [name, mark] });
+    lines.push({ text: `${name} reached ${mark} on ${formatDay(passed.passedOn!)}`, strong: [name, mark] });
   }
   const shots = options.impacts.find((entry) => entry.impact.verdict === 'better' || entry.impact.verdict === 'worse');
   if (shots && shots.impact.change !== null) {
     // What moved since the new screenshots went live, never that they moved it (rule 50).
     const name = nameOf(shots.appId);
-    const what = shots.impact.measure !== 'downloads' ? 'the download rate is' : 'new downloads a day are';
+    const what = shots.impact.measure !== 'downloads' ? 'the download rate is' : 'daily downloads are';
     const move = `${shots.impact.change > 0 ? 'up' : 'down'} ${Math.round(Math.abs(shots.impact.change) * 100)}%`;
     const since = shots.impact.liveDate ? ` since the new screenshots went live on ${formatDay(shots.impact.liveDate)}` : ' since the new screenshots went live';
-    lines.push({ text: `In ${name}, ${what} ${move}${since}.`, strong: [name, move] });
+    lines.push({ text: `For ${name}, ${what} ${move}${since}`, strong: [name, move] });
   }
   const waiting = apps.reduce((sum, entry) => sum + entry.waiting, 0);
   if (waiting > 0) {
     const count = plural(waiting, 'review');
-    lines.push({ text: `${count} ${waiting === 1 ? 'is' : 'are'} waiting for a reply.`, strong: [count] });
+    lines.push({ text: `${count} ${waiting === 1 ? 'needs' : 'need'} a reply`, strong: [count] });
   }
   // Which app brought most of the downloads comes last: the apps table shows it too.
   const top = downloads.parts[0];
@@ -1104,8 +1104,8 @@ export function studioBrief(
     const name = nameOf(top.appId);
     lines.push(
       top.value === downloads.value
-        ? { text: `All the new downloads came from ${name}.`, strong: [name] }
-        : { text: `${name} brought in ${formatCount(top.value)} of the new downloads.`, strong: [name, formatCount(top.value)] }
+        ? { text: `All new downloads were for ${name}`, strong: [name] }
+        : { text: `${formatCount(top.value)} of your new downloads were for ${name}`, strong: [name, formatCount(top.value)] }
     );
   }
   return lines.slice(0, 3);
@@ -1131,7 +1131,7 @@ export function studioSummaryText(options: {
       ? ` (${figure.change >= 0 ? '+' : ''}${Math.round(figure.change * 100)}%${figure.compared.length < figure.reporting.length ? `, ${figure.compared.length} of ${figure.reporting.length} apps compared` : ''})`
       : '';
   const period = options.days === 365 ? 'last 12 months' : `last ${options.days} days`;
-  const labels: Record<StudioMetric, string> = { downloads: 'New downloads', pageViews: 'Page visits', rate: 'Download rate', proceeds: 'Earnings' };
+  const labels: Record<StudioMetric, string> = { downloads: 'New downloads', pageViews: 'Page visits', rate: 'Page download rate', proceeds: 'Earnings' };
   for (const metric of ['downloads', 'pageViews', 'rate', 'proceeds'] as StudioMetric[]) {
     const figure = options.figures[metric];
     if (figure.value === null) continue;

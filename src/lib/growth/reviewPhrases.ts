@@ -490,7 +490,7 @@ export interface ReviewIdea {
 }
 
 /** The hint over the list of review ideas. */
-export const REVIEW_IDEAS_HINT = 'Phrases people repeat in reviews of 3 stars or fewer, of your app and the apps you follow';
+export const REVIEW_IDEAS_HINT = 'Phrases repeated in reviews with 3 stars or fewer for your app or apps you follow';
 
 /**
  * Review phrases as keyword ideas, with a line saying whose reviews they come
@@ -505,7 +505,7 @@ export function reviewIdeas(phrases: ReviewPhrase[], ownAppId: string | null, li
         ? `In ${phrase.reviews} reviews of apps you follow`
         : others === 0
           ? `In ${own} of your reviews`
-          : `In ${phrase.reviews} reviews, ${own} of them of your app`;
+          : `In ${phrase.reviews} reviews, including ${own} for your app`;
     return { term: phrase.phrase, why, reviews: phrase.reviews, own };
   });
 }

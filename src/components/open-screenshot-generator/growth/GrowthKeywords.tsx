@@ -167,7 +167,7 @@ type KeywordsView = 'ranks' | 'lookup' | 'discovered' | 'gaps' | 'impact';
 
 /** Days of ranks the chart draws. */
 const CHART_DAYS = 90;
-/** Days of ranks After your changes reads: changes up to a year back, and the week before each. */
+/** Rank changes needs a year of changes and the week before each one. */
 const IMPACT_DAYS = 400;
 const SPARK_DAYS = 30;
 
@@ -251,7 +251,7 @@ export function GrowthKeywords() {
   // keyword swaps one for the other, and the tab carries across.
   const [ideaTabs, setIdeaTabs] = useState<Record<string, IdeaTab>>({});
   const showIdeaTab = (tab: IdeaTab) => setIdeaTabs((tabs) => ({ ...tabs, [owner]: tab }));
-  // After your changes looks back as far as the oldest change it shows; the other views need 90 days.
+  // Only the Rank changes tab needs more than 90 days of history.
   const keywords = useKeywords(ownerKnown && (!play || canSearchPlay === true) ? owner : null, { days: keywordsView === 'impact' ? IMPACT_DAYS : CHART_DAYS });
   const { list, appId, history, searches, checking, reaches } = keywords;
   const terms = useMemo(() => list?.keywords.map((keyword) => keyword.term) ?? [], [list]);
@@ -397,7 +397,7 @@ export function GrowthKeywords() {
     [appId, followed, visibilityInputs]
   );
   const followedNames = useMemo(() => new Map(followed.map((app) => [app.id, app.name])), [followed]);
-  // After your changes weighs each keyword as the visibility above does, another app's name left out.
+  // Rank changes uses the same visibility weights and skips other apps' names.
   const weights = useMemo(() => new Map(visibilityInputs.map((input) => [input.term, input.weight])), [visibilityInputs]);
   const impactVisibility = useCallback(
     (entries: Array<{ term: string; rank: number | null }>) => visibilityOf(entries.filter((entry) => weights.has(entry.term)).map((entry) => ({ ...entry, weight: weights.get(entry.term)! }))),
@@ -453,14 +453,14 @@ export function GrowthKeywords() {
   }, [view.active, keywords.loaded, appId, list, owner, country]);
 
   const full = terms.length >= MAX_KEYWORDS;
-  const fullReason = full ? `You can track ${MAX_KEYWORDS} keywords. Stop tracking one first` : null;
+  const fullReason = full ? `Stop tracking a keyword to stay within the limit of ${MAX_KEYWORDS}` : null;
 
   /** Says what tracking added, and checks the new keywords at once. */
   const tracked = useCallback(
     (result: { added: string[]; refused: number }) => {
       if (result.added.length > 0) {
         const what = result.added.length <= 3 ? quoteList(result.added) : `${result.added.length} keywords`;
-        const refused = result.refused > 0 ? `. ${result.refused} more didn't fit: you can track ${MAX_KEYWORDS} keywords` : '';
+        const refused = result.refused > 0 ? ` (${result.refused} skipped because the limit is ${MAX_KEYWORDS})` : '';
         const tracking = { tone: 'ok' as const, text: `Now tracking ${what}${refused}` };
         setNote(tracking);
         void checkKeywords(owner, { only: { terms: result.added }, first: country, wait: true })
@@ -470,12 +470,12 @@ export function GrowthKeywords() {
             // Stop keeps the ranks found so far, and the line above the tabs says when they came.
             if ((error as Error)?.name === 'AbortError') return setNote((current) => (current === tracking && !refused ? null : current));
             console.error('Checking the new keywords failed', error);
-            setNote({ tone: 'error', text: `${words.store} search could not be reached. Growth tries again later` });
+            setNote({ tone: 'error', text: `${words.store} search is unavailable, so Growth will try again later` });
           });
       } else if (result.refused > 0) {
-        setNote({ tone: 'error', text: `You can track ${MAX_KEYWORDS} keywords. Stop tracking one first` });
+        setNote({ tone: 'error', text: `Stop tracking a keyword to stay within the limit of ${MAX_KEYWORDS}` });
       } else {
-        setNote({ tone: 'ok', text: 'You track those keywords already' });
+        setNote({ tone: 'ok', text: "You're already tracking these keywords" });
       }
       return result.added;
     },
@@ -499,7 +499,7 @@ export function GrowthKeywords() {
       setNote(null);
       const result = await importKeywords(owner, input, added, { startWith: starting });
       if (input.length > 0) tracked(result);
-      else if (added.length > 0) setNote({ tone: 'ok', text: `Now checking your keywords in ${andList(added.map(territoryName))} too` });
+      else if (added.length > 0) setNote({ tone: 'ok', text: `Added ${andList(added.map(territoryName))} to your daily checks` });
       if (added.length > 0) {
         void checkKeywords(owner, { only: { countries: added }, wait: true }).catch((error) => console.error('Checking the new countries failed', error));
       }
@@ -535,21 +535,21 @@ export function GrowthKeywords() {
     }
     void checkKeywords(owner, { first: country, again: true, wait: true })
       .then((result) => {
-        if (result.failed > 0) setNote({ tone: 'error', text: `${words.The} didn't answer ${result.failed} ${result.failed === 1 ? 'search' : 'searches'}. Growth tries again in an hour` });
+        if (result.failed > 0) setNote({ tone: 'error', text: `Growth will retry ${result.failed} failed ${result.failed === 1 ? 'search' : 'searches'} on ${words.the} in an hour` });
       })
       .catch((error) => {
         if ((error as Error)?.name === 'AbortError') return;
         console.error('The keywords check failed', error);
-        setNote({ tone: 'error', text: `${words.store} search could not be reached. Check your connection and try again` });
+        setNote({ tone: 'error', text: `Check your connection and try searching ${words.the} again` });
       });
   };
 
   if (play && canSearchPlay === false) {
     return (
       <div data-testid="growth-keywords">
-        <EmptyState icon={SearchIcon} title="Google Play keywords need the desktop app">
-          Google Play sends its search pages to the desktop app only, so Growth checks where your Google Play app shows up there.
-          {view.apps.some((app) => isAppStoreId(app.id)) ? ' Pick your App Store app at the top to see its keywords here.' : ''}
+        <EmptyState icon={SearchIcon} title="Track Google Play keywords in the desktop app">
+          Open the desktop app to see where your app ranks in Google Play search results
+          {view.apps.some((app) => isAppStoreId(app.id)) ? <span className="block">To check App Store keywords here, select an App Store app above</span> : ''}
         </EmptyState>
       </div>
     );
@@ -569,12 +569,12 @@ export function GrowthKeywords() {
       <div className="mx-auto max-w-xl space-y-4" data-testid="growth-keywords">
         <KeywordsTitle appName={null} />
         <Panel data-testid="growth-keyword-your-app">
-          <SectionTitle title="Which app is yours?" hint="Find your app on the App Store to see where it shows up in search" />
+          <SectionTitle title="Which app is yours?" hint="Choose an App Store app to track its search rankings" />
           <AppFinder
             territory={country}
             label="Find your app"
             actionLabel="This is my app"
-            takenReason={(candidate) => (isAppStoreId(candidate.id) ? null : 'Keywords works for App Store apps')}
+            takenReason={(candidate) => (isAppStoreId(candidate.id) ? null : 'Choose an App Store app')}
             onPick={async (candidate) => {
               await setYourApp('', candidate, view.rivals.list?.countries.length ? view.rivals.list.countries : startingCountries([localTerritory()]));
             }}
@@ -593,7 +593,7 @@ export function GrowthKeywords() {
         ? 'Starting the check'
         : `Checking ${checking.done} of ${checking.total} ${checking.total === 1 ? 'search' : 'searches'}`
     : reachProgress && reachProgress.owner === owner
-      ? `Reading ${words.the}'s suggestions, ${reachProgress.done} of ${reachProgress.total}`
+      ? `Checking suggestions from ${words.the}, ${reachProgress.done} of ${reachProgress.total}`
       : list?.checkedAt
         ? `Checked ${formatAgo(list.checkedAt)}`
         : terms.length > 0
@@ -617,7 +617,7 @@ export function GrowthKeywords() {
             </Button>
           ) : (
             <Gated reason={terms.length === 0 ? 'Track a keyword first' : null}>
-              <Button variant="outline" size="sm" className="h-8" onClick={checkNow} title={`Search ${words.the} for every keyword in every country now`}>
+              <Button variant="outline" size="sm" className="h-8" onClick={checkNow} title={`Check all your keywords on ${words.the} in each country you selected`}>
                 <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
                 Check now
               </Button>
@@ -647,8 +647,7 @@ export function GrowthKeywords() {
       )}
       {list?.trouble && !checking && (
         <p className="text-xs text-amber-700 dark:text-amber-300">
-          {words.The} didn&apos;t answer {list.trouble.searches} {list.trouble.searches === 1 ? 'search' : 'searches'} in the last check. Growth tries again
-          about an hour after that check.
+          Growth will retry {list.trouble.searches} failed {list.trouble.searches === 1 ? 'search' : 'searches'} on {words.the} about an hour after the last check
         </p>
       )}
 
@@ -661,7 +660,7 @@ export function GrowthKeywords() {
           tracked={new Set(terms)}
           followed={followedNames}
           blocked={fullReason}
-          searchBlocked={play && canSearchPlay !== true ? 'Google Play sends its search pages to the desktop app only' : null}
+          searchBlocked={play && canSearchPlay !== true ? 'Open the desktop app to search Google Play' : null}
           adsConnected={popularityOn && desktop}
           onTrack={(term) => void track([term], 'typed')}
         />
@@ -713,7 +712,7 @@ export function GrowthKeywords() {
               searchTerms={searchTerms}
               popularityOn={popularityOn && desktop}
               onTrack={(term, source) => {
-                // The panel below the table opens on the tab this one shows: A to z unless the user picked another.
+                // The panel below the table keeps the selected tab, initially A to Z.
                 setIdeaTabs((tabs) => ({ ...tabs, [owner]: tabs[owner] ?? 'deep' }));
                 void track([term], source);
               }}
@@ -754,7 +753,7 @@ export function GrowthKeywords() {
                         variant="ghost"
                         size="sm"
                         className="h-8 text-xs"
-                        title="Save the ranks of the last 90 days, in every country, as a spreadsheet file"
+                        title="Save 90 days of rankings for all your countries as a CSV file"
                         onClick={() =>
                           void saveBlobToDisk(new Blob([keywordsCsv(history, terms, countries)], { type: 'text/csv;charset=utf-8' }), `${ownName} keywords ${day}.csv`).catch(
                             (error) => console.error('Saving the keywords failed', error)
@@ -766,7 +765,7 @@ export function GrowthKeywords() {
                       </Button>
                       {tableView === 'list' && (
                         <Toggle
-                          label="Change over"
+                          label="Compare rankings over"
                           value={span}
                           options={[
                             ['day', 'Day'],
@@ -880,26 +879,30 @@ function KeywordsTitle({ appName, store = 'appstore' }: { appName: string | null
     <div className="min-w-0">
       <div className="flex items-center gap-1">
         <h2 className="text-base font-semibold">Keywords</h2>
-        <InfoTip label="How Growth finds your rank">
+        <InfoTip label="How rankings work">
           {play ? (
             <>
-              <p>Growth searches Google Play for each keyword in each country once a day, while the main window of the desktop app is open.</p>
+              <p>Keep the main window of the desktop app open for daily checks in each country you select</p>
               <p>
-                Growth reads the search page Google Play shows on the web, which lists 11 to 50 apps depending on the country. An app further down shows as not
-                found. Ads aren&apos;t counted.
+                Growth skips ads and checks the first 11 to 50 apps on the Google Play website, depending on the country
+              </p>
+              <p>
+                Apps further down show as &quot;Not found&quot;
               </p>
             </>
           ) : (
             <>
-              <p>Growth searches the App Store for each keyword in each country once a day, while the main window of Open Screenshot Generator is open.</p>
+              <p>Keep the main window of Open Screenshot Generator open for daily checks in each country you select</p>
               <p>
-                Growth reads Apple&apos;s public App Store search, not the App Store app on an iPhone, which can order apps differently. Ads aren&apos;t counted.
+                Growth uses Apple&apos;s public search results for iPhone apps and skips ads
               </p>
               <p>
-                Compared with the App Store website&apos;s search in November 2026, the first app was the same in all 18 searches compared. Of the first 10 apps
-                in each, most were at the same place or one or two places off, and one was 30 places off.
+                In 18 searches we compared with the App Store website in November 2026, the first result always matched
               </p>
-              <p>Apple can answer with a copy from up to a day earlier, so a change can show up a day late.</p>
+              <p>
+                Most top 10 results were within two places, though one was 30 places off
+              </p>
+              <p>Results can be up to a day old and may appear in a different order on an iPhone</p>
             </>
           )}
         </InfoTip>
@@ -907,11 +910,11 @@ function KeywordsTitle({ appName, store = 'appstore' }: { appName: string | null
       <p className="mt-0.5 text-xs text-muted-foreground">
         {play
           ? appName
-            ? `Where ${appName} shows up when people search Google Play`
-            : 'Where your app shows up when people search Google Play'
+            ? `Google Play search rankings for ${appName}`
+            : 'Track your app in Google Play search results'
           : appName
-            ? `Where ${appName} shows up when people search the App Store on an iPhone`
-            : 'Where your app shows up when people search the App Store'}
+            ? `App Store search rankings for ${appName}`
+            : 'Track your app in App Store search results'}
       </p>
     </div>
   );
@@ -920,9 +923,9 @@ function KeywordsTitle({ appName, store = 'appstore' }: { appName: string | null
 const VIEWS: Array<[KeywordsView, string]> = [
   ['ranks', 'Your keywords'],
   ['lookup', 'Look up'],
-  ['discovered', 'Found for you'],
-  ['gaps', 'Gaps'],
-  ['impact', 'After your changes'],
+  ['discovered', 'New keywords'],
+  ['gaps', 'Compare ranks'],
+  ['impact', 'Rank changes'],
 ];
 
 function ViewTabs({ value, onChange }: { value: KeywordsView; onChange: (view: KeywordsView) => void }) {
@@ -979,7 +982,7 @@ function MoveChip({ move, since, className }: { move: RankMove; since?: string; 
   const when = since ? ` since ${formatDay(since, { withYear: false })}` : '';
   const places = `${move.places} ${move.places === 1 ? 'place' : 'places'}`;
   if (move.kind === 'up' || move.kind === 'found') {
-    const words = move.kind === 'found' ? `Found${when}, not found before` : `Up ${places}${when}`;
+    const words = move.kind === 'found' ? `New in search results${when}` : `Up ${places}${when}`;
     return (
       <span className={cn(base, 'text-[hsl(var(--growth-good))]')} title={words}>
         <ArrowUpIcon className="h-3 w-3" aria-hidden />
@@ -989,7 +992,7 @@ function MoveChip({ move, since, className }: { move: RankMove; since?: string; 
     );
   }
   if (move.kind === 'down' || move.kind === 'lost') {
-    const words = move.kind === 'lost' ? `Not found${when}, found before` : `Down ${places}${when}`;
+    const words = move.kind === 'lost' ? `Dropped out of search results${when}` : `Down ${places}${when}`;
     return (
       <span className={cn(base, 'text-[hsl(var(--growth-bad))]')} title={words}>
         <ArrowDownIcon className="h-3 w-3" aria-hidden />
@@ -1178,7 +1181,7 @@ function AddKeywords({
         <Input
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Add keywords, separated by commas"
+          placeholder="Enter keywords separated by commas"
           aria-label="Keywords to track"
           className="h-9 pl-8 text-sm"
           disabled={!!blocked}
@@ -1290,16 +1293,21 @@ function KeywordTable({
               undefined,
               <InfoTip label="About popularity">
                 {store === 'appstore' ? (
-                  <p>
-                    With Apple Ads connected, popularity is Apple Ads&apos; own score: 100 is the word people search most in that country. Without Apple Ads, or for a
-                    word Apple Ads lists no score for, Growth estimates it, and the number has a ~ in front.
-                  </p>
+                  <>
+                    <p>Apple Ads scores keywords from 1 to 100, with 100 for the most popular search in a country</p>
+                    <p>A ~ means Growth estimated the score because Apple Ads isn&apos;t connected or has no score for this keyword</p>
+                  </>
                 ) : (
-                  <p>Google publishes no popularity for Google Play, so Growth estimates it. The number has a ~ in front.</p>
+                  <p>Google Play doesn&apos;t publish popularity scores, so Growth marks its estimates with a ~</p>
                 )}
                 <p>
-                  The estimate comes from how early the store suggests the word while people type it, how many longer searches start with it, and how big the apps that
-                  rank for it are. It compares words with each other. It isn&apos;t a number of searches.
+                  Use the score to compare keywords (it doesn&apos;t count searches)
+                </p>
+                <p>
+                  Growth looks at the top apps and any search suggestions the store provides
+                </p>
+                <p>
+                  Keywords that appear after a few letters or start many longer phrases tend to score higher
                 </p>
               </InfoTip>
             )}
@@ -1309,8 +1317,10 @@ function KeywordTable({
               'hidden md:table-cell',
               <InfoTip label="About difficulty">
                 <p>
-                  How hard it is to get into the first 10, from 1 to 100: mostly how big those apps are ({store === 'playstore' ? 'their installs' : 'their ratings'}),
-                  and partly how many of them have the keyword in their name.
+                  The higher the score (1 to 100), the harder it may be to reach the top 10
+                </p>
+                <p>
+                  Growth looks at how many {store === 'playstore' ? 'installs' : 'ratings'} the top apps have and how many use the keyword in their name
                 </p>
               </InfoTip>
             )}
@@ -1319,7 +1329,8 @@ function KeywordTable({
                 <span className="inline-flex items-center gap-0.5">
                   Installs from search
                   <InfoTip label="About installs from search">
-                    <p>Installs from people who searched this keyword on Google Play, in the newest month Google&apos;s reports name it. Google names only searches enough people made.</p>
+                    <p>Installs after this search in the latest month Google Play reported it</p>
+                    <p>Google leaves out rare searches</p>
                   </InfoTip>
                 </span>
               </th>
@@ -1387,8 +1398,8 @@ function KeywordTable({
                     {row.searchMonth ? (
                       <SearchInstalls acquisitions={row.searchMonth.acquisitions} visitors={row.searchMonth.visitors} monthLabel={formatMonth(monthDay(row.searchMonth.month))} />
                     ) : (
-                      <span className="text-[11px] text-muted-foreground" title="Google's reports don't name this search">
-                        Not named
+                      <span className="text-[11px] text-muted-foreground" title="Google Play hasn't reported this search">
+                        No data
                       </span>
                     )}
                   </td>
@@ -1447,8 +1458,8 @@ function KindMark({ kind, app, term }: { kind: KeywordKind; app: Row['brandApp']
   if (kind === 'generic') return <span aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />;
   const own = kind === 'own-brand';
   const title = own
-    ? 'Your brand: people search for your app by name with this keyword'
-    : `Another app's brand: people who search this keyword mostly want ${app ? brandName(app.name) : 'that app'}`;
+    ? 'People may be looking for your app by name'
+    : `People who search for this name are likely looking for ${app ? brandName(app.name) : 'another app'}`;
   return (
     <span className="mt-0.5 inline-flex h-4 w-4 shrink-0" title={title} data-keyword-kind={kind}>
       {app?.iconUrl ? (
@@ -1553,12 +1564,12 @@ function KeywordDetail({
                 ['ranks', 'Rank over time'],
                 ['popularity', 'Popularity'],
                 ['results', 'Search results'],
-                ['why', 'Why they rank'],
+                ['why', 'Keyword matches'],
               ]
             : [
                 ['ranks', 'Rank over time'],
                 ['results', 'Search results'],
-                ['why', 'Why they rank'],
+                ['why', 'Keyword matches'],
               ]
         }
         onChange={setShow}
@@ -1595,7 +1606,7 @@ function KeywordDetail({
       <StorePageBlock row={row} country={country} listing={listing} pageLocale={pageLocale} store={store} />
 
       <div className="flex justify-end border-t pt-3">
-        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={onStop} title="Stop tracking this keyword. Growth keeps its past ranks">
+        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={onStop} title="Stop daily checks for this keyword and keep past rankings">
           <XIcon className="mr-1 h-3.5 w-3.5" />
           Stop tracking
         </Button>
@@ -1646,7 +1657,7 @@ function spread<T>(values: T[], count: number): T[] {
 function RankChart({ row, appName, followed, events }: { row: Row; appName: string; followed: Followed[]; events: TimelineEvent[] }) {
   const from = addDays(today(), -(CHART_DAYS - 1));
   const readings = row.series.filter((entry) => entry.date >= from);
-  if (readings.length === 0) return <p className="py-8 text-center text-xs text-muted-foreground">Ranks show here after the first check</p>;
+  if (readings.length === 0) return <p className="py-8 text-center text-xs text-muted-foreground">Your first check will add a point to the chart</p>;
   // The apps followed that this search lists on some day, best first, three at most.
   const rivals = followed
     .map((app) => {
@@ -1674,7 +1685,7 @@ function RankChart({ row, appName, followed, events }: { row: Row; appName: stri
   const marks = events.filter((event) => (event.kind === 'release' || event.kind === 'screenshots' || event.kind === 'listing') && event.date >= readings[0].date && event.date <= readings[readings.length - 1].date);
   return (
     <div className="space-y-2">
-      <div className="h-[220px]" role="img" aria-label={`Rank of "${row.term}" at each check. Higher on the chart is a better rank`}>
+      <div className="h-[220px]" role="img" aria-label={`Rank for "${row.term}" at each check, with better rankings higher on the chart`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 14, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
@@ -1741,8 +1752,8 @@ function RankChart({ row, appName, followed, events }: { row: Row; appName: stri
       </ul>
       <p className="text-[11px] text-muted-foreground">
         {readings.length === 1
-          ? 'Each day Growth checks adds a point, so the line grows from here.'
-          : "One point for each day Growth checked. A gap in a line is a check that didn't find that app."}
+          ? 'The line appears after another daily check'
+          : "Each point shows a daily ranking and a gap means the app was missing from those results"}
       </p>
     </div>
   );
@@ -1798,7 +1809,7 @@ function SearchResults({
   const [following, setFollowing] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const search = row.search;
-  if (!search) return <p className="py-8 text-center text-xs text-muted-foreground">Search results show here after the first check</p>;
+  if (!search) return <p className="py-8 text-center text-xs text-muted-foreground">Check this keyword to see the top results</p>;
   const rank = rankIn(search, appId);
   // The weakest of the other apps, as the map and Within reach count it: the user's own app is left out.
   // It is said only when every other app shows a count (one with none could have fewer), or when it is 0.
@@ -1832,7 +1843,7 @@ function SearchResults({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        What people see first when they search &quot;{row.term}&quot; in {territoryName(country)}
+        Top results for &quot;{row.term}&quot; in {territoryName(country)}
       </p>
       <ol className="space-y-1.5" aria-label={`Search results for ${row.term}`}>
         {search.top.map((app, index) => {
@@ -1858,7 +1869,7 @@ function SearchResults({
                 ) : isFollowed ? (
                   <span className="shrink-0 text-[10px] text-muted-foreground">Following</span>
                 ) : (
-                  <Gated reason={followFull ? `You follow ${MAX_RIVALS} apps already. Stop following one on Competitors first` : null}>
+                  <Gated reason={followFull ? `Stop following an app in Competitors to stay within the limit of ${MAX_RIVALS}` : null}>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1887,20 +1898,20 @@ function SearchResults({
       </ol>
       {rank !== null && rank > search.top.length && (
         <p className="rounded-md bg-[hsl(var(--growth-series))]/10 p-2 text-xs">
-          Your app is number <span className="font-semibold tabular-nums">{rank}</span> of {formatExact(search.ids.length)} for this search.
+          Your app ranks <span className="font-semibold tabular-nums">{rank}</span> out of {formatExact(search.ids.length)} results
         </p>
       )}
       {rank === null && (
         <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
-          Your app isn&apos;t among the {formatExact(search.ids.length)} apps this search lists.
+          Your app didn&apos;t appear in these {formatExact(search.ids.length)} results
         </p>
       )}
       {fewest !== null && (
         <p className="text-[11px] text-muted-foreground">
           {fewest === 0
-            ? `${mineOnTop ? 'Besides yours, an' : 'An'} app with no ratings yet is in the top 10.`
-            : `The app with the fewest ratings in the top 10${mineOnTop ? ', other than yours,' : ''} has ${formatExact(fewest)} ${fewest === 1 ? 'rating' : 'ratings'}.`}
-          {ownRatings !== null ? ` Yours has ${formatExact(ownRatings)} ${ownRatings === 1 ? 'rating' : 'ratings'}.` : ''}
+            ? `${mineOnTop ? 'Another' : 'An'} app in the top 10 has no ratings`
+            : `The app with the fewest ratings in the top 10${mineOnTop ? ', other than yours,' : ''} has ${formatExact(fewest)} ${fewest === 1 ? 'rating' : 'ratings'}`}
+          {ownRatings !== null ? `, compared with ${formatExact(ownRatings)} for your app` : ''}
         </p>
       )}
       {problem && <p className="text-xs text-destructive">{problem}</p>}
@@ -1931,10 +1942,10 @@ function StorePageBlock({
         <p className="text-xs font-medium">On your store page</p>
         <p className="text-xs text-muted-foreground">
           {view.app.id
-            ? 'Refresh Growth to load your store page, then Growth shows if the keyword is on it.'
+            ? 'Refresh Growth to check if this keyword appears on your store page'
             : store === 'playstore'
-              ? 'Add your Google Play key under Setup to see your store page here.'
-              : 'Add your App Store Connect key under Setup to see your store page here.'}
+              ? 'Add your Google Play key under Setup to see your store page here'
+              : 'Add your App Store Connect key under Setup to see your store page here'}
         </p>
       </div>
     );
@@ -1947,8 +1958,8 @@ function StorePageBlock({
         <p className="text-xs font-medium">On your {language} store page</p>
         <p className="text-xs text-muted-foreground">
           {coverage.missing.length === 0
-            ? `In your ${andList(coverage.fields.map((field) => fieldWord(field, store)))}. Google Play finds apps by the words in their title, short description and full description.`
-            : `${quoteList(coverage.missing)} ${coverage.missing.length === 1 ? "isn't" : "aren't"} in your title, short description or full description.`}
+            ? `In your ${andList(coverage.fields.map((field) => fieldWord(field, store)))}`
+            : `${quoteList(coverage.missing)} ${coverage.missing.length === 1 ? "isn't" : "aren't"} in your title, short description or full description`}
         </p>
         {coverage.missing.length > 0 && (
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => view.goTo('listing', { locale: pageLocale.locale })}>
@@ -1956,7 +1967,7 @@ function StorePageBlock({
           </Button>
         )}
         {view.app.id && <CaptionCoverage appId={view.app.id} country={country} term={row.term} locale={pageLocale.locale} store={store} />}
-        <p className="text-[11px] text-muted-foreground">Shoppers in {territoryName(country)} read your {language} store page.</p>
+        <p className="text-[11px] text-muted-foreground">Growth checks the {language} page for {territoryName(country)}</p>
       </div>
     );
   }
@@ -1970,7 +1981,7 @@ function StorePageBlock({
     : !editable.ok
       ? 'To change your keywords, create a new version in App Store Connect first'
       : addition.added.length === 0
-        ? `Your ${language} keywords are full. Make room on Store page first`
+        ? `Remove some ${language} keywords on Store page to make room`
         : null;
 
   const add = () => {
@@ -1991,7 +2002,7 @@ function StorePageBlock({
         <div className="space-y-2">
           <p className="flex items-center gap-1.5 text-xs text-[hsl(var(--growth-good))]">
             <CheckIcon className="h-3.5 w-3.5" />
-            Added {quoteList(added)} to your changes. Apply the changes on Store page.
+            Added {quoteList(added)} to your draft for review on Store page
           </p>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => view.goTo('listing', { locale: pageLocale.locale })}>
             Open Store page
@@ -2000,31 +2011,30 @@ function StorePageBlock({
       ) : missingNow.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {waiting && coverage.missing.length > 0
-            ? 'Your waiting changes on Store page add this keyword.'
-            : `In your ${andList(coverage.fields.map((field) => fieldWord(field)))}. The App Store finds your app by the words in its name, subtitle and keywords.`}
+            ? 'Your Store page draft already includes this keyword'
+            : `In your ${andList(coverage.fields.map((field) => fieldWord(field)))}`}
         </p>
       ) : (
         <div className="space-y-2">
           <p className="text-xs">
-            {quoteList(missingNow)} {missingNow.length === 1 ? "isn't" : "aren't"} in your name, subtitle or keywords, so this search can&apos;t find your app by{' '}
-            {missingNow.length === 1 ? 'that word' : 'those words'}.
+            {quoteList(missingNow)} {missingNow.length === 1 ? "isn't" : "aren't"} in your name, subtitle or keywords
           </p>
           <Gated reason={reason}>
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={add} title={`Add ${andList(addition.added.map((word) => `"${word}"`))} to your ${language} keywords. You check and apply the change on Store page`}>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={add} title={`Add ${andList(addition.added.map((word) => `"${word}"`))} to your ${language} draft for review on Store page`}>
               <PlusIcon className="mr-1 h-3.5 w-3.5" />
               Add to keywords
             </Button>
           </Gated>
-          {reason && <p className="text-[11px] text-muted-foreground">{reason}.</p>}
+          {reason && <p className="text-[11px] text-muted-foreground">{reason}</p>}
           {addition.left.length > 0 && addition.added.length > 0 && (
             <p className="text-[11px] text-muted-foreground">
-              {quoteList(addition.left)} {addition.left.length === 1 ? "doesn't" : "don't"} fit in your keywords.
+              {quoteList(addition.left)} {addition.left.length === 1 ? "doesn't" : "don't"} fit in your keywords
             </p>
           )}
         </div>
       )}
       {view.app.id && <CaptionCoverage appId={view.app.id} country={country} term={row.term} locale={pageLocale.locale} store={store} />}
-      <p className="text-[11px] text-muted-foreground">Shoppers in {territoryName(country)} read your {language} store page.</p>
+      <p className="text-[11px] text-muted-foreground">Growth checks the {language} page for {territoryName(country)}</p>
     </div>
   );
 }
@@ -2072,7 +2082,7 @@ function IdeasPanel({
   /** Apple Ads is connected, in the desktop app. */
   popularityOn: boolean;
   onTrack: (term: string, source: KeywordSource) => void;
-  /** The tab shown. The start view opens on A to z, the one tab that needs no keyword tracked. */
+  /** The start view opens on A to Z because it works before anyone tracks a keyword. */
   tab: IdeaTab;
   onTabChange: (tab: IdeaTab) => void;
 }) {
@@ -2188,7 +2198,7 @@ function IdeasPanel({
       setChecked((current) => new Map(current).set(key, search));
     } catch (error) {
       console.error('Checking a keyword idea failed', error);
-      setProblem(`${words.store} search could not be reached. Check your connection and try again`);
+      setProblem(`Check your connection and try searching ${words.the} again`);
     } finally {
       setChecking((current) => (current === key ? null : current));
     }
@@ -2257,7 +2267,7 @@ function IdeasPanel({
           console.error('Checking a keyword idea failed', error);
           inARow += 1;
           if (inARow >= 3) {
-            setProblem(`${words.store} search could not be reached. Check your connection and try again`);
+            setProblem(`Check your connection and try searching ${words.the} again`);
             break;
           }
         }
@@ -2271,24 +2281,24 @@ function IdeasPanel({
   };
 
   const hints: Record<IdeaTab, string> = {
-    'top-apps': 'Words the top apps for your keywords put in their names',
+    'top-apps': 'Words shared by top app names in your search results',
     'store-page': pageLocale ? "Words on your store page you don't track yet" : "Words in your app's name you don't track yet",
-    suggestions: `Longer searches ${words.the} suggests when people type your keywords`,
-    deep: `What ${words.the} suggests when people type a word and then each letter, a to z`,
-    'search-terms': "Searches that brought people to your store listing, from Google Play's reports",
+    suggestions: `Search suggestions that start with your keywords on ${words.the}`,
+    deep: `Growth tries each letter after your word to find more suggestions from ${words.the}`,
+    'search-terms': "Searches that led people to your Google Play page",
     reviews: REVIEW_IDEAS_HINT,
     seasonal: SEASONAL_IDEAS_HINT,
-    combinations: "Phrases the words on your store page make, which you don't track yet",
-    competitors: 'Words the apps you follow put in their names',
-    ai: `Ideas from ${view.aiLabel ?? 'the AI'}. Check each idea to see where your app would rank`,
+    combinations: "New combinations of words from your store page",
+    competitors: 'Words from the names of apps you follow',
+    ai: `Check a suggestion from ${view.aiLabel ?? 'the AI'} to see where your app ranks`,
   };
   const tabs: Array<[IdeaTab, string]> = [
     ['top-apps', 'Top apps'],
     ['store-page', 'Your store page'],
     ['suggestions', `${words.store} suggests`],
-    ['deep', 'A to z'],
-    ...(store === 'playstore' ? [['search-terms', 'Searches that found you'] as [IdeaTab, string]] : []),
-    ['combinations', 'Your words'],
+    ['deep', 'A to Z'],
+    ...(store === 'playstore' ? [['search-terms', 'Google Play searches'] as [IdeaTab, string]] : []),
+    ['combinations', 'Word combinations'],
     ['reviews', 'Reviews'],
     ['seasonal', 'Seasonal'],
     ['competitors', 'Competitors'],
@@ -2318,7 +2328,7 @@ function IdeasPanel({
       </div>
       {tab === 'suggestions' && (suggestNote || ideas.length === 0) && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {suggestNote ?? (rows.some((row) => row.reach) ? `${words.The} suggests no longer search for your keywords here` : `Growth reads ${words.the}'s suggestions for your keywords once a week`)}
+          {suggestNote ?? (rows.some((row) => row.reach) ? `${words.The} has no more suggestions for these keywords` : `Growth checks ${words.the} for new suggestions once a week`)}
           {!suggestNote && !rows.some((row) => row.reach) && (
             <Button
               size="sm"
@@ -2333,7 +2343,7 @@ function IdeasPanel({
               }}
             >
               {reading ? <Loader2Icon className="mr-1 h-3 w-3 animate-spin" /> : <SearchIcon className="mr-1 h-3 w-3" />}
-              Read them now
+              Get suggestions
             </Button>
           )}
         </div>
@@ -2350,13 +2360,13 @@ function IdeasPanel({
             <Input
               value={seed}
               onChange={(event) => setTypedSeed(event.target.value)}
-              placeholder="A word, such as photo"
-              aria-label="Word to look into"
+              placeholder="Try a word like photo"
+              aria-label="Starting word"
               className="h-8 min-w-[140px] flex-1 text-xs"
               disabled={deep.running}
             />
             {deep.running ? (
-              <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => stopDeepSearch(owner, country)} title="Stop and keep what came back so far">
+              <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => stopDeepSearch(owner, country)} title="Stop and keep the suggestions so far">
                 <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
                 Stop
               </Button>
@@ -2368,10 +2378,10 @@ function IdeasPanel({
                   variant="outline"
                   className="h-8"
                   disabled={!seed.trim()}
-                  title={`Type the word into ${words.the}'s search, then the word and each letter, and collect what it suggests`}
+                  title={`Check ${words.the} for suggestions after each letter of the alphabet`}
                 >
                   <SearchIcon className="mr-1.5 h-3.5 w-3.5" />
-                  Look a to z
+                  Find suggestions
                 </Button>
               </Gated>
             )}
@@ -2384,13 +2394,13 @@ function IdeasPanel({
           )}
           {!deep.running && deep.seed && deep.at !== null && (
             <p className="text-xs text-muted-foreground" data-testid="growth-deep-summary">
-              {words.The} suggests {ideas.length === 0 ? 'no search' : ideas.length === 1 ? '1 search' : `${ideas.length} searches`} you don&apos;t track for &quot;{deep.seed}&quot;
+              {ideas.length === 0 ? 'No new suggestions' : ideas.length === 1 ? '1 new suggestion' : `${ideas.length} new suggestions`} for &quot;{deep.seed}&quot; from {words.the}
               {deep.failed > 0
-                ? `. It didn't answer ${deep.failed} of ${deep.total}`
+                ? ` (${deep.failed} of ${deep.total} searches failed)`
                 : deep.done < deep.total
-                  ? `. Stopped after ${deep.done} of ${deep.total}`
+                  ? ` (stopped after ${deep.done} of ${deep.total})`
                   : ''}
-              . Checked {formatAgo(deep.at)}
+              , checked {formatAgo(deep.at)}
             </p>
           )}
           {deep.error && <p className="text-xs text-destructive">{deep.error}</p>}
@@ -2426,7 +2436,7 @@ function IdeasPanel({
               </Button>
             </Gated>
           )}
-          {ai.running && <span className="text-xs text-muted-foreground">{view.aiLabel ?? 'The AI'} is thinking of words people search for</span>}
+          {ai.running && <span className="text-xs text-muted-foreground">{view.aiLabel ?? 'The AI'} is suggesting keywords</span>}
           {ai.error && <span className="text-xs text-destructive">{ai.error}</span>}
         </div>
       )}
@@ -2437,8 +2447,9 @@ function IdeasPanel({
             <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
               Best chance first
               <InfoTip label="How the ideas are sorted">
-                <p>Words your app can rank for come first: your app is in the top 10 already, or an app with no more ratings than yours is in the top 10.</p>
-                <p>Then come the words Growth can&apos;t judge yet, like ones not checked, then the rest. In each group, the words people search most come first.</p>
+                <p>Keywords come first if your app is in the top 10 or a top 10 app has no more ratings than yours</p>
+                <p>Keywords with too little data come next, followed by the most competitive ones</p>
+                <p>Each group starts with the most popular keywords</p>
               </InfoTip>
             </span>
           ) : (
@@ -2502,7 +2513,7 @@ function IdeasPanel({
                       </span>
                     )}
                     {idea.chance === 'crowded' && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground" title="The top 10 for this search is full, and every app there has more ratings than yours">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground" title="All 10 top results have more ratings than your app">
                         Crowded
                       </span>
                     )}
@@ -2542,21 +2553,21 @@ function IdeasPanel({
 
 function IdeasEmpty({ tab, hasRanks, onCompetitors }: { tab: IdeaTab; hasRanks: boolean; onCompetitors: () => void }) {
   if (tab === 'top-apps') {
-    return <p className="text-xs text-muted-foreground">{hasRanks ? 'No word comes up in the names of more than one top app yet' : 'Ideas show here after Growth checks your keywords'}</p>;
+    return <p className="text-xs text-muted-foreground">{hasRanks ? 'The top app names have no words in common' : 'Check your keywords to get ideas from the top apps'}</p>;
   }
-  if (tab === 'store-page') return <p className="text-xs text-muted-foreground">You track every word on your store page already</p>;
-  if (tab === 'reviews') return <p className="text-xs text-muted-foreground">No phrase comes up in more than one review of 3 stars or fewer yet</p>;
-  if (tab === 'seasonal') return <p className="text-xs text-muted-foreground">No event in this country starts in the next 3 weeks</p>;
-  if (tab === 'combinations') return <p className="text-xs text-muted-foreground">Combinations show once Growth has your store page</p>;
+  if (tab === 'store-page') return <p className="text-xs text-muted-foreground">You already track all the words on your store page</p>;
+  if (tab === 'reviews') return <p className="text-xs text-muted-foreground">No repeated phrases in reviews with 3 stars or fewer</p>;
+  if (tab === 'seasonal') return <p className="text-xs text-muted-foreground">No seasonal events here in the next 3 weeks</p>;
+  if (tab === 'combinations') return <p className="text-xs text-muted-foreground">Load your store page to see suggested phrases</p>;
   // The tab's own lines say what to do and what came back.
   if (tab === 'deep') return null;
   if (tab === 'search-terms') {
-    return <p className="text-xs text-muted-foreground">Google&apos;s reports name a search only when enough people made it. None is named for your app yet, or you track them all</p>;
+    return <p className="text-xs text-muted-foreground">No new search terms to track (Google Play leaves out rare searches)</p>;
   }
   if (tab === 'competitors') {
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        Follow apps on Competitors to see the words they use
+        Follow apps in Competitors to see words from their names
         <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onCompetitors}>
           Open Competitors
         </Button>
@@ -2597,9 +2608,12 @@ function StartPanel({
   return (
     <Panel className="space-y-4" data-testid="growth-keyword-start">
       <div className="space-y-1">
-        <p className="text-sm font-semibold">See where your app shows up in {STORE_WORDS[store].store} search</p>
+        <p className="text-sm font-semibold">Track keywords on {STORE_WORDS[store].the}</p>
         <p className="text-xs text-muted-foreground">
-          Add the words people type to find an app like yours. Growth checks your rank for each word in {countryName} and your other countries every day.
+          Choose the words or phrases people might use to find your app
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Growth checks your ranking daily for {countryName} and any other countries you select
         </p>
       </div>
       {suggested.length > 0 && (
@@ -2642,7 +2656,7 @@ function StartPanel({
           setTyped('');
         }}
       >
-        <Input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Type keywords, separated by commas" aria-label="Keywords to track" className="h-9 min-w-[200px] flex-1 text-sm" />
+        <Input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Enter keywords separated by commas" aria-label="Keywords to track" className="h-9 min-w-[200px] flex-1 text-sm" />
         <Button type="submit" size="sm" variant="outline" className="h-9" disabled={parseKeywordInput(typed).length === 0}>
           <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
           Track
@@ -2664,7 +2678,7 @@ function CountriesPanel({ owner, countries, starting }: { owner: string; countri
   const full = countries.length >= MAX_KEYWORD_COUNTRIES;
   return (
     <Panel data-testid="growth-keyword-countries">
-      <SectionTitle title="Countries to check" hint={`Up to ${MAX_KEYWORD_COUNTRIES} countries. Each keyword is one search in each country, every day`} />
+      <SectionTitle title="Countries to check" hint={`Growth checks each keyword daily in up to ${MAX_KEYWORD_COUNTRIES} countries`} />
       <ul className="mb-3 flex flex-wrap gap-1.5">
         {countries.map((code) => (
           <li key={code} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2.5 pr-1 text-xs">
@@ -2675,14 +2689,14 @@ function CountriesPanel({ owner, countries, starting }: { owner: string; countri
               onClick={() => void changeKeywordCountries(owner, (current) => current.filter((other) => other !== code), starting)}
               disabled={countries.length <= 1}
               aria-label={`Stop checking ${territoryName(code)}`}
-              title={countries.length <= 1 ? 'Growth needs one country to check' : `Stop checking ${territoryName(code)}`}
+              title={countries.length <= 1 ? 'Keep at least one country on your list' : `Stop checking ${territoryName(code)}`}
             >
               <XIcon className="h-3 w-3" />
             </button>
           </li>
         ))}
       </ul>
-      <Gated reason={full ? `You can check ${MAX_KEYWORD_COUNTRIES} countries. Remove one first` : null}>
+      <Gated reason={full ? `Remove a country to stay within the limit of ${MAX_KEYWORD_COUNTRIES}` : null}>
         <Select
           value=""
           onValueChange={(code) => {

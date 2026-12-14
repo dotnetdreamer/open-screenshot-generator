@@ -597,15 +597,15 @@ export function keywordListingIssues(listing: ListingSnapshot, facts: KeywordFac
         severity: 'tip',
         title: `${count === 1 ? '1 keyword you track isn\'t' : `${count} keywords you track aren't`} on your store page`,
         detail: [
-          `${quoteList(missingTerms)}. The App Store finds your app by the words in its name, subtitle and keywords.`,
+          `Consider adding ${quoteList(missingTerms)} to your app name, subtitle or keywords`,
           full
-            ? 'Your keywords are full. Make room first.'
+            ? 'Remove a keyword to make room'
             : addition.left.length > 0
-              ? `${quoteList(addition.left)} ${addition.left.length === 1 ? "doesn't" : "don't"} fit in your keywords.`
+              ? `${quoteList(addition.left)} ${addition.left.length === 1 ? "doesn't" : "don't"} fit in your keywords`
               : '',
         ]
           .filter(Boolean)
-          .join(' '),
+          .join(' · '),
         fix: full
           ? undefined
           : {
@@ -635,8 +635,8 @@ export function keywordListingIssues(listing: ListingSnapshot, facts: KeywordFac
         locale: locale.locale,
         field: 'keywords',
         severity: 'tip',
-        title: `${count === 1 ? '1 of your keywords isn\'t' : `${count} of your keywords aren't`} found in search`,
-        detail: `Search in ${countriesText(countries)} didn't find your app for ${quoteList(unfound)} in any of Growth's last ${NOT_FOUND_CHECKS} checks. Words that rank would do more in that space.`,
+        title: `Your app didn't appear in searches for ${count} ${count === 1 ? 'keyword' : 'keywords'}`,
+        detail: `Try replacing ${quoteList(unfound)} after ${NOT_FOUND_CHECKS} searches in a row without a match (${countriesText(countries)})`,
       });
     }
   }

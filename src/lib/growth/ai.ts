@@ -126,15 +126,15 @@ export function growthAiInUse(): AgentWriter | 'panel' | null {
 export function growthAiUnavailableReason(): string | null {
   if (pickWriter()) return null;
   const choice = getGrowthSettings().aiWriter ?? 'auto';
-  if (!isTauri()) return 'Set up an AI first: add an API key in the AI panel';
+  if (!isTauri()) return 'Set up an AI first by adding an API key in the AI panel';
   if (choice === 'claude' || choice === 'codex') {
     const status = knownAgentWriters()?.[choice];
     if (!status) return 'Looking for Claude Code and Codex';
     return status.detail ?? `${status.label} cannot answer right now`;
   }
-  if (choice === 'panel') return 'Set up an AI in the AI panel first, or pick Claude Code or Codex under Setup';
+  if (choice === 'panel') return 'Add a provider in the AI panel or select Claude Code or Codex in Setup';
   if (!knownAgentWriters()) return 'Looking for Claude Code and Codex';
-  return 'Set up an AI first: sign in to Claude Code or Codex, or add a provider in the AI panel';
+  return 'Sign in to Claude Code or Codex, or add a provider in the AI panel';
 }
 
 /**
@@ -194,7 +194,7 @@ export function runRulesPrompt(request: { system: string; user: string; signal?:
   const writer = pickWriter();
   if (!writer) return Promise.reject(new Error(growthAiUnavailableReason() ?? 'Set up an AI first'));
   if (writer.kind !== 'agent' || writer.agent !== 'claude') {
-    return Promise.reject(new Error(folders ? ONLY_CLAUDE_READS_CODE : 'The AI changed while your question was on its way. Ask again'));
+    return Promise.reject(new Error(folders ? ONLY_CLAUDE_READS_CODE : 'Send your question again to the newly selected AI'));
   }
   // runGrowthPrompt picks the writer again at once, so it is this Claude Code.
   if (!folders) return runGrowthPrompt(request);
@@ -323,7 +323,7 @@ export async function suggestReply(request: ReplyRequest): Promise<string> {
     parts.push(`Your last reply had ${Array.from(reply).length} characters. Write it again in under ${PLAY_REPLY_LIMIT - 30}.`);
     reply = stripWrapping(await runGrowthPrompt({ system, user: parts.join('\n\n'), signal: request.signal })) || reply;
   }
-  if (!reply) throw new Error('The AI did not write a reply. Try again');
+  if (!reply) throw new Error('No reply came back from the AI');
   return reply;
 }
 
@@ -335,7 +335,7 @@ export async function translateText(text: string, targetLanguage: string, signal
     'Answer with the translation only.',
   ].join('\n');
   const result = stripWrapping(await runGrowthPrompt({ system, user: fence('TEXT', text), signal }));
-  if (!result) throw new Error('The AI did not write a translation. Try again');
+  if (!result) throw new Error('No translation came back from the AI');
   return result;
 }
 
@@ -371,7 +371,7 @@ export async function summarizeReviews(request: {
   ].join('\n');
   const user = fence('REVIEWS', request.lines.join('\n\n'));
   const answer = await runGrowthPrompt({ system, user, signal: request.signal, effort: 'low' });
-  if (!answer.trim()) throw new Error('The AI did not answer. Try again');
+  if (!answer.trim()) throw new Error('The AI did not respond');
   return answer;
 }
 
@@ -444,7 +444,7 @@ export async function suggestKeywordIdeas(request: KeywordIdeasRequest): Promise
     }
     if (out.length > 0) return out;
   }
-  throw new Error('The AI sent no keywords back. Try again');
+  throw new Error('The AI suggested no keywords');
 }
 
 // --- the listing ------------------------------------------------------------------
@@ -568,7 +568,7 @@ export async function suggestListingField(request: FieldSuggestionRequest): Prom
     if (cleaned && fieldLength(cleaned) <= limit) return cleaned;
     parts.push(`Your last answer had ${fieldLength(cleaned)} characters. It must be ${limit} or fewer.`);
   }
-  throw new Error(`The AI could not fit the ${label} into ${limit} characters. Try again or write your own text`);
+  throw new Error(`Try again or shorten the ${label} to ${limit} characters`);
 }
 
 /**
@@ -659,7 +659,7 @@ export async function writeReportSummary(facts: string, appName: string, signal?
     'Plain text: no Markdown, no headings, no lists, no exclamation marks.',
   ].join('\n');
   const summary = plainProse(await runGrowthPrompt({ system, user: facts, signal }));
-  if (!summary) throw new Error('The AI did not write a summary. Try again');
+  if (!summary) throw new Error('The AI did not return a summary');
   return summary;
 }
 
@@ -704,6 +704,6 @@ export async function askAboutGrowth(request: {
     .filter(Boolean)
     .join('\n\n');
   const answer = plainProse(await runGrowthPrompt({ system, user, signal: request.signal }));
-  if (!answer) throw new Error('The AI did not write an answer. Try again');
+  if (!answer) throw new Error('The AI did not respond');
   return answer;
 }

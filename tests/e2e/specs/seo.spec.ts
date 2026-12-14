@@ -45,9 +45,9 @@ test.describe('SEO', () => {
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
     await section(view, 'AI search').click();
     const table = view.getByTestId('seo-ai-agents');
-    await expect(table.getByRole('row', { name: /ChatGPT search/ })).toContainText('Kept out');
-    await expect(table.getByRole('row', { name: /Claude search/ })).toContainText('Can read it');
-    await expect(view.getByTestId('seo-llms')).toContainText("Your site doesn't have an llms.txt yet");
+    await expect(table.getByRole('row', { name: /ChatGPT search/ })).toContainText('Home page blocked');
+    await expect(table.getByRole('row', { name: /Claude search/ })).toContainText('Allowed');
+    await expect(view.getByTestId('seo-llms')).toContainText("No llms.txt file found");
   });
 
   test('reads the notes from the fork by commit, never by branch', async ({ page, app, isDesktop }) => {
@@ -78,11 +78,11 @@ test.describe('SEO', () => {
     const view = await openSeo(page, app);
     await checkSite(view);
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
-    await section(view, 'Search').click();
+    await section(view, 'Search traffic').click();
     await expect(view).toContainText('See how people find you on Google');
-    if (isDesktop) await expect(view).toContainText('Add a Google key under Setup first');
-    else await expect(view).toContainText('Search Console and Analytics need the desktop app');
-    await view.getByRole('button', { name: 'Set it up myself' }).click();
+    if (isDesktop) await expect(view).toContainText('Add your Google key in Setup');
+    else await expect(view).toContainText('Open the desktop app to connect Google Search Console and Analytics');
+    await view.getByRole('button', { name: 'Set up manually' }).click();
     await expect(view.getByTestId('seo-google-key')).toBeVisible();
   });
 
@@ -159,7 +159,7 @@ test.describe('SEO', () => {
       await checkSite(view);
       await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
       const plan = view.getByTestId('seo-plan');
-      await plan.getByRole('button', { name: 'Make my fix plan' }).click();
+      await plan.getByRole('button', { name: 'Create plan' }).click();
       await expect(plan).toContainText('Two quick fixes and your site is in good shape.');
       await expect(plan).toContainText('Let ChatGPT search read your site');
       await expect(plan.getByRole('button', { name: "Some AI search tools can't read your site" })).toBeVisible();

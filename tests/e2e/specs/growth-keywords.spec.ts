@@ -85,7 +85,7 @@ test.describe('growth keywords', () => {
     // Nothing here waits for a key, so the reason the other sections give is not shown.
     await expect(view.getByTestId('growth-no-app')).toHaveCount(0);
     const screen = keywords(page);
-    await expect(screen).toContainText('Where Ludo Wala: 3D & Action shows up when people search the App Store on an iPhone');
+    await expect(screen).toContainText('App Store search rankings for Ludo Wala: 3D & Action');
 
     // The first keywords come from the app's name, or are typed.
     const start = screen.getByTestId('growth-keyword-start');
@@ -120,7 +120,7 @@ test.describe('growth keywords', () => {
     await expect(results.getByRole('listitem').nth(2)).toContainText('You');
     await expect(results.getByRole('listitem').nth(0)).toContainText('Following');
     // Without a key there is no store page to check against, and the screen says why.
-    await expect(detail).toContainText('Add your App Store Connect key under Setup to see your store page here.');
+    await expect(detail).toContainText('Add your App Store Connect key under Setup to see your store page here');
 
     // Following an app from the results: today's search lists it, so its rank
     // shows at once, without asking Apple again and without a false "Not found".
@@ -372,17 +372,17 @@ test.describe('growth keywords', () => {
 
       // Under the keywords: the rank of each tracked keyword in the United States.
       const ranks = view.getByTestId('growth-listing-keyword-ranks');
-      await expect(ranks).toContainText('Rank in United States:');
+      await expect(ranks).toContainText('Search rankings (United States)');
       await expect(ranks).toContainText('offlinenot found');
-      await expect(ranks.getByTitle('Not tracked on Keywords')).toHaveText(['ludo king', 'multiplayer']);
-      await expect(ranks.getByRole('button', { name: 'Track the other 2' })).toBeVisible();
+      await expect(ranks.getByTitle('Not tracking this keyword')).toHaveText(['ludo king', 'multiplayer']);
+      await expect(ranks.getByRole('button', { name: 'Track 2 more keywords' })).toBeVisible();
 
       // The checks: a tracked keyword the page lacks, and a keyword search has not found the app for.
       const missing = view.getByRole('listitem').filter({ hasText: "1 keyword you track isn't on your store page" });
       await expect(missing).toContainText('"ludo online"');
-      const unfound = view.getByRole('listitem').filter({ hasText: "1 of your keywords isn't found in search" });
-      await expect(unfound).toContainText('Search in United States didn\'t find your app for "offline" in any of Growth\'s last 7 checks.');
-      await missing.getByRole('button', { name: 'Fix', exact: true }).click();
+      const unfound = view.getByRole('listitem').filter({ hasText: "Your app didn't appear in searches for 1 keyword" });
+      await expect(unfound).toContainText('Try replacing "offline" after 7 searches in a row without a match (United States)');
+      await missing.getByRole('button', { name: 'Add fix', exact: true }).click();
       const change = view.getByRole('listitem').filter({ hasText: 'English, keywords' });
       await expect(change).toContainText('Added "online" from Keywords');
       await expect(change).toContainText('ludo king,offline,multiplayer,online');
@@ -395,7 +395,7 @@ test.describe('growth keywords', () => {
       const screen = keywords(page);
       await screen.locator('tr[data-keyword="ludo online"]').getByRole('button', { name: 'ludo online', exact: true }).click();
       const pageBlock = screen.getByTestId('growth-keyword-store-page');
-      await expect(pageBlock).toContainText('Your waiting changes on Store page add this keyword.');
+      await expect(pageBlock).toContainText('Your Store page draft already includes this keyword');
 
       // With the change discarded, Keywords adds the word itself.
       await section(view, 'Store page').click();
@@ -404,7 +404,7 @@ test.describe('growth keywords', () => {
       await screen.locator('tr[data-keyword="ludo online"]').getByRole('button', { name: 'ludo online', exact: true }).click();
       await expect(pageBlock).toContainText('"online" isn\'t in your name, subtitle or keywords');
       await pageBlock.getByRole('button', { name: 'Add to keywords' }).click();
-      await expect(pageBlock).toContainText('Added "online" to your changes. Apply the changes on Store page.');
+      await expect(pageBlock).toContainText('Added "online" to your draft for review on Store page');
       await pageBlock.getByRole('button', { name: 'Open Store page' }).click();
       await expect(section(view, 'Store page')).toHaveAttribute('aria-current', 'page');
       await expect(view.getByRole('listitem').filter({ hasText: 'English, keywords' })).toContainText('ludo king,offline,multiplayer,online');
@@ -422,7 +422,7 @@ test.describe('growth keywords', () => {
       await section(view, 'Store page').click();
       await expect(view.getByRole('listitem').filter({ hasText: "1 keyword you track isn't on your store page" })).toBeVisible();
       await expect(view.getByRole('listitem').filter({ hasText: 'twice in the keywords' })).toBeVisible();
-      await view.getByRole('button', { name: 'Add every fix' }).click();
+      await view.getByRole('button', { name: 'Add all fixes' }).click();
       const change = view.getByRole('listitem').filter({ hasText: 'English, keywords' });
       // The last line of a change is the text it goes out with.
       await expect(change.locator('p').last()).toHaveText('offline,online');

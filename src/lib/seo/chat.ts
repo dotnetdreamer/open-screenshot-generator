@@ -62,7 +62,7 @@ export async function askSeoQuestion(siteId: string, siteName: string, question:
     });
     if (!mine.signal.aborted) push(siteId, { role: 'ai', text: answer });
   } catch (error) {
-    if (!mine.signal.aborted) push(siteId, { role: 'ai', text: error instanceof Error ? error.message : 'The AI did not answer. Try again', failed: true });
+    if (!mine.signal.aborted) push(siteId, { role: 'ai', text: error instanceof Error ? error.message : "The AI didn't reply, so try asking again", failed: true });
   } finally {
     if (controller === mine) {
       controller = null;

@@ -168,7 +168,7 @@ function checkLimits(locale: ListingLocale, out: ListingIssue[], appId = ''): vo
           'too-long',
           'problem',
           `${listingFieldLabel(play ? 'playstore' : 'appstore', field)} is ${length - limit} character${length - limit === 1 ? '' : 's'} too long`,
-          `The limit is ${limit} characters. ${play ? 'Play Console' : 'App Store Connect'} will not accept longer text.`
+          `${play ? 'Play Console' : 'App Store Connect'} accepts up to ${limit} characters`
         )
       );
     }
@@ -188,7 +188,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 function checkPlayText(locale: ListingLocale, out: ListingIssue[]): void {
   const title = locale.name.trim();
   if (!title) {
-    out.push(issue(locale.locale, 'name', 'empty', 'problem', 'The title is empty', 'Every language of your store page needs a title.'));
+    out.push(issue(locale.locale, 'name', 'empty', 'problem', 'The title is empty', 'Add a title for this language'));
   } else {
     const word = PLAY_TITLE_WORDS.exec(title)?.[2];
     const flagged = word ? `"${word}"` : title.includes('#1') ? '"#1"' : EMOJI.test(title) ? 'an emoji' : null;
@@ -200,7 +200,7 @@ function checkPlayText(locale: ListingLocale, out: ListingIssue[]): void {
           'play-title-rules',
           'warning',
           `Google Play may reject the title because of ${flagged}`,
-          "Google Play's rules do not allow emoji, or words like best, #1 or free, in the title. Put words like best or free in the description instead."
+          "Remove emoji and claims about price or ranking, such as free, best or #1, from the title"
         )
       );
     }
@@ -214,18 +214,18 @@ function checkPlayText(locale: ListingLocale, out: ListingIssue[]): void {
         'empty',
         'problem',
         'No short description',
-        'The short description shows on your store page under the title. Every language needs one. Use up to 80 characters to make people want your app.'
+        'Add up to 80 characters under the title in each language to describe what your app does'
       )
     );
   } else {
     const free = 80 - fieldLength(short);
     if (free >= 20) {
-      out.push(issue(locale.locale, 'subtitle', 'room', 'tip', `${free} characters left in the short description`, 'Add a word or two about what your app does best.'));
+      out.push(issue(locale.locale, 'subtitle', 'room', 'tip', `${free} characters left in the short description`, 'Mention a feature people use often'));
     }
   }
   const description = locale.description.trim();
   if (!description) {
-    out.push(issue(locale.locale, 'description', 'empty', 'problem', 'The full description is empty', 'Every language of your store page needs a full description.'));
+    out.push(issue(locale.locale, 'description', 'empty', 'problem', 'The full description is empty', 'Add a full description for this language'));
   } else if (fieldLength(description) < 300) {
     out.push(
       issue(
@@ -234,7 +234,7 @@ function checkPlayText(locale: ListingLocale, out: ListingIssue[]): void {
         'short',
         'warning',
         'The full description is short',
-        'Google Play search reads the full description. Add a few lines on what your app does, in the words people search for.'
+        'Google Play uses the full description in search, so describe your features in words people might search for'
       )
     );
   }
@@ -242,7 +242,7 @@ function checkPlayText(locale: ListingLocale, out: ListingIssue[]): void {
 
 function checkName(locale: ListingLocale, out: ListingIssue[]): void {
   if (!locale.name.trim()) {
-    out.push(issue(locale.locale, 'name', 'empty', 'problem', 'The name is empty', 'Every language needs a name before you can submit your app for review.'));
+    out.push(issue(locale.locale, 'name', 'empty', 'problem', 'The name is empty', 'Add an app name in this language before you submit for review'));
   }
 }
 
@@ -256,7 +256,7 @@ function checkSubtitle(locale: ListingLocale, out: ListingIssue[]): void {
         'empty',
         'warning',
         'No subtitle',
-        'The subtitle shows under the name in search results and helps people find your app. Use up to 30 characters to make people want your app.'
+        'Use up to 30 characters to describe your app under its name in search results'
       )
     );
     return;
@@ -271,7 +271,7 @@ function checkSubtitle(locale: ListingLocale, out: ListingIssue[]): void {
         'repeats-name',
         'warning',
         `The subtitle repeats ${quoteList(unique(repeated))} from the name`,
-        'The App Store already searches the name, so a repeated word wastes space. Use the subtitle for words the name does not have.'
+        'The App Store already searches your app name, so use the subtitle to describe a feature the name leaves out'
       )
     );
   }
@@ -284,7 +284,7 @@ function checkSubtitle(locale: ListingLocale, out: ListingIssue[]): void {
         'room',
         'tip',
         `${free} characters left in the subtitle`,
-        'Add another word people search for.'
+        'Add another word people search for'
       )
     );
   }
@@ -300,7 +300,7 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
         'empty',
         'problem',
         'No keywords',
-        'Apart from the name, keywords are the main way people find your app in search. Add up to 100 characters of search words, separated by commas.'
+        'Enter up to 100 characters of search terms separated by commas'
       )
     );
     return;
@@ -317,9 +317,9 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
         'keywords',
         'spaces',
         'warning',
-        `Spaces after commas waste ${spaces} character${spaces === 1 ? '' : 's'}`,
-        'The App Store splits keywords at the commas, so you do not need the spaces.',
-        change(locale, 'keywords', fixed, 'Removed the spaces after commas')
+        `Remove spaces around commas to save ${spaces} character${spaces === 1 ? '' : 's'}`,
+        'Commas alone separate keywords, as in "music,piano,lessons"',
+        change(locale, 'keywords', fixed, 'Removed spaces around commas')
       )
     );
   }
@@ -332,7 +332,7 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
         'duplicates',
         'warning',
         `${quoteList(repeated)} ${repeated.length === 1 ? 'appears' : 'appear'} twice in the keywords`,
-        'Adding a keyword twice does not help. The App Store counts each keyword only once.',
+        'The App Store counts each keyword once, so you can remove repeats',
         change(locale, 'keywords', cleanup.keywords, 'Removed repeated keywords')
       )
     );
@@ -346,7 +346,7 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
         'indexed',
         'warning',
         `${quoteList(indexed)} ${indexed.length === 1 ? 'is' : 'are'} already in the name or subtitle`,
-        'The App Store searches the name, subtitle and keywords together. Use the keywords for new words.',
+        'The App Store already searches these fields, so you can use the space for other search terms',
         change(locale, 'keywords', cleanup.keywords, 'Removed words already in the name or subtitle')
       )
     );
@@ -372,7 +372,7 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
           'plurals',
           'tip',
           `${forms.map((list) => list.join(' and ')).join(', ')} are the same in search`,
-          'For most words, the App Store matches both the singular and the plural, so one form is enough.'
+          'Keep one form since the App Store usually matches both singular and plural forms'
         )
       );
     }
@@ -387,8 +387,8 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
         'keywords',
         'room',
         'tip',
-        `${free} characters left in the keywords${cleanup.saved > 0 ? ' after the fixes above' : ''}`,
-        'Add more words people search for.'
+        `${free} characters left for keywords${cleanup.saved > 0 ? ' after cleanup' : ''}`,
+        'Add more words people search for'
       )
     );
   }
@@ -397,7 +397,7 @@ function checkKeywords(locale: ListingLocale, out: ListingIssue[]): void {
 function checkCopy(locale: ListingLocale, out: ListingIssue[], editable: boolean): void {
   const description = locale.description.trim();
   if (!description) {
-    out.push(issue(locale.locale, 'description', 'empty', 'problem', 'The description is empty', 'Every language needs a description before you can submit your app for review.'));
+    out.push(issue(locale.locale, 'description', 'empty', 'problem', 'The description is empty', 'Add a description in this language before you submit for review'));
   } else if (fieldLength(description) < 300) {
     out.push(
       issue(
@@ -406,7 +406,7 @@ function checkCopy(locale: ListingLocale, out: ListingIssue[], editable: boolean
         'short',
         'warning',
         'The description is short',
-        'People who open the full description are deciding whether to get your app. Add a few lines on what your app does and why people should choose your app.'
+        'Give a specific example of what someone can do with your app'
       )
     );
   }
@@ -418,8 +418,8 @@ function checkCopy(locale: ListingLocale, out: ListingIssue[], editable: boolean
         'description',
         'long-opening',
         'tip',
-        'The first line is cut off on the store page',
-        'Only the first lines show before "more", and few people tap "more". Start with a short sentence to make people want your app.'
+        'The first line may get cut off',
+        'Say what the app does in the first sentence so people can see it before they tap "more"'
       )
     );
   }
@@ -431,7 +431,7 @@ function checkCopy(locale: ListingLocale, out: ListingIssue[], editable: boolean
         'empty',
         'tip',
         'No promotional text',
-        'Promotional text shows above the description, and you can change the text without a new version. Write about a launch, a sale or a holiday.'
+        'Announce an update or sale above your description without releasing a new version'
       )
     );
   }
@@ -444,8 +444,8 @@ function checkCopy(locale: ListingLocale, out: ListingIssue[], editable: boolean
           'whatsNew',
           'generic',
           'tip',
-          "What's new says nothing specific",
-          'People read "What\'s new" to decide if the update is worth getting. Name one change people will notice.'
+          "What's new needs more detail",
+          'Name a change people will notice, such as a bug you fixed or a feature you added'
         )
       );
     }
@@ -467,7 +467,7 @@ function checkTranslation(locale: ListingLocale, primary: ListingLocale, out: Li
         `The ${listingLanguageName(locale.locale)} store page uses the ${listingLanguageName(primary.locale)} ${andList(
           copied.map((field) => (appId ? listingFieldLabel(appId, field) : LISTING_FIELD_LABELS[field]).toLowerCase())
         )}`,
-        `People who read ${listingLanguageName(locale.locale)} may not understand the ${listingLanguageName(primary.locale)} text. Searches in ${listingLanguageName(locale.locale)} will not match the ${listingLanguageName(primary.locale)} words.`
+        `Translate this text so people can find and read your page in ${listingLanguageName(locale.locale)}`
       )
     );
   }
@@ -486,7 +486,7 @@ function checkScreenshots(locale: ListingLocale, primary: ListingLocale, out: Li
         'screenshots-borrowed',
         'warning',
         `Your ${listingLanguageName(locale.locale)} store page shows the ${listingLanguageName(primary.locale)} screenshots`,
-        `Screenshots in people's own language get more downloads. The editor can translate your screenshots into ${listingLanguageName(locale.locale)}.`
+        `Translate your screenshots into ${listingLanguageName(locale.locale)} in the editor`
       )
     );
     return;
@@ -501,8 +501,8 @@ function checkScreenshots(locale: ListingLocale, primary: ListingLocale, out: Li
         'tip',
         `Only ${largest} screenshot${largest === 1 ? '' : 's'} in ${listingLanguageName(locale.locale)}`,
         play
-          ? 'Google Play shows up to 8 phone screenshots. Add at least 4 to show people more of your app.'
-          : 'Search results show the first three screenshots, and the store page shows up to ten. Add at least three screenshots to give people a reason to tap.'
+          ? 'Aim for at least 4 of the 8 phone screenshots Google Play can show'
+          : 'Add at least 3 screenshots for search results and up to 10 for your store page'
       )
     );
   }

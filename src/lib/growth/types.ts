@@ -303,7 +303,7 @@ export const EVENT_KIND_LABELS: Record<TimelineEventKind, string> = {
   price: 'Price change',
   campaign: 'Ad campaign',
   featured: 'Featured',
-  'in-app-event': 'In-app event',
+  'in-app-event': 'Event in the app',
   note: 'Note',
 };
 

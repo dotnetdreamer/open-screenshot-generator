@@ -256,7 +256,7 @@ test.describe('growth keyword scores', () => {
     await expect(row('ludo').locator('[data-keyword-kind="own-brand"]')).toHaveText('Your brand');
     // Back to Growth's guess.
     await scores.getByRole('combobox', { name: 'Kind of search' }).click();
-    await page.getByRole('option', { name: "General search (Growth's guess)", exact: true }).click();
+    await page.getByRole('option', { name: "General search (automatic)", exact: true }).click();
     await expect(row('ludo').locator('[data-keyword-kind]')).toHaveCount(0);
 
     // The map places the keywords by the estimate, no Apple Ads needed.
@@ -285,19 +285,19 @@ test.describe('growth keyword scores', () => {
     await expect(row('ludo party').locator('td').nth(1)).toHaveText('Rank 3', { timeout: 30_000 });
     await expect(row('ludo').locator('[data-difficulty]')).toHaveCount(1);
     await expect(row('ludo party').locator('[data-difficulty]')).toHaveCount(0);
-    await expect(row('ludo party').getByTitle("The store didn't show how big the first 10 apps are")).toHaveText('Not known');
+    await expect(row('ludo party').getByTitle("No rating or install counts for the top apps")).toHaveText('Not known');
 
     await row('ludo party').getByRole('button', { name: 'ludo party', exact: true }).click();
     const scores = screen(page).getByTestId('growth-keyword-scores');
-    await expect(scores).toContainText("DifficultyNot knownThe store didn't show how big the first 10 are");
-    await expect(scores).toContainText("OpportunityNot knownThe store didn't show how big the first 10 are");
+    await expect(scores).toContainText("DifficultyNot knownNo rating or install counts for the top apps");
+    await expect(scores).toContainText("OpportunityNot knownNo rating or install counts for the top apps");
 
     await screen(page).getByRole('tab', { name: 'Look up', exact: true }).click();
     const lookup = screen(page).getByTestId('growth-keyword-lookup');
     await lookup.getByRole('textbox', { name: 'Keyword to look up' }).fill('ludo party');
     await lookup.getByRole('button', { name: 'Look up', exact: true }).click();
     await expect(lookup.getByRole('list', { name: 'Search results for ludo party' }).getByRole('listitem')).toHaveCount(3, { timeout: 30_000 });
-    await expect(lookup).toContainText("DifficultyNot knownThe store didn't show how big the first 10 are");
+    await expect(lookup).toContainText("DifficultyNot knownNo rating or install counts for the top apps");
     await expect(lookup).toContainText('OpportunityNot known');
   });
 
@@ -347,8 +347,8 @@ test.describe('growth keyword scores', () => {
     expect(await table.locator('tr[data-keyword]').evaluateAll((rows) => rows.map((tr) => tr.getAttribute('data-keyword')))).toEqual(['ludo', 'ludo zzqx']);
     await row('ludo zzqx').getByRole('button', { name: 'ludo zzqx', exact: true }).click();
     const scores = screen(page).getByTestId('growth-keyword-scores');
-    await expect(scores).toContainText('DifficultyNoneNo app ranks for it');
-    await expect(scores).toContainText('OpportunityNot knownNo app ranks for it');
+    await expect(scores).toContainText('DifficultyNoneNo apps in the results');
+    await expect(scores).toContainText('OpportunityNot knownNo apps in the results');
 
     await screen(page).getByRole('tab', { name: 'Look up', exact: true }).click();
     const lookup = screen(page).getByTestId('growth-keyword-lookup');
@@ -358,7 +358,7 @@ test.describe('growth keyword scores', () => {
     // The desktop app reads the store's suggestions, so the search has a popularity, and an
     // opportunity made from a difficulty of nothing would show.
     if (isDesktop) await expect(lookup).toContainText(/Popularity.{0,12}Very low/);
-    await expect(lookup).toContainText('DifficultyNoneNo app ranks for it');
+    await expect(lookup).toContainText('DifficultyNoneNo apps in the results');
     await expect(lookup).toContainText('OpportunityNot known');
     await expect(lookup).not.toContainText(/Opportunity\s*\d/);
 
@@ -366,7 +366,7 @@ test.describe('growth keyword scores', () => {
     await lookup.getByRole('button', { name: /^ludo qqzx US/ }).click();
     await expect(lookup).toContainText('"ludo qqzx"');
     await expect(lookup).toContainText(/Popularity.{0,12}Very low/);
-    await expect(lookup).toContainText('DifficultyNoneNo app ranks for it');
+    await expect(lookup).toContainText('DifficultyNoneNo apps in the results');
     await expect(lookup).toContainText('OpportunityNot known');
     await expect(lookup).not.toContainText(/Opportunity\s*\d/);
   });
@@ -394,7 +394,7 @@ test.describe('growth keyword scores', () => {
     // The store's suggestions need the desktop app.
     const longer = lookup.getByTestId('growth-lookup-suggestions');
     if (isDesktop) await expect(longer).not.toContainText('desktop app only');
-    else await expect(longer).toContainText('The stores send their suggestions to the desktop app only');
+    else await expect(longer).toContainText('Open the desktop app to see store suggestions');
 
     // Looked up again later: what moved since. A new app joins the first 10.
     await store.searchLists('us', 'ludo star', [star(), you(), king()]);
@@ -417,9 +417,9 @@ test.describe('growth keyword scores', () => {
     });
     await lookup.getByRole('button', { name: 'Look up', exact: true }).click();
     const change = lookup.getByTestId('growth-lookup-change');
-    await expect(change).toContainText('Since your last look-up', { timeout: 30_000 });
+    await expect(change).toContainText('Since your last search', { timeout: 30_000 });
     await expect(change).toContainText('Your app: not found then, #2 now');
-    await expect(change).not.toContainText('New in the first 10: Ludo Wala');
+    await expect(change).not.toContainText('New in the top 10 Ludo Wala');
 
     // Tracked from here, it joins the list.
     await lookup.getByRole('button', { name: 'Track ludo star', exact: true }).click();
@@ -530,7 +530,7 @@ test.describe('growth keyword scores', () => {
     await expect(screen(page).getByText(/^Checking \d+ of \d+ searches$/)).toBeVisible({ timeout: 30_000 });
     await expect(table.locator('tr[data-keyword="ludo king"]')).toBeVisible();
     const voice = screen(page).getByTestId('growth-keyword-voice');
-    const atoz = screen(page).getByTestId('growth-keyword-ideas').getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to z', exact: true });
+    const atoz = screen(page).getByTestId('growth-keyword-ideas').getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to Z', exact: true });
     const measure = async () => ({
       summary: (await screen(page).getByTestId('growth-keyword-summary').boundingBox())?.height,
       atoz: (await atoz.boundingBox())?.y,
@@ -940,13 +940,13 @@ test.describe('growth keyword scores', () => {
     await app.startBlankProject();
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
-    await screen(page).getByRole('tab', { name: 'Found for you', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'New keywords', exact: true }).click();
     const found = screen(page).getByTestId('growth-keyword-discovery');
     await expect(found).toContainText('0 of 30 searches this week');
-    await found.getByRole('button', { name: 'Look now', exact: true }).click();
+    await found.getByRole('button', { name: 'Find keywords', exact: true }).click();
     await expect(found.getByText(/^[1-9]\d* of 30 searches this week$/)).toBeVisible({ timeout: 30_000 });
     await expect(found).not.toContainText('Nothing new to look up this week');
-    await found.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Ranks/ }).click();
+    await found.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Your app ranks/ }).click();
     await expect(found.locator('[data-discovered="ludo"]')).toContainText('Rank 3');
   });
 
@@ -961,10 +961,10 @@ test.describe('growth keyword scores', () => {
     await app.startBlankProject();
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
-    await screen(page).getByRole('tab', { name: 'Found for you', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'New keywords', exact: true }).click();
     const found = screen(page).getByTestId('growth-keyword-discovery');
     await expect(found).toContainText('0 of 30 searches this week');
-    const lookNow = found.getByRole('button', { name: 'Look now', exact: true });
+    const lookNow = found.getByRole('button', { name: 'Find keywords', exact: true });
     const stop = found.getByTitle('Stop and keep the phrases looked up so far');
     type Held = { __releaseDiscovery(): void; __heldRead: { armed: boolean; held: boolean; release(): void } };
     // Another window running discovery holds its lock as long as it runs.
@@ -1030,10 +1030,10 @@ test.describe('growth keyword scores', () => {
     let view = await openGrowth(page);
     await section(view, 'Keywords').click();
     await checked(page);
-    await screen(page).getByRole('tab', { name: 'Found for you', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'New keywords', exact: true }).click();
     const found = screen(page).getByTestId('growth-keyword-discovery');
     await expect(found).toContainText('0 of 30 searches this week');
-    const lookNow = found.getByRole('button', { name: 'Look now', exact: true });
+    const lookNow = found.getByRole('button', { name: 'Find keywords', exact: true });
     // Stopped while it waits its turn behind another window's run.
     type Held = { __releaseDiscovery(): void };
     await page.evaluate(
@@ -1084,7 +1084,7 @@ test.describe('growth keyword scores', () => {
     await store.install();
     view = await openGrowth(page);
     await section(view, 'Keywords').click();
-    await screen(page).getByRole('tab', { name: 'Found for you', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'New keywords', exact: true }).click();
     await expect(found.getByText(/^[1-9]\d* of 30 searches this week$/)).toBeVisible({ timeout: 120_000 });
   });
 
@@ -1095,9 +1095,9 @@ test.describe('growth keyword scores', () => {
     await section(view, 'Keywords').click();
     await expect(screen(page).getByTestId('growth-keyword-table').locator('tr[data-keyword="ludo"] td').nth(1)).toHaveText('Rank 3', { timeout: 30_000 });
 
-    await screen(page).getByRole('tab', { name: 'Found for you', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'New keywords', exact: true }).click();
     await expect(screen(page).getByTestId('growth-keyword-discovery')).toBeVisible();
-    await screen(page).getByRole('tab', { name: 'Gaps', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'Compare ranks', exact: true }).click();
     const gaps = screen(page).getByTestId('growth-keyword-gaps');
     await expect(gaps).toBeVisible();
     // Ludo King, followed, ranks above the app for both keywords.
@@ -1106,12 +1106,12 @@ test.describe('growth keyword scores', () => {
     await ahead.click();
     await expect(gaps.locator('[data-gap]')).toHaveCount(2);
     await expect(gaps.locator('[data-gap="ludo"]')).toBeVisible();
-    await screen(page).getByRole('tab', { name: 'After your changes', exact: true }).click();
+    await screen(page).getByRole('tab', { name: 'Rank changes', exact: true }).click();
     await expect(screen(page).getByTestId('growth-rank-impact')).toBeVisible();
     // The ideas from reviews, the seasons and the store page's own words are there too.
     await screen(page).getByRole('tab', { name: 'Your keywords', exact: true }).click();
     const ideas = screen(page).getByTestId('growth-keyword-ideas');
-    for (const name of ['Your words', 'Reviews', 'Seasonal']) await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name, exact: true })).toBeVisible();
+    for (const name of ['Word combinations', 'Reviews', 'Seasonal']) await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name, exact: true })).toBeVisible();
   });
 });
 
@@ -1136,14 +1136,14 @@ test.describe('growth keywords from a file', () => {
 
     const preview = screen(page).getByTestId('growth-keyword-import');
     await expect(preview).toContainText('rivals.csv');
-    await expect(preview.getByTestId('growth-keyword-import-columns')).toHaveText('The first line names the columns: keywords come from "Keyword" and countries from "Country"');
+    await expect(preview.getByTestId('growth-keyword-import-columns')).toHaveText('Using keywords from "Keyword" and countries from "Country"');
     await expect(preview).toContainText('2 new keywords to track');
     // A cell is one keyword, its comma too.
     await expect(preview.getByRole('list', { name: 'New keywords' }).getByRole('listitem')).toHaveText(['ludo star', 'ludo club, offline']);
-    await expect(preview).toContainText('1 keyword you track already');
-    await expect(preview).toContainText('Line 5 is left out: a keyword can be 60 characters at most');
-    await expect(preview).toContainText('Growth doesn\'t know the country "Narnia"');
-    await expect(preview).toContainText('Add Germany and United Kingdom to the countries Growth checks');
+    await expect(preview).toContainText('1 keyword already tracked');
+    await expect(preview).toContainText('Skipped line 5 because keywords can have up to 60 characters');
+    await expect(preview).toContainText('Unknown country "Narnia"');
+    await expect(preview).toContainText('Add Germany and United Kingdom to your daily checks');
     await expect(preview.getByRole('checkbox')).toBeChecked();
     // Nothing changes before the user says so.
     expect((await growthMeta<StoredList>(page, 'keywords:list:'))?.keywords.map((keyword) => keyword.term)).toEqual(['ludo', 'ludo king']);
@@ -1173,13 +1173,13 @@ test.describe('growth keywords from a file', () => {
     const column = preview.getByTestId('growth-keyword-import-country-column');
     const everyCell = ['ai', 'chatbot', 'ar', 'room planner', 'id', 'scanner'];
     await expect(chips).toHaveText(everyCell);
-    await expect(column).toHaveText('The first column could be countries: Anguilla, Argentina and Indonesia. Read the first column as countries');
+    await expect(column).toHaveText('The first column may list countries (Anguilla, Argentina and Indonesia) Read the first column as countries');
     await expect(preview.getByRole('checkbox')).toHaveCount(0);
 
     await column.getByRole('button', { name: 'Read the first column as countries', exact: true }).click();
     await expect(chips).toHaveText(['chatbot', 'room planner', 'scanner']);
-    await expect(column).toHaveText('Growth read the first column as countries. Read the first column as keywords');
-    await expect(preview).toContainText('Add Anguilla, Argentina and Indonesia to the countries Growth checks');
+    await expect(column).toHaveText('Using the first column for countries Read the first column as keywords');
+    await expect(preview).toContainText('Add Anguilla, Argentina and Indonesia to your daily checks');
     await expect(preview.getByRole('checkbox')).toBeChecked();
 
     await column.getByRole('button', { name: 'Read the first column as keywords', exact: true }).click();
@@ -1209,7 +1209,7 @@ test.describe('growth keywords from a file', () => {
       await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') });
       const preview = screen(page).getByTestId('growth-keyword-import');
       await expect(preview.getByRole('list', { name: 'New keywords' }).getByRole('listitem')).toHaveText(['photo, editor, camera', 'video, editor, filters']);
-      await expect(preview).toContainText('Add United Kingdom to the countries Growth checks');
+      await expect(preview).toContainText('Add United Kingdom to your daily checks');
       await preview.getByRole('button', { name: 'Close the file' }).click();
       await expect(preview).toBeHidden();
     }
@@ -1232,17 +1232,17 @@ test.describe('growth keywords from a file', () => {
     const column = preview.getByTestId('growth-keyword-import-country-column');
     const leftOut = preview.getByTestId('growth-keyword-import-left-out');
     await expect(chips).toHaveText(['2048', '1111']);
-    await expect(column).toHaveText('Growth read the second column as countries. Read the second column as keywords');
-    await expect(preview).toContainText('Add United Kingdom to the countries Growth checks');
+    await expect(column).toHaveText('Using the second column for countries Read the second column as keywords');
+    await expect(preview).toContainText('Add United Kingdom to your daily checks');
     await expect(leftOut).toHaveCount(0);
 
     // Read as keywords, the codes are the keywords, and the numbers are named.
     await column.getByRole('button', { name: 'Read the second column as keywords', exact: true }).click();
     await expect(chips).toHaveText(['us', 'gb']);
-    await expect(leftOut).toHaveText('Growth left out the first column: 2048 and 1111. Read the first column as keywords');
+    await expect(leftOut).toHaveText('Skipping the first column (2048 and 1111) Read the first column as keywords');
     await leftOut.getByRole('button', { name: 'Read the first column as keywords', exact: true }).click();
     await expect(chips).toHaveText(['2048', 'us', '1111', 'gb']);
-    await expect(leftOut).toHaveText('Growth read the first column as keywords too. Leave the first column out');
+    await expect(leftOut).toHaveText('Including keywords from the first column Leave the first column out');
     // Back to countries: the added column is the keywords again, and nothing is left out.
     await column.getByRole('button', { name: 'Read the second column as countries', exact: true }).click();
     await expect(chips).toHaveText(['2048', '1111']);
@@ -1269,7 +1269,7 @@ test.describe('growth keywords from a file', () => {
     // The guide's example, which the fifth audit found read as the keywords 2048 and us.
     await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name: 'game.csv', mimeType: 'text/csv', buffer: Buffer.from('2048,US', 'utf8') });
     await expect(chips).toHaveText(['2048']);
-    await expect(column).toHaveText('Growth read the second column as countries. Read the second column as keywords');
+    await expect(column).toHaveText('Using the second column for countries Read the second column as keywords');
     await preview.getByRole('button', { name: 'Close the file', exact: true }).click();
     await expect(preview).toBeHidden();
 
@@ -1283,21 +1283,21 @@ test.describe('growth keywords from a file', () => {
     // found this line offered photo editor in the country, or four keywords and no country, and nothing between.
     await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name: 'field.csv', mimeType: 'text/csv', buffer: Buffer.from('photo editor,GB,global,worldwide', 'utf8') });
     await expect(chips).toHaveText(['photo editor']);
-    await expect(column).toHaveText('Growth read the second column as countries. Read the second column as keywords');
+    await expect(column).toHaveText('Using the second column for countries Read the second column as keywords');
     await expect(leftOut).toHaveText([
-      'Growth left out the third column: global. Read the third column as keywords',
-      'Growth left out the fourth column: worldwide. Read the fourth column as keywords',
+      'Skipping the third column (global) Read the third column as keywords',
+      'Skipping the fourth column (worldwide) Read the fourth column as keywords',
     ]);
     await leftOut.getByRole('button', { name: 'Read the third column as keywords', exact: true }).click();
     await leftOut.getByRole('button', { name: 'Read the fourth column as keywords', exact: true }).click();
     await expect(chips).toHaveText(['photo editor', 'global', 'worldwide']);
-    await expect(preview).toContainText('Add United Kingdom to the countries Growth checks');
+    await expect(preview).toContainText('Add United Kingdom to your daily checks');
     await preview.getByRole('button', { name: 'Close the file', exact: true }).click();
     await expect(preview).toBeHidden();
     // With no country column, a column of "Global" is named, and the preview can read it as keywords.
     await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name: 'markets.csv', mimeType: 'text/csv', buffer: Buffer.from('photo editor,Global\r\ncamera,Global\r\n', 'utf8') });
     await expect(chips).toHaveText(['photo editor', 'camera']);
-    await expect(leftOut).toHaveText('Growth left out the second column: Global. Read the second column as keywords');
+    await expect(leftOut).toHaveText('Skipping the second column (Global) Read the second column as keywords');
     await leftOut.getByRole('button', { name: 'Read the second column as keywords', exact: true }).click();
     await expect(chips).toHaveText(['photo editor', 'global', 'camera']);
     await preview.getByRole('button', { name: 'Close the file', exact: true }).click();
@@ -1306,11 +1306,11 @@ test.describe('growth keywords from a file', () => {
     // Two countries on the line are both countries; read as keywords, they join 2048.
     await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name: 'game.csv', mimeType: 'text/csv', buffer: Buffer.from('2048,GB,DE\r\n', 'utf8') });
     await expect(chips).toHaveText(['2048']);
-    await expect(column).toHaveText('Growth read the second and third columns as countries. Read the second and third columns as keywords');
-    await expect(preview).toContainText('Add United Kingdom and Germany to the countries Growth checks');
+    await expect(column).toHaveText('Using the second and third columns for countries Read the second and third columns as keywords');
+    await expect(preview).toContainText('Add United Kingdom and Germany to your daily checks');
     await column.getByRole('button', { name: 'Read the second and third columns as keywords', exact: true }).click();
     await expect(chips).toHaveText(['2048', 'gb', 'de']);
-    await expect(column).toHaveText('The second and third columns could be countries: United Kingdom and Germany. Read the second and third columns as countries');
+    await expect(column).toHaveText('The second and third columns may list countries (United Kingdom and Germany) Read the second and third columns as countries');
     await column.getByRole('button', { name: 'Read the second and third columns as countries', exact: true }).click();
     await expect(chips).toHaveText(['2048']);
     await preview.getByRole('button', { name: 'Track 1 keyword', exact: true }).click();
@@ -1339,10 +1339,10 @@ test.describe('growth keywords from a file', () => {
     });
     const preview = screen(page).getByTestId('growth-keyword-import');
     await screen(page).getByTestId('growth-keyword-file').setInputFiles({ name: 'field.csv', mimeType: 'text/csv', buffer: Buffer.from('photo editor,GB', 'utf8') });
-    await expect(preview).toContainText('Add United Kingdom to the countries Growth checks');
+    await expect(preview).toContainText('Add United Kingdom to your daily checks');
     await preview.getByRole('button', { name: 'Track 1 keyword', exact: true }).click();
     // The seventh audit: the countries were saved first and stayed, and the message waited behind the open preview.
-    await expect(preview.getByRole('alert')).toHaveText("Growth couldn't save the keywords, so nothing changed. Try again");
+    await expect(preview.getByRole('alert')).toHaveText("Nothing was saved, so try importing the file again");
     expect(await growthMeta<StoredList>(page, 'keywords:list:')).toMatchObject({ countries: ['US'], keywords: [{ term: 'ludo' }, { term: 'ludo king' }] });
     // With room again, the same button saves both, and the preview closes.
     await page.evaluate(() => {
@@ -1369,7 +1369,7 @@ test.describe('growth keywords from a file', () => {
 
     // An .xlsx is a zip archive.
     await start.getByTestId('growth-keyword-file').setInputFiles({ name: 'keywords.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00]) });
-    await expect(start.getByRole('alert')).toHaveText('That is a spreadsheet file. Save it as CSV in your spreadsheet app, then import the CSV');
+    await expect(start.getByRole('alert')).toHaveText('Save the spreadsheet as a CSV file and import that copy');
 
     // A plain list, one keyword on each line, as UTF-16 with its byte order mark the way Excel saves Unicode text.
     // Its first line, "search", could name a column, and is a keyword all the same.
@@ -1409,12 +1409,12 @@ test.describe('growth keyword ideas, a to z', () => {
     await checked(page);
 
     const ideas = screen(page).getByTestId('growth-keyword-ideas');
-    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to z', exact: true }).click();
+    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to Z', exact: true }).click();
     // The first keyword is the word to start from.
-    await expect(ideas.getByRole('textbox', { name: 'Word to look into' })).toHaveValue('ludo');
-    await ideas.getByRole('button', { name: 'Look a to z', exact: true }).click();
+    await expect(ideas.getByRole('textbox', { name: 'Starting word' })).toHaveValue('ludo');
+    await ideas.getByRole('button', { name: 'Find suggestions', exact: true }).click();
     const summary = ideas.getByTestId('growth-deep-summary');
-    await expect(summary).toHaveText('The App Store suggests 7 searches you don\'t track for "ludo". Checked just now', { timeout: 30_000 });
+    await expect(summary).toHaveText('7 new suggestions for "ludo" from the App Store, checked just now', { timeout: 30_000 });
     // What each letter's answer put first comes first; "ludo king" is tracked already.
     const order = await ideas.locator('[data-idea]').evaluateAll((items) => items.map((item) => item.getAttribute('data-idea')));
     expect(order).toEqual(['ludo app', 'ludo board game', 'ludo zone', 'ludo club', 'ludo adventure', 'ludo star', 'ludo party']);
@@ -1429,15 +1429,15 @@ test.describe('growth keyword ideas, a to z', () => {
 
     // Tracking an idea takes it off the list; the look is kept for the next visit.
     await ideas.locator('[data-idea="ludo zone"]').getByRole('button', { name: 'Track ludo zone', exact: true }).click();
-    await expect(summary).toContainText('suggests 6 searches');
+    await expect(summary).toContainText('6 new suggestions');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await app.waitForBoot();
     await store.install();
     const again = await openGrowth(page);
     await section(again, 'Keywords').click();
     const after = screen(page).getByTestId('growth-keyword-ideas');
-    await after.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to z', exact: true }).click();
-    await expect(after.getByTestId('growth-deep-summary')).toContainText('suggests 6 searches you don\'t track for "ludo"');
+    await after.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to Z', exact: true }).click();
+    await expect(after.getByTestId('growth-deep-summary')).toContainText('6 new suggestions for "ludo"');
     await expect(after.locator('[data-idea]')).toHaveCount(6);
   });
 
@@ -1491,15 +1491,15 @@ test.describe('growth keyword ideas, a to z, before any keyword', () => {
     await expect(screen(page).getByTestId('growth-keyword-start')).toBeVisible();
 
     const ideas = screen(page).getByTestId('growth-keyword-ideas');
-    await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to z', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await ideas.getByRole('textbox', { name: 'Word to look into' }).fill('ludo');
+    await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to Z', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await ideas.getByRole('textbox', { name: 'Starting word' }).fill('ludo');
     // A promise nothing catches, such as the HTTP plugin closing a body that was closed already.
     await page.evaluate(() => {
       const seen = window as unknown as { __rejections: string[] };
       seen.__rejections = [];
       window.addEventListener('unhandledrejection', (event) => seen.__rejections.push(String(event.reason)));
     });
-    await ideas.getByRole('button', { name: 'Look a to z', exact: true }).click();
+    await ideas.getByRole('button', { name: 'Find suggestions', exact: true }).click();
     const asked = () =>
       page.evaluate(() =>
         ((window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ url: string }> } }).__E2E_TAURI__.httpRequests)
@@ -1510,8 +1510,8 @@ test.describe('growth keyword ideas, a to z, before any keyword', () => {
     await expect.poll(asked, { timeout: 30_000 }).toContain('ludo ');
     await ideas.getByRole('button', { name: 'Stop', exact: true }).click();
     // Stopped without the held answer: the request in flight was cancelled, and what came back is kept.
-    await expect(ideas.getByRole('button', { name: 'Look a to z', exact: true })).toBeVisible({ timeout: 5_000 });
-    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('The App Store suggests 2 searches you don\'t track for "ludo". Stopped after 1 of 28. Checked just now');
+    await expect(ideas.getByRole('button', { name: 'Find suggestions', exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('2 new suggestions for "ludo" from the App Store (stopped after 1 of 28), checked just now');
     const cancelled = await page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpCancelled: string[] } }).__E2E_TAURI__.httpCancelled);
     expect(cancelled.map((url) => decodeURIComponent(new URL(url).searchParams.get('term') ?? ''))).toEqual(['ludo ']);
     // Stop reached the request in flight only. The answer to "ludo" was read to
@@ -1531,7 +1531,7 @@ test.describe('growth keyword ideas, a to z, before any keyword', () => {
     const other = (await found.last().getAttribute('data-idea'))!;
     await found.first().getByRole('button', { name: `Track ${first}`, exact: true }).click();
     await expect(screen(page).getByTestId('growth-keyword-table').locator(`tr[data-keyword="${first}"]`)).toBeVisible();
-    await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to z', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'A to Z', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(found).toHaveCount(1);
     await expect(found.first()).toHaveAttribute('data-idea', other);
   });
@@ -1567,19 +1567,19 @@ test.describe('growth keyword ideas, a to z, before any keyword', () => {
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
     const ideas = screen(page).getByTestId('growth-keyword-ideas');
-    await ideas.getByRole('textbox', { name: 'Word to look into' }).fill('ludo');
+    await ideas.getByRole('textbox', { name: 'Starting word' }).fill('ludo');
     await page.evaluate(() => {
       const seen = window as unknown as { __rejections: string[] };
       seen.__rejections = [];
       window.addEventListener('unhandledrejection', (event) => seen.__rejections.push(String(event.reason)));
     });
-    await ideas.getByRole('button', { name: 'Look a to z', exact: true }).click();
+    await ideas.getByRole('button', { name: 'Find suggestions', exact: true }).click();
     await expect.poll(async () => (await fake()).held, { timeout: 30_000 }).toEqual([true]);
     expect((await fake()).cutShort).toBe(0);
     await ideas.getByRole('button', { name: 'Stop', exact: true }).click();
     // Stopped without the rest of the body, and what came back before is kept.
-    await expect(ideas.getByRole('button', { name: 'Look a to z', exact: true })).toBeVisible({ timeout: 5_000 });
-    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('The App Store suggests 2 searches you don\'t track for "ludo". Stopped after 1 of 28. Checked just now');
+    await expect(ideas.getByRole('button', { name: 'Find suggestions', exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('2 new suggestions for "ludo" from the App Store (stopped after 1 of 28), checked just now');
     // The request had its answer, so there was nothing to cancel; its body was closed at Stop, which
     // ended the read still waiting for the server, and the connection with it (the fifth audit).
     await expect.poll(fake).toEqual({ held: [false], cutShort: 1, cancelled: [], invalid: [] });
@@ -1610,14 +1610,14 @@ test.describe('growth keyword ideas, a to z, before any keyword', () => {
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
     const ideas = screen(page).getByTestId('growth-keyword-ideas');
-    await ideas.getByRole('textbox', { name: 'Word to look into' }).fill('ludo');
-    await ideas.getByRole('button', { name: 'Look a to z', exact: true }).click();
+    await ideas.getByRole('textbox', { name: 'Starting word' }).fill('ludo');
+    await ideas.getByRole('button', { name: 'Find suggestions', exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __heldRead: { held: boolean } }).__heldRead.held), { timeout: 30_000 }).toBe(true);
     await ideas.getByRole('button', { name: 'Stop', exact: true }).click();
     await page.evaluate(() => (window as unknown as { __heldRead: { release(): void } }).__heldRead.release());
-    await expect(ideas.getByRole('button', { name: 'Look a to z', exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(ideas.getByRole('button', { name: 'Find suggestions', exact: true })).toBeVisible({ timeout: 5_000 });
     // The eighth audit's class: an answer read from the database after Stop went into the ideas.
-    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('The App Store suggests 2 searches you don\'t track for "ludo". Stopped after 1 of 28. Checked just now');
+    await expect(ideas.getByTestId('growth-deep-summary')).toHaveText('2 new suggestions for "ludo" from the App Store (stopped after 1 of 28), checked just now');
     await expect(ideas.getByRole('list', { name: 'Keyword ideas' }).getByRole('listitem')).toHaveCount(2);
     const asked = await page.evaluate(() =>
       ((window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ url: string }> } }).__E2E_TAURI__.httpRequests).filter((request) => request.url.includes('MZSearchHints')).length
@@ -1662,7 +1662,7 @@ test.describe('growth keywords on Google Play', () => {
 
     const view = await openGrowthSection(page, 'Keywords');
     const keywordsScreen = view.getByTestId('growth-keywords');
-    await expect(keywordsScreen).toContainText('shows up when people search Google Play');
+    await expect(keywordsScreen).toContainText('Google Play search rankings for');
     const table = keywordsScreen.getByTestId('growth-keyword-table');
     await expect(table.locator('tr[data-keyword="notes"] td').nth(1)).toHaveText('Rank 2', { timeout: 30_000 });
     // The search went to Google Play's page, in the country and its language.
@@ -1682,7 +1682,7 @@ test.describe('growth keywords on Google Play', () => {
     // Three apps are too few to judge a search by, and the tooltip says so.
     await expect(estimate).toHaveAttribute(
       'aria-label',
-      /^About \d+ of 100, estimated by Growth from the search and the store suggestions, with only 3 apps in the search to judge by\. Google publishes no popularity for Google Play$/,
+      /^About \d+ of 100, estimated by Growth from search results and store suggestions, with only 3 apps in the results \(Google Play doesn't publish scores\)$/,
       { timeout: 60_000 }
     );
     // And they are ideas: the longer searches people make.
@@ -1692,6 +1692,6 @@ test.describe('growth keywords on Google Play', () => {
     await expect(ideas.locator('[data-idea="notes widget"]')).toBeVisible();
     // Google Play shows no rating counts, so the map runs across difficulty.
     await keywordsScreen.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'Map', exact: true }).click();
-    await expect(keywordsScreen.getByTestId('growth-keyword-map')).toContainText('Further left, its top 10 is easier to join.');
+    await expect(keywordsScreen.getByTestId('growth-keyword-map')).toContainText('less competition for the top 10 on the left');
   });
 });

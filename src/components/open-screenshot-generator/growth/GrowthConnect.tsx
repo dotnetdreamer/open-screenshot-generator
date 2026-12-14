@@ -50,30 +50,30 @@ const PLAY_CONSOLE_URL = 'https://play.google.com/console';
 
 export const FEEDS: Record<GrowthStore, Array<{ feed: GrowthFeed; label: string; needs: string }>> = {
   appstore: [
-    { feed: 'listing', label: 'Store page', needs: 'Needs a key with the Admin, App Manager or Marketing role' },
-    { feed: 'reviews', label: 'Reviews and replies', needs: 'Needs a key with the Admin, App Manager or Customer Support role' },
-    { feed: 'sales', label: 'Sales and Trends (downloads and earnings)', needs: 'Needs a key with the Admin, Finance or Sales role, and your vendor number' },
-    { feed: 'analytics', label: 'App Analytics (times seen and download rate)', needs: 'Needs an Admin key the first time, to turn on App Analytics' },
-    { feed: 'ratings', label: 'Ratings per country', needs: 'Needs no key, because ratings are public' },
+    { feed: 'listing', label: 'Store page', needs: 'Use a key with the Admin, App Manager or Marketing role' },
+    { feed: 'reviews', label: 'Reviews and replies', needs: 'Use a key with the Admin, App Manager or Customer Support role' },
+    { feed: 'sales', label: 'Sales and Trends (downloads and earnings)', needs: 'Enter your vendor number and use an Admin, Finance or Sales key' },
+    { feed: 'analytics', label: 'App Analytics (times seen and download rate)', needs: 'Use an Admin key for the first refresh to turn on App Analytics' },
+    { feed: 'ratings', label: 'Ratings by country', needs: 'Public ratings are available without a key' },
     {
       feed: 'health',
       label: 'Crashes and freezes',
-      needs: 'From App Analytics too. Apple counts crashes only from people who share analytics with developers',
+      needs: 'Apple counts crashes only for people who share analytics with developers',
     },
   ],
   playstore: [
-    { feed: 'listing', label: 'Store page', needs: 'Needs the service account to have access to your app in Play Console' },
-    { feed: 'reviews', label: 'Reviews and replies', needs: 'Needs the permission to reply to reviews' },
+    { feed: 'listing', label: 'Store page', needs: 'Give the service account access to this app in Play Console' },
+    { feed: 'reviews', label: 'Reviews and replies', needs: 'Give the service account permission to reply to reviews' },
     {
       feed: 'analytics',
       label: 'Report files (downloads, page visits and download rate)',
-      needs: 'Needs your Cloud Storage URI and the permission to download bulk reports',
+      needs: 'Add the Cloud Storage URI and allow the service account to download bulk reports',
     },
-    { feed: 'ratings', label: 'Ratings', needs: 'From the same report files as the downloads' },
+    { feed: 'ratings', label: 'Ratings', needs: 'Google includes ratings in the monthly reports' },
     {
       feed: 'health',
       label: 'Crashes and freezes',
-      needs: 'Needs the Google Play Developer Reporting API turned on in the Cloud project of your service account',
+      needs: 'Turn on the Google Play Developer Reporting API in the Google Cloud project that owns the service account',
     },
   ],
 };
@@ -96,7 +96,7 @@ export const STATE_LABEL: Record<FeedState, string> = {
   empty: 'Nothing yet',
   'needs-setup': 'Not set up yet',
   pending: 'Waiting for {owner}',
-  forbidden: 'Your key has no access',
+  forbidden: 'Permission needed',
   error: 'Could not load',
 };
 
@@ -117,7 +117,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
   const playKey = credentials.playstore;
   const playEmail = playKey ? serviceAccountEmail(playKey) : null;
   const showingPlay = view.store === 'playstore';
-  const uriProblem = reportsUri.trim() && !bucketFromUri(reportsUri) ? 'The text is not a Cloud Storage URI. A Cloud Storage URI starts with gs://' : null;
+  const uriProblem = reportsUri.trim() && !bucketFromUri(reportsUri) ? 'Paste the Cloud Storage URI from Play Console starting with gs://' : null;
 
   // The web build shows the whole screen too, with what cannot work there disabled.
   const webOnly = desktop ? null : view.blocked.app;
@@ -126,7 +126,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
       <Panel>
         <SectionTitle
           title="App Store Connect API key"
-          hint="Growth and the screenshot upload use the same key. The API key stays on your computer and goes only to Apple."
+          hint="If you already upload screenshots to Apple, you can use the same key here"
         />
         {webOnly ? (
           <Gated reason={webOnly}>
@@ -164,14 +164,14 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
           />
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          A key with the Admin role loads all the data from Apple. A key with another role loads only part of the data.
+          An Admin key gives you access to all reports, while other roles can only open some of them
         </p>
       </Panel>
   );
 
   const vendorPanel = (
       <Panel>
-        <SectionTitle title="Vendor number" hint="Find the vendor number in App Store Connect, at the top of Payments and Financial Reports" />
+        <SectionTitle title="Vendor number" hint="In App Store Connect, copy the number at the top of Payments and Financial Reports" />
         <div className="flex flex-wrap items-center gap-2">
           <Input
             value={vendor}
@@ -200,8 +200,8 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          With the vendor number, a year of downloads, purchases and earnings loads in a few minutes. If Apple does not accept the
-          vendor number, the Account Holder may need to accept an agreement. Look under Business in App Store Connect.
+          Save this number to load up to a year of downloads, purchases and earnings in a few minutes
+          <span className="mt-1 block">If Apple rejects it, ask the Account Holder to check for agreements under Business in App Store Connect</span>
         </p>
       </Panel>
   );
@@ -210,7 +210,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
       <Panel data-testid="growth-play-key">
         <SectionTitle
           title="Google Play service account key"
-          hint="Growth and the screenshot upload use the same key. The key stays on your computer and goes only to Google."
+          hint="If you already upload screenshots to Google Play, you can use the same key here"
         />
         {webOnly ? (
           <Gated reason={webOnly}>
@@ -256,7 +256,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
           />
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Growth shows the app with the package name of the key. To see another app, change the package name.
+          To switch apps, choose Change key and enter the other app&apos;s package name
         </p>
       </Panel>
   );
@@ -265,7 +265,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
       <Panel>
         <SectionTitle
           title="Google Play report files"
-          hint="Downloads, page visits and ratings on Google Play come from monthly report files that Google keeps for your account"
+          hint="Add the address of your monthly reports to see downloads, page visits and ratings"
         />
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -297,12 +297,14 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
         {uriProblem && <p className="mt-2 text-xs text-destructive">{uriProblem}</p>}
         <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
           <li>
-            In Play Console, open Manage account, then Play apps reports, then Statistics. Click Copy Cloud Storage URI, then paste
-            the URI in the box above.
+            In Play Console, open Manage account, then Play apps reports, then Statistics
           </li>
           <li>
-            Under Users and permissions, give the service account the View app information permission for the whole account. The
-            permission can take a day or more to work.
+            Click Copy Cloud Storage URI and paste the address above
+          </li>
+          <li>
+            Under Users and permissions, give the service account permission to View app information for the whole account
+            <span className="block">Google can take a day or more to apply this change</span>
           </li>
         </ol>
       </Panel>
@@ -314,10 +316,9 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
         <Panel className="flex flex-wrap items-center gap-3 border-[hsl(var(--growth-assistant))]/30 bg-[hsl(var(--growth-assistant))]/5">
           <SparklesIcon className="h-5 w-5 shrink-0 text-[hsl(var(--growth-assistant))]" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">Let the assistant do this for you</p>
+            <p className="text-sm font-medium">Get help connecting a store</p>
             <p className="text-xs text-muted-foreground">
-              Ask AI opens App Store Connect and Google Play beside the chat, finds your keys and numbers, and fills this page in. You
-              sign in yourself and say yes to every change.
+              Ask AI opens the store beside the chat and fills in the details as you sign in and approve each change
             </p>
           </div>
           <Button size="sm" onClick={() => view.goTo('ask')}>
@@ -328,10 +329,9 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
       {!desktop && (
         <Panel className="flex flex-col items-start gap-3">
           <MonitorDownIcon className="h-6 w-6 text-muted-foreground" />
-          <p className="text-sm font-medium">Your own numbers need the desktop app</p>
+          <p className="text-sm font-medium">Connect a store in the desktop app</p>
           <p className="max-w-xl text-xs text-muted-foreground">
-            Growth works in the desktop app only. The desktop app gets your numbers from Apple and Google with your own App Store
-            Connect API key and Google Play service account key. The keys stay on your computer.
+            The desktop app uses your Apple or Google key to load your reports and keeps the key on your computer
           </p>
           <Button size="sm" onClick={() => void openExternal(DESKTOP_URL)}>
             Get the desktop app
@@ -405,8 +405,8 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
             </ul>
             {!showingPlay && view.data.status.analytics.state === 'needs-setup' && (
               <p className="mt-3 rounded-md bg-muted p-2 text-xs">
-                To turn on App Analytics, change to an Admin key and refresh once. Then you can go back to your other key. The first
-                numbers take a day or two.
+                You can switch back to your usual key after the first refresh
+                <span className="block">Apple takes a day or two to prepare your first report</span>
               </p>
             )}
           </Panel>
@@ -419,7 +419,8 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
                   AI to use
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  The AI writes replies, store page text, report summaries and answers. Automatic uses the first AI that is ready: Claude Code on your plan, then Codex, then the AI panel.
+                  Choose which AI answers questions and drafts replies, store page text and report summaries
+                  <span className="mt-1 block">Automatic tries Claude Code first, then Codex, then the AI panel</span>
                 </p>
                 <p className="text-[11px] text-muted-foreground" data-testid="growth-ai-writer-status">
                   {view.aiLabel ? `Using ${view.aiLabel}` : growthAiUnavailableReason()}
@@ -442,7 +443,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
             </div>
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="growth-refresh" className="text-xs font-normal">
-                Refresh when the numbers are older than
+                Refresh data older than
               </Label>
               <Select value={String(settings.refreshHours)} onValueChange={(value) => setSettings({ refreshHours: Number(value) })}>
                 <SelectTrigger id="growth-refresh" className="h-8 w-[150px] text-xs">
@@ -452,7 +453,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
                   <SelectItem value="1" className="text-xs">An hour</SelectItem>
                   <SelectItem value="6" className="text-xs">6 hours</SelectItem>
                   <SelectItem value="24" className="text-xs">A day</SelectItem>
-                  <SelectItem value="0" className="text-xs">Never, I refresh myself</SelectItem>
+                  <SelectItem value="0" className="text-xs">Manual refresh only</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -462,8 +463,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
                   Keep refreshing while you edit
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  While you work in the editor, Growth refreshes every app you refreshed before, as often as set above. The Growth
-                  button shows the number of new insights.
+                  Update apps you&apos;ve refreshed before and show the number of new insights on the Growth button
                 </p>
               </div>
               <Switch
@@ -475,7 +475,7 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
             </div>
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="growth-history" className="text-xs font-normal">
-                How far back to load downloads and earnings
+                Download and earnings history
               </Label>
               <Select value={String(settings.historyDays)} onValueChange={(value) => setSettings({ historyDays: Number(value) })}>
                 <SelectTrigger id="growth-history" className="h-8 w-[150px] text-xs">
@@ -491,10 +491,11 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Label htmlFor="growth-share" className="text-xs font-normal">
-                  Let external AI tools see your store numbers
+                  Share store data with connected AI tools
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  The agent can always see your App Store and Google Play numbers. With the switch on, other AI tools you connected to Open Screenshot Generator can see the numbers too. The numbers include your sales.
+                  Allow other AI tools you connected to read your store data, including sales
+                  <span className="mt-1 block">The agent in this app can always read this data</span>
                 </p>
               </div>
               <Switch id="growth-share" checked={settings.shareWithClients} onCheckedChange={(checked) => setSettings({ shareWithClients: checked })} />
@@ -503,12 +504,18 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
 
           <Panel>
             <SectionTitle
-              title={view.app.id ? `Data for ${view.app.name} on your computer` : 'Data on your computer'}
-              hint="Removing the data keeps your API key, your screenshot uploads, the events you added, your review tags and the record of your ratings. The next refresh loads the rest of the data again."
+              title={view.app.id ? `${view.app.name} data on this computer` : 'Data on this computer'}
+              hint={
+                <>
+                  Clear reports, reviews, store page details, drafts and summaries saved on this computer
+                  <span className="mt-1 block">Your key, uploads, events you added, review tags and rating history stay here</span>
+                  <span className="mt-1 block">Refreshing brings back available store data but cannot restore your drafts or summaries</span>
+                </>
+              }
             />
             {confirmClear ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs">Remove the numbers, reviews and store page of {view.app.name}?</span>
+                <span className="text-xs">Clear saved data for {view.app.name} from this computer?</span>
                 <Button
                   size="sm"
                   variant="destructive"
@@ -519,17 +526,17 @@ export function GrowthConnect({ desktop, onSync }: { desktop: boolean; onSync: (
                     setConfirmClear(false);
                   }}
                 >
-                  Remove
+                  Clear data
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
-                  Keep
+                  Cancel
                 </Button>
               </div>
             ) : (
               <Gated reason={view.app.id ? null : view.blocked.app}>
                 <Button size="sm" variant="outline" onClick={() => setConfirmClear(true)}>
                   <Trash2Icon className="mr-1.5 h-4 w-4" />
-                  Remove the data
+                  Clear saved data
                 </Button>
               </Gated>
             )}

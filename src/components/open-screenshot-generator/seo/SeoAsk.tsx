@@ -47,9 +47,9 @@ export function SeoAsk() {
 
   const suggestions = [
     'What should I fix first, and why?',
-    view.run?.mode === 'draft' ? 'Is my site ready to publish?' : 'Why might my site not show up on Google yet?',
-    'How do I get my app into ChatGPT and Perplexity answers?',
-    searchOf(view.site?.id ?? null, view.state) ? 'Which searches could I win with a little work?' : 'What would connecting Search Console show me?',
+    view.run?.mode === 'draft' ? 'Is my site ready to publish?' : 'Why might my site be missing from Google?',
+    'How can I get ChatGPT and Perplexity to mention my app?',
+    searchOf(view.site?.id ?? null, view.state) ? 'Which searches could bring more people to my site?' : 'What can Google Search Console tell me about my site?',
   ];
 
   const reason = !site ? 'Add a site first' : view.ai.available ? null : view.ai.reason;
@@ -63,8 +63,8 @@ export function SeoAsk() {
               <div className="space-y-1">
                 <h2 className="text-base font-semibold">Ask about {site?.name ?? 'your site'}</h2>
                 <p className="max-w-md text-sm text-muted-foreground">
-                  {view.run ? 'The AI reads the latest check' : 'Check your site first for better answers. The AI reads the check'}
-                  {searchOf(view.site?.id ?? null, view.state) || analyticsOf(view.site?.id ?? null, view.state) ? ' and your Google numbers' : ''}, then answers in plain words.
+                  {view.run ? 'Answers use your latest site check' : 'Check your site so the AI can use the results'}
+                  {searchOf(view.site?.id ?? null, view.state) || analyticsOf(view.site?.id ?? null, view.state) ? ' and your Google reports' : ''}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
@@ -90,7 +90,7 @@ export function SeoAsk() {
           {pending && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
               <Loader2Icon className="h-4 w-4 animate-spin" />
-              {view.ai.label ?? 'The AI'} is reading your site check
+              {view.ai.label ?? 'The AI'} is working on your answer
             </div>
           )}
         </div>
@@ -99,12 +99,12 @@ export function SeoAsk() {
         <div className="mx-auto flex max-w-2xl flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-[350px] max-w-full">
-              <AiPicker value={aiChoice} onPick={(choice) => setGrowthSettings({ aiWriter: choice })} title="The AI for SEO, Growth and Store compliance, one choice for all three" />
+              <AiPicker value={aiChoice} onPick={(choice) => setGrowthSettings({ aiWriter: choice })} title="Growth, SEO and Store compliance all use the AI you choose here" />
             </div>
             {items.length > 0 && site && (
               <Button variant="ghost" size="sm" className="ml-auto h-7 gap-1.5 text-xs text-muted-foreground" onClick={() => clearSeoChat(site.id)}>
                 <RotateCcwIcon className="h-3.5 w-3.5" />
-                New conversation
+                New chat
               </Button>
             )}
           </div>

@@ -115,7 +115,7 @@ export function GrowthOverview() {
                 'rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50',
                 metric === id && 'border-[hsl(var(--growth-series))] ring-1 ring-[hsl(var(--growth-series))]'
               )}
-              title={`${spec.hint}. Show ${spec.label.toLowerCase()} on the chart`}
+              title={`Show ${spec.label.toLowerCase()} on the chart`}
             >
               <p className="truncate text-xs text-muted-foreground">{spec.label}</p>
               <p className="mt-1 text-xl font-semibold leading-none">{formatMetricValue(now, spec, currency)}</p>
@@ -127,7 +127,7 @@ export function GrowthOverview() {
                     : id === 'proceeds' && otherCurrencies > 0
                       ? `in ${currency}, plus ${otherCurrencies} other currenc${otherCurrencies === 1 ? 'y' : 'ies'}`
                       : comparable
-                        ? 'vs period before'
+                        ? 'vs previous period'
                         : 'nothing to compare yet'}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export function GrowthOverview() {
           type="button"
           onClick={() => view.goTo('ratings')}
           className="rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50"
-          title={play ? "Average star rating from Google's report files. Open Ratings" : 'Star rating in the countries checked. Open Ratings'}
+          title={play ? "See average ratings from Google Play" : 'See ratings by country'}
         >
           <p className="truncate text-xs text-muted-foreground">Rating</p>
           <p className="mt-1 text-xl font-semibold leading-none">{rating.average === null ? 'n/a' : formatRating(rating.average)}</p>
@@ -162,13 +162,13 @@ export function GrowthOverview() {
               <div className="flex items-center gap-1.5">
                 <Switch id="growth-prev" checked={showPrevious} onCheckedChange={setShowPrevious} />
                 <Label htmlFor="growth-prev" className="text-xs font-normal">
-                  Period before
+                  Compare with previous period
                 </Label>
               </div>
               <div className="flex items-center gap-1.5">
                 <Switch id="growth-smooth" checked={smoothed} onCheckedChange={setSmoothed} />
                 <Label htmlFor="growth-smooth" className="text-xs font-normal">
-                  7 day average
+                  Average over 7 days
                 </Label>
               </div>
               <Select value={metric} onValueChange={(value) => setMetric(value as MetricId)}>
@@ -207,7 +207,7 @@ export function GrowthOverview() {
             }
           />
           {view.insights.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Nothing needs your attention right now.</p>
+            <p className="text-xs text-muted-foreground">No new issues to review</p>
           ) : (
             <ul className="space-y-3">
               {view.insights.slice(0, 3).map((insight) => (
@@ -227,7 +227,7 @@ export function GrowthOverview() {
         <Panel>
           <SectionTitle
             title="How people find your app"
-            hint={play ? 'Downloads from your page, by where people came from' : 'New downloads by where people came from'}
+            hint={play ? 'Where visitors came from before installing from your Google Play page' : 'New downloads by source'}
           />
           <BarList
             rows={sources.slice(0, 6).map((row) => {
@@ -242,7 +242,7 @@ export function GrowthOverview() {
                 sub: rate !== null ? `${formatRate(rate)} download rate` : undefined,
               };
             })}
-            emptyText={play ? "Google's report files have no traffic sources for your app yet" : 'App Analytics has not sent numbers for your app yet'}
+            emptyText={play ? "Google has no data yet on how people found your app" : 'Waiting for the first App Analytics report'}
           />
         </Panel>
 
@@ -279,25 +279,25 @@ function NoNumbersYet() {
   return (
     <Panel className="flex flex-col items-center gap-3 py-10 text-center">
       <ImagesIcon className="h-8 w-8 text-muted-foreground" />
-      <p className="text-sm font-medium">No numbers for your app yet</p>
+      <p className="text-sm font-medium">No app data yet</p>
       <p className="max-w-md text-xs text-muted-foreground">
         {view.store === 'playstore'
           ? statuses.analytics.state === 'needs-setup'
-            ? "Add your Cloud Storage URI under Setup. Google then sends your downloads, page visits and ratings from Google's monthly report files."
+            ? "Add the Cloud Storage URI in Setup to load downloads, page visits and ratings from Google Play"
             : statuses.analytics.state === 'forbidden' || statuses.analytics.state === 'error'
               ? statuses.analytics.message
               : view.data.lastSync
-                ? "Google's report files have no numbers for your app yet. Google adds each day's numbers about a week later."
-                : "Refresh to load your numbers. Google adds each day's numbers to Google's report files about a week later."
+                ? "Google can take up to a week to report each day of activity"
+                : "Refresh to load the latest Google Play reports, which can run about a week behind"
           : statuses.sales.state === 'needs-setup'
-          ? 'Add your vendor number under Setup. Then downloads and earnings from Sales and Trends arrive in a few minutes. App Analytics (times seen and download rate) takes a day or two.'
+          ? 'Add your vendor number in Setup to see downloads and earnings in a few minutes'
           : view.data.lastSync && (statuses.sales.state === 'ok' || statuses.sales.state === 'empty')
             ? // Synced, and Sales and Trends answered: an app with no downloads in
               // the days read (not released yet, or off sale) has nothing to
               // show. How far back those days go is the history setting's
               // choice, so the sentence names the date rather than "a year".
-              `Sales and Trends has no downloads of your app${statuses.sales.since ? ` since ${formatDay(statuses.sales.since, { withYear: true })}` : ' yet'}. Growth shows your numbers after the first download.`
-            : 'Refresh to load your numbers. Sales and Trends (downloads and earnings) arrives in a few minutes. App Analytics (times seen and download rate) takes a day or two the first time.'}
+              `Apple reports no downloads for your app${statuses.sales.since ? ` since ${formatDay(statuses.sales.since, { withYear: true })}` : ' yet'}`
+            : 'Once your store is connected, downloads and earnings usually appear before page visits'}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button size="sm" variant="outline" onClick={() => view.goTo('connect')}>
@@ -346,7 +346,7 @@ function LiveDayControl({ event, waiting }: { event: TimelineEvent; waiting: boo
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label htmlFor={`growth-live-${event.id}`} className="text-[11px] text-muted-foreground">
-        {waiting ? 'Day the new screenshots went live' : 'Day the new screenshots went live, if Google took longer'}
+        Date people first saw the new screenshots
       </label>
       <Input
         id={`growth-live-${event.id}`}
@@ -366,11 +366,11 @@ function LiveDayControl({ event, waiting }: { event: TimelineEvent; waiting: boo
           onClick={() => {
             setSaving(true);
             void markEventLive(event, day)
-              .catch((error) => console.error('The live day could not be saved', error))
+              .catch((error) => console.error('Could not save the date', error))
               .finally(() => setSaving(false));
           }}
         >
-          Save the day
+          Save date
         </Button>
       </Gated>
     </div>
@@ -384,9 +384,9 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
       <Panel className="flex flex-col gap-3 border-dashed sm:flex-row sm:items-center">
         <SparklesIcon className="h-6 w-6 shrink-0 text-[hsl(var(--growth-highlight))]" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">See if your next screenshots get more downloads</p>
+          <p className="text-sm font-medium">Compare downloads before and after new screenshots</p>
           <p className="text-xs text-muted-foreground">
-            Upload new screenshots from the editor. Growth then compares your downloads before and after the new screenshots go live.
+            Upload screenshots from the editor to start the comparison when they appear in the store
           </p>
         </div>
         <Button size="sm" onClick={view.onPublish}>
@@ -413,7 +413,7 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <ToneIcon tone={tone} />
-          <p className="text-sm font-semibold">Did the new screenshots work?</p>
+          <p className="text-sm font-semibold">What changed after the screenshot update?</p>
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-[11px] font-medium',
@@ -426,24 +426,24 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
           </span>
         </div>
         <p className="text-xs text-muted-foreground">
-          {event.detail ?? event.title}. Uploaded {formatDay(event.date)}
+          {event.detail ?? event.title} · Uploaded {formatDay(event.date)}
           {event.version ? ` to version ${event.version}` : ''}
-          {impact.liveDate ? `, ${play ? 'on Google Play' : 'in the App Store'} since ${formatDay(impact.liveDate)}` : ''}.
+          {impact.liveDate ? `, ${play ? 'on Google Play' : 'in the App Store'} since ${formatDay(impact.liveDate)}` : ''}
         </p>
         {play && (
           <p className="text-[11px] text-muted-foreground">
             {event.waitsForReview && !event.liveDate
-              ? 'Google Play holds the new screenshots until you send the changes for review in Play Console. Google then checks the new screenshots, which can take up to a week.'
+              ? 'Send your changes for review in Play Console and allow up to a week for Google to approve them'
               : event.liveDate
-                ? 'Growth compares your numbers before and after the day you set.'
-                : 'Google checks new screenshots before people see the new screenshots, which can take up to a week. Growth counts from the upload day.'}
+                ? 'The comparison uses the date you saved'
+                : 'The comparison starts on the upload date unless you enter a different date below'}
           </p>
         )}
         {play && event.kind === 'screenshots' && <LiveDayControl event={event} waiting={!!event.waitsForReview && !event.liveDate} />}
         {impact.verdict === 'not-live' ? (
           play ? null : (
             <p className="text-xs">
-              Waiting for version {event.version} to be released. Growth then compares your numbers before and after the release day.
+              The comparison starts when you release version {event.version}
             </p>
           )
         ) : (
@@ -468,12 +468,13 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
                 <div className="h-full rounded-full bg-[hsl(var(--growth-highlight))]" style={{ width: `${(days / 14) * 100}%` }} />
               </div>
               <p className="text-[11px] text-muted-foreground">
-                {days} of 14 days measured. {confidenceSentence(impact.confidence, confidenceBar(impact.daysAfter))}
+                {days} of 14 days measured
+                <span className="block">{confidenceSentence(impact.confidence, confidenceBar(impact.daysAfter))}</span>
               </p>
               <p className="text-[11px] text-muted-foreground" data-testid="growth-impact-others">
                 {impact.others.length > 0
-                  ? `Events in the same weeks can change your numbers too: ${describeEvents(impact.others)}.`
-                  : 'A sale or the time of year can also change your numbers.'}
+                  ? `Other events may have affected these results · ${describeEvents(impact.others)}`
+                  : 'Sales and seasonal changes can affect downloads too'}
               </p>
             </div>
           </>
@@ -496,7 +497,7 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
               variant="ghost"
               onClick={() =>
                 view.goTo('ask', {
-                  question: `My new screenshots went live on ${formatDay(impact.liveDate ?? event.date)}. Did the new screenshots work, and what should I test next?`,
+                  question: `How did downloads change after my screenshot update on ${formatDay(impact.liveDate ?? event.date)}, and what should I try next?`,
                 })
               }
             >
@@ -513,7 +514,7 @@ function ImpactHero({ event, impact }: { event: TimelineEvent | null; impact: Im
 /** For the timeline: the same before and after, as one line. */
 export function impactLine(impact: ImpactResult, store: GrowthStore = 'appstore'): string {
   if (impact.verdict === 'not-live') return verdictText('not-live', store);
-  if (impact.verdict === 'no-data') return 'No numbers around the event date';
+  if (impact.verdict === 'no-data') return 'No data for the days around this event';
   const rate = impact.measure !== 'downloads';
   const measured = rate ? 'Download rate' : 'Downloads a day';
   const format = (value: number | null) => (rate ? formatRate(value) : formatPerDay(value));

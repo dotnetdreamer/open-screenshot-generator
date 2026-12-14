@@ -195,7 +195,7 @@ export async function refreshPopularity(options: {
           const problem = error as AppleAdsError;
           failed += 1;
           console.error(`Apple Ads popularity for ${country} failed`, error);
-          await writeMeta(statusKey(country), { at: Date.now(), text: problem.message || 'Apple Ads gave no answer', kind: problem.kind ?? 'request' } satisfies PopularityStatus);
+          await writeMeta(statusKey(country), { at: Date.now(), text: problem.message || 'Apple Ads did not respond', kind: problem.kind ?? 'request' } satisfies PopularityStatus);
           announce();
           // A key or a role problem is the same for every country.
           if (problem.kind === 'key' || problem.kind === 'access' || problem.kind === 'account') break;

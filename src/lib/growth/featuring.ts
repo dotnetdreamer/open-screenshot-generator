@@ -110,9 +110,9 @@ function unread(error: unknown, role: string): Unread {
   return { error: error instanceof Error && error.message ? error.message : 'App Store Connect did not answer' };
 }
 
-const NOMINATION_ROLE = "Your key's role can't read featuring nominations. Apple gives them to the Account Holder, Admin, App Manager and Marketing roles";
-const EVENTS_ROLE = "Your key's role can't read in-app events";
-const VERSION_ROLE = "Your key's role can't read the live version's languages";
+const NOMINATION_ROLE = "To see nominations, use a key with the Account Holder, Admin, App Manager or Marketing role";
+const EVENTS_ROLE = "Your key doesn't have permission to view app events";
+const VERSION_ROLE = "Your key doesn't have permission to view languages for the current release";
 
 async function readNominations(credentials: AppStoreCredentials, appId: string, signal?: AbortSignal): Promise<Nomination[]> {
   const out: Nomination[] = [];
@@ -190,7 +190,7 @@ async function readLiveVersion(
     previews = { locale: main.locale, count: sets.data.reduce((sum, set) => sum + linkedCount(set.relationships?.appPreviews), 0) };
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    previews = unread(error, "Your key's role can't read app previews");
+    previews = unread(error, "Your key doesn't have permission to view app previews");
   }
   let screenshots: FeaturingFacts['screenshots'];
   try {
@@ -204,7 +204,7 @@ async function readLiveVersion(
     screenshots = { locale: main.locale, counts };
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    screenshots = unread(error, "Your key's role can't read the live version's screenshots");
+    screenshots = unread(error, "Your key doesn't have permission to view screenshots for the current release");
   }
   return { promo, previews, languages, screenshots };
 }
@@ -321,13 +321,13 @@ function dayOfIso(value: string | null): DayString | null {
 }
 
 function quote(name: string): string {
-  return name ? `"${name}"` : 'one with no name';
+  return name ? `"${name}"` : 'Untitled';
 }
 
 function nominationsRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'nominations' as const, title: 'Featuring nomination', link: { label: 'How to nominate', url: NOMINATE_URL } };
   const facts = input.facts;
-  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
+  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
   if (isUnread(facts.nominations)) return { ...base, state: 'unknown', evidence: facts.nominations.error };
   const submitted = facts.nominations.filter((entry) => entry.state === 'SUBMITTED');
   const open = submitted.filter((entry) => {
@@ -340,13 +340,13 @@ function nominationsRow(input: ReadinessInput): ReadinessRow {
     const end = dayOfIso(next.publishEndDate);
     const when = start && end && start !== end ? ` for ${formatDay(start)} to ${formatDay(end, { withYear: true })}` : start ? ` for ${formatDay(start, { withYear: true })}` : '';
     const lead = start && next.submittedDate ? daysBetween(dayOfIso(next.submittedDate)!, start) : null;
-    const early = lead !== null && lead < 21 ? `. It went in ${lead === 1 ? '1 day' : `${lead} days`} before its date, and Apple asks for 3 weeks` : '';
-    return { ...base, state: lead !== null && lead < 21 ? 'work' : 'pass', evidence: `Submitted: ${quote(next.name)}, ${TYPE_WORDS[next.type] ?? 'nomination'}${when}${early}` };
+    const early = lead !== null && lead < 21 ? ` (${lead === 1 ? '1 day' : `${lead} days`} of notice instead of the 3 weeks Apple requests)` : '';
+    return { ...base, state: lead !== null && lead < 21 ? 'work' : 'pass', evidence: `You submitted ${quote(next.name)} (${TYPE_WORDS[next.type] ?? 'nomination'})${when}${early}` };
   }
   const drafts = facts.nominations.filter((entry) => entry.state === 'DRAFT');
-  if (drafts.length > 0) return { ...base, state: 'work', evidence: `${quote(drafts[0].name)} is a draft. Submit it at least 3 weeks before its date` };
-  if (submitted.length > 0) return { ...base, state: 'work', evidence: 'The dates of your last nomination have passed. Nominate your next update at least 3 weeks ahead' };
-  return { ...base, state: 'work', evidence: 'No nomination. Apple asks for one at least 3 weeks before a launch or an update' };
+  if (drafts.length > 0) return { ...base, state: 'work', evidence: `Submit your draft ${quote(drafts[0].name)} at least 3 weeks in advance` };
+  if (submitted.length > 0) return { ...base, state: 'work', evidence: 'Your last nomination expired, so nominate your next update at least 3 weeks in advance' };
+  return { ...base, state: 'work', evidence: 'Apple asks you to nominate your app at least 3 weeks before a launch or update' };
 }
 
 const LIVE_EVENT = new Set(['PUBLISHED']);
@@ -354,12 +354,12 @@ const COMING_EVENT = new Set(['APPROVED', 'ACCEPTED']);
 const WAITING_EVENT = new Set(['READY_FOR_REVIEW', 'WAITING_FOR_REVIEW', 'IN_REVIEW']);
 
 function eventsRow(input: ReadinessInput): ReadinessRow {
-  const base = { id: 'events' as const, title: 'In-app events', link: { label: 'About in-app events', url: EVENTS_URL } };
+  const base = { id: 'events' as const, title: 'App events', link: { label: 'About app events', url: EVENTS_URL } };
   const facts = input.facts;
-  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
+  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
   if (isUnread(facts.events)) return { ...base, state: 'unknown', evidence: facts.events.error };
   const live = facts.events.filter((event) => LIVE_EVENT.has(event.state) && (!event.eventEnd || dayOfIso(event.eventEnd)! >= input.today));
-  if (live.length > 0) return { ...base, state: 'pass', evidence: `${live.length === 1 ? '1 event' : `${live.length} events`} on your page now: ${quote(live[0].name)}` };
+  if (live.length > 0) return { ...base, state: 'pass', evidence: `${quote(live[0].name)}${live.length === 1 ? ' is on your page now' : ` and ${live.length - 1} other event${live.length === 2 ? '' : 's'} are on your page now`}` };
   const coming = facts.events.filter((event) => COMING_EVENT.has(event.state) || (LIVE_EVENT.has(event.state) && !!event.eventStart && dayOfIso(event.eventStart)! > input.today));
   if (coming.length > 0) {
     const start = dayOfIso(coming[0].eventStart);
@@ -367,49 +367,49 @@ function eventsRow(input: ReadinessInput): ReadinessRow {
   }
   const waiting = facts.events.filter((event) => WAITING_EVENT.has(event.state));
   if (waiting.length > 0) return { ...base, state: 'work', evidence: `${quote(waiting[0].name)} is waiting for Apple's review` };
-  return { ...base, state: 'work', evidence: 'No event live or coming up. Apple can show an in-app event on your page and in search' };
+  return { ...base, state: 'work', evidence: 'Add an event that Apple can show on your store page and in search' };
 }
 
 function promoRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'promo' as const, title: 'Promotional text' };
   const facts = input.facts;
-  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
-  if (facts.promo === null) return { ...base, state: 'unknown', evidence: 'No version of your app is on the App Store yet' };
+  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
+  if (facts.promo === null) return { ...base, state: 'unknown', evidence: 'Your app isn\'t on the App Store yet' };
   if (isUnread(facts.promo)) return { ...base, state: 'unknown', evidence: facts.promo.error };
   const { total, missing, version } = facts.promo;
   if (total === 0) return { ...base, state: 'unknown', evidence: `Version ${version} has no languages` };
-  if (missing.length === 0) return { ...base, state: 'pass', evidence: `Every language of version ${version} has some (${total})` };
+  if (missing.length === 0) return { ...base, state: 'pass', evidence: `Version ${version} has promotional text in ${total === 1 ? 'its only language' : `all ${total} languages`}` };
   const names = missing.slice(0, 3).map(listingLanguageName).join(', ');
   const more = missing.length > 3 ? ` and ${missing.length - 3} more` : '';
-  const evidence =
+  const languages =
     missing.length < total
-      ? `${missing.length} of ${total} languages ${missing.length === 1 ? 'has' : 'have'} none: ${names}${more}`
+      ? `${names}${more} (${missing.length} of ${total} languages)`
       : total === 1
-        ? `None in ${names}`
-        : `None in any of your ${total} languages`;
-  return { ...base, state: missing.length === total ? 'fail' : 'work', evidence: `${evidence}. You can change it at any time` };
+        ? names
+        : total === 2 ? 'both languages' : `all ${total} languages`;
+  return { ...base, state: missing.length === total ? 'fail' : 'work', evidence: `You can add promotional text for ${languages} at any time` };
 }
 
 function ratingRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'rating' as const, title: 'Rating' };
   const { average, count } = input.rating;
-  if (average === null) return { ...base, state: 'unknown', evidence: 'No rating loaded yet. Refresh to read it' };
+  if (average === null) return { ...base, state: 'unknown', evidence: 'Refresh to check your rating' };
   // The row prints the average to one decimal, as the store shows it, and is
   // judged on that same number: 3.96 shows as 4.0, so it passes.
   const shown = shownAverage(average);
   const stars = `${formatRating(shown)} stars${count !== null ? ` from ${count.toLocaleString('en-US')} ratings` : ''}`;
   if (shown >= 4) return { ...base, state: 'pass', evidence: stars };
-  if (shown >= 3.5) return { ...base, state: 'work', evidence: `${stars}. Growth counts 4 stars and up as a pass` };
-  return { ...base, state: 'fail', evidence: `${stars}. Growth counts 4 stars and up as a pass` };
+  if (shown >= 3.5) return { ...base, state: 'work', evidence: `${stars} (Growth recommends at least 4 stars)` };
+  return { ...base, state: 'fail', evidence: `${stars} (Growth recommends at least 4 stars)` };
 }
 
 function updateRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'update' as const, title: 'Recent update' };
-  if (!input.lastRelease) return { ...base, state: 'unknown', evidence: 'Growth has no release date for your app yet' };
+  if (!input.lastRelease) return { ...base, state: 'unknown', evidence: 'Release date unavailable' };
   const days = Math.max(0, daysBetween(input.lastRelease, input.today));
-  const when = `Your newest version came out ${formatDay(input.lastRelease, { withYear: true })}`;
+  const when = `Last updated on ${formatDay(input.lastRelease, { withYear: true })}`;
   if (days <= 90) return { ...base, state: 'pass', evidence: when };
-  return { ...base, state: days <= 180 ? 'work' : 'fail', evidence: `${when}, ${days} days ago. Growth counts an update in the last 90 days as a pass` };
+  return { ...base, state: days <= 180 ? 'work' : 'fail', evidence: `${when}, ${days} days ago (Growth recommends an update within 90 days)` };
 }
 
 /** The version being prepared, when the store page Growth keeps is one other than the live version. */
@@ -426,19 +426,19 @@ function names(locales: string[]): string {
 function languagesRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'languages' as const, title: 'Languages' };
   const facts = input.facts;
-  if (!facts || facts.languages === undefined) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
-  if (facts.languages === null) return { ...base, state: 'unknown', evidence: 'No version of your app is on the App Store yet' };
+  if (!facts || facts.languages === undefined) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
+  if (facts.languages === null) return { ...base, state: 'unknown', evidence: 'Your app isn\'t on the App Store yet' };
   if (isUnread(facts.languages)) return { ...base, state: 'unknown', evidence: facts.languages.error };
   const live = facts.languages.locales;
   const count = live.length;
   const next = nextVersion(input, facts.languages.version);
   const added = next ? (input.listing?.locales ?? []).map((entry) => entry.locale).filter((locale) => !live.includes(locale)) : [];
-  const coming = next && added.length > 0 ? `. Version ${next} adds ${added.length} more when it comes out: ${names(added)}` : '';
-  if (count >= 5) return { ...base, state: 'pass', evidence: `Your page is in ${count} languages: ${names(live)}${coming}` };
+  const coming = next && added.length > 0 ? `, with ${added.length} more in version ${next} (${names(added)})` : '';
+  if (count >= 5) return { ...base, state: 'pass', evidence: `Your page is available in ${count} languages (${names(live)})${coming}` };
   return {
     ...base,
     state: 'work',
-    evidence: `Your page is in ${count === 1 ? '1 language' : `${count} languages`}: ${names(live)}. Growth counts 5 or more as a pass${coming}`,
+    evidence: `Growth suggests at least 5 languages and you have ${count} (${names(live)})${coming}`,
   };
 }
 
@@ -452,8 +452,8 @@ function iphoneShots(counts: Record<string, number>): number {
 function screenshotsRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'screenshots' as const, title: 'iPhone screenshots' };
   const facts = input.facts;
-  if (!facts || facts.screenshots === undefined) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
-  if (facts.screenshots === null) return { ...base, state: 'unknown', evidence: 'No version of your app is on the App Store yet' };
+  if (!facts || facts.screenshots === undefined) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
+  if (facts.screenshots === null) return { ...base, state: 'unknown', evidence: 'Your app isn\'t on the App Store yet' };
   if (isUnread(facts.screenshots)) return { ...base, state: 'unknown', evidence: facts.screenshots.error };
   const { locale, counts } = facts.screenshots;
   const iphone = iphoneShots(counts);
@@ -463,21 +463,21 @@ function screenshotsRow(input: ReadinessInput): ReadinessRow {
   const next = liveVersion ? nextVersion(input, liveVersion) : null;
   const prepared = next ? input.listing?.locales.find((entry) => entry.locale === locale)?.screenshotCounts : undefined;
   const nextCount = prepared ? iphoneShots(prepared) : null;
-  const coming = next && nextCount !== null && nextCount !== iphone ? `. Version ${next} has ${nextCount === 0 ? 'none' : nextCount} when it comes out` : '';
+  const coming = next && nextCount !== null && nextCount !== iphone ? `, with ${nextCount === 0 ? 'none' : nextCount} in version ${next}` : '';
   if (iphone >= 3) return { ...base, state: 'pass', evidence: `${iphone} in ${language}${coming}` };
-  if (iphone > 0) return { ...base, state: 'work', evidence: `${iphone} in ${language}. Search shows up to the first 3 when there is no app preview video${coming}` };
+  if (iphone > 0) return { ...base, state: 'work', evidence: `${iphone} in ${language}${coming} (search can show up to 3 without a preview video)` };
   return { ...base, state: 'fail', evidence: `None in ${language}${coming}` };
 }
 
 function previewsRow(input: ReadinessInput): ReadinessRow {
   const base = { id: 'previews' as const, title: 'App preview video', link: { label: 'About app previews', url: PREVIEWS_URL } };
   const facts = input.facts;
-  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not read yet' };
-  if (facts.previews === null) return { ...base, state: 'unknown', evidence: 'No version of your app is on the App Store yet' };
+  if (!facts) return { ...base, state: 'unknown', evidence: input.blocked ?? 'Not checked yet' };
+  if (facts.previews === null) return { ...base, state: 'unknown', evidence: 'Your app isn\'t on the App Store yet' };
   if (isUnread(facts.previews)) return { ...base, state: 'unknown', evidence: facts.previews.error };
   const language = listingLanguageName(facts.previews.locale);
   if (facts.previews.count > 0) return { ...base, state: 'pass', evidence: `${facts.previews.count === 1 ? '1 video' : `${facts.previews.count} videos`} in ${language}` };
-  return { ...base, state: 'work', evidence: `None in ${language}. A video plays on your product page with the sound off` };
+  return { ...base, state: 'work', evidence: `Add a preview in ${language} that makes sense with the sound off` };
 }
 
 /** The checklist, in the order the card shows it. */

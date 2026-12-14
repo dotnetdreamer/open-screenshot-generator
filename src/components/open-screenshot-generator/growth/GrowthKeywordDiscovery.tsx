@@ -1,11 +1,8 @@
 "use client";
 
-// Found for you: phrases the app already ranks for that the user does not
-// track yet, from keyword discovery's weekly run (keywordDiscovery.ts). Each
-// phrase shows where it came from and its rank in the newest search, with
-// Track and Dismiss; the run's searches this week are counted in the corner,
-// and Look now spends the ones left. Mounted by GrowthKeywords.tsx under the
-// keyword table, for the country on screen.
+// The New keywords tab shows untracked phrases from the weekly search
+// (keywordDiscovery.ts). Find keywords uses the searches left this week for
+// the selected country.
 
 import React, { useMemo, useState } from 'react';
 import { Loader2Icon, PlusIcon, RotateCcwIcon, SearchIcon, SquareIcon, XIcon } from 'lucide-react';
@@ -79,42 +76,43 @@ export function GrowthKeywordDiscovery({ owner, appId, country, tracked, blocked
     void runDiscovery(owner, { countries: [country], wait: true, search })
       .then((result) => {
         if (result.stopped) return;
-        if (result.failed > 0 && result.searches === 0) setNote({ tone: 'error', text: `${theStore} didn't answer. Growth tries again in an hour` });
+        if (result.failed > 0 && result.searches === 0) setNote({ tone: 'error', text: `${theStore} didn't respond, so Growth will try again in an hour` });
         else if (result.failed > 0) setNote({ tone: 'error', text: `${theStore} didn't answer ${result.failed} ${result.failed === 1 ? 'search' : 'searches'}` });
         else if (result.searches === 0) setNote({ tone: 'ok', text: 'Nothing new to look up this week' });
       })
       .catch((error) => {
         if ((error as Error)?.name === 'AbortError') return;
         console.error('Discovering keywords failed', error);
-        setNote({ tone: 'error', text: `${theStore} search could not be reached. Check your connection and try again` });
+        setNote({ tone: 'error', text: `${theStore} search is unavailable, so check your connection and try again` });
       });
   };
 
   const options: Array<{ id: Show; label: string; count: number }> = [
-    { id: 'ranked', label: 'Ranks', count: counts.ranked },
+    { id: 'ranked', label: 'Your app ranks', count: counts.ranked },
     { id: 'not-found', label: 'Not found', count: counts.notFound },
-    { id: 'waiting', label: 'Not looked up yet', count: counts.waiting },
+    { id: 'waiting', label: 'Not checked yet', count: counts.waiting },
     { id: 'dismissed', label: 'Dismissed', count: counts.dismissed },
   ];
-  const outOfSearches = left === 0 ? `This week's ${DISCOVERY_WEEKLY_SEARCHES} searches are used. Growth looks again on ${formatDay(nextWeek(day))}` : null;
+  const outOfSearches = left === 0 ? `You've used all ${DISCOVERY_WEEKLY_SEARCHES} searches for this week and can check again on ${formatDay(nextWeek(day))}` : null;
 
   return (
     <Panel className="space-y-3" data-testid="growth-keyword-discovery">
       <SectionTitle
-        title="Found for you"
-        hint={`Phrases your app ranks for in ${territoryName(country)} that you don't track yet`}
+        title="New keywords"
+        hint={`Find searches in ${territoryName(country)} that show your app but aren't on your tracking list`}
         actions={
           <>
             <span className="inline-flex items-center gap-0.5 text-[11px] tabular-nums text-muted-foreground" role="status">
               {progress ? `Looking up ${progress.done} of ${progress.total}` : `${used} of ${DISCOVERY_WEEKLY_SEARCHES} searches this week`}
               <InfoTip label="How Growth finds these phrases">
                 <p>
-                  Once a week, Growth searches {store} for phrases your app may rank for: words from your store page, what {store} suggests for your
-                  keywords (or for your store page&apos;s words before you track any), phrases from reviews, and words in the names of the apps you follow.
+                  Growth checks phrases from your store page, reviews, and the names of apps you follow
                 </p>
                 <p>
-                  Each phrase is one search. Growth uses at most {DISCOVERY_WEEKLY_SEARCHES} a week in each country, and looks up a phrase found before
-                  again after 4 weeks.
+                  Suggestions from {store} come from your tracked keywords or, if you have none, your store page
+                </p>
+                <p>
+                  Growth checks up to {DISCOVERY_WEEKLY_SEARCHES} phrases per country each week and checks matches again after 4 weeks
                 </p>
               </InfoTip>
             </span>
@@ -125,9 +123,9 @@ export function GrowthKeywordDiscovery({ owner, appId, country, tracked, blocked
               </Button>
             ) : (
               <Gated reason={outOfSearches}>
-                <Button variant="outline" size="sm" className="h-8" onClick={lookNow} title={`Search ${store} in ${territoryName(country)} for the phrases due now`}>
+                <Button variant="outline" size="sm" className="h-8" onClick={lookNow} title={`Check new phrases and older matches on ${store} in ${territoryName(country)}`}>
                   <SearchIcon className="mr-1.5 h-3.5 w-3.5" />
-                  Look now
+                  Find keywords
                 </Button>
               </Gated>
             )}
@@ -171,18 +169,18 @@ export function GrowthKeywordDiscovery({ owner, appId, country, tracked, blocked
       {!loaded ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-          Loading the phrases found
+          Loading keywords
         </p>
       ) : rows.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {!record || Object.keys(record.terms).length === 0
-            ? `Growth looks for phrases once a week. Click Look now to start in ${territoryName(country)}`
+            ? `Select Find keywords to check ${territoryName(country)} before the next weekly search`
             : show === 'ranked'
-              ? 'None of the phrases looked up so far list your app'
+              ? "Your app hasn't appeared in any of these searches yet"
               : show === 'not-found'
-                ? 'Every phrase looked up so far lists your app'
+                ? 'Your app appeared in every search so far'
                 : show === 'waiting'
-                  ? 'Every phrase is looked up'
+                  ? 'All phrases checked'
                   : 'No dismissed phrases'}
         </p>
       ) : (
@@ -235,7 +233,7 @@ export function GrowthKeywordDiscovery({ owner, appId, country, tracked, blocked
                       size="sm"
                       className="h-7 w-7 p-0 text-muted-foreground"
                       onClick={() => void setDiscoveredState(owner, country, entry.term, 'dismissed')}
-                      title="Dismiss. Growth won't look this phrase up again"
+                      title="Dismiss this phrase to stop checking it"
                       aria-label={`Dismiss ${entry.term}`}
                     >
                       <XIcon className="h-3.5 w-3.5" />

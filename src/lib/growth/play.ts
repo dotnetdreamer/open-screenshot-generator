@@ -22,6 +22,7 @@ import { StoreAuthError } from '@/lib/publish/types';
 import type { PlayCredentials } from '@/lib/publish/types';
 import { fetchWithStop, pause, retryAfter } from './http';
 import { playStoreUrl } from './stores';
+import { listingLanguageName } from './territories';
 import type { ListingChange, ListingLocale, ListingSnapshot, ReviewResponse, StoreReview } from './types';
 
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3';
@@ -133,7 +134,7 @@ async function send(credentials: PlayCredentials, url: string, init: RequestInit
 async function fail(response: Response): Promise<never> {
   const text = await response.text().catch(() => '');
   const message = describeGoogleError(response.status, text);
-  if (response.status === 401) throw new PlayAuthError(`${message}. Check your service account key under Setup`);
+  if (response.status === 401) throw new PlayAuthError('Google could not verify your service account key, so check the key in Setup');
   if (response.status === 403) throw new PlayForbiddenError(message);
   if (response.status === 404) throw new PlayNotFoundError(message);
   throw new Error(message);
@@ -164,7 +165,7 @@ export function playLanguageTag(value: string | undefined): string | undefined {
 
 async function openEdit(credentials: PlayCredentials, signal?: AbortSignal): Promise<string> {
   const edit = await playJson<{ id?: string }>(credentials, `${app(credentials)}/edits`, { method: 'POST', body: {}, signal });
-  if (!edit.id) throw new Error('Google Play did not open a draft of your store page. Refresh to try again');
+  if (!edit.id) throw new Error('Refresh to try opening your Google Play store page draft again');
   return edit.id;
 }
 
@@ -301,13 +302,13 @@ export async function applyPlayListingChanges(
   const byLocale = new Map<string, PlayListingRow>();
   for (const change of changes) {
     if (!listing.locales.some((entry) => entry.locale === change.locale)) {
-      throw new Error(`${change.locale} is not a language of your Google Play store page`);
+      throw new Error(`Your Google Play store page does not include ${listingLanguageName(change.locale)}`);
     }
     const row = byLocale.get(change.locale) ?? {};
     if (change.field === 'name') row.title = change.after;
     else if (change.field === 'subtitle') row.shortDescription = change.after;
     else if (change.field === 'description') row.fullDescription = change.after;
-    else throw new Error('Google Play has no such field on the store page');
+    else throw new Error('Google Play does not support this field on your store page');
     byLocale.set(change.locale, row);
   }
   if (byLocale.size === 0) return { applied: [], sentForReview: false };
@@ -540,12 +541,12 @@ async function reportingJson<T>(credentials: PlayCredentials, url: string, init:
     const activation = disabledApiUrl(response.status, text);
     if (activation !== null) {
       throw new PlayApiDisabledError(
-        'Turn on the Google Play Developer Reporting API for the Cloud project of your service account. It can take a few minutes to work',
+        'Turn on the Google Play Developer Reporting API in the Google Cloud project that owns the service account, then allow a few minutes for the change',
         activation || null
       );
     }
     const message = describeGoogleError(response.status, text);
-    if (response.status === 401) throw new PlayAuthError(`${message}. Check your service account key under Setup`);
+    if (response.status === 401) throw new PlayAuthError('Google could not verify your service account key, so check the key in Setup');
     if (response.status === 403) throw new PlayForbiddenError(message);
     if (response.status === 404) throw new PlayNotFoundError(message);
     throw new Error(message);

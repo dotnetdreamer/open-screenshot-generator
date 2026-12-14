@@ -173,7 +173,7 @@ export function selectSite(id: string): void {
 /** Add a site by its address. Null with a reason when the address isn't one. */
 export async function addSiteAddress(input: string): Promise<{ site: SeoSite } | { problem: string }> {
   const url = normaliseStart(input);
-  if (!url) return { problem: "That doesn't look like a web address. Try something like myapp.com" };
+  if (!url) return { problem: "Enter a website address such as myapp.com" };
   const id = `url:${url}`;
   const existing = state.sites.find((site) => site.id === id || site.url === url);
   if (existing) {
@@ -232,19 +232,19 @@ export async function forgetSite(id: string): Promise<void> {
 
 function messageOf(error: unknown): JobError['message'] {
   if (error instanceof Error && error.message) return error.message;
-  return 'Something went wrong. Try again';
+  return 'Please try again in a moment';
 }
 
 // URL inspection answers 403 both when the key's email isn't a user of the
 // property and when the page isn't part of it ("You do not own this site, or
 // the inspected URL is not part of this property"), such as a www page under
 // a property for the address without www.
-const INSPECT_ACCESS = "Search Console can't look up this page. It may be outside the property you picked under Setup, or the key's email isn't a user of that property yet";
+const INSPECT_ACCESS = "In Setup, check that the Search Console property covers this page and that the email on your Google key has access";
 
 function jobError(siteId: string, error: unknown, job?: Job): JobError {
   if (error instanceof GoogleApiOffError) return { siteId, message: error.message, activationUrl: error.activationUrl, kind: 'api-off' };
   if (error instanceof GoogleAccessError) {
-    return { siteId, message: job === 'inspect' ? INSPECT_ACCESS : "The key's email doesn't have access to this property yet. Add it as a user in Search Console or Analytics, then try again", kind: 'access' };
+    return { siteId, message: job === 'inspect' ? INSPECT_ACCESS : "Add the email on your Google key as a user in Search Console or Analytics, then try again", kind: 'access' };
   }
   if (error instanceof PageSpeedBusyError) return { siteId, message: error.message, kind: 'busy' };
   return { siteId, message: messageOf(error), kind: 'other' };
@@ -292,7 +292,7 @@ export async function draftArtboards(site: SeoSite, open: OpenProject, readSaved
   if (!site.projectId) throw new Error('This site has no project to check');
   if (open.id === site.projectId) return open.artboards;
   const saved = await readSaved(site.projectId);
-  if (!canOpenAsProject(saved)) throw new Error("This site's project isn't on this device anymore, so its pages can't be checked before publishing");
+  if (!canOpenAsProject(saved)) throw new Error("Open this website on the device where you saved its project to check the draft");
   return normalizeLocalization(saved);
 }
 
@@ -312,7 +312,7 @@ export function startCheck(siteId: string, mode: SiteRun['mode'], readOpen: () =
         mode === 'draft'
           ? await checkDraftSite(site, await draftArtboards(site, readOpen()))
           : await checkLiveSite(site, { signal, onProgress: (progress) => set({ progress: { ...progress, siteId, mode } }) });
-      if (!run) throw new Error("This project has no website yet. Make one in the Website view first");
+      if (!run) throw new Error("Create a site in the Website tab before checking this project");
       if (signal.aborted) return null;
       await putRun(run);
       setData(siteId, { runs: [run, ...siteData(siteId).runs].slice(0, 5) });
@@ -379,7 +379,7 @@ export function movedFrom(site: SeoSite | null, run: SiteRun | null): string | n
 }
 
 /** Why a button about the latest check's pages waits, when the site moved after that check (movedFrom). */
-export const MOVED_REASON = 'Check the site again first: the last check read its old address';
+export const MOVED_REASON = 'Check your site again to use its new address';
 
 /** The pages Speed offers: those the latest check read at the site's address now, that answered. None after a move. */
 export function speedPages(site: SeoSite | null, run: SiteRun | null): PageReport[] {
@@ -446,12 +446,12 @@ export function siteOrigin(site: SeoSite | null, run: SiteRun | null = site ? si
 }
 
 /** Why a site in a folder has no history of its own (siteIsWholeHost). */
-export const CRUX_SHARED_HOST = "Chrome counts real visitors for a whole address, and this site is a folder at an address other sites share, so there's no history for this site alone";
+export const CRUX_SHARED_HOST = "Chrome groups this site with others at the same address, so it has no separate speed history for your site";
 
 /** Whether Google's own numbers (Search Console, Analytics) can be read here: the desktop app with a key. */
 export function googleReason(): string | null {
-  if (!isTauri()) return "Search Console and Analytics need the desktop app. A web page can't keep your Google key safe";
-  if (!activeServiceAccount()) return 'Add a Google key under Setup first';
+  if (!isTauri()) return "Open the desktop app to connect Google Search Console and Analytics";
+  if (!activeServiceAccount()) return 'Add your Google key in Setup';
   return null;
 }
 
@@ -516,12 +516,12 @@ export function refreshGoogle(siteId: string): Promise<boolean | null> {
 export function runSpeed(siteId: string, url: string, strategy: Strategy): Promise<PageSpeedResult | null> {
   return runJob('speed', siteId, async (signal) => {
     const site = state.sites.find((entry) => entry.id === siteId);
-    if (!site || !pageOfSite(site, url)) throw new Error("That page isn't on this site. Pick one of its pages");
+    if (!site || !pageOfSite(site, url)) throw new Error("Choose a page from this website");
     const result = await runPageSpeed(url, strategy, getSeoGoogle().apiKey, signal);
-    if (!result.testedUrls?.length) throw new Error("PageSpeed didn't say which page it tested, so the result isn't kept. Try again");
+    if (!result.testedUrls?.length) throw new Error("PageSpeed did not identify the page it tested, so the app could not save the result");
     // The page redirected out of the site, so PageSpeed tested another site's page: nothing of it is kept.
     const away = result.testedUrls.find((tested) => !pageOfSite(site, tested));
-    if (away) throw new Error(`PageSpeed ended up at ${away}, which isn't on this site, so the result isn't kept. Pick a page that doesn't redirect away`);
+    if (away) throw new Error(`PageSpeed opened another site at ${away}, so choose a page that stays on your website`);
     await writeMeta(`speed-${strategy}:${siteId}`, result);
     setData(siteId, { speed: { ...siteData(siteId).speed, [strategy]: result } });
     return result;
@@ -535,7 +535,7 @@ export function loadCrux(siteId: string, origin: string): Promise<CruxHistory | 
     const site = state.sites.find((entry) => entry.id === siteId) ?? null;
     if (!siteIsWholeHost(site)) throw new Error(CRUX_SHARED_HOST);
     const history = await cruxHistory(origin, apiKey, signal);
-    if (!history) throw new Error("Chrome doesn't have enough real visitors to this site yet to report its numbers");
+    if (!history) throw new Error("Chrome needs more visits to show how quickly this site loads for real visitors");
     await writeMeta(`crux:${siteId}`, history);
     setData(siteId, { crux: history });
     return history;
@@ -548,7 +548,7 @@ export function inspectPage(siteId: string, url: string): Promise<Inspection | n
   if (!key || !property) return Promise.resolve(null);
   return runJob('inspect', siteId, async () => {
     const site = state.sites.find((entry) => entry.id === siteId);
-    if (!site || !pageOfSite(site, url)) throw new Error("That page isn't on this site");
+    if (!site || !pageOfSite(site, url)) throw new Error("Choose a page from this website");
     const result = await inspectUrl(key, property, url);
     const inspections = { ...siteData(siteId).inspections, [url]: result };
     await writeMeta(`inspect:${siteId}`, inspections);

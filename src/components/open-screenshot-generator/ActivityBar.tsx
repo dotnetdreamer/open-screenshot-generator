@@ -96,7 +96,7 @@ export const ACTIVITIES: Activity[] = [
   { id: 'growth', name: 'Growth', label: 'Growth: downloads, reviews and your store page', icon: TrendingUpIcon },
   { id: 'compliance', name: 'Store compliance', label: 'Store compliance: avoid App Store and Google Play rejections', icon: ShieldCheckIcon },
   { id: 'website', name: 'Website', label: "Website: your app's home, support and privacy pages", icon: GlobeIcon, belowActions: true },
-  { id: 'seo', name: 'SEO', label: "SEO: get your app's website found on Google and in AI answers", icon: SearchCheckIcon, belowActions: true },
+  { id: 'seo', name: 'SEO', label: "SEO, check how Google and AI tools see your website", icon: SearchCheckIcon, belowActions: true },
 ];
 
 /**

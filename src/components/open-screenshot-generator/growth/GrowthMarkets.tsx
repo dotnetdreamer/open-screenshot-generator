@@ -72,8 +72,8 @@ export function GrowthMarkets() {
 
   if (rows.length === 0) {
     return (
-      <EmptyState icon={GlobeIcon} title="No numbers by country yet">
-        Refresh to see your numbers by country.
+      <EmptyState icon={GlobeIcon} title="No country data yet">
+        Your store reports show visits and downloads for each country
       </EmptyState>
     );
   }
@@ -103,8 +103,8 @@ export function GrowthMarkets() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <SectionTitle
-            title="Visitors by language"
-            hint={`Share of ${all.hasPageViews ? 'page visits' : 'downloads'}, by each country's main language`}
+            title={all.hasPageViews ? 'Page visits by language' : 'Downloads by language'}
+            hint="These percentages use each country's main language, which may differ from a visitor's language"
           />
           <ul className="space-y-2">
             {byLanguage.slice(0, 8).map(([name, entry]) => (
@@ -159,9 +159,9 @@ export function GrowthMarkets() {
                 {header('pageViews', 'Page visits')}
                 {header('conversion', 'Download rate')}
                 {header('downloads', 'Downloads')}
-                {header('change', 'Change')}
+                {header('change', 'Change in downloads')}
                 {!play && (
-                  <th className="px-3 py-2 text-right font-medium" title="In the currency Apple uses for each country">
+                  <th className="px-3 py-2 text-right font-medium" title="Earnings in the currency Apple uses for this country">
                     Earnings
                   </th>
                 )}
@@ -212,12 +212,13 @@ export function GrowthMarkets() {
       </Panel>
       {Object.keys(all.proceeds).length > 1 && (
         <p className="text-[11px] text-muted-foreground">
-          Earnings are in the currency Apple uses for each country. For the whole period:{' '}
-          {Object.entries(all.proceeds)
-            .sort((a, b) => b[1] - a[1])
-            .map(([code, amount]) => formatMoney(amount, code))
-            .join(', ')}
-          .
+          Total earnings by currency for this period
+          <span className="block">
+            {Object.entries(all.proceeds)
+              .sort((a, b) => b[1] - a[1])
+              .map(([code, amount]) => formatMoney(amount, code))
+              .join(', ')}
+          </span>
         </p>
       )}
     </div>

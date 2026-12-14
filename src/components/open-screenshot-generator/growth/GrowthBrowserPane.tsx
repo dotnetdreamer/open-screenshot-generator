@@ -141,10 +141,10 @@ export function GrowthBrowserPane({ shown, phase, activity, waitingFor, waitActi
       <div className="flex flex-wrap items-center gap-2 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200" role="status">
         <ShieldAlertIcon className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 flex-1">
-          {recentBlock.host} did not open here. If it is your company&apos;s sign-in page, you can open it here
+          Only open {recentBlock.host} here if you recognize it as your company&apos;s login page
         </span>
         <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => void allowSite(recentBlock.url)}>
-          Open it here
+          Open here
         </Button>
         <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => void openExternal(recentBlock.url)}>
           Open in my browser
@@ -171,7 +171,7 @@ export function GrowthBrowserPane({ shown, phase, activity, waitingFor, waitActi
     status = (
       <div className="flex items-center gap-2 bg-[hsl(var(--growth-assistant))]/10 px-3 py-2 text-xs" role="status">
         <ArrowLeftIcon className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--growth-assistant))]" />
-        <span className="font-medium">The assistant is waiting for your answer in the chat</span>
+        <span className="font-medium">Reply in the chat to continue</span>
       </div>
     );
   } else if (recentRefusal) {
@@ -179,7 +179,7 @@ export function GrowthBrowserPane({ shown, phase, activity, waitingFor, waitActi
       <div className="flex items-center gap-2 bg-muted px-3 py-2 text-xs text-muted-foreground" role="status">
         <ShieldAlertIcon className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">
-          {recentRefusal.fileName} was not saved. {recentRefusal.reason}
+          Could not save {recentRefusal.fileName} ({recentRefusal.reason})
         </span>
       </div>
     );
@@ -233,7 +233,7 @@ export function GrowthBrowserPane({ shown, phase, activity, waitingFor, waitActi
       {signInPage(browser.url) && (
         <div className="flex items-center gap-2 border-b bg-background px-3 py-1.5 text-[11px] text-muted-foreground" data-testid="growth-browser-sign-in-hint">
           <KeyRoundIcon className="h-3.5 w-3.5 shrink-0" />
-          <span>Sign in with your email and password, then the code sent to your phone. Passkeys don&apos;t work in this window</span>
+          <span>Use your email, password and phone code to sign in here <span className="block">Passkeys don&apos;t work in this window</span></span>
         </div>
       )}
       <div ref={box} className="relative min-h-0 flex-1" data-testid="growth-browser-page">
@@ -245,7 +245,7 @@ export function GrowthBrowserPane({ shown, phase, activity, waitingFor, waitActi
               <span>{browser.title || 'Opening the page'}</span>
             </>
           ) : (
-            <p className="max-w-xs text-center">The browser opened in a window of its own. Keep it beside this one while the assistant works.</p>
+            <p className="max-w-xs text-center">Keep the separate browser window beside the chat during setup</p>
           )}
         </div>
       </div>

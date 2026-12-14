@@ -32,7 +32,7 @@ export const GAP_LISTS: GapList[] = ['only-them', 'behind', 'ahead', 'nobody'];
 
 /** The lists' names, as the screen shows them. */
 export const GAP_LIST_LABELS: Record<GapList, string> = {
-  'only-them': 'Only competitors rank',
+  'only-them': 'Competitors far ahead',
   behind: 'Competitors ahead',
   ahead: "You're ahead",
   nobody: 'No one ranks',
@@ -40,10 +40,10 @@ export const GAP_LIST_LABELS: Record<GapList, string> = {
 
 /** What each list holds, for a tooltip. */
 export const GAP_LIST_HINTS: Record<GapList, string> = {
-  'only-them': `An app you follow is in the top ${GAP_RIVAL_TOP}, and your app is below ${GAP_OWN_BELOW} or not found`,
-  behind: 'Your app is found, and an app you follow ranks higher',
-  ahead: 'Your app ranks above every app you follow that search found',
-  nobody: 'Neither your app nor any app you follow is found',
+  'only-them': `A competitor is in the top ${GAP_RIVAL_TOP} and your app is below rank ${GAP_OWN_BELOW} or missing from the results`,
+  behind: 'Your app appears below a competitor',
+  ahead: 'Your app ranks above all competitors in the results',
+  nobody: 'None of the apps being compared appear in the results',
 };
 
 export interface GapRival {
@@ -154,8 +154,8 @@ export function gapSize(row: Pick<GapRow, 'own' | 'best' | 'total'>): number {
 export function gapWords(row: Pick<GapRow, 'own' | 'best' | 'rivals'>): { text: string; tone: 'good' | 'bad' | 'muted' } {
   if (row.rivals.length === 0) return { text: 'Not checked', tone: 'muted' };
   const best = row.best?.rank;
-  if (typeof best !== 'number') return row.own === null ? { text: 'No one found', tone: 'muted' } : { text: 'Only you found', tone: 'good' };
-  if (row.own === null) return { text: "You're not found", tone: 'bad' };
+  if (typeof best !== 'number') return row.own === null ? { text: 'No apps rank', tone: 'muted' } : { text: 'Only your app ranks', tone: 'good' };
+  if (row.own === null) return { text: "Your app is missing", tone: 'bad' };
   const places = Math.abs(row.own - best);
   const unit = places === 1 ? 'place' : 'places';
   return row.own > best ? { text: `${places} ${unit} behind`, tone: 'bad' } : { text: `${places} ${unit} ahead`, tone: 'good' };

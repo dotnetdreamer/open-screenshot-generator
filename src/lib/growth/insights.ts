@@ -155,7 +155,7 @@ function discovery(ctx: Ctx): void {
   const mover = biggestMover(ctx, 'impressions');
   const because =
     mover && Math.abs(mover.delta) > Math.abs(current.impressions - previous.impressions) * 0.4
-      ? ` Most of the change came from ${sourceLabel(mover.source, ctx.store)}, where your app was seen ${formatCount(Math.abs(mover.delta))} ${mover.delta > 0 ? 'more' : 'fewer'} times.`
+      ? `, with ${formatCount(Math.abs(mover.delta))} ${mover.delta > 0 ? 'more' : 'fewer'} views from ${sourceLabel(mover.source, ctx.store)}`
       : '';
   ctx.out.push({
     id: `impressions:${ctx.week}`,
@@ -164,7 +164,7 @@ function discovery(ctx: Ctx): void {
     category: 'discovery',
     tone: change > 0 ? 'good' : 'warning',
     title: `Your app was seen ${formatChange(Math.abs(change)).replace('+', '')} ${change > 0 ? 'more' : 'less'} often in the last two weeks`,
-    body: `Your app was seen ${formatCount(current.impressions)} times, compared with ${formatCount(previous.impressions)} times in the two weeks before.${because}`,
+    body: `People saw your app ${formatCount(current.impressions)} times compared with ${formatCount(previous.impressions)} in the previous two weeks${because}`,
     date: ctx.latest,
     weight: weightFor(change, previous.impressions),
     metric: { label: 'Times seen', value: formatCount(current.impressions), delta: change },
@@ -201,7 +201,7 @@ function featured(ctx: Ctx): void {
     title: 'The App Store may have featured your app',
     body: `On ${formatDay(spike.date)}, people browsing the App Store saw your app ${formatCount(spike.value)} times, ${Math.round(
       spike.value / Math.max(1, baseline)
-    )} times the usual number. Browsing the App Store means the Today, Games and Apps tabs and the charts, where Apple's editors feature apps.`,
+    )} times the usual number`,
     date: spike.date,
     weight: 80,
     metric: { label: 'Times seen while browsing', value: formatCount(spike.value) },
@@ -228,15 +228,15 @@ function conversion(ctx: Ctx): void {
     title: `Download rate ${up ? 'up' : 'down'} from ${formatRate(previous.rate)} to ${formatRate(current.rate)}`,
     body: play
       ? up
-        ? 'More of the people who open your page now install your app. If you recently changed your screenshots, icon or short description, the change probably worked.'
-        : 'Fewer of the people who open your page now install your app. Check your first screenshots, then your icon, short description and recent ratings.'
+        ? 'A larger share of Google Play visitors now install your app'
+        : 'Check the first screenshots, icon, short description and recent ratings on your Google Play page'
       : up
-        ? 'More of the people who see your app now download your app. If you recently changed your screenshots, icon or subtitle, the change probably worked.'
-        : 'Fewer of the people who see your app now download your app. Check your first three screenshots, shown in search results, then your icon, subtitle and recent ratings.',
+        ? 'Your app got more downloads per person who saw it in the App Store'
+        : 'Check how your first three screenshots, icon, subtitle and rating look in search results',
     date: ctx.latest,
     weight: up ? weightFor(change, current.trials) : Math.min(98, weightFor(change, current.trials) + 10),
     metric: { label: 'Download rate', value: formatRate(current.rate), delta: change },
-    action: up ? { kind: 'timeline' } : { kind: 'ask', question: 'My download rate went down. What changed, and what should I try first?' },
+    action: up ? { kind: 'timeline' } : { kind: 'ask', question: 'Why did my download rate fall and what should I try first?' },
   });
 }
 
@@ -248,7 +248,7 @@ function downloads(ctx: Ctx): void {
   const mover = current.hasDownloads ? biggestMover(ctx, 'downloads') : null;
   const because =
     mover && Math.abs(mover.delta) > Math.abs(current.downloads - previous.downloads) * 0.4
-      ? ` Most of the change came from ${sourceLabel(mover.source, ctx.store)}.`
+      ? `, with the biggest change in ${sourceLabel(mover.source, ctx.store)}`
       : '';
   ctx.out.push({
     id: `downloads:${ctx.week}`,
@@ -257,7 +257,7 @@ function downloads(ctx: Ctx): void {
     category: 'downloads',
     tone: change > 0 ? 'good' : 'warning',
     title: `New downloads ${change > 0 ? 'up' : 'down'} ${formatChange(Math.abs(change)).replace('+', '')} in the last two weeks`,
-    body: `You got ${formatCount(current.downloads)} new downloads, compared with ${formatCount(previous.downloads)} in the two weeks before.${because}`,
+    body: `You got ${formatCount(current.downloads)} new downloads, compared with ${formatCount(previous.downloads)} in the previous two weeks${because}`,
     date: ctx.latest,
     weight: weightFor(change, previous.downloads),
     metric: { label: 'New downloads', value: formatCount(current.downloads), delta: change },
@@ -284,7 +284,7 @@ function milestones(ctx: Ctx): void {
       category: 'milestones',
       tone: 'good',
       title: `Your app passed ${formatCount(passed)} new downloads`,
-      body: `Your app now has ${formatCount(running)} new downloads, counting from the first day Growth has numbers for.`,
+      body: `Your app has ${formatCount(running)} new downloads since the first available report`,
       date: ctx.latest,
       weight: 60,
     });
@@ -304,8 +304,8 @@ function milestones(ctx: Ctx): void {
       kind: 'best-day',
       category: 'milestones',
       tone: 'good',
-      title: `Best day yet: ${formatCount(best.value)} downloads on ${formatDay(best.date)}`,
-      body: `Of the ${series.length} days Growth has numbers for, no other day had more downloads.`,
+      title: `${formatCount(best.value)} downloads on ${formatDay(best.date)}`,
+      body: `That was your best day for downloads in ${series.length} days of tracking`,
       date: best.date,
       weight: 58,
     });
@@ -328,7 +328,7 @@ function revenue(ctx: Ctx): void {
     category: 'revenue',
     tone: change > 0 ? 'good' : 'warning',
     title: `Earnings ${change > 0 ? 'up' : 'down'} ${formatChange(Math.abs(change)).replace('+', '')} in the last two weeks`,
-    body: `You earned ${formatMoney(now, currency)} in the last two weeks, compared with ${formatMoney(then, currency)} in the two weeks before. Only earnings in ${currency} are counted.`,
+    body: `You earned ${formatMoney(now, currency)} in the last two weeks, compared with ${formatMoney(then, currency)} in the previous two weeks (earnings in ${currency} only)`,
     date: ctx.latest,
     weight: weightFor(change, then),
     metric: { label: 'Earnings', value: formatMoney(now, currency), delta: change },
@@ -353,7 +353,7 @@ function markets(ctx: Ctx): void {
       category: 'markets',
       tone: 'good',
       title: `Downloads ${row.change >= 2 ? 'tripled' : 'doubled'} in ${territoryName(row.key)}`,
-      body: `${territoryName(row.key)} had ${formatCount(row.totals.downloads)} new downloads in the last two weeks, ${Math.round(row.share * 100)}% of all your new downloads.`,
+      body: `${territoryName(row.key)} had ${formatCount(row.totals.downloads)} new downloads in the last two weeks, ${Math.round(row.share * 100)}% of all your new downloads`,
       date: ctx.latest,
       weight: Math.min(75, 45 + Math.round(row.share * 100)),
       metric: { label: territoryName(row.key), value: formatCount(row.totals.downloads), delta: row.change },
@@ -373,7 +373,7 @@ function markets(ctx: Ctx): void {
       category: 'markets',
       tone: 'good',
       title: `People in ${territoryName(row.key)} started downloading your app`,
-      body: `${territoryName(row.key)} had ${formatCount(row.totals.downloads)} new downloads in the last two weeks, after none in the eight weeks before.`,
+      body: `${territoryName(row.key)} had ${formatCount(row.totals.downloads)} new downloads in the last two weeks, after none in the previous eight weeks`,
       date: ctx.latest,
       weight: 50,
       action: { kind: 'markets', territory: row.key },
@@ -413,7 +413,7 @@ function markets(ctx: Ctx): void {
       category: 'markets',
       tone: 'warning',
       title: `${Math.round(entry.share * 100)}% of your ${pageViews ? 'page visits' : 'downloads'} come from countries where ${listingLanguageName(language)} is the main language`,
-      body: `Your store page has no ${listingLanguageName(language)} version, so most people in ${where} see your store page in another language. Translate and upload your screenshots in the editor, then add ${listingLanguageName(language)} on the Store page.`,
+      body: `To reach more people in ${where}, translate your screenshots in the editor and add ${listingLanguageName(language)} to your store page`,
       date: ctx.latest,
       weight: Math.min(92, 55 + Math.round(entry.share * 150)),
       metric: { label: 'Share', value: `${Math.round(entry.share * 100)}%` },
@@ -442,8 +442,8 @@ function markets(ctx: Ctx): void {
         tone: 'warning',
         title: `Download rate in ${territoryName(row.key)} is ${formatRate(here.rate)}, compared with ${formatRate(overall.rate)} overall`,
         body: localized
-          ? `Your store page is already in ${listingLanguageName(language)}. Check your screenshots: what works in other countries may not be what people in ${territoryName(row.key)} want.`
-          : `Most people in ${territoryName(row.key)} see your store page in another language. Try your store page and screenshots in ${listingLanguageName(language)} first.`,
+          ? `Check whether your screenshots in ${listingLanguageName(language)} show what people in ${territoryName(row.key)} use the app for`
+          : `Try translating your store page and screenshots into ${listingLanguageName(language)} for visitors in ${territoryName(row.key)}`,
         date: ctx.latest,
         weight: 62,
         metric: { label: 'Download rate', value: formatRate(here.rate) },
@@ -472,12 +472,17 @@ function screenshots(ctx: Ctx): void {
       // the screenshots moved it, and name whatever else changed meanwhile.
       const others =
         impact.others.length > 0
-          ? `Other events in the weeks before and after may also have changed the ${measure}: ${describeEvents(impact.others)}.`
-          : `A sale or the time of year can also change the ${measure}.`;
+          ? `Other events may have affected these results · ${describeEvents(impact.others)}`
+          : `Sales and seasonal changes can affect downloads too`;
       insight = {
         tone: better ? 'good' : 'problem',
-        title: `The ${measure} is ${better ? 'up' : 'down'} ${size} since your new screenshots went live`,
-        body: `${rate ? `The download rate was ${formatRate(impact.beforeRate)} before and ${formatRate(impact.afterRate)} after` : `Downloads were ${formatCount(impact.beforeRate)} a day before and ${formatCount(impact.afterRate)} a day after`} ${what} went live on ${formatDay(impact.liveDate ?? latestShot.date)}, measured over ${impact.daysAfter} days. ${confidenceSentence(impact.confidence, confidenceBar(impact.daysAfter))} ${others}${better ? '' : ' You can bring back your old design from the project history.'}`,
+        title: `${rate ? 'Your download rate is' : 'Daily downloads are'} ${better ? 'up' : 'down'} ${size} since your new screenshots went live`,
+        body: [
+          `In the ${plural(impact.daysAfter, 'day')} after ${what} went live on ${formatDay(impact.liveDate ?? latestShot.date)}, ${rate ? `your download rate went from ${formatRate(impact.beforeRate)} to ${formatRate(impact.afterRate)}` : `daily downloads went from ${formatCount(impact.beforeRate)} to ${formatCount(impact.afterRate)}`}`,
+          confidenceSentence(impact.confidence, confidenceBar(impact.daysAfter)),
+          others,
+          better ? '' : 'You can restore your previous design from the project history',
+        ].filter(Boolean).join(' · '),
         weight: better ? 85 : 95,
         metric: { label: measure, value: rate ? formatRate(impact.afterRate) : formatCount(impact.afterRate), delta: impact.change ?? undefined },
         action: { kind: 'timeline', eventId: latestShot.id },
@@ -486,39 +491,39 @@ function screenshots(ctx: Ctx): void {
       insight = play
         ? {
             tone: 'neutral',
-            title: 'Your new screenshots are waiting for you in Play Console',
-            body: 'Google Play holds the new screenshots until you send the changes for review in Play Console. When the new screenshots are live, set the day on the Overview, and Growth measures from the day you set.',
+            title: 'Send your screenshots for review in Play Console',
+            body: 'When your screenshots appear on Google Play, enter that date in Overview to start the comparison',
             weight: 40,
             action: { kind: 'timeline', eventId: latestShot.id },
           }
         : {
             tone: 'neutral',
             title: `Your new screenshots go live with ${latestShot.version ? `version ${latestShot.version}` : 'the next release'}`,
-            body: 'Your new screenshots show in the App Store once the new version comes out. Growth measures your new screenshots from the release day.',
+            body: 'The comparison starts on the release date',
             weight: 40,
             action: { kind: 'timeline', eventId: latestShot.id },
           };
     } else if (impact.verdict === 'too-early' && impact.liveDate) {
       insight = {
         tone: 'neutral',
-        title: `Measuring your new screenshots: ${impact.daysAfter} of 14 days done`,
+        title: `Screenshot comparison (${impact.daysAfter} of 14 days)`,
         body:
           impact.change !== null
-            ? `So far the change in ${measure} is ${formatChange(impact.change)}, too early to be sure. The full result is ready in ${plural(impact.daysToWait, 'day')}.`
+            ? `The change in ${measure} so far is ${formatChange(impact.change)}, with ${plural(impact.daysToWait, 'day')} left to measure`
             : play
-              ? `Google adds each day's numbers to Google's report files about a week later. No numbers since ${formatDay(impact.liveDate)} have come in yet.`
-              : `Apple sends each day's numbers one or two days later. No numbers since ${formatDay(impact.liveDate)} have come in yet.`,
+              ? `Still waiting for reports since ${formatDay(impact.liveDate)} because Google can take about a week to send them`
+              : `Still waiting for reports since ${formatDay(impact.liveDate)} because Apple usually takes a day or two to send them`,
         weight: 45,
         action: { kind: 'timeline', eventId: latestShot.id },
       };
     } else if (impact.verdict === 'flat') {
       insight = {
         tone: 'neutral',
-        title: `The ${measure} is about the same since your new screenshots went live`,
-        body: `In ${impact.daysAfter} days the ${measure} changed by ${formatChange(impact.change)}, which could be luck. A bigger change, like a new first screenshot, is easier to measure. ${
+        title: `${rate ? 'Your download rate has' : 'Daily downloads have'} changed little since the screenshot update`,
+        body: `The change of ${formatChange(impact.change)} over ${impact.daysAfter} days could be due to chance · ${
           play
-            ? 'To test two sets of screenshots side by side, use a store listing experiment in Play Console.'
-            : 'To test two sets of screenshots side by side, use product page optimization in App Store Connect.'
+            ? 'Compare two sets of screenshots with a store listing experiment in Play Console'
+            : 'Compare two sets of screenshots with product page optimization in App Store Connect'
         }`,
         weight: 42,
         action: { kind: 'timeline', eventId: latestShot.id },
@@ -547,7 +552,7 @@ function screenshots(ctx: Ctx): void {
       category: 'screenshots',
       tone: 'neutral',
       title: lastShot ? `Your screenshots have not changed in ${daysBetween(lastShot, ctx.latest)} days` : 'No new screenshots on the timeline yet',
-      body: 'Upload new screenshots from the editor. Growth then compares your downloads before and after the new screenshots go live.',
+      body: 'Upload screenshots from the editor to compare downloads before and after the update',
       date: ctx.latest,
       weight: 30,
       action: { kind: 'publish' },
@@ -570,10 +575,10 @@ function reviewInsights(input: InsightInput, out: Insight[]): void {
       category: 'reviews',
       tone: 'warning',
       title: `${plural(waiting.length, 'low rating')} waiting for a reply`,
-      body: `Reviews with 1 or 2 stars from the last 30 days have no reply. The oldest review is from ${formatDay(reviewDay(oldest))}. ${
+      body: `The oldest unanswered review with 1 or 2 stars in the last 30 days is from ${formatDay(reviewDay(oldest))} · ${
         storeOf(input.appId) === 'playstore'
-          ? 'Everyone sees your reply, and the reviewer can then change the rating.'
-          : 'Everyone sees your reply, and Apple tells the reviewer, who can then change the rating.'
+          ? 'Replies are public and reviewers can update their ratings'
+          : 'Apple notifies reviewers when you reply publicly, and they can update their ratings'
       }`,
       date: input.today,
       weight: Math.min(88, 50 + waiting.length * 4),
@@ -594,7 +599,7 @@ function reviewInsights(input: InsightInput, out: Insight[]): void {
       category: 'reviews',
       tone: 'problem',
       title: `${lastThree.length} low ratings in three days`,
-      body: `Low ratings are coming in ${usual > 0 ? `${Math.round(lastThree.length / usual)} times faster` : 'much faster'} than usual. Bursts of low ratings often come after a new version, or when part of your app stops working.`,
+      body: `Low ratings are coming in ${usual > 0 ? `${Math.round(lastThree.length / usual)} times faster` : 'much faster'} than usual, so check recent reviews for problems with the latest version`,
       date: input.today,
       weight: 94,
       action: { kind: 'reviews', rating: 2 },
@@ -611,7 +616,7 @@ function reviewInsights(input: InsightInput, out: Insight[]): void {
       category: 'reviews',
       tone: entry.topic === 'request' ? 'neutral' : 'warning',
       title: `${entry.count} low ratings in two weeks mention ${REVIEW_TOPIC_LABELS[entry.topic].toLowerCase()}`,
-      body: 'Read the reviews side by side to see what went wrong. A reply saying a fix is coming also tells everyone else who reads the reviews.',
+      body: 'Compare these reviews to see if people are reporting the same problem',
       date: input.today,
       weight: Math.min(85, 45 + entry.count * 5),
       action: { kind: 'reviews', topic: entry.topic },
@@ -634,7 +639,7 @@ function ratingInsights(input: InsightInput, out: Insight[]): void {
       category: 'ratings',
       tone: 'problem',
       title: `Recent reviews average ${formatRating(now)} stars, down from ${formatRating(then)}`,
-      body: `The new average comes from ${plural(recent.length, 'review')} in the last two weeks. The six weeks before averaged ${formatRating(then)} stars. Ratings help decide your place in search results and how many people tap your app.`,
+      body: `This compares ${plural(recent.length, 'review')} from the past two weeks with the previous six weeks`,
       date: input.today,
       weight: 90,
       action: { kind: 'reviews', rating: 2 },
@@ -658,7 +663,7 @@ function ratingInsights(input: InsightInput, out: Insight[]): void {
         category: 'ratings',
         tone: 'problem',
         title: `Reviews since ${release.version ? `version ${release.version}` : release.title} average ${formatRating(a)} stars, down from ${formatRating(b)}`,
-        body: 'Read the reviews written since the release to see what people do not like about the new version.',
+        body: 'Check reviews since the release for problems with the new version',
         date: release.date,
         weight: 92,
         action: { kind: 'reviews', rating: 2 },
@@ -678,7 +683,7 @@ function ratingInsights(input: InsightInput, out: Insight[]): void {
       category: 'ratings',
       tone: top.average < 4 ? 'problem' : 'warning',
       title: `${formatRating(top.average)} stars in ${territoryName(top.territory)}, where you have the most ratings`,
-      body: `Across all countries, your app has ${formatRating(weighted)} stars from ${formatCount(all)} ratings. People see your stars next to your app's name in search results, before opening your page.`,
+      body: `Your worldwide average is ${formatRating(weighted)} stars from ${formatCount(all)} ratings`,
       date: input.today,
       weight: top.average < 4 ? 80 : 55,
       action: { kind: 'reviews' },
@@ -706,8 +711,8 @@ function listingInsights(input: InsightInput, out: Insight[]): void {
       title: input.listing.versionString
         ? `Your store page for version ${input.listing.versionString} has ${parts.join(' and ')}`
         : `Your store page has ${parts.join(' and ')}`,
-      body: `${(problems[0] ?? warnings[0]).title}.${
-        fixable === 1 ? ' One issue has a fix ready to apply.' : fixable > 1 ? ` ${fixable} issues have a fix ready to apply.` : ''
+      body: `${(problems[0] ?? warnings[0]).title}${
+        fixable === 1 ? ' · One fix is ready to apply' : fixable > 1 ? ` · ${fixable} fixes are ready to apply` : ''
       }`,
       date: input.today,
       weight: problems.length > 0 ? 76 : 52,
@@ -737,11 +742,11 @@ function listingInsights(input: InsightInput, out: Insight[]): void {
 export function confidenceSentence(confidence: number | null, bar: number | null = CONFIDENT): string {
   if (confidence === null) return '';
   const percent = Math.min(99, Math.round(confidence * 100));
-  if (bar === null) return `Growth needs at least ${MIN_DAYS_AFTER} days of numbers to tell if the change is real.`;
-  if (confidence >= bar) return `Growth is ${percent}% sure the change is real, not luck.`;
+  if (bar === null) return `Check back after at least ${MIN_DAYS_AFTER} days of data`;
+  if (confidence >= bar) return `The difference is unlikely to be due to chance (${percent}% confidence)`;
   // While the window fills it is read again every day, so the bar is higher.
-  if (bar > CONFIDENT) return 'Not sure yet if the change is real. Wait a few more days.';
-  return `Growth is only ${percent}% sure the change is real, not luck.`;
+  if (bar > CONFIDENT) return 'A few more days of data will help confirm the result';
+  return `The difference could be due to chance (${percent}% confidence)`;
 }
 
 function median(values: number[]): number | null {

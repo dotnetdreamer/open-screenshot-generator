@@ -110,10 +110,10 @@ export function judgeClick(name: string, changes = false, place: ControlPlace = 
   const label = name.trim();
   const dialog = place.dialog?.trim() || null;
   if (NEVER.test(label)) {
-    return { kind: 'never', reason: `The assistant never presses "${label}". If you want that, press it yourself.` };
+    return { kind: 'never', reason: `Only you can click "${label}"` };
   }
   if (dialog && NEVER.test(dialog) && !DISMISS.test(label)) {
-    return { kind: 'never', reason: `The assistant never presses "${label}" in "${dialog}". If you want that, press it yourself.` };
+    return { kind: 'never', reason: `Only you can click "${label}" in "${dialog}"` };
   }
   if (changes || ASK.test(label)) return { kind: 'ask', reason: label };
   if (CONFIRM.test(label) || (dialog && /^continue\b/i.test(label))) return { kind: 'ask', reason: label };
@@ -133,7 +133,7 @@ export function judgePick(list: string, option: string, changes = false, place: 
   if (NEVER.test(choice) || NEVER.test(name) || (dialog && NEVER.test(dialog))) {
     return {
       kind: 'never',
-      reason: `The assistant never chooses "${choice}"${name ? ` in "${name}"` : ''}. If you want that, choose it yourself.`,
+      reason: `Only you can choose "${choice}"${name ? ` in "${name}"` : ''}`,
     };
   }
   if (changes || ASK.test(choice)) return { kind: 'ask', reason: choice };

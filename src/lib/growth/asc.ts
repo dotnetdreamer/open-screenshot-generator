@@ -14,7 +14,7 @@ import { dropBody } from '@/lib/account/transport';
 import { bearerToken, describeApiError, forgetAppStoreToken, noteAppleClock } from '@/lib/publish/appStoreConnect';
 import type { AppStoreCredentials } from '@/lib/publish/types';
 import { fetchWithStop, pause, retryAfter } from './http';
-import { territoryCode } from './territories';
+import { listingLanguageName, territoryCode } from './territories';
 import type {
   GrowthApp,
   ListingLocale,
@@ -109,7 +109,7 @@ async function fail(response: Response): Promise<never> {
   const text = await response.text().catch(() => '');
   const message = describeApiError(response.status, text);
   if (response.status === 401) {
-    throw new AscAuthError(`${message}. Check the Issuer ID, Key ID and private key under Setup`);
+    throw new AscAuthError('Apple could not verify your key, so check the Issuer ID, Key ID and private key in Setup');
   }
   if (response.status === 403) throw new AscForbiddenError(message);
   if (response.status === 404) throw new AscNotFoundError(message);
@@ -460,7 +460,7 @@ export async function downloadSegment(url: string, signal?: AbortSignal): Promis
   const response = await fetchWithStop(url, { method: 'GET' }, signal);
   if (!response.ok) {
     dropBody(response);
-    throw new Error(`Part of App Analytics could not be downloaded (HTTP ${response.status}). Refresh to try again`);
+    throw new Error(`Refresh to retry the missing App Analytics download (HTTP ${response.status})`);
   }
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -687,14 +687,14 @@ export async function applyListingChanges(
   for (const [locale, fields] of byLocale) {
     const target = listing.locales.find((entry) => entry.locale === locale);
     if (!target) {
-      warnings.push(`${locale} is not a language of version ${listing.versionString}, so the changes were skipped.`);
+      warnings.push(`Skipped ${listingLanguageName(locale)} because version ${listing.versionString} does not include that language`);
       continue;
     }
     const infoFields = Object.fromEntries(Object.entries(fields).filter(([field]) => field === 'name' || field === 'subtitle'));
     const versionFields = Object.fromEntries(Object.entries(fields).filter(([field]) => field !== 'name' && field !== 'subtitle'));
     if (Object.keys(infoFields).length > 0) {
       if (!target.appInfoLocalizationId) {
-        warnings.push(`${locale}: the name and subtitle were not found and were not changed.`);
+        warnings.push(`Could not find the name and subtitle in ${listingLanguageName(locale)}, so both remain unchanged`);
       } else {
         try {
           await ascJson(credentials, `/v1/appInfoLocalizations/${target.appInfoLocalizationId}`, {
@@ -704,13 +704,13 @@ export async function applyListingChanges(
           took(locale, infoFields);
         } catch (error) {
           if (error instanceof AscAuthError) throw error;
-          warnings.push(`${locale}, name and subtitle: ${error instanceof Error ? error.message : 'Apple did not accept the changes'}`);
+          warnings.push(`${listingLanguageName(locale)} name and subtitle unchanged (${error instanceof Error ? error.message : 'Apple did not accept the changes'})`);
         }
       }
     }
     if (Object.keys(versionFields).length > 0) {
       if (!target.versionLocalizationId) {
-        warnings.push(`${locale}: the language was not found in version ${listing.versionString}, so the changes were skipped.`);
+        warnings.push(`Skipped ${listingLanguageName(locale)} because version ${listing.versionString} does not include that language`);
       } else {
         try {
           await ascJson(credentials, `/v1/appStoreVersionLocalizations/${target.versionLocalizationId}`, {
@@ -720,7 +720,7 @@ export async function applyListingChanges(
           took(locale, versionFields);
         } catch (error) {
           if (error instanceof AscAuthError) throw error;
-          warnings.push(`${locale}: ${error instanceof Error ? error.message : 'Apple did not accept the changes'}`);
+          warnings.push(`Skipped ${listingLanguageName(locale)} (${error instanceof Error ? error.message : 'Apple did not accept the changes'})`);
         }
       }
     }

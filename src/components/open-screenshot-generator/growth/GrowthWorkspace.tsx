@@ -188,7 +188,7 @@ const NAV: Array<{ label?: string; items: NavItem[] }> = [
       { tab: 'keywords', label: 'Keywords', icon: SearchIcon },
       { tab: 'listing', label: 'Store page', icon: TypeIcon },
       { tab: 'competitors', label: 'Competitors', icon: EyeIcon },
-      { tab: 'charts', label: 'Charts', icon: ListOrderedIcon },
+      { tab: 'charts', label: 'Top charts', icon: ListOrderedIcon },
       { tab: 'markets', label: 'Countries', icon: GlobeIcon },
       { tab: 'timeline', label: 'Timeline', icon: CalendarClockIcon },
       { tab: 'reports', label: 'Reports', icon: FileTextIcon },
@@ -407,13 +407,13 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   const appReason: string | null = !mounted
     ? 'Loading'
     : !desktop
-      ? 'Growth works in the desktop app only'
+      ? 'Open the desktop app to connect your store and see your app data'
       : picked
         ? null
         : !key
-          ? 'Add your App Store Connect API key or Google Play service account key under Setup first'
+          ? 'Connect the App Store or Google Play in Setup'
           : appsError
-            ? 'App Store Connect did not send your apps. Check your API key under Setup'
+            ? 'Check your API key in Setup to load your apps from App Store Connect'
             : appsListed !== keyId
               ? 'Loading your apps from App Store Connect'
               : 'Your App Store Connect account has no apps yet';
@@ -656,7 +656,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
   const assistantReason: string | null = !mounted
     ? 'Loading'
     : !desktop
-      ? 'Growth works in the desktop app only'
+      ? 'Open the desktop app to connect your store and see your app data'
       : aiAvailable
         ? null
         : aiReason ?? 'Set up an AI first';
@@ -828,11 +828,11 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
     syncProgress: Object.fromEntries(Object.entries(syncs).map(([id, entry]) => [id, entry.progress])),
     refreshReason: (appId) => {
       if (!mounted) return 'Loading';
-      if (!desktop) return 'Growth works in the desktop app only';
+      if (!desktop) return 'Open the desktop app to connect your store and see your app data';
       if (isPlayApp(appId)) {
-        return playKey && playAppId(playKey.packageName) === appId ? null : 'Add your Google Play service account key under Setup first';
+        return playKey && playAppId(playKey.packageName) === appId ? null : 'Add your Google Play service account key in Setup';
       }
-      return key && apps.some((entry) => entry.id === appId) ? null : 'Add your App Store Connect API key under Setup first';
+      return key && apps.some((entry) => entry.id === appId) ? null : 'Add your App Store Connect API key in Setup';
     },
     dismissInsight: (id) => {
       if (!picked) return;
@@ -913,7 +913,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
           <Gated reason={anyApps ? null : appReason}>
             <Select value={picked?.id ?? ''} onValueChange={(value) => setSettings({ appId: value })}>
               <SelectTrigger className="h-9 max-w-[280px] border-0 px-2 text-sm font-semibold shadow-none" aria-label="App">
-                <SelectValue placeholder="No app yet" />
+                <SelectValue placeholder="No app connected" />
               </SelectTrigger>
               <SelectContent>
                 {apps.length > 0 && (
@@ -996,7 +996,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
                     stopRefresh();
                     for (const id of Array.from(controllers.current.keys())) stopSync(id);
                   }}
-                  title="Stop refreshing and keep everything loaded so far"
+                  title="Stop and keep the data loaded so far"
                 >
                   <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
                   Stop
@@ -1011,7 +1011,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
                     size="sm"
                     className="h-8"
                     onClick={() => refreshApps(everyApp.map((entry) => entry.id))}
-                    title="Get the latest numbers for every app, one app after another"
+                    title="Refresh all apps one at a time"
                   >
                     <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
                     Refresh all
@@ -1020,7 +1020,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
               )}
             </>
           ) : syncing ? (
-            <Button variant="outline" size="sm" className="h-8" onClick={() => stopSync(app.id)} title="Stop refreshing and keep everything loaded so far">
+            <Button variant="outline" size="sm" className="h-8" onClick={() => stopSync(app.id)} title="Stop and keep the data loaded so far">
               <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
               Stop
             </Button>
@@ -1043,7 +1043,7 @@ export function GrowthWorkspace({ active, request, onPublish, onLocalize, onAskA
 
       {mounted && !picked && tab !== 'competitors' && tab !== 'keywords' && tab !== 'charts' && tab !== 'ask' && tab !== 'rival-reviews' && tab !== 'review-summary' && tab !== 'today' && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/50 px-4 py-2 text-xs" role="status" data-testid="growth-no-app">
-          <span className="min-w-0 flex-1">{appReason}.</span>
+          <span className="min-w-0 flex-1">{appReason}</span>
           {!desktop ? (
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void openExternal(DESKTOP_URL)}>
               Get the desktop app

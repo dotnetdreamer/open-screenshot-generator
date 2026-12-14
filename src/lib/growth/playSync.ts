@@ -77,7 +77,7 @@ export function syncPlayApp(options: PlaySyncOptions): Promise<SyncStatus> {
   return exclusiveSync(options.app.id, options.signal, (signal) => runPlaySync({ ...options, signal }), options.onItsOwn);
 }
 
-const NO_BUCKET = 'Add your Cloud Storage URI under Setup to see downloads, page visits and ratings';
+const NO_BUCKET = 'Add your Google Play report address in Setup to see downloads, page visits and ratings';
 /** Raised when the ratings history starts keeping something new from the files, so they are read once more. */
 const RATINGS_HISTORY_VERSION = 1;
 const ratingsHistoryKey = (appId: string) => `play:ratings-history:${appId}`;
@@ -94,7 +94,7 @@ const firstReadsKey = (appId: string) => `play:first-reads:${appId}`;
 type FirstPass = 'terms' | 'history' | 'builds';
 type FirstReads = Partial<Record<FirstPass, { v: number; files: Record<string, string> }>>;
 const NO_REPORT_ACCESS =
-  'Your service account cannot read the report files. In Play Console, under Users and permissions, give the service account the View app information permission for the whole account. The permission can take a day or more to work';
+  'In Play Console under Users and permissions, give your service account "View app information" access for the whole account (this can take a day or more)';
 
 async function runPlaySync(options: PlaySyncOptions): Promise<SyncStatus> {
   const appId = options.app.id;
@@ -113,7 +113,7 @@ async function runPlaySync(options: PlaySyncOptions): Promise<SyncStatus> {
     emit();
   };
   const failure = (error: unknown): FeedStatus => {
-    if (isAbort(error, options.signal)) return { state: 'idle', message: 'The refresh was stopped' };
+    if (isAbort(error, options.signal)) return { state: 'idle', message: 'Refresh stopped' };
     if (error instanceof PlayAuthError) {
       authFailure = error.message;
       return { state: 'error', message: error.message };
@@ -161,7 +161,7 @@ async function runPlaySync(options: PlaySyncOptions): Promise<SyncStatus> {
           error instanceof PlayForbiddenError
             ? { state: 'forbidden' as const, message: NO_REPORT_ACCESS }
             : error instanceof PlayNotFoundError
-              ? { state: 'error' as const, message: 'Google could not find that Cloud Storage bucket. Copy the Cloud Storage URI again in Play Console, under Manage account, then Play apps reports' }
+              ? { state: 'error' as const, message: 'Check your report address in Play Console under Manage account, then Play apps reports, and copy the Cloud Storage URI again' }
               : failure(error);
         if (wanted.has('analytics')) settle('analytics', reason);
         if (wanted.has('ratings')) settle('ratings', reason);
@@ -240,7 +240,7 @@ async function readOwnPlayPages(options: PlaySyncOptions, setProgress: (value: S
 async function syncListing(options: PlaySyncOptions): Promise<FeedStatus> {
   try {
     const result = await fetchPlayListing(options.credentials, options.app.id, options.signal);
-    if (!result) return { state: 'empty', message: 'Your app has no store page on Google Play yet' };
+    if (!result) return { state: 'empty', message: 'This app has no Google Play store page yet' };
     await writeListing(result.listing);
     const live: LiveListing = {
       version: '',
@@ -258,12 +258,12 @@ async function syncListing(options: PlaySyncOptions): Promise<FeedStatus> {
     return { state: 'ok', message: `${count} language${count === 1 ? '' : 's'}` };
   } catch (error) {
     if (error instanceof PlayForbiddenError) {
-      return { state: 'forbidden', message: 'Your service account cannot load the store page. In Play Console, give the service account access to this app' };
+      return { state: 'forbidden', message: 'To load the store page, give your service account access to this app in Play Console' };
     }
     if (error instanceof PlayNotFoundError) {
       return {
         state: 'error',
-        message: `Google Play does not know the package ${packageOf(options.app.id) ?? ''}. Check the package name under Setup`,
+        message: `Google Play could not find ${packageOf(options.app.id) ?? ''}, so check the package name in Setup`,
       };
     }
     throw error;
@@ -288,7 +288,7 @@ async function syncReviews(options: PlaySyncOptions, setProgress: (value: SyncPr
     return { state: 'ok', message: `${total} written review${total === 1 ? '' : 's'}` };
   } catch (error) {
     if (error instanceof PlayForbiddenError) {
-      return { state: 'forbidden', message: 'Your service account cannot load reviews. In Play Console, give the service account the permission to reply to reviews' };
+      return { state: 'forbidden', message: 'To load reviews, give your service account permission to reply to reviews in Play Console' };
     }
     throw error;
   }
@@ -324,7 +324,7 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
     .map((object) => ({ object, info: reportFile(object.name, packageName) }))
     .filter((entry): entry is { object: ReportObject; info: NonNullable<ReturnType<typeof reportFile>> } => !!entry.info);
   if (files.length === 0) {
-    const none = { state: 'pending' as const, message: 'Google has not made report files for your app yet. New apps get the first files after a few days' };
+    const none = { state: 'pending' as const, message: 'Google usually takes a few days to prepare reports for new apps' };
     return { numbers: none, ratings: none, reviewsAdded: 0 };
   }
 
@@ -517,8 +517,8 @@ async function syncReports(options: PlaySyncOptions, bucket: string, setProgress
   const ratings = await readRatings(appId);
   return {
     numbers: !hasNumberFiles
-      ? { state: 'pending', message: 'Google has not made the download and page visit files for your app yet' }
-      : { state: 'ok', message: newest ? `Numbers up to ${formatDay(newest, { withYear: true })}` : 'Up to date' },
+      ? { state: 'pending', message: 'Waiting for Google Play to report downloads and page visits' }
+      : { state: 'ok', message: newest ? `Reports through ${formatDay(newest, { withYear: true })}` : 'Up to date' },
     ratings: ratings.length === 0 ? { state: 'empty', message: 'No ratings yet' } : { state: 'ok', message: ratingsMessage(ratings) },
     reviewsAdded,
   };
@@ -528,5 +528,5 @@ function ratingsMessage(ratings: TerritoryRating[]): string {
   const overall = ratings.find((rating) => rating.territory === 'ZZ');
   const countries = ratings.filter((rating) => rating.territory !== 'ZZ').length;
   const average = overall ? `${formatRating(overall.average)} stars on average` : 'Ratings loaded';
-  return countries > 0 ? `${average}, ratings from ${countries} ${countries === 1 ? 'country' : 'countries'}` : average;
+  return countries > 0 ? `${average} (${countries} ${countries === 1 ? 'country' : 'countries'} reporting)` : average;
 }

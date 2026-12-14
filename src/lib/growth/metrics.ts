@@ -45,33 +45,33 @@ export interface MetricSpec {
 
 /** The App Store's numbers, by the names Growth uses. Google Play's differ: see metricSpec. */
 export const METRICS: Record<MetricId, MetricSpec> = {
-  impressions: { id: 'impressions', label: 'Times seen', hint: "How often your app showed up in the App Store. In App Store Connect: Impressions", kind: 'count' },
-  pageViews: { id: 'pageViews', label: 'Page visits', hint: "How often people opened your app's page. In App Store Connect: Product Page Views", kind: 'count' },
+  impressions: { id: 'impressions', label: 'Times seen', hint: "How often people saw your app in the App Store (Impressions)", kind: 'count' },
+  pageViews: { id: 'pageViews', label: 'Page visits', hint: "How often people opened your App Store page (Product Page Views)", kind: 'count' },
   downloads: { id: 'downloads', label: 'New downloads', hint: 'People who downloaded your app for the first time', kind: 'count' },
-  conversion: { id: 'conversion', label: 'Download rate', hint: "How many of the people who saw your app then downloaded your app. In App Store Connect: Conversion Rate", kind: 'rate' },
-  pageConversion: { id: 'pageConversion', label: 'Page download rate', hint: "How many of the people who opened your app's page then downloaded your app", kind: 'rate' },
+  conversion: { id: 'conversion', label: 'Download rate', hint: "Downloads, including repeat downloads, divided by the number of people who saw your app (Conversion Rate)", kind: 'rate' },
+  pageConversion: { id: 'pageConversion', label: 'Page download rate', hint: "Downloads from your store page divided by the number of visitors", kind: 'rate' },
   redownloads: { id: 'redownloads', label: 'Redownloads', hint: 'People who downloaded your app again', kind: 'count' },
   updates: { id: 'updates', label: 'Updates', hint: 'Updates installed', kind: 'count' },
-  iapUnits: { id: 'iapUnits', label: 'In-app purchases', hint: 'Purchases and subscription renewals', kind: 'count' },
-  proceeds: { id: 'proceeds', label: 'Earnings', hint: "What Apple pays you, after Apple's fee", kind: 'money' },
+  iapUnits: { id: 'iapUnits', label: 'Purchases in the app', hint: 'Purchases and subscription renewals', kind: 'count' },
+  proceeds: { id: 'proceeds', label: 'Earnings', hint: "What you earn after Apple takes its fee", kind: 'money' },
 };
 
 /** Google Play's numbers. Play reports no times seen, redownloads or earnings to Growth. */
 const PLAY_METRICS: Partial<Record<MetricId, MetricSpec>> = {
-  pageViews: { id: 'pageViews', label: 'Page visits', hint: "How many people opened your app's page. In Play Console: Store listing visitors", kind: 'count' },
+  pageViews: { id: 'pageViews', label: 'Page visits', hint: "How many people visited your Google Play page (Store listing visitors)", kind: 'count' },
   pageConversion: {
     id: 'pageConversion',
     label: 'Download rate',
-    hint: "How many of the people who opened your app's page then installed your app. In Play Console: Store listing conversion rate",
+    hint: "The percentage of visitors who installed your app from its Google Play page (Store listing conversion rate)",
     kind: 'rate',
   },
   downloads: {
     id: 'downloads',
     label: 'New downloads',
-    hint: "People who installed your app for the first time. In Google's report files: Daily User Installs",
+    hint: "People who installed your app for the first time (Daily User Installs)",
     kind: 'count',
   },
-  updates: { id: 'updates', label: 'Updates', hint: "Updates installed. In Google's report files: Update events", kind: 'count' },
+  updates: { id: 'updates', label: 'Updates', hint: "How often people updated your app (Update events)", kind: 'count' },
 };
 
 const STORE_METRICS: Record<GrowthStore, MetricId[]> = {

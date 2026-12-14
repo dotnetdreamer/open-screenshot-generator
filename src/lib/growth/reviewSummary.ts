@@ -185,7 +185,7 @@ export function readSummaryAnswer(
     if (found === 0 && !headline) continue;
     return { headline, groups, ideas };
   }
-  throw new Error('The AI did not sort the reviews into themes. Try again');
+  throw new Error('The AI could not group these reviews by topic, please try again');
 }
 
 /** The stars of a theme's reviews, and their average. */
@@ -279,8 +279,8 @@ export function writeReviewSummary(request: SummaryRequest): Promise<ReviewSumma
     if (reviews.length < MIN_SUMMARY_REVIEWS) {
       throw new Error(
         reviews.length === 0
-          ? 'There are no reviews here yet'
-          : `A summary needs at least ${MIN_SUMMARY_REVIEWS} reviews, and there ${reviews.length === 1 ? 'is only 1' : `are only ${reviews.length}`} here`
+          ? 'No reviews match these filters'
+          : `A summary needs at least ${MIN_SUMMARY_REVIEWS} reviews but only ${reviews.length} matched`
       );
     }
     const { lines, byShortId } = summaryLines(reviews);
@@ -314,7 +314,7 @@ export function writeReviewSummary(request: SummaryRequest): Promise<ReviewSumma
     () => undefined,
     (error) => {
       if ((error as Error)?.name !== 'AbortError' && !controller.signal.aborted) {
-        failures.set(key, error instanceof Error ? error.message : 'The summary could not be written');
+        failures.set(key, error instanceof Error ? error.message : 'Could not create the summary, please try again');
       }
     }
   );

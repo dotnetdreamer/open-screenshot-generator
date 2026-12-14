@@ -399,7 +399,7 @@ export async function findRivals(
     if (!canReadGooglePlay()) {
       return {
         candidates: [],
-        notice: 'Google Play apps can be followed in the desktop app. Here, paste an App Store link or type the name of the app',
+        notice: 'Open this Google Play link in the desktop app or search for the app on the App Store',
       };
     }
     // A link can name its country (&gl=gb); otherwise the country on screen.
@@ -415,13 +415,13 @@ export async function findRivals(
         candidates: [],
         notice:
           error instanceof PlayPageUnreadable
-            ? 'Growth could not read that Google Play page. Google may have changed how its pages are built'
-            : 'Google Play could not be reached. Check your connection and try again',
+            ? 'Growth could not read this Google Play page'
+            : 'Check your internet connection and try opening the Google Play link again',
       };
     }
     return storefront
       ? { candidates: [candidateOf(storefront, playAppId(parsed.packageName))], notice: null }
-      : { candidates: [], notice: 'No Google Play app was found for that link' };
+      : { candidates: [], notice: 'Check the link and make sure the app is available on Google Play' };
   }
   if (parsed.kind === 'apple') {
     // A link names its own country (apps.apple.com/gb/...); a bare id has none.
@@ -430,7 +430,7 @@ export async function findRivals(
     const storefront = found.get(parsed.id);
     return storefront
       ? { candidates: [candidateOf(storefront, parsed.id)], notice: null }
-      : { candidates: [], notice: 'No App Store app was found for that link' };
+      : { candidates: [], notice: 'Check the link and make sure the app is available on the App Store' };
   }
   await lookupTurn(options.signal);
   const params = new URLSearchParams({ term: parsed.term, entity: 'software', country: options.territory.toLowerCase(), limit: '10' });

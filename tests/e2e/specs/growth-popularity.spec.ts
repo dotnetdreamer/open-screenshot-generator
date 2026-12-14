@@ -108,7 +108,7 @@ async function connectWithTwoAccounts(app: { startBlankProject(): Promise<unknow
   await section(view, 'Keywords').click();
   await page.getByTestId('growth-keywords').getByTestId('growth-popularity-prompt').getByRole('button', { name: 'Connect Apple Ads' }).click();
   const dialog = page.getByTestId('apple-ads-dialog');
-  await dialog.getByRole('button', { name: 'Make a key' }).click();
+  await dialog.getByRole('button', { name: 'Create a key' }).click();
   await expect(dialog.getByTestId('apple-ads-public-key')).toContainText('-----BEGIN PUBLIC KEY-----');
   await dialog.getByRole('textbox', { name: 'IDs from Apple Ads' }).fill(IDS);
   await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -201,10 +201,10 @@ test.describe('growth keyword popularity', () => {
     const view = await openGrowth(page);
     await section(view, 'Keywords').click();
     const prompt = page.getByTestId('growth-popularity-prompt');
-    await expect(prompt).toContainText("Use Apple's own popularity");
+    await expect(prompt).toContainText("See Apple's keyword scores");
     const connect = prompt.getByRole('button', { name: 'Connect Apple Ads' });
     await expect(connect).toBeDisabled();
-    await expect(gateOf(connect)).toHaveAttribute('data-gated-reason', 'Popularity needs the desktop app');
+    await expect(gateOf(connect)).toHaveAttribute('data-gated-reason', 'Open the desktop app to connect Apple Ads');
     // Without Apple Ads the popularity column holds Growth's estimate, marked as one.
     const table = page.getByTestId('growth-keyword-table');
     await expect(table.getByRole('columnheader', { name: /Popularity/ })).toHaveCount(1);
@@ -216,7 +216,7 @@ test.describe('growth keyword popularity', () => {
     // Setup has the same, disabled with the same reason.
     await section(view, 'Setup').click();
     const panel = page.getByTestId('growth-apple-ads');
-    await expect(gateOf(panel.getByRole('button', { name: 'Connect Apple Ads' }))).toHaveAttribute('data-gated-reason', 'Popularity needs the desktop app');
+    await expect(gateOf(panel.getByRole('button', { name: 'Connect Apple Ads' }))).toHaveAttribute('data-gated-reason', 'Open the desktop app to connect Apple Ads');
     expect(asked).toEqual([]);
   });
 
@@ -235,13 +235,13 @@ test.describe('growth keyword popularity', () => {
 
     // Connect: make a key, paste the three ids Apple Ads shows, connect.
     const prompt = screen.getByTestId('growth-popularity-prompt');
-    await expect(prompt).toContainText("Use Apple's own popularity");
+    await expect(prompt).toContainText("See Apple's keyword scores");
     await prompt.getByRole('button', { name: 'Connect Apple Ads' }).click();
     const dialog = page.getByTestId('apple-ads-dialog');
     await expect(dialog.getByRole('heading', { name: 'Connect Apple Ads' })).toBeVisible();
     const connect = dialog.getByRole('button', { name: 'Connect', exact: true });
-    await expect(gateOf(connect)).toHaveAttribute('data-gated-reason', 'Make a key first');
-    await dialog.getByRole('button', { name: 'Make a key' }).click();
+    await expect(gateOf(connect)).toHaveAttribute('data-gated-reason', 'Create a key first');
+    await dialog.getByRole('button', { name: 'Create a key' }).click();
     await expect(dialog.getByTestId('apple-ads-public-key')).toContainText('-----BEGIN PUBLIC KEY-----');
     // The key outlives the dialog: closed and opened again, the same public key shows.
     const publicKey = await dialog.getByTestId('apple-ads-public-key').innerText();
@@ -290,7 +290,7 @@ test.describe('growth keyword popularity', () => {
     await expect(rowOf('ludo wala').locator('[data-popularity-cell]').getByRole('img')).toHaveAccessibleName('Popularity 12 of 100, very low');
     // Apple Ads lists no score for "dice": Growth's estimate stands in, held low, and says why.
     await expect(rowOf('dice').locator('[data-popularity-cell]').getByRole('img')).toHaveAccessibleName(
-      /^About \d+ of 100, estimated by Growth .+\. Apple Ads lists no score for it, so few people search it$/
+      /^About \d+ of 100, estimated by Growth .+ \(Apple Ads has no score for this keyword\)$/
     );
 
     // Most searched first.
@@ -405,7 +405,7 @@ test.describe('growth keyword popularity', () => {
     const prompt = page.getByTestId('growth-keywords').getByTestId('growth-popularity-prompt');
     await prompt.getByRole('button', { name: 'Connect Apple Ads' }).click();
     const dialog = page.getByTestId('apple-ads-dialog');
-    await dialog.getByRole('button', { name: 'Make a key' }).click();
+    await dialog.getByRole('button', { name: 'Create a key' }).click();
     await expect(dialog.getByTestId('apple-ads-public-key')).toContainText('-----BEGIN PUBLIC KEY-----');
     await dialog.getByRole('textbox', { name: 'IDs from Apple Ads' }).fill(IDS);
     await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -493,7 +493,7 @@ test.describe('growth keyword popularity', () => {
     // Another window removes the key, and this window never hears of it: no storage event.
     await page.evaluate((key) => localStorage.removeItem(key), SETUP_KEY);
     expect(await releaseHttp(page)).toBe(1);
-    await expect(dialog.getByRole('alert')).toHaveText('Another window changed Apple Ads while this one was connecting, so nothing was saved');
+    await expect(dialog.getByRole('alert')).toHaveText('Apple Ads changed in another window, so Growth skipped saving this connection');
     expect(await page.evaluate((key) => localStorage.getItem(key), SETUP_KEY)).toBeNull();
   });
 
@@ -517,7 +517,7 @@ test.describe('growth keyword popularity', () => {
     const changed = dialog.getByTestId('apple-ads-key-changed');
     await expect(changed).toContainText('Another window connected a different Apple Ads key');
     await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
-    await changed.getByRole('button', { name: 'Show that key' }).click();
+    await changed.getByRole('button', { name: 'Show saved key' }).click();
     await expect(dialog.getByRole('textbox', { name: 'IDs from Apple Ads' })).toHaveValue(`clientId ${replacement.key.clientId}\nteamId ${replacement.key.teamId}\nkeyId ${replacement.key.keyId}`);
     await expect(dialog.getByTestId('apple-ads-public-key')).toHaveText(replacement.key.publicKeyPem.trim());
     await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
@@ -560,7 +560,7 @@ test.describe('growth keyword popularity', () => {
     const changed = dialog.getByTestId('apple-ads-key-changed');
     await expect(changed).toContainText('Another window connected a different Apple Ads key');
     // Show that key: the IDs and the public key are the saved key's, ready to connect again.
-    await changed.getByRole('button', { name: 'Show that key' }).click();
+    await changed.getByRole('button', { name: 'Show saved key' }).click();
     await expect(dialog.getByRole('textbox', { name: 'IDs from Apple Ads' })).toHaveValue(`clientId ${replacement.key.clientId}\nteamId ${replacement.key.teamId}\nkeyId ${replacement.key.keyId}`);
     await expect(dialog.getByTestId('apple-ads-public-key')).toHaveText(replacement.key.publicKeyPem.trim());
     await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toBeEnabled();
@@ -602,7 +602,7 @@ test.describe('growth keyword popularity', () => {
     await expect(dialog.getByRole('combobox', { name: 'Ad account' })).toHaveCount(0);
     await expect(dialog.getByTestId('apple-ads-key-changed')).toContainText('Another window connected a different Apple Ads key');
     await hold.release();
-    await expect(dialog.getByRole('alert')).toHaveText("Another window changed Apple Ads meanwhile, so the ad account wasn't changed");
+    await expect(dialog.getByRole('alert')).toHaveText("Apple Ads changed in another window, so Growth kept the saved ad account");
     const kept = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), SETUP_KEY);
     expect(kept.account?.id).toBe('998877665');
     expect(kept.key?.privateKeyPem).toBe(replacement.key.privateKeyPem);
@@ -628,7 +628,7 @@ test.describe('growth keyword popularity', () => {
       window.dispatchEvent(new StorageEvent('storage', { key }));
     }, SETUP_KEY);
     expect(await page.evaluate(() => (window as unknown as { __E2E_TAURI__: { releaseHttp(): number } }).__E2E_TAURI__.releaseHttp())).toBe(1);
-    await expect(dialog.getByRole('alert')).toHaveText('Another window changed Apple Ads while this one was connecting, so nothing was saved');
+    await expect(dialog.getByRole('alert')).toHaveText('Apple Ads changed in another window, so Growth skipped saving this connection');
     expect(await page.evaluate((key) => localStorage.getItem(key), SETUP_KEY)).toBeNull();
   });
 });

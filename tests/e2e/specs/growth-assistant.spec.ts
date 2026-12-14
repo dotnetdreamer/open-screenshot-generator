@@ -53,18 +53,18 @@ test.describe('the Ask AI assistant', () => {
     await app.startBlankProject();
     const view = await openGrowth(page);
     await expect(section(view, 'Ask AI')).toHaveAttribute('aria-current', 'page');
-    await expect(view.getByText("Let's connect your stores")).toBeVisible();
+    await expect(view.getByText('Connect your store', { exact: true })).toBeVisible();
 
     const appStore = view.getByRole('button', { name: 'App Store', exact: true });
     await expect(appStore).toBeDisabled();
     await expect(gateOf(appStore)).toHaveAttribute(
       'data-gated-reason',
-      isDesktop ? /sign in to Claude Code or Codex, or add a provider in the AI panel|Looking for Claude Code and Codex/ : 'Growth works in the desktop app only'
+      isDesktop ? /Sign in to Claude Code or Codex, or add a provider in the AI panel|Looking for Claude Code and Codex/ : 'Open the desktop app to connect your store and see your app data'
     );
     if (!isDesktop) await expect(view.getByRole('button', { name: 'Get the desktop app' })).toBeVisible();
     // The way to do it by hand is one click away.
     if (isDesktop) {
-      await view.getByRole('button', { name: "I'd rather set it up myself" }).click();
+      await view.getByRole('button', { name: "Set up manually" }).click();
       await expect(section(view, 'Setup')).toHaveAttribute('aria-current', 'page');
     }
   });
@@ -120,7 +120,7 @@ test.describe('the Ask AI assistant', () => {
       await view.getByRole('button', { name: 'App Store', exact: true }).click();
 
       // The user's choice is the first message, and the browser opens beside the chat.
-      await expect(view.getByText('My app is on the App Store. Help me connect it.')).toBeVisible();
+      await expect(view.getByText('Help me connect my App Store account')).toBeVisible();
       await expect(view.getByTestId('growth-browser-address')).toContainText('appstoreconnect.apple.com');
       await expect(view.getByText("Let's get your App Store key. I'll open App Store Connect.")).toBeVisible();
 
@@ -139,7 +139,7 @@ test.describe('the Ask AI assistant', () => {
       await expect(frame.locator('#name')).toHaveValue('Open Screenshot Generator');
       await expect(frame.locator('#access')).toHaveValue('Admin');
       // While the question waits the browser says where the answer goes.
-      await expect(view.getByTestId('growth-browser')).toContainText('The assistant is waiting for your answer in the chat');
+      await expect(view.getByTestId('growth-browser')).toContainText('Reply in the chat to continue');
       await view.getByRole('button', { name: 'Yes, press it' }).click();
 
       await expect(view.getByText('App Store Connect API key saved')).toBeVisible();
@@ -243,7 +243,7 @@ test.describe('the Ask AI assistant', () => {
       await app.startBlankProject();
       const view = await openGrowth(page);
       await view.getByRole('button', { name: 'App Store', exact: true }).click();
-      const sides = view.getByRole('tablist', { name: 'Ask AI sides' });
+      const sides = view.getByRole('tablist', { name: 'Chat and browser' });
       // The file is added in the chat, so the chat side comes up with its button.
       await expect(view.getByText('Add your .p8 key file')).toBeVisible();
       await expect(sides.getByRole('tab', { name: 'Chat', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -269,7 +269,7 @@ test.describe('the Ask AI assistant', () => {
       const view = await openGrowth(page);
       await view.getByRole('button', { name: 'App Store', exact: true }).click();
       await expect(view.getByText('Add your .p8 key file')).toBeVisible();
-      const sides = view.getByRole('tablist', { name: 'Ask AI sides' });
+      const sides = view.getByRole('tablist', { name: 'Chat and browser' });
       const box = view.getByRole('textbox', { name: 'Your message' });
       await box.fill('Which key should I use?');
 

@@ -228,7 +228,7 @@ export function StackedColumns({
     [columns]
   );
   return (
-    <div style={{ height }} className="w-full" role="img" aria-label="Columns by day, one colored part per app, with the numbers in the table under the chart">
+    <div style={{ height }} className="w-full" role="img" aria-label="Activity over time by app, with a table below the chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 16, right: 8, bottom: 0, left: 0 }} barCategoryGap="18%">
           <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.7} />
@@ -361,7 +361,7 @@ export function DownloadsMap({
       {!world ? (
         <div className="absolute inset-0 animate-pulse rounded-lg bg-muted/60" aria-hidden />
       ) : (
-        <svg viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 h-full w-full" role="img" aria-label="Map of new downloads by country, with the numbers in the list beside the map">
+        <svg viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 h-full w-full" role="img" aria-label="New downloads by country, also listed next to the map">
           {world.WORLD_LAND.map((d, index) => (
             <path key={`land-${index}`} d={d} fill={shadeColor(0)} stroke="hsl(var(--card))" strokeWidth={0.6} />
           ))}

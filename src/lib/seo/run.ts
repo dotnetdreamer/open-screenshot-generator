@@ -216,9 +216,9 @@ export async function findSitemaps(named: string[] | null, folder: string, origi
   }
   if (url) return { url, urls, unknown: false };
   // A place not read may hold the site's sitemap, so a broken file elsewhere doesn't make the sitemap broken.
-  if (unknown) return { url: null, urls: [], unknown: true, problem: "Some places a sitemap could be couldn't be read, so this check can't tell whether the site has one" };
+  if (unknown) return { url: null, urls: [], unknown: true, problem: "The check could not confirm whether your site has a sitemap" };
   if (unreadable) return { url: null, urls: [], unknown: false, unreadable, problem: `${unreadable.url}: ${unreadable.reason}` };
-  return { url: null, urls: [], unknown: false, problem: foreign ? 'The sitemaps found list no pages of this site' : undefined };
+  return { url: null, urls: [], unknown: false, problem: foreign ? 'The sitemaps list no pages of this site' : undefined };
 }
 
 function problemWords(fetched: Fetched): string | undefined {
@@ -290,13 +290,13 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
   if (other) {
     const retry = await fetchUrl(other, { signal, transport });
     if (retry.text !== null && retry.status !== null && retry.status < 400) {
-      note = `Your browser couldn't read ${new URL(site.url).host}, so this check read ${new URL(other).host} instead. The desktop app reads both.`;
+      note = `Your browser couldn't read ${new URL(site.url).host}, so this check read ${new URL(other).host} instead`;
       home = retry;
     }
   }
   // Stopped during either read of the start page.
   endIfStopped();
-  if (home.text === null || home.status === null) throw new Error(problemWords(home) ?? `The home page answered HTTP ${home.status}`);
+  if (home.text === null || home.status === null) throw new Error(problemWords(home) ?? `The home page returned error ${home.status}`);
 
   const start = home.finalUrl;
   const origin = new URL(start).origin;
@@ -348,7 +348,7 @@ export async function checkLiveSite(site: SeoSite, options: { signal?: AbortSign
     // A page of the site that redirects out of it: what it ends at is another site's, and isn't read.
     const left = answer.status !== null && !inFolder(answer.finalUrl, folder);
     const input = toInput(answer, labelFor(left ? item.url : answer.finalUrl, folder), item.foundBy, item.url);
-    results[index] = readPage(left ? { ...input, html: null, problem: `Redirects out of this site, to ${answer.finalUrl}, so it isn't counted` } : input, robots);
+    results[index] = readPage(left ? { ...input, html: null, problem: `The check skipped this page because it opens another site at ${answer.finalUrl}` } : input, robots);
     done++;
     onProgress?.({ phase: 'pages', done: done + 1, total: wanted.length + 1, current: item.url });
     await pause(gap, signal);
@@ -402,7 +402,7 @@ function toInput(answer: Fetched, label: string, foundBy: PageReport['foundBy'],
   const html = answer.text !== null && answer.status !== null && answer.status < 400 && isHtml(answer) ? answer.text : null;
   const problem =
     answer.problem === 'blocked'
-      ? "Your browser couldn't read this page, so it isn't counted. The desktop app can read it"
+      ? "Your browser couldn't read this page, so try checking it in the desktop app"
       : problemWords(answer) ?? (answer.text !== null && answer.status !== null && answer.status < 400 && !isHtml(answer) ? 'Not a web page' : undefined);
   return {
     url: asked,

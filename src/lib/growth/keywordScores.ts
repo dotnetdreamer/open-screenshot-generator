@@ -615,6 +615,6 @@ export function volatilityOf(rows: KeywordDay[]): Volatility | null {
 /** A volatility in a word. */
 export function volatilityWords(value: number): string {
   if (value >= 40) return 'Moves a lot';
-  if (value >= 15) return 'Moves some';
+  if (value >= 15) return 'Moderate changes';
   return 'Steady';
 }

@@ -80,8 +80,8 @@ export function GrowthTimeline() {
     <div className="space-y-4">
       <Panel>
         <SectionTitle
-          title="Your numbers and events"
-          hint="The orange lines show when you uploaded new screenshots. Point at a day to see what happened."
+          title="App activity over time"
+          hint="Hover over a day for details or look for orange lines to find screenshot uploads"
           actions={
             <Select value={metric} onValueChange={(value) => setMetric(value as MetricId)}>
               <SelectTrigger className="h-8 w-[200px] text-xs" aria-label="What the chart shows">
@@ -100,7 +100,7 @@ export function GrowthTimeline() {
         {view.data.records.length > 0 ? (
           <TrendChart points={points} metric={metricSpec(metric, view.store)} currency={currency} events={view.data.events} showPrevious={false} highlightEventId={view.tabOptions.eventId} />
         ) : (
-          <p className="text-xs text-muted-foreground">The chart appears when your app has numbers.</p>
+          <p className="text-xs text-muted-foreground">The chart will appear once your store reports activity</p>
         )}
       </Panel>
 
@@ -108,7 +108,7 @@ export function GrowthTimeline() {
         <div className="space-y-3">
           {events.length === 0 ? (
             <EmptyState icon={CalendarPlusIcon} title="Nothing on the timeline yet">
-              New versions of your app appear on the timeline after you refresh. Screenshots you upload from the editor also appear on the timeline.
+              New releases and screenshots you upload from the editor will appear here
             </EmptyState>
           ) : (
             events.map((event) => <EventRow key={event.id} event={event} />)
@@ -153,7 +153,7 @@ function EventRow({ event }: { event: TimelineEvent }) {
             <span className="text-muted-foreground">{impactLine(impact, view.store)}</span>
             {(impact.verdict === 'better' || impact.verdict === 'worse') && <Delta change={impact.change} />}
             {impact.verdict === 'too-early' && impact.liveDate && (
-              <span className="text-muted-foreground">Not sure yet. Wait {impact.daysToWait} more day{impact.daysToWait === 1 ? '' : 's'}</span>
+              <span className="text-muted-foreground">Check again in {impact.daysToWait} day{impact.daysToWait === 1 ? '' : 's'}</span>
             )}
           </p>
         )}
@@ -202,7 +202,7 @@ function AddEventForm() {
       setDetail('');
     } catch (failure) {
       console.error('Adding a timeline event failed', failure);
-      setError('The event could not be saved on your computer');
+      setError('Could not save this event on your computer');
     } finally {
       setSaving(false);
     }
@@ -212,10 +212,10 @@ function AddEventForm() {
     <Panel className="h-fit space-y-3">
       <SectionTitle
         title="Add an event"
-        hint={`Ad campaigns, price changes and ${view.words.store} features help explain jumps in your numbers. The AI reads your events too.`}
+        hint={`Record a campaign, price change or feature on ${view.words.the} so you and the AI can see what else happened that day`}
       />
       <Select value={kind} onValueChange={(value) => setKind(value as TimelineEventKind)}>
-        <SelectTrigger className="h-9 text-xs" aria-label="Kind of event">
+        <SelectTrigger className="h-9 text-xs" aria-label="Event type">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -228,7 +228,7 @@ function AddEventForm() {
       </Select>
       <Input type="date" value={date} max={today()} onChange={(event) => setDate(event.target.value)} className="h-9 text-sm" aria-label="Date" />
       <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What happened" className="h-9 text-sm" aria-label="What happened" />
-      <Input value={detail} onChange={(event) => setDetail(event.target.value)} placeholder="Details, if any" className="h-9 text-sm" aria-label="Details" />
+      <Input value={detail} onChange={(event) => setDetail(event.target.value)} placeholder="Details (optional)" className="h-9 text-sm" aria-label="Details" />
       {error && <p className="text-xs text-destructive">{error}</p>}
       <Gated reason={view.blocked.app}>
         <Button size="sm" className="w-full" onClick={() => void save()} disabled={saving}>

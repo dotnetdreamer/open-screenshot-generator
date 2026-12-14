@@ -667,4 +667,4 @@ export function seasonalIdeas(country: string, today: DayString, options: { excl
 }
 
 /** The hint over the list of seasonal ideas. */
-export const SEASONAL_IDEAS_HINT = `Searches that come back every year around events in this country, from ${SEASONAL_LEAD_DAYS} days before each one starts`;
+export const SEASONAL_IDEAS_HINT = `Keywords for annual events in this country appear ${SEASONAL_LEAD_DAYS} days before each event`;

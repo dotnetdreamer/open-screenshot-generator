@@ -28,8 +28,8 @@ export function RatingsGoalCard({ average, count, country, play }: { average: nu
           Ratings goal
         </p>
         <p className="text-xs text-muted-foreground" data-testid="growth-ratings-goal-play">
-          Google Play doesn&apos;t say how many ratings make up the average it shows: recent ratings count for more, and every
-          country&apos;s page gives the whole app&apos;s count. So Growth can&apos;t work out how many five-star ratings a higher average takes.
+          Google Play gives recent ratings more weight and only shows a worldwide count
+          <span className="mt-1 block">Growth can&apos;t tell how many ratings of 5 stars you need to reach a goal</span>
         </p>
       </Panel>
     );
@@ -61,7 +61,7 @@ function StoreGoal({ average, count, country }: { average: number | null; count:
 
   const goal = ratingsGoal({ average, count: known, target, days });
   const shown = average !== null ? shownAverage(average) : null;
-  const subject = country ? `Your page in ${country} shows` : 'Your ratings in every country average';
+  const subject = country ? `Your average in ${country} is` : 'Your worldwide average is';
 
   const takeTarget = (text: string) => {
     setTargetText(text);
@@ -83,7 +83,7 @@ function StoreGoal({ average, count, country }: { average: number | null; count:
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor="growth-goal-target" className="text-xs font-normal">
-            Show this average
+            Target rating
           </Label>
           <Input
             id="growth-goal-target"
@@ -99,7 +99,7 @@ function StoreGoal({ average, count, country }: { average: number | null; count:
         </div>
         <div className="space-y-1">
           <Label htmlFor="growth-goal-days" className="text-xs font-normal">
-            Within days
+            Days to reach it
           </Label>
           <Input
             id="growth-goal-days"
@@ -116,25 +116,31 @@ function StoreGoal({ average, count, country }: { average: number | null; count:
       </div>
 
       {goal === null ? (
-        <p className="mt-3 text-xs text-muted-foreground">Refresh to load your ratings first.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Refresh to load the ratings needed for this estimate</p>
       ) : goal.reached ? (
         <p className="mt-3 text-sm font-medium" data-testid="growth-ratings-goal-result">
-          {subject} {formatRating(shown)} already, which is {goal.target.toFixed(1)} or more.
+          {subject} {formatRating(shown)}, so you&apos;ve reached your goal of {goal.target.toFixed(1)}
         </p>
       ) : (
         <div className="mt-3">
           <p className="text-2xl font-semibold leading-none" data-testid="growth-ratings-goal-result">
-            {formatExact(goal.fiveStars)} five-star rating{goal.fiveStars === 1 ? '' : 's'}
+            {formatExact(goal.fiveStars)} new rating{goal.fiveStars === 1 ? '' : 's'} of 5 stars
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {paceText(goal)} for {days === 1 ? '1 day' : `${days} days`}
           </p>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            {known === 0 || average === null
-              ? `${country ? `Your page in ${country} has` : 'Your app has'} no ratings yet, so the first five-star rating makes 5.0.`
-              : `${subject} ${formatRating(shown)} from ${formatExact(known)} rating${known === 1 ? '' : 's'}. To show ${goal.target.toFixed(1)}, the average has to reach ${goal.needed.toFixed(2)}. This counts every new rating as five stars, so it's the fewest it can take.`}
-            {!country ? " Each country's page shows its own average." : ''}
-          </p>
+          <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+            {known === 0 || average === null ? (
+              <p>{country ? `Your page in ${country} has` : 'Your app has'} no ratings yet, so one rating of 5 stars would give you a 5.0</p>
+            ) : (
+              <>
+                <p>{subject} {formatRating(shown)} from {formatExact(known)} rating{known === 1 ? '' : 's'}</p>
+                <p>An average of {goal.needed.toFixed(2)} rounds up to {goal.target.toFixed(1)}</p>
+                <p>You&apos;ll need more ratings if anyone gives fewer than 5 stars</p>
+              </>
+            )}
+            {!country && <p>Each country has its own App Store average</p>}
+          </div>
         </div>
       )}
     </Panel>

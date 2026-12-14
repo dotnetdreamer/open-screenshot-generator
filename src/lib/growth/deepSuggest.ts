@@ -178,7 +178,7 @@ export function startDeepSearch(owner: string, store: GrowthStore, country: stri
   })()
     .catch((error) => {
       console.error('The look a to z failed', error);
-      set(key, { running: false, error: store === 'playstore' ? "Google Play didn't answer. Try again later" : "The App Store didn't answer. Try again later" });
+      set(key, { running: false, error: store === 'playstore' ? "Google Play isn't responding, so try again later" : "The App Store isn't responding, so try again later" });
     })
     .finally(() => {
       if (jobs.get(key) === stop) jobs.delete(key);

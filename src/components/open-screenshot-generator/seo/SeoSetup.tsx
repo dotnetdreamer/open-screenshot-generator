@@ -21,11 +21,11 @@ import { PropertyPicker } from './SeoGoogle';
 import { Card, CardTitle, useSeoView } from './SeoShared';
 
 const APIS: Array<{ id: string; name: string; for: string }> = [
-  { id: 'searchconsole.googleapis.com', name: 'Google Search Console API', for: 'Search' },
+  { id: 'searchconsole.googleapis.com', name: 'Google Search Console API', for: 'Search traffic' },
   { id: 'analyticsdata.googleapis.com', name: 'Google Analytics Data API', for: 'Visitors' },
-  { id: 'analyticsadmin.googleapis.com', name: 'Google Analytics Admin API', for: 'the list of your Analytics properties' },
-  { id: 'pagespeedonline.googleapis.com', name: 'PageSpeed Insights API', for: 'Speed, with your API key' },
-  { id: 'chromeuxreport.googleapis.com', name: 'Chrome UX Report API', for: 'real visitors over six months' },
+  { id: 'analyticsadmin.googleapis.com', name: 'Google Analytics Admin API', for: 'your list of Analytics properties' },
+  { id: 'pagespeedonline.googleapis.com', name: 'PageSpeed Insights API', for: 'Page speed tests' },
+  { id: 'chromeuxreport.googleapis.com', name: 'Chrome UX Report API', for: 'six months of site speed history' },
 ];
 
 export function SeoSetup() {
@@ -46,14 +46,14 @@ function Sites() {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <Card>
-      <CardTitle icon={GlobeIcon} title="Your sites" hint="Sites you make in the Website view show up here on their own." />
+      <CardTitle icon={GlobeIcon} title="Your sites" hint="Sites you create in Website appear here automatically" />
       {state.sites.length > 0 && (
         <ul className="mb-3 divide-y rounded-lg border">
           {state.sites.map((site) => (
             <li key={site.id} className="flex items-center gap-3 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{site.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{site.url || 'Not online yet, checked from the Website view'}</p>
+                <p className="truncate text-xs text-muted-foreground">{site.url || 'Checks use your draft until you publish the site'}</p>
               </div>
               {site.source === 'website' && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">From Website</span>}
               <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" title={`Remove ${site.name} and its results`} aria-label={`Remove ${site.name}`} onClick={() => void forgetSite(site.id)}>
@@ -78,7 +78,7 @@ function Sites() {
           view.goTo('overview');
         }}
       >
-        <Input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="myapp.com" aria-label="A website's address" className="h-9 flex-1" />
+        <Input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="myapp.com" aria-label="Website address" className="h-9 flex-1" />
         <Button type="submit" variant="outline" className="h-9" disabled={!address.trim()}>
           Add and check
         </Button>
@@ -110,39 +110,39 @@ function GoogleKey() {
   const picker = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const active = google.active;
-  const desktopReason = view.desktop ? null : "Needs the desktop app: a web page can't keep a private key safe";
+  const desktopReason = view.desktop ? null : "Use the desktop app to keep your private key on this computer";
   const projectQuery = active?.projectId ? `?project=${encodeURIComponent(active.projectId)}` : '';
   return (
     <Card data-testid="seo-google-key">
       <CardTitle
         icon={KeyRoundIcon}
         title="Google key"
-        hint="For Search and Visitors: a service account key from Google Cloud. It's free, and it stays on this computer."
+        hint="Connect Search traffic and Visitors with a free service account key from Google Cloud"
         actions={
           <InfoTip label="What the key can do">
-            The app asks Google only to read: Search Console and Analytics numbers, never changes. The key works only for the sites whose owners add its email as a user, which you do yourself.
+            The app keeps the key on this computer and only reads reports for sites you share with the service account
           </InfoTip>
         }
       />
       {active ? (
         <div className="space-y-3">
           <div className="rounded-lg border border-[hsl(var(--growth-good))]/30 bg-[hsl(var(--growth-good))]/5 p-3">
-            <p className="text-sm font-medium">{active.from === 'growth' ? "Using Growth's Google Play key" : 'Using the key you added'}</p>
+            <p className="text-sm font-medium">{active.from === 'growth' ? "Using your Google Play key from Growth" : 'Using the key you added'}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="break-all font-mono text-xs">{active.email}</span>
-              <CopyButton text={active.email} label="Copy the email" />
+              <CopyButton text={active.email} label="Copy email address" />
             </div>
           </div>
           <div className="space-y-2 text-sm">
-            <p className="font-medium">Then give the key's email access</p>
+            <p className="font-medium">Give this email address access to your site</p>
             <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
               <li>
-                In <button type="button" className="text-foreground underline underline-offset-2" onClick={() => void openExternal('https://search.google.com/search-console/users')}>Search Console</button>, open your site, then Settings, Users and permissions, Add user. Paste the email and pick Full.
+                In <button type="button" className="text-foreground underline underline-offset-2" onClick={() => void openExternal('https://search.google.com/search-console/users')}>Search Console</button>, select your site, open Settings → Users and permissions → Add user, paste the email address and choose Full
               </li>
               <li>
-                In <button type="button" className="text-foreground underline underline-offset-2" onClick={() => void openExternal('https://analytics.google.com/analytics/web/')}>Google Analytics</button>, open Admin, then Property access management, then the plus button. Paste the email and pick Viewer.
+                In <button type="button" className="text-foreground underline underline-offset-2" onClick={() => void openExternal('https://analytics.google.com/analytics/web/')}>Google Analytics</button>, open Admin → Property access management, select the plus button, paste the email address and choose Viewer
               </li>
-              <li>Turn on these Google APIs in the key&apos;s project:</li>
+              <li>Turn on these APIs in the Google Cloud project where you created the key</li>
             </ol>
             <ul className="space-y-1 pl-5">
               {APIS.map((api) => (
@@ -168,7 +168,7 @@ function GoogleKey() {
         </div>
       ) : (
         <div className="space-y-2">
-          <Choice title="Set up with Ask AI" when="Choose this if you don't have a key yet. Ask AI opens Google Cloud next to the chat and walks you through it. You sign in and say yes to each step." disabledReason={view.setUpGoogleWithAi ? null : desktopReason}>
+          <Choice title="Set up with Ask AI" when="Ask AI helps you create a key in Google Cloud while you sign in and approve each step" disabledReason={view.setUpGoogleWithAi ? null : desktopReason}>
             <Gated reason={view.setUpGoogleWithAi ? null : desktopReason}>
               <Button size="sm" className="h-8 bg-[hsl(var(--seo-accent))] text-white hover:bg-[hsl(var(--seo-accent))]/90 dark:text-background" onClick={() => view.setUpGoogleWithAi?.()}>
                 <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />
@@ -176,18 +176,18 @@ function GoogleKey() {
               </Button>
             </Gated>
           </Choice>
-          <Choice title="Use the key from Growth" when="Choose this if you set up Google Play in Growth. The same key works once you give its email access." disabledReason={!google.growthKey ? 'Growth has no Google Play key yet' : desktopReason}>
-            <Gated reason={!google.growthKey ? 'Growth has no Google Play key yet' : desktopReason}>
+          <Choice title="Use your Google Play key" when="Give the email address for your Google Play key access to Search Console and Analytics" disabledReason={!google.growthKey ? 'No Google Play key saved in Growth' : desktopReason}>
+            <Gated reason={!google.growthKey ? 'No Google Play key saved in Growth' : desktopReason}>
               <Button size="sm" variant="outline" className="h-8" onClick={() => setSeoGoogle({ useGrowthKey: true })}>
-                Use it
+                Use this key
               </Button>
             </Gated>
           </Choice>
-          <Choice title="Add a key file" when="Choose this if you already made a service account key in Google Cloud. Pick its .json file." disabledReason={desktopReason}>
+          <Choice title="Add a key file" when="Choose the JSON file you downloaded when you created a service account key in Google Cloud" disabledReason={desktopReason}>
             <Gated reason={desktopReason}>
               <Button size="sm" variant="outline" className="h-8" onClick={() => picker.current?.click()}>
                 <UploadIcon className="mr-1.5 h-3.5 w-3.5" />
-                Pick the file
+                Choose file
               </Button>
             </Gated>
             <input
@@ -229,10 +229,10 @@ function ApiKey() {
       <CardTitle
         icon={KeyRoundIcon}
         title="Google API key"
-        hint="For Speed: Google's PageSpeed only answers with one. It also shows real visitors over six months."
+        hint="Use this free key to test page speed and see six months of results from Chrome visitors"
         actions={
           <InfoTip label="How to get an API key">
-            In Google Cloud, open APIs and Services, then Credentials, then Create credentials, then API key. Restrict it to the PageSpeed Insights API and the Chrome UX Report API. It's free. Ask AI can make it with you too.
+            In Google Cloud, go to APIs &amp; Services → Credentials → Create credentials → API key, then restrict the key to the PageSpeed Insights API and Chrome UX Report API
           </InfoTip>
         }
       />
@@ -241,7 +241,7 @@ function ApiKey() {
           <span className="font-mono text-xs">{`${google.apiKey.slice(0, 6)}...${google.apiKey.slice(-4)}`}</span>
           <span className="text-xs text-[hsl(var(--growth-good))]">Saved</span>
           <Button variant="ghost" size="sm" className="ml-auto h-8 text-muted-foreground" onClick={() => setSeoGoogle({ apiKey: null })}>
-            Remove it
+            Remove key
           </Button>
         </div>
       ) : (
@@ -250,7 +250,7 @@ function ApiKey() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!isGoogleApiKey(value)) {
-              setProblem('That doesn\'t look like a Google API key. It starts with "AIza" and has 39 characters');
+              setProblem('Enter a Google API key with 39 characters starting with "AIza"');
               return;
             }
             setProblem(null);
@@ -258,7 +258,7 @@ function ApiKey() {
             setValue('');
           }}
         >
-          <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="AIza..." aria-label="Google API key" className="h-9 flex-1 font-mono" autoComplete="off" spellCheck={false} />
+          <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Paste your Google API key" aria-label="Google API key" className="h-9 flex-1 font-mono" autoComplete="off" spellCheck={false} />
           <Button type="submit" variant="outline" className="h-9" disabled={!value.trim()}>
             Save
           </Button>
@@ -283,18 +283,18 @@ function Knowledge() {
       <CardTitle
         icon={BookOpenIcon}
         title="Where the advice comes from"
-        hint="The checks and the AI's SEO notes come from claude-seo, an open source SEO toolkit. The notes download from GitHub when SEO opens, so they stay up to date without an app update."
+        hint="When you open SEO, the app checks GitHub for updates to the guides used for site checks and AI suggestions"
       />
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <button type="button" className="inline-flex items-center gap-1 text-foreground underline underline-offset-2" onClick={() => void openExternal(SEO_REPO_URL)}>
-          claude-seo on GitHub
+          View the SEO toolkit on GitHub
           <ExternalLinkIcon className="h-3 w-3" />
         </button>
         <span>
           {files ? `${files} files kept on this computer` : 'Not downloaded yet'}
           {knowledge.checkedAt ? `, checked ${formatAgo(knowledge.checkedAt)}` : ''}
         </span>
-        {problem && <span className="text-[hsl(var(--rules-medium))]">{problem.kind === 'offline' ? "Couldn't reach GitHub" : problem.kind === 'limited' ? 'GitHub asked to wait a bit' : "Couldn't use the update"}</span>}
+        {problem && <span className="text-[hsl(var(--rules-medium))]">{problem.kind === 'offline' ? "Couldn't reach GitHub" : problem.kind === 'limited' ? 'GitHub has paused downloads for now' : "Couldn't use the update"}</span>}
         <Button variant="ghost" size="sm" className="ml-auto h-7 gap-1.5 text-xs" disabled={knowledge.checking} onClick={() => void checkSeoKnowledge({ force: true })}>
           {knowledge.checking ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : <RefreshCwIcon className="h-3.5 w-3.5" />}
           Check for updates

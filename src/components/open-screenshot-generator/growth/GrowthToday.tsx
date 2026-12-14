@@ -410,7 +410,7 @@ export function GrowthToday() {
           <AppsTable apps={apps} meta={meta} total={figures.downloads.value} loaded={loaded} noApps={noApps} />
           <Countries apps={apps} meta={meta} />
         </div>
-        <aside className="grid content-start gap-4 md:grid-cols-2 min-[1400px]:grid-cols-1" aria-label="To do, what's new and milestones">
+        <aside className="grid content-start gap-4 md:grid-cols-2 min-[1400px]:grid-cols-1" aria-label="Tasks, updates and milestones">
           <TodoList todos={todos} meta={meta} loaded={loaded} noApps={noApps} onShown={onTodoShown} />
           <Activity items={activity} meta={meta} since={since} onShown={onActivityShown} />
           <Milestones milestones={milestones} meta={meta} />
@@ -482,8 +482,8 @@ function Hero({
             <div className="mt-2 max-w-2xl space-y-3">
               <p className="text-sm text-muted-foreground">
                 {!desktop
-                  ? 'Today shows every app you have on the App Store and Google Play in one place. Growth reads the stores in the desktop app.'
-                  : view.blocked.app ?? 'Connect your App Store or Google Play account to see every app here.'}
+                  ? 'Open the desktop app to see downloads, ratings and reviews for all your apps'
+                  : view.blocked.app ?? 'Connect the App Store or Google Play to see your apps here'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {mounted && !desktop ? (
@@ -519,7 +519,7 @@ function Hero({
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Refresh your apps to see how they're doing.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Refresh to see your latest downloads and reviews</p>
           )}
         </div>
         {!noApps && (
@@ -542,14 +542,14 @@ function Hero({
                 {rangeText}
                 {!shared && (
                   <InfoTip label="Why the dates differ">
-                    <p>Each app counts its own last days, the same days its Overview shows.</p>
-                    <p>Google Play's numbers arrive a few days after the App Store's, so a Google Play app's days end earlier.</p>
+                    <p>Each app uses the latest dates available, as shown in Overview</p>
+                    <p>Google Play reports usually arrive a few days later than App Store reports</p>
                   </InfoTip>
                 )}
               </p>
             )}
             {never > 0 && never < apps.length && (
-              <p className="text-xs text-muted-foreground">{never === 1 ? '1 app is waiting for its first refresh' : `${never} apps are waiting for their first refresh`}</p>
+              <p className="text-xs text-muted-foreground">{never === 1 ? '1 app needs its first refresh' : `${never} apps need their first refresh`}</p>
             )}
             {summary && <CopySummary text={summary} />}
           </div>
@@ -573,7 +573,7 @@ function CopySummary({ text }: { text: string }) {
     window.setTimeout(() => setState('idle'), 1800);
   };
   return (
-    <Button size="sm" variant="ghost" className="-mr-2 h-7 px-2 text-xs text-muted-foreground" onClick={() => void copy()} title="Copy these numbers as text, to paste into a chat or a post">
+    <Button size="sm" variant="ghost" className="-mr-2 h-7 px-2 text-xs text-muted-foreground" onClick={() => void copy()} title="Copy the summary as plain text">
       {state === 'copied' ? <CheckIcon className="mr-1 h-3.5 w-3.5" /> : <CopyIcon className="mr-1 h-3.5 w-3.5" />}
       {state === 'copied' ? 'Copied' : state === 'failed' ? "Couldn't copy" : 'Copy summary'}
     </Button>
@@ -609,16 +609,16 @@ function BriefText({ line }: { line: BriefLine }) {
 // --- the tiles ---------------------------------------------------------------------------------
 
 const TILE_HINTS: Record<StudioFigure['metric'], { label: string; hint: string }> = {
-  downloads: { label: 'New downloads', hint: 'People who downloaded one of your apps for the first time, on the App Store and Google Play.' },
+  downloads: { label: 'New downloads', hint: 'First downloads of each app across both stores' },
   pageViews: {
     label: 'Page visits',
-    hint: "How often people opened your apps' store pages. App Store Connect calls them Product Page Views, Play Console calls them store listing visitors.",
+    hint: "Apple counts visits to your app pages and Google counts visitors",
   },
   rate: {
-    label: 'Download rate',
-    hint: "How many of the people who opened one of your store pages then downloaded the app. Your screenshots change this number more than anything else on the page.",
+    label: 'Page download rate',
+    hint: "Downloads from your store pages divided by the number of people who visited them",
   },
-  proceeds: { label: 'Earnings', hint: "What Apple pays you, after Apple's fee. Google Play's earnings aren't in Growth yet." },
+  proceeds: { label: 'Earnings', hint: "App Store earnings after Apple takes its fee, excluding Google Play" },
 };
 
 function Tiles({
@@ -691,8 +691,11 @@ function Tiles({
         <div className="flex items-center gap-1">
           <p className="truncate text-xs font-medium text-muted-foreground">Rating</p>
           <InfoTip label="About the rating">
-            <p>Every app's star rating together, each counted by how many ratings it has.</p>
-            <p>Google's report files give a Google Play app's average without a count. With such an app in the list, the number is the plain average of your apps' ratings.</p>
+            <p>
+              {rating.weighted
+                ? 'Each individual rating counts equally, so apps with more ratings have more influence on the average'
+                : 'Each app counts equally when a store supplies an average without the number of ratings'}
+            </p>
           </InfoTip>
         </div>
         <p className="mt-1.5 flex items-baseline gap-2 text-[26px] font-semibold leading-none tracking-tight">
@@ -726,13 +729,13 @@ function Tiles({
         className="flex min-w-0 flex-col rounded-xl border bg-card p-4 text-left transition-colors enabled:hover:bg-muted/40 disabled:cursor-default"
         disabled={!mostWaiting || mostWaiting.waiting === 0}
         onClick={() => mostWaiting && view.openApp(mostWaiting.app.id, 'reviews', { reviewUnanswered: true })}
-        title={mostWaiting && mostWaiting.waiting > 0 ? `Open the reviews of ${mostWaiting.app.name} that wait for a reply` : undefined}
+        title={mostWaiting && mostWaiting.waiting > 0 ? `See unanswered reviews for ${mostWaiting.app.name}` : undefined}
         data-testid="growth-today-tile-reviews"
       >
-        <p className="truncate text-xs font-medium text-muted-foreground">Reviews to answer</p>
+        <p className="truncate text-xs font-medium text-muted-foreground">Unanswered reviews</p>
         <p className="mt-1.5 text-[26px] font-semibold leading-none tracking-tight">{formatCount(waiting)}</p>
         <p className="mt-2 text-[11px] text-muted-foreground">
-          {waiting === 0 ? 'Every review has an answer' : oldest ? `The oldest came in ${formatDay(oldest.slice(0, 10))}` : 'Waiting for a reply'}
+          {waiting === 0 ? 'No reviews waiting' : oldest ? `Oldest review from ${formatDay(oldest.slice(0, 10))}` : 'Waiting for a reply'}
         </p>
         <div className="mt-auto pt-3">
           {waitingParts.length > 0 ? (
@@ -784,10 +787,10 @@ function Impacts({ impacts, meta }: { impacts: StudioImpact[]; meta: Map<string,
     <Panel className="rounded-xl" data-testid="growth-today-screenshots">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <ImagesIcon className="h-4 w-4 text-[hsl(var(--growth-highlight))]" />
-        <h3 className="text-sm font-semibold">Did your new screenshots work?</h3>
-        <InfoTip label="How the screenshots are measured">
-          <p>Growth compares the 14 days before the new screenshots went live with the days after.</p>
-          <p>A sale, a feature or the time of year can move the numbers too, so the result says what changed, not why.</p>
+        <h3 className="text-sm font-semibold">What changed after the screenshot update?</h3>
+        <InfoTip label="How the comparison works">
+          <p>Compare the 14 days before the new screenshots appeared in the store with up to 14 days after</p>
+          <p>A sale, a store feature or the time of year can also affect downloads</p>
         </InfoTip>
       </div>
       <div className={cn('grid gap-3', impacts.length > 1 && 'sm:grid-cols-2 xl:grid-cols-3')}>
@@ -836,7 +839,7 @@ function ImpactCard({ entry, app, wide }: { entry: StudioImpact; app: AppMeta | 
   );
   const numbers =
     impact.verdict === 'not-live' ? (
-      <p className="text-xs text-muted-foreground">Growth starts comparing on the day people see the new screenshots.</p>
+      <p className="text-xs text-muted-foreground">The comparison starts when the screenshots appear in the store</p>
     ) : (
       <div className={cn('flex flex-wrap items-end', wide ? 'gap-x-5 gap-y-2' : 'gap-2')}>
         <span>
@@ -1003,7 +1006,7 @@ function Columns({
             {label} {weekly ? 'by week' : 'by day'}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Each color is one app.{metric === 'proceeds' && currency ? ` Earnings in ${currency} only.` : ''}
+            Each color represents one app{metric === 'proceeds' && currency ? ` · Earnings in ${currency} only` : ''}
           </p>
         </div>
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-0.5" role="radiogroup" aria-label="What the columns show">
@@ -1028,7 +1031,7 @@ function Columns({
       {!hasNumbers ? (
         <div className="flex h-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-center">
           <p className="text-sm font-medium">No numbers yet</p>
-          <p className="max-w-sm text-xs text-muted-foreground">The columns fill in after your apps' first refresh. Sales and Trends arrives in a few minutes, App Analytics in a day or two.</p>
+          <p className="max-w-sm text-xs text-muted-foreground">This chart compares your apps once your store sends the first reports</p>
         </div>
       ) : (
         <>
@@ -1067,9 +1070,9 @@ function Columns({
               );
             })}
             <span className="ml-auto flex items-center gap-3">
-              {incomplete && <span className="text-[11px] text-muted-foreground">Lighter columns: some apps' numbers aren't in yet</span>}
+              {incomplete && <span className="text-[11px] text-muted-foreground">Lighter columns show days with missing data for some apps</span>}
               <button type="button" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" aria-expanded={table} onClick={() => setTable((value) => !value)}>
-                {table ? 'Hide the numbers' : 'Show the numbers'}
+                {table ? 'Hide table' : 'Show table'}
                 <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', table && 'rotate-180')} />
               </button>
             </span>
@@ -1127,11 +1130,11 @@ function AppsTable({ apps, meta, total, loaded, noApps }: { apps: StudioApp[]; m
       <div className="flex flex-wrap items-end justify-between gap-2 px-4 pb-2 pt-4">
         <div>
           <h3 className="text-sm font-semibold">Your apps</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">New downloads, rating and what's waiting, app by app. Open an app for everything about it.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Select an app to see its downloads, ratings and reviews</p>
         </div>
       </div>
       {noApps ? (
-        <p className="px-4 pb-4 text-xs text-muted-foreground">Your apps show here once Growth is connected to the App Store or Google Play.</p>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">Connect the App Store or Google Play to see your apps</p>
       ) : !loaded && rows.length === 0 ? (
         <p className="flex items-center gap-2 px-4 pb-4 text-xs text-muted-foreground">
           <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
@@ -1193,7 +1196,7 @@ function AppRow({ entry, meta, total }: { entry: StudioApp; meta: Map<string, Ap
                     ? 'No numbers from the store yet'
                     : 'Not refreshed yet'
                   : entry.leftOut === 'old-numbers' && entry.through
-                    ? `Numbers stop ${formatDay(entry.through)}, left out of the totals`
+                    ? `Excluded from totals because the last report was on ${formatDay(entry.through)}`
                     : entry.data.lastSync
                       ? `Updated ${formatAgo(entry.data.lastSync)}`
                       : ''}
@@ -1282,7 +1285,7 @@ function Countries({ apps, meta }: { apps: StudioApp[]; meta: Map<string, AppMet
         <div>
           <h3 className="text-sm font-semibold">Where new downloads come from</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {countries.length > 0 ? `${plural(countries.length, 'country', 'countries')}, every app together` : 'Countries show up after the first downloads'}
+            {countries.length > 0 ? `${plural(countries.length, 'country', 'countries')} across all apps` : 'Waiting for the first downloads'}
           </p>
         </div>
         <MapKey />
@@ -1291,7 +1294,7 @@ function Countries({ apps, meta }: { apps: StudioApp[]; meta: Map<string, AppMet
         <DownloadsMap countries={countries} shadeOf={shadeOf} hovered={hovered} onHover={setHovered} apps={meta} />
         <div className="min-w-0">
           {countries.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No downloads by country yet.</p>
+            <p className="text-xs text-muted-foreground">No downloads by country yet</p>
           ) : (
             <ul className="space-y-1" onPointerLeave={() => setHovered(null)}>
               {list.map((row) => (
@@ -1374,16 +1377,16 @@ function useRunAction() {
 }
 
 const ACTION_LABEL: Record<StudioAction['kind'], string> = {
-  reviews: 'Answer',
+  reviews: 'Reply',
   listing: 'Fix',
-  markets: 'See',
-  timeline: 'See',
+  markets: 'Countries',
+  timeline: 'Timeline',
   localize: 'Translate',
   publish: 'Upload',
   ask: 'Ask AI',
   refresh: 'Refresh',
   setup: 'Setup',
-  health: 'See',
+  health: 'View crashes',
 };
 
 const TONE_DOT: Record<InsightTone, string | null> = {
@@ -1432,14 +1435,14 @@ function TodoList({
   return (
     <Panel className="rounded-xl" data-testid="growth-today-todo">
       <div className="mb-3 flex items-center gap-2">
-        <h3 className="text-sm font-semibold">To do</h3>
-        <InfoTip label="Where the to-do list comes from">
-          <p>Growth writes most of this list from your apps: reviews waiting for a reply, problems on a store page, numbers that moved, crashes and setup left to finish. Those go away by themselves once they're done.</p>
-          <p>Add your own to-dos too, with a day they're due. They stay on this computer.</p>
+        <h3 className="text-sm font-semibold">Tasks</h3>
+        <InfoTip label="How tasks work">
+          <p>Growth flags unanswered reviews, store page issues, changes in downloads, crashes and unfinished setup</p>
+          <p>Suggested tasks disappear once resolved, and you can save your own tasks with due dates on this computer</p>
         </InfoTip>
         <Button size="sm" variant="ghost" className="ml-auto h-7 px-2 text-xs" onClick={() => setAdding((value) => !value)} aria-expanded={adding}>
           <PlusIcon className="mr-1 h-3.5 w-3.5" />
-          Add a to-do
+          Add task
         </Button>
       </div>
 
@@ -1460,11 +1463,11 @@ function TodoList({
 
       {rows.length === 0 ? (
         noApps ? (
-          <p className="text-xs text-muted-foreground">Things to do for your apps show up here.</p>
+          <p className="text-xs text-muted-foreground">Add a task or connect a store to see suggestions</p>
         ) : loaded ? (
           <div className="flex items-center gap-2 rounded-lg bg-[hsl(var(--growth-good))]/5 px-3 py-3 text-xs">
             <CheckCircle2Icon className="h-4 w-4 shrink-0 text-[hsl(var(--growth-good))]" />
-            Nothing to do right now. Nice work.
+            No open tasks
           </div>
         ) : (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1490,7 +1493,7 @@ function TodoList({
                   <span className="block text-sm font-medium leading-snug">{todo.title}</span>
                   <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground/70">{app?.name}</span>
-                    {todo.detail ? `. ${todo.detail}` : ''}
+                    {todo.detail ? ` · ${todo.detail}` : ''}
                   </span>
                 </span>
                 <Gated reason={reason}>
@@ -1527,7 +1530,7 @@ function OwnTodo({ todo, app, day }: { todo: ManualTodo; app: AppMeta | undefine
         type="button"
         role="checkbox"
         aria-checked={done}
-        aria-label={done ? `Not done yet: ${todo.title}` : `Done: ${todo.title}`}
+        aria-label={done ? `Reopen "${todo.title}"` : `Mark "${todo.title}" as done`}
         onClick={toggle}
         className={cn(
           'mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors',
@@ -1556,7 +1559,7 @@ function OwnTodo({ todo, app, day }: { todo: ManualTodo; app: AppMeta | undefine
               {due.text}
             </span>
           )}
-          {!app && !due && !done && <span>Your own to-do</span>}
+          {!app && !due && !done && <span>Your task</span>}
           {done && <span>Done</span>}
         </span>
       </span>
@@ -1564,7 +1567,7 @@ function OwnTodo({ todo, app, day }: { todo: ManualTodo; app: AppMeta | undefine
         type="button"
         onClick={remove}
         className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-        aria-label={`Remove the to-do: ${todo.title}`}
+        aria-label={`Remove "${todo.title}"`}
         title="Remove"
         data-touch-reveal
       >
@@ -1607,13 +1610,13 @@ function AddTodo({ meta, onDone }: { meta: Map<string, AppMeta>; onDone: () => v
         onKeyDown={(event) => {
           if (event.key === 'Escape') onDone();
         }}
-        placeholder="What needs doing?"
-        aria-label="What needs doing"
+        placeholder="What do you need to do?"
+        aria-label="Task name"
         className="h-8 bg-card text-sm"
       />
       <div className="flex flex-wrap items-center gap-2">
         <Select value={appId} onValueChange={setAppId}>
-          <SelectTrigger className="h-8 w-[150px] bg-card text-xs" aria-label="Which app">
+          <SelectTrigger className="h-8 w-[150px] bg-card text-xs" aria-label="App">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -1627,7 +1630,7 @@ function AddTodo({ meta, onDone }: { meta: Map<string, AppMeta>; onDone: () => v
             ))}
           </SelectContent>
         </Select>
-        <Input type="date" value={due} onChange={(event) => setDue(event.target.value)} aria-label="Due on" className="h-8 w-[140px] bg-card text-xs" />
+        <Input type="date" value={due} onChange={(event) => setDue(event.target.value)} aria-label="Due date" className="h-8 w-[140px] bg-card text-xs" />
         <span className="ml-auto flex gap-1.5">
           <Button type="button" size="sm" variant="ghost" className="h-8 px-2.5 text-xs" onClick={onDone}>
             Cancel
@@ -1680,12 +1683,12 @@ function Activity({
         <h3 className="text-sm font-semibold">What's new</h3>
         {fresh > 0 && since !== 0 && (
           <span className="rounded-full bg-[hsl(var(--growth-series))]/12 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--growth-series))]">
-            {fresh} since your last look
+            {fresh} since your last visit
           </span>
         )}
       </div>
       {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">New reviews, releases, uploads and round numbers from the last few weeks show up here.</p>
+        <p className="text-xs text-muted-foreground">No recent reviews, releases, uploads or milestones</p>
       ) : (
         <ol className="relative space-y-0.5">
           {shown.map((item) => {
@@ -1715,7 +1718,7 @@ function Activity({
                       <span className="min-w-0 flex-1 text-sm leading-snug">
                         <span className="line-clamp-2 font-medium">{item.title}</span>
                       </span>
-                      {isNew && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[hsl(var(--growth-series))]" title="New since your last look" />}
+                      {isNew && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[hsl(var(--growth-series))]" title="New since your last visit" />}
                     </span>
                     {item.stars !== undefined && item.kind === 'review' && (
                       <span className="mt-0.5 block">
@@ -1751,7 +1754,7 @@ function paceWords(milestone: Milestone): string {
   const words = MILESTONE_WORDS[milestone.kind];
   if (milestone.daysLeft !== null) return `${roughDays(milestone.daysLeft)} to go at this pace`;
   if (milestone.perDay && milestone.perDay > 0) return 'More than two years away at this pace';
-  if (milestone.kind === 'ratings' && milestone.perDay === null) return 'Growth needs a week of ratings to guess when';
+  if (milestone.kind === 'ratings' && milestone.perDay === null) return 'A week of ratings is needed for an estimate';
   return `No new ${words.many} lately`;
 }
 
@@ -1765,13 +1768,13 @@ function Milestones({ milestones, meta }: { milestones: Milestone[]; meta: Map<s
       <div className="mb-3 flex items-center gap-2">
         <TrophyIcon className="h-4 w-4 text-amber-500" />
         <h3 className="text-sm font-semibold">Milestones</h3>
-        <InfoTip label="How the guess works">
-          <p>The next round number for each app, and when it'll get there if the last four weeks keep their pace.</p>
-          <p>Downloads count from the first day Growth has numbers for.</p>
+        <InfoTip label="How we estimate dates">
+          <p>Estimates use the average daily change over the past four weeks</p>
+          <p>Download totals start with the earliest report on this computer</p>
         </InfoTip>
       </div>
       {milestones.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Round numbers for downloads, ratings and reviews show up after the first refresh.</p>
+        <p className="text-xs text-muted-foreground">Your next milestones will appear here as you get downloads, ratings and reviews</p>
       ) : (
         <ul className="space-y-3.5">
           {shown.map((milestone) => {

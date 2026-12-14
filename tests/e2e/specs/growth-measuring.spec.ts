@@ -109,7 +109,7 @@ function namedApp() {
 
 async function openCharts(page: Page) {
   const view = await openGrowth(page);
-  await section(view, 'Charts').click();
+  await section(view, 'Top charts').click();
   return view.getByTestId('growth-charts');
 }
 
@@ -165,7 +165,7 @@ test.describe('growth charts on the web', () => {
     await charts.getByRole('group', { name: 'Store' }).getByRole('button', { name: 'Google Play' }).click();
     await expect(charts.getByText('Google Play charts need the desktop app').first()).toBeVisible();
     await expect(gateOf(charts.getByRole('button', { name: 'Check now' }))).toHaveAttribute('data-gated-reason', 'Google Play charts need the desktop app');
-    await expect(charts.getByTestId('growth-chart-other-store')).toHaveText("Your app is on the App Store, so this Google Play chart can't list it.");
+    await expect(charts.getByTestId('growth-chart-other-store')).toHaveText("Switch to the App Store to see how your app ranks");
   });
 
   test("a chart Growth can't read says so, and Try again loads it once Apple sends it", async ({ app, page }) => {
@@ -175,12 +175,12 @@ test.describe('growth charts on the web', () => {
     const charts = await openCharts(page);
     const alert = charts.getByRole('alert');
     await expect(alert).toContainText("This chart didn't load");
-    await expect(alert).toContainText("The App Store sent this chart in a form Growth can't read yet");
+    await expect(alert).toContainText("Growth couldn't read the App Store rankings");
     broken = false;
     await alert.getByRole('button', { name: 'Try again' }).click();
     await expect(charts.getByTestId('growth-chart-list').locator('[data-chart-app]')).toHaveCount(2);
     // No app of the user's here, and the screen says where to name one.
-    await expect(charts.getByText('Name your app on Competitors to see where it ranks in its charts.')).toBeVisible();
+    await expect(charts.getByText('Choose your app in Competitors to see its rankings')).toBeVisible();
   });
 });
 
@@ -235,7 +235,7 @@ test.describe('growth charts in the desktop app', () => {
 
     const charts = await openCharts(page);
     await expect(charts.getByRole('button', { name: /^Top free board games in Germany/ })).toBeVisible({ timeout: 30_000 });
-    await expect(charts).not.toContainText("Growth doesn't know your app's Google Play category yet");
+    await expect(charts).not.toContainText("Until Growth finds your Google Play category");
   });
 
   test("a Google Play app's own charts come from its page when nothing is on Competitors yet", async ({ app, page }) => {
@@ -266,7 +266,7 @@ test.describe('growth charts in the desktop app', () => {
 
     const charts = await openCharts(page);
     await expect(charts.getByRole('button', { name: /^Top free board games in United States/ })).toBeVisible({ timeout: 30_000 });
-    await expect(charts).not.toContainText("Growth doesn't know your app's Google Play category yet");
+    await expect(charts).not.toContainText("Until Growth finds your Google Play category");
     const asked = await page.evaluate(() =>
       ((window as unknown as { __E2E_TAURI__: { httpRequests: Array<{ url: string }> } }).__E2E_TAURI__.httpRequests).map((request) => request.url)
     );
@@ -395,14 +395,14 @@ test.describe('growth measuring on a connected account', () => {
     const card = view.getByTestId('growth-featuring');
     await expect(card.locator('[data-readiness]')).toHaveCount(8);
     await expect(card.locator('[data-readiness="nominations"]')).toHaveAttribute('data-readiness-state', 'pass');
-    await expect(card.locator('[data-readiness="nominations"]')).toContainText('Submitted: "Spring update", app update for');
+    await expect(card.locator('[data-readiness="nominations"]')).toContainText('You submitted "Spring update" (app update) for');
     await expect(card.locator('[data-readiness="events"]')).toHaveAttribute('data-readiness-state', 'pass');
-    await expect(card.locator('[data-readiness="events"]')).toContainText('1 event on your page now: "Streak week"');
+    await expect(card.locator('[data-readiness="events"]')).toContainText('"Streak week" is on your page now');
     await expect(card.locator('[data-readiness="promo"]')).toHaveAttribute('data-readiness-state', 'work');
-    await expect(card.locator('[data-readiness="promo"]')).toContainText('1 of 2 languages has none: German');
+    await expect(card.locator('[data-readiness="promo"]')).toContainText('You can add promotional text for German (1 of 2 languages) at any time');
     // Version 2.4 is live with English and German; version 2.5 is still being prepared.
-    await expect(card.locator('[data-readiness="screenshots"]')).toContainText('4 in English. Version 2.5 has 6 when it comes out');
-    await expect(card.locator('[data-readiness="languages"]')).toContainText('Your page is in 2 languages: English, German. Growth counts 5 or more as a pass. Version 2.5 adds');
+    await expect(card.locator('[data-readiness="screenshots"]')).toContainText('4 in English, with 6 in version 2.5');
+    await expect(card.locator('[data-readiness="languages"]')).toContainText('Growth suggests at least 5 languages and you have 2 (English, German), with 2 more in version 2.5');
     await expect(card.locator('[data-readiness="previews"]')).toContainText('2 videos in English');
 
     const requests = await page.evaluate(() =>
@@ -423,8 +423,8 @@ test.describe('growth measuring on a connected account', () => {
     // 19,600 page views and 1,960 Get taps; Growth writes counts from 10,000 up in thousands.
     await expect(base).toContainText('19.6K1,960');
     await expect(base).toContainText('10.0%');
-    await expect(base).toContainText('Baseline');
-    await expect(card.getByRole('columnheader', { name: 'Get tap rate', exact: true })).toHaveAttribute('title', "Get taps out of page views, not App Store Connect's conversion rate");
+    await expect(base).toContainText('Default page');
+    await expect(card.getByRole('columnheader', { name: 'Tap rate', exact: true })).toHaveAttribute('title', "The percentage of page views that led to a tap on Get, Buy or the preorder button");
     const holiday = card.locator('[data-product-page="Holiday"]');
     await expect(holiday).toContainText('9,8001,568');
     await expect(holiday).toContainText('16.0%');
@@ -438,7 +438,7 @@ test.describe('growth measuring on a connected account', () => {
     await section(view, 'Overview').click();
     const card = view.getByTestId('growth-product-pages');
     const thin = card.getByTestId('growth-product-pages-thin');
-    await expect(thin).toContainText(/^Apple's split by page has 4,200 of your [\d.,]+K? page views in these days, too few to compare your pages\. Apple leaves small numbers out/);
+    await expect(thin).toContainText(/^Apple lists the page for 4,200 of your [\d.,]+K? page views, too few to compare pages.*Apple hides small counts/);
     // The sample app's Standard page views, which Growth writes in thousands from 10,000 up.
     const written = (await thin.textContent())?.match(/of your ([\d.,]+)(K?) page views/);
     const standard = Number(written?.[1].replace(/,/g, '')) * (written?.[2] === 'K' ? 1_000 : 1);
@@ -453,7 +453,7 @@ test.describe('growth measuring on a connected account', () => {
     const view = await openGrowth(page);
     await section(view, 'Overview').click();
     const card = view.getByTestId('growth-product-pages');
-    await expect(card.getByTestId('growth-product-pages-thin')).toContainText(/^Apple's split by page has 0 of your [\d.,]+K? page views in these days, too few to compare your pages\./);
+    await expect(card.getByTestId('growth-product-pages-thin')).toContainText(/^Apple lists the page for 0 of your [\d.,]+K? page views, too few to compare pages/);
     await expect(card.locator('[data-product-page]')).toHaveCount(0);
   });
 
@@ -461,11 +461,11 @@ test.describe('growth measuring on a connected account', () => {
     const view = await openGrowth(page);
     await section(view, 'Ratings').click();
     const card = view.getByTestId('growth-ratings-goal');
-    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText(/five-star rating/);
-    await card.getByLabel('Show this average').fill('1');
-    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText('already, which is 1.0 or more');
-    await card.getByLabel('Show this average').fill('5');
-    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText(/five-star ratings/);
+    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText(/new ratings? of 5 stars/);
+    await card.getByLabel('Target rating').fill('1');
+    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText('reached your goal of 1.0');
+    await card.getByLabel('Target rating').fill('5');
+    await expect(card.getByTestId('growth-ratings-goal-result')).toContainText(/new ratings of 5 stars/);
   });
 
   test('an app with no ratings yet needs its first five-star rating, not another refresh', async ({ app, page }) => {
@@ -494,8 +494,8 @@ test.describe('growth measuring on a connected account', () => {
     const view = await openGrowth(page);
     await section(view, 'Ratings').click();
     const card = view.getByTestId('growth-ratings-goal');
-    await expect(card.getByTestId('growth-ratings-goal-result')).toHaveText('1 five-star rating');
-    await expect(card).toContainText('Your app has no ratings yet, so the first five-star rating makes 5.0.');
-    await expect(card).not.toContainText('Refresh to load your ratings first');
+    await expect(card.getByTestId('growth-ratings-goal-result')).toHaveText('1 new rating of 5 stars');
+    await expect(card).toContainText('Your app has no ratings yet, so one rating of 5 stars would give you a 5.0');
+    await expect(card).not.toContainText('Refresh to load the ratings needed for this estimate');
   });
 });

@@ -84,7 +84,7 @@ export function startKeywordIdeas(owner: string, country: string, request: Omit<
         return;
       }
       console.error('The AI keyword ideas failed', error);
-      set(key, { running: false, error: error instanceof Error ? error.message : 'The AI did not answer. Try again' });
+      set(key, { running: false, error: error instanceof Error ? error.message : 'Try asking for keyword suggestions again' });
     })
     .finally(() => {
       if (jobs.get(key) === stop) jobs.delete(key);

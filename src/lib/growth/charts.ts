@@ -264,8 +264,8 @@ export class ChartUnreadable extends Error {
   constructor(store: GrowthStore) {
     super(
       store === 'playstore'
-        ? "Google Play sent this chart in a form Growth can't read yet"
-        : "The App Store sent this chart in a form Growth can't read yet"
+        ? "Growth couldn't read the Google Play rankings"
+        : "Growth couldn't read the App Store rankings"
     );
     this.name = 'ChartUnreadable';
   }
@@ -491,7 +491,7 @@ export async function fetchChart(ref: ChartRef, options: { signal?: AbortSignal;
     throwIfAborted(options.signal);
     if (!response.ok) {
       dropBody(response);
-      throw new Error(`The App Store answered HTTP ${response.status}`);
+      throw new Error(`The App Store could not load this chart (HTTP ${response.status})`);
     }
     let body: unknown;
     try {
@@ -514,7 +514,7 @@ export async function fetchChart(ref: ChartRef, options: { signal?: AbortSignal;
     throwIfAborted(options.signal);
     if (!response.ok) {
       dropBody(response);
-      throw new Error(`Google Play answered HTTP ${response.status}`);
+      throw new Error(`Google Play could not load this chart (HTTP ${response.status})`);
     }
     entries = readPlayChart(await response.text());
   }
@@ -556,7 +556,7 @@ export async function lookupChartFacts(appId: string, country: string, signal?: 
   throwIfAborted(signal);
   if (!response.ok) {
     dropBody(response);
-    throw new Error(`The App Store lookup answered HTTP ${response.status}`);
+    throw new Error(`The App Store could not load your app details (HTTP ${response.status})`);
   }
   return readChartFacts(JSON.parse(await response.text()));
 }

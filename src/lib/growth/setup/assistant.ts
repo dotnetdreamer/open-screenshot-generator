@@ -457,7 +457,11 @@ function saveApple(keyId: string, issuerId: string): boolean {
   if (!file || !env) return false;
   env.saveAppleKey({ issuerId, keyId, privateKey: file.content });
   keyFiles.apple = keyFiles.apple.filter((entry) => entry !== file);
-  add({ kind: 'saved', title: 'App Store Connect API key saved', detail: `Key ID ${keyId}. The key file stays on this computer` });
+  add({
+    kind: 'saved',
+    title: 'App Store Connect API key saved',
+    detail: `Key ID ${keyId} (key file saved on this computer)`,
+  });
   return true;
 }
 
@@ -471,7 +475,7 @@ function savePlay(packageName: string): boolean {
   add({
     kind: 'saved',
     title: 'Google Play key saved',
-    detail: `${email ? `${packageName}, as ${email}` : packageName}. The key file stays on this computer`,
+    detail: `Key file saved on this computer for ${packageName}${email ? ` (${email})` : ''}`,
   });
   return true;
 }
@@ -518,12 +522,12 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
   const here = owner !== null && owner.conversation === conversation && owner.job === goal;
   if (file.kind === 'apple-key') {
     if (!/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(file.content)) {
-      add({ kind: 'notice', tone: 'error', text: `${file.fileName} has no private key in it` });
+      add({ kind: 'notice', tone: 'error', text: `No private key found in ${file.fileName}` });
       return;
     }
     if (!owner) {
       // Nobody can say which setup asked for it, so it's kept nowhere, as a Google key isn't either.
-      add({ kind: 'notice', tone: 'error', text: `${file.fileName} wasn't kept: the app couldn't tell which setup asked for it. Revoke it in App Store Connect and make a new one from this chat` });
+      add({ kind: 'notice', tone: 'error', text: `Growth discarded ${file.fileName} because its source was unclear, so revoke the key in App Store Connect and create a new one here` });
       events.push(`An App Store Connect key file, ${file.fileName}, arrived, but the app couldn't tell which setup asked for it, so it kept nothing. Apple lets a key be downloaded only once: ask the developer to revoke it in App Store Connect and make a new one here.`);
       wake('added a key file', 'apple');
       return;
@@ -538,7 +542,7 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
     if (!here || goal !== 'stores') {
       // Held, not saved: it downloads only once, and saving it is the store conversation's to do.
       heldFiles.add(held);
-      add({ kind: 'key-file', fileName: file.fileName, detail: 'Kept for the App Store setup, not saved yet' });
+      add({ kind: 'key-file', fileName: file.fileName, detail: 'Waiting to save this key in App Store setup' });
       events.push(
         `The key file ${file.fileName} arrived${owner && owner.conversation !== conversation ? ' from an earlier conversation' : ''}. The app keeps it and saves nothing on its own; a conversation about the stores can save it with save_apple_key.`
       );
@@ -557,7 +561,7 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
   } else {
     const email = playEmail(file.content);
     if (!email) {
-      add({ kind: 'notice', tone: 'error', text: `${file.fileName} is not a service account key` });
+      add({ kind: 'notice', tone: 'error', text: `Choose a service account key file from Google Cloud instead of ${file.fileName}` });
       return;
     }
     remember(email);
@@ -569,7 +573,7 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
     }
     if (!owner) {
       // Google Play's or SEO's, nobody can say, so it is saved nowhere and kept nowhere.
-      add({ kind: 'notice', tone: 'error', text: `${file.fileName} wasn't saved: the app couldn't tell which setup it was made for. Make the key again from that setup` });
+      add({ kind: 'notice', tone: 'error', text: `Growth couldn't tell where to save ${file.fileName}, so create the key again from the setup you're using` });
       events.push(`A service account key file arrived for ${email}, but the app couldn't tell which setup asked for it, so it saved nothing and kept nothing. Ask the developer to make the key again from the setup that needs it.`);
       wake('added a key file', 'play');
       return;
@@ -579,7 +583,7 @@ export function addKeyFile(file: CaughtKeyFile, from: 'browser' | 'user' = 'brow
     if (!here) {
       // The store setup's key, from an earlier conversation or during the SEO job: kept, not saved.
       heldFiles.add(held);
-      add({ kind: 'key-file', fileName: file.fileName, detail: `${email}. Not saved yet` });
+      add({ kind: 'key-file', fileName: file.fileName, detail: `Waiting to save the key for ${email}` });
       events.push(
         goal === 'seo'
           ? `A service account key file arrived for ${email} from the store setup. This job doesn't save Google Play keys, so the app keeps it unsaved.`
@@ -930,7 +934,7 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
     }
     case 'wait': {
       const lastSay = [...snapshot.items].reverse().find((item) => item.kind === 'assistant') as Extract<ChatItem, { kind: 'assistant' }> | undefined;
-      const id = add({ kind: 'waiting', text: action.for || lastSay?.text || 'Your turn in the browser', state: 'waiting' });
+      const id = add({ kind: 'waiting', text: action.for || lastSay?.text || 'Complete this step in the browser', state: 'waiting' });
       publish({ phase: 'waiting' });
       try {
         const what = await waitForUser(id, signal);
@@ -993,7 +997,7 @@ async function performOne(action: AssistantAction, signal: AbortSignal): Promise
       if (!valid.reportsUri(value)) return failed(`save_reports_uri: "${value}" is not the report files' Cloud Storage URI, which starts with gs://pubsite_prod_.`);
       if (!seenIn(value, seen)) return failed('save_reports_uri: that URI is not on any page you read or in what the page copied.');
       current.saveReportsUri(value);
-      add({ kind: 'saved', title: 'Report files saved', detail: value });
+      add({ kind: 'saved', title: 'Report location saved', detail: value });
       events.push(`save_reports_uri: saved ${value}`);
       return 'continue';
     }
@@ -1136,7 +1140,7 @@ async function run(): Promise<void> {
         emptyRounds = 0;
       }
       if (budget <= 0) {
-        add({ kind: 'notice', tone: 'info', text: 'That was a lot of steps in one go. Say "keep going" to carry on' });
+        add({ kind: 'notice', tone: 'info', text: 'Type "keep going" to let the assistant continue' });
       }
     }
   } catch (error) {
@@ -1144,7 +1148,7 @@ async function run(): Promise<void> {
       add({ kind: 'notice', tone: 'info', text: 'Stopped' });
     } else {
       console.error('The Growth assistant failed', error);
-      add({ kind: 'notice', tone: 'error', text: error instanceof Error ? error.message : 'No answer came back. Try again' });
+      add({ kind: 'notice', tone: 'error', text: error instanceof Error ? error.message : 'Try sending your question again' });
     }
   } finally {
     if (controller === stop) controller = null;
@@ -1172,7 +1176,7 @@ export function sendMessage(text: string): void {
   userActed();
   const pasted = keyInText(message);
   if (pasted) {
-    add({ kind: 'user', text: 'A private key (kept out of the chat)' });
+    add({ kind: 'user', text: 'Private key hidden from AI' });
     // As pasted: a key file ends in a line break.
     addKeyFile({ kind: pasted, fileName: pasted === 'apple-key' ? 'Pasted key' : 'Pasted service account key', content: text }, 'user');
     return;

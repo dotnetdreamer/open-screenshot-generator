@@ -54,7 +54,7 @@ export function GrowthInsights() {
 
       {shown.length === 0 ? (
         <EmptyState icon={LightbulbIcon} title="No insights to show">
-          Insights come from your numbers, reviews and store page. New insights show up after you refresh.
+          {view.insights.length ? 'Select All to see other insights' : 'Changes in downloads, reviews and your store page will appear here'}
         </EmptyState>
       ) : (
         <ul className="space-y-3">
@@ -68,7 +68,7 @@ export function GrowthInsights() {
 
       {view.dismissedInsights.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {view.dismissedInsights.length} insight{view.dismissedInsights.length === 1 ? '' : 's'} hidden.{' '}
+          {view.dismissedInsights.length} insight{view.dismissedInsights.length === 1 ? '' : 's'} hidden{' '}
           <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={view.restoreInsights}>
             Show hidden insights
           </button>
@@ -132,28 +132,28 @@ export function InsightActions({ insight, compact = false }: { insight: Insight;
         buttons.push(
           <Button key="main" variant="outline" size="sm" className={size} onClick={() => view.goTo('reviews', { reviewRating: action.rating, reviewUnanswered: action.unanswered, reviewTopic: action.topic })}>
             <EyeIcon className="mr-1.5 h-3.5 w-3.5" />
-            Read the reviews
+            Read reviews
           </Button>
         );
         break;
       case 'listing':
         buttons.push(
           <Button key="main" variant="outline" size="sm" className={size} onClick={() => view.goTo('listing', { locale: action.locale })}>
-            Open the store page
+            Open store page
           </Button>
         );
         break;
       case 'markets':
         buttons.push(
           <Button key="main" variant="outline" size="sm" className={size} onClick={() => view.goTo('markets', { territory: action.territory })}>
-            See the countries
+            View countries
           </Button>
         );
         break;
       case 'timeline':
         buttons.push(
           <Button key="main" variant="outline" size="sm" className={size} onClick={() => view.goTo('timeline', { eventId: action.eventId })}>
-            Open the timeline
+            Open timeline
           </Button>
         );
         break;
@@ -161,7 +161,7 @@ export function InsightActions({ insight, compact = false }: { insight: Insight;
         buttons.push(
           <Button key="main" size="sm" className={size} onClick={() => view.onLocalize(action.locales)}>
             <LanguagesIcon className="mr-1.5 h-3.5 w-3.5" />
-            Translate the screenshots
+            Translate screenshots
           </Button>
         );
         if (!compact) {
@@ -199,7 +199,7 @@ export function InsightActions({ insight, compact = false }: { insight: Insight;
           variant="ghost"
           size="sm"
           className={size}
-          onClick={() => view.goTo('ask', { question: `${insight.title}. Why, and what should I do next?` })}
+          onClick={() => view.goTo('ask', { question: `What might explain this change and what should I do next? ${insight.title}` })}
         >
           <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />
           Ask AI

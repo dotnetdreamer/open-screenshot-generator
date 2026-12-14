@@ -98,8 +98,8 @@ export function FeaturingReadiness() {
   return (
     <Panel data-testid="growth-featuring">
       <SectionTitle
-        title="Featuring readiness"
-        hint="What Apple's editors can see of your app before they choose apps to feature. A checklist, not a score"
+        title="App Store feature checklist"
+        hint="Review your store page before you ask Apple to feature your app"
         actions={
           <Gated reason={blocked}>
             <Button variant="outline" size="sm" className="h-7 text-xs" disabled={working} onClick={() => refresh(true)}>
@@ -111,14 +111,14 @@ export function FeaturingReadiness() {
       />
       <p className="mb-2 text-xs text-muted-foreground" data-testid="growth-featuring-counts">
         {[
-          counts.pass > 0 ? `${counts.pass} pass` : null,
-          counts.work > 0 ? `${counts.work} need work` : null,
-          counts.fail > 0 ? `${counts.fail} fail` : null,
+          counts.pass > 0 ? `${counts.pass} passed` : null,
+          counts.work > 0 ? `${counts.work} ${counts.work === 1 ? 'needs' : 'need'} work` : null,
+          counts.fail > 0 ? `${counts.fail} failed` : null,
           counts.unknown > 0 ? `${counts.unknown} not measured` : null,
         ]
           .filter(Boolean)
           .join(', ')}
-        {facts ? `. Checked ${formatAgo(facts.at)}` : ''}
+        {facts ? ` (checked ${formatAgo(facts.at)})` : ''}
       </p>
       {error && <p className="mb-2 text-xs text-destructive">{error}</p>}
       <ul className="space-y-2.5">

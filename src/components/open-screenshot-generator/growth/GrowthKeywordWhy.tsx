@@ -1,11 +1,9 @@
 "use client";
 
-// Why they rank: for one keyword, the user's app and the apps followed that
-// the latest search listed, best first, each with the fields its store
-// searches and how much of the keyword each holds (keywordWhy.ts). The App
-// Store's keyword field is private, so it shows for the user's own app only.
-// The words on each app's screenshots (captions.ts, read on a Mac) are shown
-// beside them, apart: Apple has not said that it searches them.
+// The Keyword matches tab compares store page fields for apps in the latest
+// search, in rank order (keywordWhy.ts). Only the user's own app includes its private
+// App Store keyword field. Mac users see screenshot text separately because
+// Apple hasn't confirmed whether those words affect search results.
 
 import React, { useEffect, useState } from 'react';
 import { readCaptions, readStorePageText } from '@/lib/growth/rivalWatch';
@@ -91,17 +89,19 @@ export function KeywordWhy({
   return (
     <div className="space-y-3" data-testid="growth-keyword-why">
       <p className="text-xs text-muted-foreground">
-        Which words of &quot;{term}&quot; each app has where {STORE_WORDS[store].the} searches, in {territoryName(country)}. Other things count too, like downloads and
-        ratings.
+        See where each app uses words from &quot;{term}&quot; on {STORE_WORDS[store].the} in {territoryName(country)}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Downloads and ratings can also affect rankings
       </p>
       {loaded.size > 0 && ordered.every((app) => !loaded.get(app.id)?.page) && (
         <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
           {store === 'appstore'
-            ? "Growth reads the apps' store pages in the desktop app, once a day for your first country on Competitors and once a week for the countries you track here. Nothing has been read for this country yet."
-            : 'Growth reads the store pages in the desktop app with each Competitors check. Nothing has been read for this country yet.'}
+            ? "The desktop app checks the first country in Competitors daily and other countries you track here weekly"
+            : 'The desktop app will load these pages the next time it checks Competitors'}
         </p>
       )}
-      <ol className="space-y-2" aria-label={`Why apps rank for ${term}`}>
+      <ol className="space-y-2" aria-label={`Where apps use ${term}`}>
         {ordered.map((app) => {
           const entry = loaded.get(app.id);
           const verdicts = entry?.page ? whyRanks(entry.page, term, store, locale) : null;
@@ -119,7 +119,7 @@ export function KeywordWhy({
                 <p className="min-w-0 flex-1 break-words text-xs font-medium">{mine ? `${app.name} (you)` : app.name}</p>
               </div>
               {!verdicts ? (
-                <p className="mt-1.5 pl-10 text-[11px] text-muted-foreground">Not read yet</p>
+                <p className="mt-1.5 pl-10 text-[11px] text-muted-foreground">Page not checked yet</p>
               ) : (
                 <ul className="mt-1.5 space-y-1 pl-10">
                   {verdicts.map((verdict) => (
@@ -145,9 +145,12 @@ export function KeywordWhy({
         })}
       </ol>
       {store === 'appstore' && (
-        <p className="text-[11px] text-muted-foreground">
-          Other apps&apos; keyword fields are private. Words on screenshots are read on a Mac and shown apart: Apple hasn&apos;t said it searches them.
-        </p>
+        <>
+          <p className="text-[11px] text-muted-foreground">Other apps&apos; keyword fields are private</p>
+          <p className="text-[11px] text-muted-foreground">
+            On a Mac, Growth also checks screenshots, though Apple hasn&apos;t confirmed whether those words affect search results
+          </p>
+        </>
       )}
     </div>
   );
@@ -200,9 +203,9 @@ export function CaptionCoverage({ appId, country, term, locale, store }: { appId
   return (
     <p className="text-[11px] text-muted-foreground" data-testid="growth-keyword-captions">
       {hits.length === 0
-        ? 'None of your screenshots has these words in its caption.'
-        : `On your ${hits.length === 1 ? 'screenshot' : 'screenshots'} ${hits.map((hit) => hit.index + 1).join(', ')}: ${MATCH_WORDS[hits[0].match].toLowerCase()}.`}{' '}
-      {STORE_WORDS[store].owner} hasn&apos;t said it searches caption text, so treat it as a small extra.
+        ? 'No matching words in your screenshots'
+        : `On your ${hits.length === 1 ? 'screenshot' : 'screenshots'} ${hits.map((hit) => hit.index + 1).join(', ')}: ${MATCH_WORDS[hits[0].match].toLowerCase()}`}{' '}
+      ({STORE_WORDS[store].owner} hasn&apos;t confirmed whether screenshot text affects search results)
     </p>
   );
 }

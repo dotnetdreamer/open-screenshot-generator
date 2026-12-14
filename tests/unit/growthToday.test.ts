@@ -111,7 +111,7 @@ test('a change is stated over the apps whose history reaches the period before, 
   assert.equal(downloads.value, 28 * 10 + 28 * 30);
   // With an app left out of the comparison, the sentence at the top states no change.
   const brief = studioBrief(apps, { days: 28, milestones: [], impacts: [], today: TODAY });
-  assert.match(brief[0].text, /^Your apps got 1,120 new downloads in the last 28 days\.$/);
+  assert.match(brief[0].text, /^Your apps got 1,120 new downloads in the last 28 days$/);
 });
 
 test('earnings are never added across currencies: the main one is stated and the rest are listed', () => {
@@ -244,8 +244,8 @@ test('reviews waiting count the ones with no reply and not marked done, oldest f
   assert.equal(app.waitingLow, 1);
   assert.equal(app.oldestWaiting?.slice(0, 10), addDays(TODAY, -9));
   const todo = studioTodos([app], TODAY).find((entry) => entry.id === 'reviews:a')!;
-  assert.equal(todo.title, 'Answer 2 reviews');
-  assert.equal(todo.detail, 'The oldest has waited 9 days. 1 with 1 or 2 stars.');
+  assert.equal(todo.title, 'Reply to 2 reviews');
+  assert.equal(todo.detail, 'Oldest review from 9 days ago · 1 with 1 or 2 stars');
   // The insight that says the same thing is not listed twice.
   const insight = (id: string, kind: string): Insight => ({ id, appId: 'a', kind, category: 'reviews', tone: 'warning', title: kind, body: '', date: TODAY, weight: 80 });
   const [withCards] = studioApps([input('a', 'A', { reviews }, { marks, insights: [insight('u', 'unanswered'), insight('t', 'rating-drop')] })], 28, TODAY);
@@ -300,8 +300,8 @@ test('the sentences at the top: what moved since the screenshots went live, neve
   const milestones = studioMilestones(apps, TODAY);
   const brief = studioBrief(apps, { days: 28, milestones, impacts: [impact], today: TODAY });
   assert.ok(brief.length <= 3);
-  const shots = brief.find((line) => line.text.startsWith('In Juniper'))!;
-  assert.equal(shots.text, 'In Juniper, the download rate is up 19% since the new screenshots went live on Nov 4.');
+  const shots = brief.find((line) => line.text.startsWith('For Juniper'))!;
+  assert.equal(shots.text, 'For Juniper, the download rate is up 19% since the new screenshots went live on Nov 4');
   assert.ok(!/lift|because|thanks to|caused/i.test(brief.map((line) => line.text).join(' ')));
   for (const line of brief) for (const word of line.strong) assert.ok(line.text.includes(word), `"${word}" is in "${line.text}"`);
   assert.equal(studioRating(apps).average, 4.5);

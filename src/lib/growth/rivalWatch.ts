@@ -238,11 +238,11 @@ export async function followRival(owner: string, candidate: RivalCandidate, coun
     (current) => {
       if (current.rivals.some((rival) => rival.id === candidate.id)) return current;
       if (ownAppId(current) === candidate.id) {
-        outcome.refusal = 'That is your own app. Your app is already in the comparison';
+        outcome.refusal = 'Your app is already in the comparison';
         return current;
       }
       if (current.rivals.length >= MAX_RIVALS) {
-        outcome.refusal = `You can follow ${MAX_RIVALS} apps. Stop following one first`;
+        outcome.refusal = `Stop following an app to stay within the limit of ${MAX_RIVALS}`;
         return current;
       }
       return { ...current, rivals: [...current.rivals, entryOf(candidate)] };

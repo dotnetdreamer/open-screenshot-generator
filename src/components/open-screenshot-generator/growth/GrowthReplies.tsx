@@ -65,7 +65,7 @@ export function GrowthReplies() {
     <div className="space-y-4" data-testid="growth-replies">
       <SectionTitle
         title="Replies"
-        hint="How you answer reviews, your reply templates, your tags, and the alerts for new reviews"
+        hint="Check your response time and manage templates, tags and review alerts"
         actions={
           everyApp.length > 1 && (
             <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Which apps">
@@ -77,7 +77,7 @@ export function GrowthReplies() {
                   onClick={() => setScope(value)}
                   className={cn('rounded px-2.5 py-1 text-xs', scope === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground')}
                 >
-                  {value === 'app' ? 'This app' : 'Every app'}
+                  {value === 'app' ? 'This app' : 'All apps'}
                 </button>
               ))}
             </div>
@@ -90,46 +90,47 @@ export function GrowthReplies() {
           <p className="text-xs text-muted-foreground">Reviews with a reply</p>
           <p className="mt-1 text-3xl font-semibold leading-none">{rate === null ? 'n/a' : `${Math.round(rate * 100)}%`}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            {stats.reviews === 0 ? `No reviews in the last ${view.rangeDays} days` : `${formatExact(stats.replied)} of ${formatExact(stats.reviews)} written in the last ${view.rangeDays} days`}
+            {stats.reviews === 0 ? `No reviews in the last ${view.rangeDays} days` : `${formatExact(stats.replied)} of ${formatExact(stats.reviews)} reviews in the last ${view.rangeDays} days`}
           </p>
         </Panel>
         <Panel>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            Time to reply
-            <InfoTip label="How the time to reply is measured">
-              <p>The middle time from a review to your reply, over the replies to reviews of the period. A reply you edited later counts from the edit, since the stores keep only the last change.</p>
+            Typical reply time
+            <InfoTip label="How we measure reply time">
+              <p>This measures how long you took to answer reviews written during the selected dates</p>
+              <p>For replies you edited, the store only records the time of your last edit</p>
             </InfoTip>
           </p>
           <p className="mt-1 text-3xl font-semibold leading-none">{stats.medianHours === null ? 'n/a' : formatHours(stats.medianHours)}</p>
-          <p className="mt-2 text-xs text-muted-foreground">{stats.medianHours === null ? 'No replies to time yet' : 'Half your replies came faster than this'}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{stats.medianHours === null ? 'No reply times available yet' : 'Half of your replies took this long or less'}</p>
         </Panel>
         <Panel>
           <p className="text-xs text-muted-foreground">Waiting for a reply</p>
           <p className="mt-1 text-3xl font-semibold leading-none">{formatExact(stats.waiting)}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            {stats.oldestWaiting ? `The oldest is from ${formatDay(stats.oldestWaiting, { withYear: true })}. ` : 'Every review has a reply or is done. '}
+            {stats.oldestWaiting ? `Oldest review from ${formatDay(stats.oldestWaiting, { withYear: true })}` : 'No reviews waiting'}
             {stats.waiting > 0 && (
-              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => view.goTo('reviews', { reviewUnanswered: true })}>
-                Open To do
+              <button type="button" className="block underline underline-offset-2 hover:text-foreground" onClick={() => view.goTo('reviews', { reviewUnanswered: true })}>
+                View unanswered reviews
               </button>
             )}
           </p>
         </Panel>
         <Panel>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            Stars changed after your reply
-            <InfoTip label="How changed stars are found">
-              <p>A reviewer can change their stars at any time. Growth notices when a refresh finds new stars on a review you replied to.</p>
+            Higher ratings after your reply
+            <InfoTip label="How we track rating changes">
+              <p>Each refresh checks for rating changes after your replies, including reviews from before the selected dates</p>
             </InfoTip>
           </p>
           <p className="mt-1 text-3xl font-semibold leading-none">{formatExact(stats.raised)}</p>
           <p className="mt-2 text-xs text-muted-foreground">
             {stats.raised === 0 && stats.lowered === 0
-              ? 'None seen yet'
-              : `${stats.raised === 1 ? '1 review' : `${formatExact(stats.raised)} reviews`} went up${stats.lowered > 0 ? `, ${formatExact(stats.lowered)} went down` : ''}. `}
+              ? 'No rating changes yet'
+              : `${stats.raised === 1 ? '1 rating' : `${formatExact(stats.raised)} ratings`} went up${stats.lowered > 0 ? `, ${formatExact(stats.lowered)} went down` : ''}`}
             {stats.raised + stats.lowered > 0 && (
-              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => view.goTo('reviews')}>
-                See them in Reviews
+              <button type="button" className="block underline underline-offset-2 hover:text-foreground" onClick={() => view.goTo('reviews')}>
+                Open Reviews
               </button>
             )}
           </p>
@@ -166,10 +167,10 @@ function TemplatesPanel({ templates }: { templates: ReplyTemplate[] }) {
         title="Reply templates"
         hint={
           <span className="inline-flex items-center gap-1">
-            Replies you write often, to start from in one click
+            Save replies you use often and reuse them across your apps
             <InfoTip label="How templates work">
-              <p>Write {'{name}'} for the reviewer&apos;s name and {'{app}'} for your app&apos;s name. Growth fills them in when you use the template.</p>
-              <p>A template is the same for every app. Open Templates in a reply box to use one, or to save the reply you wrote.</p>
+              <p>Add {'{name}'} and {'{app}'} to fill in the reviewer&apos;s name and your app&apos;s name automatically</p>
+              <p>In Reviews, open Templates to insert a saved reply or save a new one</p>
             </InfoTip>
           </span>
         }
@@ -184,7 +185,7 @@ function TemplatesPanel({ templates }: { templates: ReplyTemplate[] }) {
       />
       {adding && <TemplateForm onSave={(template) => void save(template)} onCancel={() => setAdding(false)} />}
       {sorted.length === 0 && !adding ? (
-        <p className="text-xs text-muted-foreground">No templates yet. Make one here, or save a reply you like from the reply box in Reviews.</p>
+        <p className="text-xs text-muted-foreground">Create a template here or save a reply as a template in Reviews</p>
       ) : (
         <ul className="divide-y">
           {sorted.map((template) =>
@@ -208,7 +209,7 @@ function TemplatesPanel({ templates }: { templates: ReplyTemplate[] }) {
                   {confirmDelete === template.id ? (
                     <>
                       <Button size="sm" variant="destructive" className="h-6 px-2 text-[11px]" onClick={() => void writeTemplates(templates.filter((entry) => entry.id !== template.id))}>
-                        Delete the template
+                        Delete template
                       </Button>
                       <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setConfirmDelete(null)}>
                         Keep
@@ -248,12 +249,12 @@ function TemplateForm({ template, onSave, onCancel }: { template?: ReplyTemplate
         });
       }}
     >
-      <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Name, such as Thanks for the stars" aria-label="Template name" className="h-8 text-xs" maxLength={60} />
+      <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Template name (optional)" aria-label="Template name" className="h-8 text-xs" maxLength={60} />
       <Textarea
         value={body}
         onChange={(event) => setBody(event.target.value)}
         rows={4}
-        placeholder="Hi {name}, thank you for trying {app}..."
+        placeholder="Hi {name}, thanks for trying {app}"
         aria-label="Template text"
         className="text-sm"
         autoFocus
@@ -287,10 +288,10 @@ function TagsPanel({ tags, counts }: { tags: ReviewTag[]; counts: Map<string, nu
   };
   return (
     <Panel className="space-y-3" data-testid="growth-tags">
-      <SectionTitle title="Tags" hint="Your own labels for reviews, the same for every app. Filter by a tag in Reviews" />
+      <SectionTitle title="Tags" hint="Use the same tags across all apps to organize and filter reviews" />
       {tags.length === 0 ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>No tags yet.</span>
+          <span>No tags yet</span>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void add(SUGGESTED_TAGS)}>
             Add {SUGGESTED_TAGS.join(', ')}
           </Button>
@@ -302,7 +303,7 @@ function TagsPanel({ tags, counts }: { tags: ReviewTag[]; counts: Map<string, nu
               <TagColor tag={tag} onPick={(color) => void writeTags(tags.map((entry) => (entry.id === tag.id ? { ...entry, color } : entry)))} />
               <Input
                 defaultValue={tag.name}
-                aria-label={`Name of the tag ${tag.name}`}
+                aria-label={`Rename tag ${tag.name}`}
                 className="h-7 w-40 text-xs"
                 maxLength={30}
                 onBlur={(event) => void rename(tag, event.target.value)}
@@ -316,14 +317,14 @@ function TagsPanel({ tags, counts }: { tags: ReviewTag[]; counts: Map<string, nu
               {confirmDelete === tag.id ? (
                 <span className="ml-auto flex items-center gap-1">
                   <Button size="sm" variant="destructive" className="h-6 px-2 text-[11px]" onClick={() => void removeTag(tags, tag.id)}>
-                    Delete the tag
+                    Delete tag
                   </Button>
                   <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setConfirmDelete(null)}>
                     Keep
                   </Button>
                 </span>
               ) : (
-                <Button size="sm" variant="ghost" className="ml-auto h-6 px-2 text-[11px]" onClick={() => setConfirmDelete(tag.id)} aria-label={`Delete the tag ${tag.name}`}>
+                <Button size="sm" variant="ghost" className="ml-auto h-6 px-2 text-[11px]" onClick={() => setConfirmDelete(tag.id)} aria-label={`Delete tag ${tag.name}`}>
                   <Trash2Icon className="h-3 w-3" />
                 </Button>
               )}
@@ -350,7 +351,7 @@ function TagsPanel({ tags, counts }: { tags: ReviewTag[]; counts: Map<string, nu
 
 function TagColor({ tag, onPick }: { tag: ReviewTag; onPick: (color: string) => void }) {
   return (
-    <span className="flex items-center gap-0.5" role="group" aria-label={`Colour of the tag ${tag.name}`}>
+    <span className="flex items-center gap-0.5" role="group" aria-label={`Colour for tag ${tag.name}`}>
       {TAG_COLORS.map((color) => (
         <button
           key={color}
@@ -381,10 +382,10 @@ function AlertsPanel() {
   const test = async () => {
     setState({ busy: true, message: null, tone: 'ok' });
     try {
-      await postToSlack(webhook, `Growth in Open Screenshot Generator will post new reviews of ${view.app.id ? view.app.name : 'your apps'} here.`);
-      setState({ busy: false, message: 'Sent. Look for the message in Slack', tone: 'ok' });
+      await postToSlack(webhook, `Test message from Open Screenshot Generator for ${view.app.id ? view.app.name : 'your apps'}`);
+      setState({ busy: false, message: 'Test message sent to Slack', tone: 'ok' });
     } catch (error) {
-      setState({ busy: false, message: error instanceof Error ? error.message : 'Slack did not take the message', tone: 'error' });
+      setState({ busy: false, message: error instanceof Error ? error.message : 'Check the Slack webhook URL and try again', tone: 'error' });
     }
   };
 
@@ -392,13 +393,13 @@ function AlertsPanel() {
     <Panel className="space-y-3" data-testid="growth-alerts">
       <SectionTitle
         title="Alerts for new reviews"
-        hint="Growth looks for new reviews each time it refreshes your numbers, also while you work in the editor"
+        hint="Growth checks for new reviews whenever an app refreshes, even while you edit"
       />
-      <RadioGroup value={level} onValueChange={(value) => setSettings({ reviewAlerts: value as ReviewAlertLevel })} className="space-y-1.5" aria-label="Which new reviews to tell you about">
+      <RadioGroup value={level} onValueChange={(value) => setSettings({ reviewAlerts: value as ReviewAlertLevel })} className="space-y-1.5" aria-label="Review alerts">
         {(
           [
             ['all', 'Every new review'],
-            ['low', 'Only 1 and 2 star reviews'],
+            ['low', 'Only reviews with 1 or 2 stars'],
             ['off', 'No alerts'],
           ] as Array<[ReviewAlertLevel, string]>
         ).map(([value, label]) => (
@@ -413,10 +414,12 @@ function AlertsPanel() {
       <div className="space-y-1.5 border-t pt-3">
         <Label htmlFor="growth-slack" className="flex items-center gap-1 text-xs">
           <BellIcon className="h-3.5 w-3.5" />
-          Also post them to Slack
-          <InfoTip label="How to get a Slack webhook">
-            <p>In Slack, add the app Incoming Webhooks to your workspace, pick the channel, and copy the Webhook URL it shows. It starts with https://hooks.slack.com/services/.</p>
-            <p>Growth posts the stars, the title and the start of each new review. Your keys and your numbers never go to Slack.</p>
+          Send alerts to Slack
+          <InfoTip label="Slack setup instructions">
+            <p>Add Incoming Webhooks to your Slack workspace and choose a channel</p>
+            <p>Copy the Webhook URL, paste it here and select Save</p>
+            <p>Slack alerts include the rating, title and a preview of the review</p>
+            <p>Your store keys and app statistics stay private</p>
           </InfoTip>
         </Label>
         <div className="flex flex-wrap gap-2">
@@ -425,26 +428,26 @@ function AlertsPanel() {
               id="growth-slack"
               value={webhook}
               onChange={(event) => setWebhook(event.target.value)}
-              placeholder="https://hooks.slack.com/services/..."
+              placeholder="https://hooks.slack.com/services/"
               className="h-8 min-w-[220px] flex-1 text-xs"
               disabled={!desktop}
               aria-invalid={!valid}
             />
           </Gated>
-          <Gated reason={desktop ? (valid ? null : 'Paste a Slack webhook address first') : 'Slack alerts work in the desktop app only'}>
+          <Gated reason={desktop ? (valid ? null : 'Paste your Slack webhook URL first') : 'Slack alerts work in the desktop app only'}>
             <Button size="sm" variant="outline" className="h-8 text-xs" disabled={saved} onClick={() => setSettings({ slackWebhook: webhook.trim() || undefined })}>
               {saved && webhook.trim() ? <CheckIcon className="mr-1 h-3.5 w-3.5" /> : null}
               {saved ? (webhook.trim() ? 'Saved' : 'Save') : webhook.trim() ? 'Save' : 'Stop posting to Slack'}
             </Button>
           </Gated>
-          <Gated reason={desktop ? (webhook.trim() && valid ? null : 'Paste a Slack webhook address first') : 'Slack alerts work in the desktop app only'}>
+          <Gated reason={desktop ? (webhook.trim() && valid ? null : 'Paste your Slack webhook URL first') : 'Slack alerts work in the desktop app only'}>
             <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={state.busy} onClick={() => void test()}>
               {state.busy ? <Loader2Icon className="mr-1 h-3.5 w-3.5 animate-spin" /> : <SendIcon className="mr-1 h-3.5 w-3.5" />}
               Send a test message
             </Button>
           </Gated>
         </div>
-        {!valid && <p className="text-xs text-destructive">A Slack webhook address starts with https://hooks.slack.com/services/</p>}
+        {!valid && <p className="text-xs text-destructive">A Slack webhook URL starts with https://hooks.slack.com/services/</p>}
         {state.message && <p className={cn('text-xs', state.tone === 'error' ? 'text-destructive' : 'text-[hsl(var(--growth-good))]')}>{state.message}</p>}
       </div>
     </Panel>

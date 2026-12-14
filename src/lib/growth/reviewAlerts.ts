@@ -124,11 +124,11 @@ export function slackMessage(appName: string, reviews: StoreReview[]): string {
 
 /** Post a message to a Slack incoming webhook. Desktop only: Slack's server sends no CORS header. */
 export async function postToSlack(webhook: string, text: string): Promise<void> {
-  if (!isSlackWebhook(webhook)) throw new Error('That is not a Slack webhook address. It starts with https://hooks.slack.com/services/');
+  if (!isSlackWebhook(webhook)) throw new Error('Paste a Slack webhook URL starting with https://hooks.slack.com/services/');
   const fetcher = await bridgeFetch();
   const response = await fetcher(webhook.trim(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
   if (!response.ok) {
     const answer = (await response.text().catch(() => '')).trim();
-    throw new Error(response.status === 404 || answer === 'no_service' ? 'Slack does not know that webhook. Make a new one in Slack and paste it again' : `Slack answered ${response.status}${answer ? `: ${answer.slice(0, 80)}` : ''}`);
+    throw new Error(response.status === 404 || answer === 'no_service' ? 'Create a new webhook in Slack and paste its URL here' : `Slack rejected the message (code ${response.status}), so check the webhook URL and try again`);
   }
 }

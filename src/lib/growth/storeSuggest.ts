@@ -85,8 +85,8 @@ export function canSuggest(store: GrowthStore, country: string): boolean {
 
 /** Why a store's suggestions can't be read here, in words for the screen. Null when they can. */
 export function suggestBlocked(store: GrowthStore, country: string): string | null {
-  if (!isTauri()) return 'The stores send their suggestions to the desktop app only';
-  if (store === 'appstore' && appStoreFront(country) === null) return "Growth doesn't know the App Store's id for this country, so it can't ask for its suggestions there";
+  if (!isTauri()) return 'Open the desktop app to see store suggestions';
+  if (store === 'appstore' && appStoreFront(country) === null) return "App Store suggestions are unavailable in this country";
   return null;
 }
 

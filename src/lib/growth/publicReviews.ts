@@ -95,7 +95,7 @@ function label(value: unknown): string {
  */
 export function readReviewFeed(body: unknown, appId: string, territory: string): PublicReview[] {
   const feed = (body as { feed?: { entry?: unknown } })?.feed;
-  if (!feed || typeof feed !== 'object') throw new Error('The App Store reviews feed answered with something else');
+  if (!feed || typeof feed !== 'object') throw new Error('Could not read the reviews from the App Store');
   const raw = feed.entry;
   const entries = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
   const out: PublicReview[] = [];
@@ -123,7 +123,7 @@ export function readReviewFeed(body: unknown, appId: string, territory: string):
 
 /** One page of an App Store app's newest reviews in a country, after this window's turn at Apple. */
 export async function fetchReviewPage(appId: string, territory: string, page: number, signal?: AbortSignal): Promise<PublicReview[]> {
-  if (!/^\d+$/.test(appId)) throw new Error('Only App Store apps have a public reviews feed');
+  if (!/^\d+$/.test(appId)) throw new Error('Choose an App Store app to load public reviews');
   // The feed is on the same server as the lookup, so it waits in the same line (20 a minute).
   await lookupTurn(signal);
   throwIfAborted(signal);
@@ -133,7 +133,7 @@ export async function fetchReviewPage(appId: string, territory: string, page: nu
   if (!response.ok) {
     dropBody(response);
     if (response.status === 404) return [];
-    throw new Error(`The App Store reviews feed answered ${response.status}`);
+    throw new Error(`Could not load App Store reviews (code ${response.status})`);
   }
   return readReviewFeed(await response.json(), appId, territory);
 }

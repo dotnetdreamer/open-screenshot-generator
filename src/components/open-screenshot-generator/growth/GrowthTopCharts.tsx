@@ -86,7 +86,7 @@ const MAX_LINES = 5;
 const COUNTRIES = [...TERRITORY_CODES].sort((a, b) => territoryName(a).localeCompare(territoryName(b)));
 
 function errorText(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "The store didn't answer. Try again in a moment";
+  return error instanceof Error && error.message ? error.message : 'The store is unavailable right now';
 }
 
 /** Reads a chart from storage and keeps it current while the screen shows it, capturing a new one when it is old. */
@@ -247,7 +247,7 @@ export function GrowthTopCharts() {
       return;
     }
     const added = await followChart(ref);
-    if (!added) setNote(`You follow ${MAX_FOLLOWED_CHARTS} charts, the most Growth checks each day. Stop following one first`);
+    if (!added) setNote(`Stop following a chart to stay within the limit of ${MAX_FOLLOWED_CHARTS}`);
   };
 
   const categories = categoriesOf(ref.store);
@@ -259,10 +259,11 @@ export function GrowthTopCharts() {
         title="Top charts"
         hint={
           <span className="inline-flex items-center gap-1">
-            The apps each store ranks first, 100 on the App Store and 200 on Google Play, in any country and category, and where your app is
-            <InfoTip label="Where the charts come from">
-              <p>App Store charts come from Apple&apos;s public chart feed, which needs no key. Google Play charts come from Google Play itself and need the desktop app.</p>
-              <p>Growth checks your app&apos;s charts and the charts you follow once a day while the app is open, and keeps a record of your app&apos;s place. The stores keep none.</p>
+            Choose a country and category to see the top 100 apps on the App Store or the top 200 on Google Play
+            <InfoTip label="How the charts work">
+              <p>You can view Apple&apos;s public charts without a key and Google Play charts in the desktop app</p>
+              <p>The top grossing chart ranks apps by how much money they earn</p>
+              <p>While the editor is open, Growth saves your daily rank in your app&apos;s charts and the charts you follow</p>
             </InfoTip>
           </span>
         }
@@ -332,7 +333,7 @@ export function GrowthTopCharts() {
           className="h-8"
           onClick={() => void toggleFollow()}
           aria-pressed={isFollowed}
-          title={isFollowed ? 'Stop following this chart' : 'Growth checks a chart you follow once a day and keeps your app\'s place in it'}
+          title={isFollowed ? 'Stop following this chart' : 'Save your app\'s rank in this chart each day'}
         >
           {isFollowed ? <BookmarkCheckIcon className="mr-1.5 h-3.5 w-3.5" /> : <BookmarkIcon className="mr-1.5 h-3.5 w-3.5" />}
           {isFollowed ? 'Following' : 'Follow this chart'}
@@ -347,8 +348,8 @@ export function GrowthTopCharts() {
             hint={
               latest
                 ? previous
-                  ? `${storeWords.store}, checked ${formatAgo(latest.at)}. Moves since ${formatDay(previous.date, { withYear: false })}`
-                  : `${storeWords.store}, checked ${formatAgo(latest.at)}. Follow this chart to see how apps move from day to day`
+                  ? `Rank changes since ${formatDay(previous.date, { withYear: false })} (${storeWords.store} chart checked ${formatAgo(latest.at)})`
+                  : `${storeWords.store} chart checked ${formatAgo(latest.at)}`
                 : storeWords.store
             }
             actions={
@@ -361,7 +362,7 @@ export function GrowthTopCharts() {
           />
           {!readable ? (
             <EmptyState icon={ListOrderedIcon} title="Google Play charts need the desktop app">
-              <p>Google Play sends its charts only to apps, not to web pages. App Store charts work here.</p>
+              <p>You can still view App Store charts in this browser</p>
               <Button size="sm" variant="outline" className="mt-3 h-7 text-xs" onClick={() => void openExternal(DESKTOP_URL)}>
                 Get the desktop app
                 <ExternalLinkIcon className="ml-1 h-3 w-3" />
@@ -382,11 +383,11 @@ export function GrowthTopCharts() {
             </p>
           ) : latest.entries.length === 0 ? (
             <EmptyState icon={ListOrderedIcon} title="No apps in this chart">
-              {storeWords.store} lists no apps here for {territoryName(ref.country)} right now.
+              Try another category or country to see more {storeWords.store} rankings
             </EmptyState>
           ) : (
             <>
-              {error && <p className="mb-2 text-xs text-destructive">{error}. This is the chart from {formatAgo(latest.at)}.</p>}
+              {error && <p className="mb-2 text-xs text-destructive">{error} (showing the chart from {formatAgo(latest.at)})</p>}
               <ol className="divide-y" data-testid="growth-chart-list">
                 {latest.entries.map((entry, index) => {
                   const mine = entry.id === ownHere;
@@ -426,7 +427,7 @@ export function GrowthTopCharts() {
                       <li key={entry.id} className="flex items-center gap-2">
                         <AppIcon url={entry.iconUrl} className="h-6 w-6 rounded-md" />
                         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                        <span className="shrink-0 text-muted-foreground">was {was}</span>
+                        <span className="shrink-0 text-muted-foreground">was #{was}</span>
                       </li>
                     ))}
                   </ul>
@@ -540,7 +541,7 @@ function YourAppPanel({
     return (
       <Panel>
         <SectionTitle title="Your app" />
-        <p className="text-xs text-muted-foreground">Name your app on Competitors to see where it ranks in its charts.</p>
+        <p className="text-xs text-muted-foreground">Choose your app in Competitors to see its rankings</p>
         <Button size="sm" variant="outline" className="mt-3 h-7 text-xs" onClick={onCompetitors}>
           Open Competitors
         </Button>
@@ -553,7 +554,7 @@ function YourAppPanel({
       {ownStore !== chartStore ? (
         <div className="text-xs text-muted-foreground">
           <p data-testid="growth-chart-other-store">
-            Your app is on {STORE_WORDS[ownStore].the}, so this {STORE_WORDS[chartStore].store} chart can&apos;t list it.
+            Switch to {STORE_WORDS[ownStore].the} to see how your app ranks
           </p>
           <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" onClick={() => onSwitchStore(ownStore)}>
             Show {STORE_WORDS[ownStore].store} charts
@@ -575,16 +576,16 @@ function YourAppPanel({
             {!canReadCharts(ownStore)
               ? `${STORE_WORDS[ownStore].store} charts need the desktop app`
               : ownError
-                ? `Growth couldn't work out your app's charts: ${ownError}`
-                : "Working out your app's charts"}
+                ? `Could not find charts for your app (${ownError})`
+                : "Finding charts for your app"}
           </p>
         ) : own.reason === 'not-sold' ? (
           <p className="text-xs text-muted-foreground">
-            Your app isn&apos;t on {STORE_WORDS[ownStore].the} in {territoryName(own.country)}, so it has no charts there. Growth uses the first country on Competitors.
+            Your app is unavailable on {STORE_WORDS[ownStore].the} in {territoryName(own.country)}, the first country on your Competitors list
           </p>
         ) : own.reason === 'no-category' ? (
           <p className="text-xs text-muted-foreground">
-            Growth doesn&apos;t know your app&apos;s Google Play category yet. Follow your category&apos;s chart to keep a record of your place in it.
+            Until Growth finds your Google Play category, follow the chart for that category to track your rank
           </p>
         ) : (
           <ul className="space-y-1">
@@ -644,12 +645,12 @@ function RankHistory({ book, own, follows, store }: { book: RankBook; own: OwnCh
   const most = CHART_SIZES[store];
   return (
     <Panel>
-      <SectionTitle title="Your place over time" hint="Higher on the chart is a better place" />
+      <SectionTitle title="Your ranking over time" hint="The top position is #1" />
       {keys.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Each day Growth checks your charts adds a point here, once your app is in one of them.</p>
+        <p className="text-xs text-muted-foreground">You&apos;ll see daily rankings here once your app appears in a chart</p>
       ) : (
         <div className="space-y-2">
-          <div className="h-[180px]" role="img" aria-label="Your app's place in its charts, day by day">
+          <div className="h-[180px]" role="img" aria-label="Daily rankings for your app">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeOpacity={0.6} />
@@ -700,7 +701,7 @@ function RankHistory({ book, own, follows, store }: { book: RankBook; own: OwnCh
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-muted-foreground">A gap is a day your app wasn&apos;t in the chart.</p>
+          <p className="text-[11px] text-muted-foreground">A gap means there was no recorded rank for that day</p>
         </div>
       )}
     </Panel>
@@ -752,9 +753,9 @@ function FollowsPanel({
 }) {
   return (
     <Panel>
-      <SectionTitle title="Charts you follow" hint={follows.length > 0 ? 'Growth checks each one once a day' : undefined} />
+      <SectionTitle title="Charts you follow" hint={follows.length > 0 ? 'Growth checks these charts daily' : undefined} />
       {follows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Follow a chart to have Growth check it every day and keep a record of your app&apos;s place in it.</p>
+        <p className="text-xs text-muted-foreground">Follow a chart to track your app&apos;s rank each day</p>
       ) : (
         <ul className="space-y-1" data-testid="growth-chart-follows">
           {follows.map((entry) => {
@@ -767,7 +768,7 @@ function FollowsPanel({
                   <span className="min-w-0 flex-1 truncate">
                     {chartTitle(parsed)} <span className="text-muted-foreground">in {territoryName(parsed.country)}, {STORE_WORDS[parsed.store].store}</span>
                   </span>
-                  {now !== undefined && <span className="shrink-0 font-medium tabular-nums">{typeof now === 'number' ? `#${now}` : 'Out'}</span>}
+                  {now !== undefined && <span className="shrink-0 font-medium tabular-nums">{typeof now === 'number' ? `#${now}` : 'Off chart'}</span>}
                 </button>
                 <button
                   type="button"
@@ -785,7 +786,8 @@ function FollowsPanel({
       )}
       {pass.trouble && (
         <p className="mt-2 text-[11px] text-destructive">
-          The daily check stopped {formatAgo(pass.trouble.at)}: {pass.trouble.message}. Growth tries again an hour later
+          The daily check stopped {formatAgo(pass.trouble.at)} ({pass.trouble.message})
+          <span className="block">Growth retries after one hour</span>
         </p>
       )}
       {pass.checkedAt && !pass.trouble && <p className="mt-2 text-[11px] text-muted-foreground">Last daily check {formatAgo(pass.checkedAt)}</p>}

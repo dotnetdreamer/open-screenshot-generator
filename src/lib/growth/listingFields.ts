@@ -60,9 +60,9 @@ export function listingFieldEditable(listing: ListingSnapshot, field: ListingFie
   if (field === 'name' || field === 'subtitle') {
     return listing.appInfoEditable
       ? { ok: true }
-      : { ok: false, why: 'To change the name or subtitle, create a new version in App Store Connect first' };
+      : { ok: false, why: 'Create a new version in App Store Connect to edit the name or subtitle' };
   }
   return listing.editable
     ? { ok: true }
-    : { ok: false, why: `Version ${listing.versionString} is ${listing.state.toLowerCase().replace(/_/g, ' ')}, so you can only change the promotional text` };
+    : { ok: false, why: `You can edit this field when you prepare a new version in App Store Connect` };
 }

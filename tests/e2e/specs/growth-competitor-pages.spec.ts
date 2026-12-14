@@ -107,8 +107,8 @@ test.describe('growth competitor pages', () => {
 
     // Ludo King's page lists the user's app second of three.
     const recommends = screen.getByTestId('growth-competitor-recommends');
-    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('On 1 of 1 page read');
-    await expect(recommends.locator('[data-app-name="Ludo King"]')).toContainText('Place 2 of 3');
+    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('Recommended on 1 of 1 page checked');
+    await expect(recommends.locator('[data-app-name="Ludo King"]')).toContainText('Position 2 of 3');
     // The first reading of a page is what later ones compare with: no change yet.
     await expect(screen.getByText('Ludo King changed its subtitle', { exact: false })).toHaveCount(0);
 
@@ -126,12 +126,12 @@ test.describe('growth competitor pages', () => {
     const changes = screen.getByTestId('growth-competitor-changes');
     await expect(changes).toContainText('Ludo King changed its subtitle to "Play Ludo with friends"', { timeout: 60_000 });
     await expect(changes).toContainText('Was "Recall your childhood!"');
-    await expect(changes).toContainText('Ludo King started an in-app event: Winter Cup');
+    await expect(changes).toContainText('Ludo King started the event "Winter Cup"');
     await expect(changes).toContainText('CHALLENGE: Play for the trophy');
     await expect(kingRow(page).getByTestId('growth-competitor-subtitle')).toHaveText('Play Ludo with friends');
-    await expect(kingRow(page).getByTestId('growth-competitor-badges')).toContainText('1 in-app event');
+    await expect(kingRow(page).getByTestId('growth-competitor-badges')).toContainText('1 app event');
     await expect(recommends.locator('[data-app-name="Ludo King"]')).toContainText('Not listed');
-    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('On 0 of 1 page read');
+    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('Recommended on 0 of 1 page checked');
 
     // The pages are kept with when each was read, and go with the app.
     const kept = await growthMeta<{ countries: Record<string, { subtitle: string } | null>; askedAt: Record<string, number> }>(page, `rivals:page:${KING_ID}`);
@@ -154,7 +154,7 @@ test.describe('growth competitor pages', () => {
 
     const screen = await openCompetitors(page);
     await expect(screen.getByTestId('growth-competitors-trouble')).toContainText(
-      'The App Store refused to show its web pages to Growth in the last check, so subtitles, in-app events and stories wait for the next check',
+      'Apple blocked access to its store pages, so Growth will check subtitles, events and stories again next time',
       { timeout: 60_000 }
     );
     // One refused page stops the pages for this check: Growth asks for that page
@@ -164,7 +164,7 @@ test.describe('growth competitor pages', () => {
     expect(asked[1]).toBe(asked[0]);
     await expect(kingRow(page)).toContainText('Version 10.7.424');
     await expect(kingRow(page).getByTestId('growth-competitor-subtitle')).toHaveCount(0);
-    await expect(screen.getByTestId('growth-competitor-recommends').getByTestId('growth-recommends-summary')).toHaveText('No page read yet');
+    await expect(screen.getByTestId('growth-competitor-recommends').getByTestId('growth-recommends-summary')).toHaveText('No pages checked yet');
   });
 
   test("You Might Also Like shows only what was read in the list's first country", async ({ app, page, isDesktop }) => {
@@ -193,9 +193,9 @@ test.describe('growth competitor pages', () => {
     const screen = await openCompetitors(page);
     const recommends = screen.getByTestId('growth-competitor-recommends');
     await expect(recommends).toContainText('in Germany');
-    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('No page read yet');
-    await expect(recommends.locator('[data-app-name="Ludo King"]')).toContainText('Not read yet');
-    await expect(recommends).not.toContainText('Place 2 of 3');
+    await expect(recommends.getByTestId('growth-recommends-summary')).toHaveText('No pages checked yet');
+    await expect(recommends.locator('[data-app-name="Ludo King"]')).toContainText('Not checked yet');
+    await expect(recommends).not.toContainText('Position 2 of 3');
   });
 
   test.describe('with the text recognition of a Mac', () => {
@@ -231,7 +231,7 @@ test.describe('growth competitor pages', () => {
       await expect(captions.first()).toHaveText('Play with friends');
       // Vision misreads fancy lettering with full confidence, so the screen says the words are read from the pictures.
       await expect(page.getByTestId('growth-competitor-compare')).toContainText(
-        'Your Mac reads the words under each screenshot from the picture, and can misread fancy lettering'
+        'Your Mac reads captions from each screenshot and may misread decorative fonts'
       );
       const kept = await growthMeta<{ pictures: Record<string, { lines: string[] }>; sets: Record<string, { keys: string[] }> }>(page, `rivals:captions:${KING_ID}`);
       expect(Object.values(kept?.pictures ?? {}).map((record) => record.lines)).toEqual([
@@ -251,8 +251,8 @@ test.describe('growth competitor pages', () => {
       });
       await screen.getByRole('button', { name: 'Check now' }).click();
       const changes = screen.getByTestId('growth-competitor-changes');
-      await expect(changes).toContainText('Ludo King changed the words on its screenshots', { timeout: 60_000 });
-      await changes.getByText('Show the words before and after').click();
+      await expect(changes).toContainText('Ludo King changed its screenshot captions', { timeout: 60_000 });
+      await changes.getByText('Compare screenshot captions').click();
       const text = changes.getByTestId('growth-change-text');
       await expect(text).toContainText('Play with friends');
       await expect(text).toContainText('Win the tournament');
@@ -282,7 +282,7 @@ test.describe('growth competitor pages', () => {
 
       const screen = await openCompetitors(page);
       await expect.poll(() => asked, { timeout: 60_000 }).toBe(true);
-      await screen.getByTitle('Stop checking and keep what came back').click();
+      await screen.getByTitle('Stop checking and keep the results so far').click();
       await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible({ timeout: 10_000 });
       letGo();
       // The tenth audit's sweep: an app's words were saved once all its
@@ -312,8 +312,8 @@ test.describe('growth competitor pages', () => {
 
     const screen = await openCompetitors(page);
     await expect(screen.getByTestId('growth-competitors-checked')).toContainText('Checked just now', { timeout: 60_000 });
-    await expect(screen.getByTestId('growth-competitor-recommends')).toContainText("The desktop app reads this from the App Store's web pages");
-    await expect(page.getByTestId('growth-competitor-compare')).toContainText('Reading the words on screenshots needs the desktop app on a Mac');
+    await expect(screen.getByTestId('growth-competitor-recommends')).toContainText("Open the desktop app to check these App Store recommendations");
+    await expect(page.getByTestId('growth-competitor-compare')).toContainText('Use the desktop app on a Mac to read screenshot captions');
     await expect(kingRow(page).getByTestId('growth-competitor-subtitle')).toHaveCount(0);
     expect(webPages).toEqual([]);
   });

@@ -66,15 +66,15 @@ const NAV: Array<{ label?: string; items: NavItem[] }> = [
     items: [
       { section: 'check', label: 'Site check', icon: ListChecksIcon },
       { section: 'ai', label: 'AI search', icon: BotIcon },
-      { section: 'words', label: 'Words', icon: TypeIcon },
+      { section: 'words', label: 'Page text', icon: TypeIcon },
     ],
   },
   {
     label: 'Google',
     items: [
-      { section: 'search', label: 'Search', icon: MousePointerClickIcon },
+      { section: 'search', label: 'Search traffic', icon: MousePointerClickIcon },
       { section: 'visitors', label: 'Visitors', icon: UsersRoundIcon },
-      { section: 'speed', label: 'Speed', icon: GaugeIcon },
+      { section: 'speed', label: 'Page speed', icon: GaugeIcon },
     ],
   },
 ];
@@ -174,7 +174,7 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
             <h1 id="seo-view-title" className="text-sm font-semibold leading-tight">
               SEO
             </h1>
-            <p className="truncate text-[11px] text-muted-foreground">Get your app&apos;s website found on Google and in AI answers</p>
+            <p className="truncate text-[11px] text-muted-foreground">Check what Google and AI tools can read on your site</p>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -187,13 +187,13 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
               }}
             >
               <SelectTrigger className="h-8 w-[230px] text-xs" aria-label="Site to check">
-                <SelectValue placeholder="Pick a site" />
+                <SelectValue placeholder="Choose a website" />
               </SelectTrigger>
               <SelectContent>
                 {state.sites.map((entry) => (
                   <SelectItem key={entry.id} value={entry.id} className="text-xs">
                     {entry.name}
-                    {entry.source === 'website' && !entry.url ? ' (not online yet)' : ''}
+                    {entry.source === 'website' && !entry.url ? ' (draft)' : ''}
                   </SelectItem>
                 ))}
                 <SelectSeparator />
@@ -210,7 +210,7 @@ export function SeoWorkspace({ active, readProject, onSetUpGoogle }: { active: b
                 Stop
               </Button>
             ) : (
-              <Gated reason={!site.url && site.source !== 'website' ? 'Add the address first' : null}>
+              <Gated reason={!site.url && site.source !== 'website' ? 'Enter your website address in Setup first' : null}>
                 <Button size="sm" className="h-8 bg-[hsl(var(--seo-accent))] text-white hover:bg-[hsl(var(--seo-accent))]/90 dark:text-background" onClick={() => check()} data-testid="seo-check-now">
                   <PlayIcon className="mr-1.5 h-3.5 w-3.5" />
                   {site.url ? 'Check now' : 'Check before publishing'}
@@ -301,10 +301,10 @@ function NavButton({ item, current, count, onClick }: { item: NavItem; current: 
       {count > 0 &&
         (narrow ? (
           <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-[hsl(var(--rules-high))] ring-2 ring-background">
-            <span className="sr-only">, {count} important things to fix</span>
+            <span className="sr-only">, high priority issues: {count}</span>
           </span>
         ) : (
-          <span className="rounded-full bg-[hsl(var(--rules-high))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-high))]" title={`${count} important things to fix`}>
+          <span className="rounded-full bg-[hsl(var(--rules-high))]/15 px-1.5 text-[11px] font-medium tabular-nums text-[hsl(var(--rules-high))]" title={`High priority issues: ${count}`}>
             {count > 99 ? '99+' : count}
           </span>
         ))}

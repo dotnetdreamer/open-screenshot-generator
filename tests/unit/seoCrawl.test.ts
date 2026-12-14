@@ -394,7 +394,7 @@ test('the site check, on made-up websites: nothing it says goes beyond what the 
       for (const id of ['no-sitemap', 'sitemap-unreadable', 'no-robots-txt', 'robots-in-folder', 'no-llms-txt', 'llms-txt-invalid', 'page-broken', 'duplicate-title', 'robots-server-error']) if (run.findings.some((finding) => finding.id === id)) count(id);
       if (run.unread?.length) count('some unread');
       if (run.note) count('www note');
-      if (run.pages.some((page) => page.problem?.startsWith('Redirects out'))) count('a page left the site');
+      if (run.pages.some((page) => page.problem?.startsWith('The check skipped this page because it opens another site'))) count('a page left the site');
       for (const problem of checkClaims(world, run, transport, browser)) problems.push(`world ${5000 + n} (${browser ? 'browser' : 'desktop'}, ${world.site}): ${problem}`);
     }
   }

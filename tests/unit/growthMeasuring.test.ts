@@ -333,7 +333,7 @@ test('the rating row is judged on the average it prints: 3.96 shows as 4.0 and p
   assert.equal(pass.evidence, '4.0 stars from 20 ratings');
   const work = rowOf(readinessRows(input({}, { rating: { average: 3.46, count: 20 } })), 'rating');
   assert.equal(work.state, 'work');
-  assert.match(work.evidence, /^3\.5 stars from 20 ratings\. /);
+  assert.equal(work.evidence, '3.5 stars from 20 ratings (Growth recommends at least 4 stars)');
   assert.equal(rowOf(readinessRows(input({}, { rating: { average: 3.94, count: 20 } })), 'rating').state, 'work');
   assert.equal(rowOf(readinessRows(input({}, { rating: { average: 3.44, count: 20 } })), 'rating').state, 'fail');
 });
@@ -342,19 +342,19 @@ test('a submitted nomination three weeks ahead passes; one sent late, a draft or
   const submitted = { id: 'n1', name: 'Winter update', type: 'APP_ENHANCEMENTS', state: 'SUBMITTED' as const, submittedDate: '2026-11-01T10:00:00Z', publishStartDate: '2026-12-10T00:00:00Z', publishEndDate: '2026-12-20T00:00:00Z' };
   const pass = rowOf(readinessRows(input({ nominations: [submitted] })), 'nominations');
   assert.equal(pass.state, 'pass');
-  assert.match(pass.evidence, /^Submitted: "Winter update", app update for Dec 10 to Dec 20, 2026$/);
+  assert.match(pass.evidence, /^You submitted "Winter update" \(app update\) for Dec 10 to Dec 20, 2026$/);
   const late = rowOf(readinessRows(input({ nominations: [{ ...submitted, submittedDate: '2026-12-01T10:00:00Z' }] })), 'nominations');
   assert.equal(late.state, 'work');
-  assert.match(late.evidence, /9 days before its date, and Apple asks for 3 weeks/);
+  assert.match(late.evidence, /9 days of notice instead of the 3 weeks Apple requests/);
   const draft = rowOf(readinessRows(input({ nominations: [{ ...submitted, state: 'DRAFT', submittedDate: null }] })), 'nominations');
   assert.equal(draft.state, 'work');
-  assert.match(draft.evidence, /"Winter update" is a draft/);
+  assert.match(draft.evidence, /Submit your draft "Winter update"/);
   const past = rowOf(readinessRows(input({ nominations: [{ ...submitted, publishStartDate: '2026-10-01T00:00:00Z', publishEndDate: '2026-10-05T00:00:00Z' }] })), 'nominations');
   assert.equal(past.state, 'work');
-  assert.match(past.evidence, /have passed/);
+  assert.match(past.evidence, /last nomination expired/);
   const none = rowOf(readinessRows(input({})), 'nominations');
   assert.equal(none.state, 'work');
-  assert.match(none.evidence, /No nomination/);
+  assert.match(none.evidence, /nominate your app at least 3 weeks/);
   assert.ok(none.link?.url.startsWith('https://developer.apple.com/'));
 });
 
@@ -383,13 +383,13 @@ test('in-app events: live passes, approved passes, in review needs work, past or
 test('promotional text, rating, update, languages, screenshots and previews', () => {
   const some = rowOf(readinessRows(input({ promo: { version: '1.0.7', total: 3, missing: ['de-DE'] } })), 'promo');
   assert.equal(some.state, 'work');
-  assert.equal(some.evidence, '1 of 3 languages has none: German. You can change it at any time');
-  assert.match(rowOf(readinessRows(input({ promo: { version: '1.0.7', total: 3, missing: ['de-DE', 'fr-FR'] } })), 'promo').evidence, /^2 of 3 languages have none: German, French\./);
+  assert.equal(some.evidence, 'You can add promotional text for German (1 of 3 languages) at any time');
+  assert.match(rowOf(readinessRows(input({ promo: { version: '1.0.7', total: 3, missing: ['de-DE', 'fr-FR'] } })), 'promo').evidence, /^You can add promotional text for German, French \(2 of 3 languages\)/);
   const none = rowOf(readinessRows(input({ promo: { version: '1.0.7', total: 2, missing: ['en-US', 'de-DE'] } })), 'promo');
   assert.equal(none.state, 'fail');
-  assert.equal(none.evidence, 'None in any of your 2 languages. You can change it at any time');
+  assert.equal(none.evidence, 'You can add promotional text for both languages at any time');
   // One language, as Ludo Wala's page on 2026-12-05: never "1 of 1 languages have none".
-  assert.equal(rowOf(readinessRows(input({ promo: { version: '2.0.0', total: 1, missing: ['en-US'] } })), 'promo').evidence, 'None in English. You can change it at any time');
+  assert.equal(rowOf(readinessRows(input({ promo: { version: '2.0.0', total: 1, missing: ['en-US'] } })), 'promo').evidence, 'You can add promotional text for English at any time');
   assert.equal(rowOf(readinessRows(input({ promo: null })), 'promo').state, 'unknown');
 
   assert.equal(rowOf(readinessRows(input({}, { rating: { average: 3.7, count: 20 } })), 'rating').state, 'work');
@@ -422,15 +422,15 @@ test('languages and screenshots are the live version\'s; a version being prepare
   const rows = readinessRows(input(live, { listing: preparing }));
   const languages = rowOf(rows, 'languages');
   assert.equal(languages.state, 'work');
-  assert.equal(languages.evidence, 'Your page is in 2 languages: English, German. Growth counts 5 or more as a pass. Version 1.1.0 adds 2 more when it comes out: French, Japanese');
+  assert.equal(languages.evidence, 'Growth suggests at least 5 languages and you have 2 (English, German), with 2 more in version 1.1.0 (French, Japanese)');
   const shots = rowOf(rows, 'screenshots');
   assert.equal(shots.state, 'pass', 'judged on what is live');
-  assert.equal(shots.evidence, '6 in English. Version 1.1.0 has 2 when it comes out');
+  assert.equal(shots.evidence, '6 in English, with 2 in version 1.1.0');
 
   // A store page that is the live version, or the same version, says nothing more.
   for (const page of [{ ...preparing, editable: false }, { ...preparing, versionString: '1.0.7' }]) {
     const quiet = readinessRows(input(live, { listing: page }));
-    assert.equal(rowOf(quiet, 'languages').evidence, 'Your page is in 2 languages: English, German. Growth counts 5 or more as a pass');
+    assert.equal(rowOf(quiet, 'languages').evidence, 'Growth suggests at least 5 languages and you have 2 (English, German)');
     assert.equal(rowOf(quiet, 'screenshots').evidence, '6 in English');
   }
   // Facts stored before Growth read the live version's languages and screenshots are not used as if they were.
@@ -438,7 +438,7 @@ test('languages and screenshots are the live version\'s; a version being prepare
   assert.equal(rowOf(readinessRows(old), 'languages').state, 'unknown');
   assert.equal(rowOf(readinessRows(old), 'screenshots').state, 'unknown');
   // No live version, or a key that can't read it.
-  assert.equal(rowOf(readinessRows(input({ languages: null, screenshots: null })), 'languages').evidence, 'No version of your app is on the App Store yet');
+  assert.equal(rowOf(readinessRows(input({ languages: null, screenshots: null })), 'languages').evidence, 'Your app isn\'t on the App Store yet');
   assert.equal(rowOf(readinessRows(input({ screenshots: { error: "Your key's role can't read the live version's screenshots" } })), 'screenshots').state, 'unknown');
 });
 
@@ -485,7 +485,7 @@ test('nominations are asked for one state at a time, and a refusal of one part l
     );
     assert.ok(nominationAsks.every((path) => path.includes(`filter[relatedApps]=${APP}`)));
     assert.deepEqual(facts.nominations, [{ id: 'n1', name: 'Launch', type: 'APP_LAUNCH', state: 'SUBMITTED', submittedDate: '2026-11-01T00:00:00Z', publishStartDate: '2026-12-20T00:00:00Z', publishEndDate: null }]);
-    assert.deepEqual(facts.events, { error: "Your key's role can't read in-app events" });
+    assert.deepEqual(facts.events, { error: "Your key doesn't have permission to view app events" });
     assert.deepEqual(facts.promo, { version: '1.0.7', total: 2, missing: ['de-DE'] });
     assert.deepEqual(facts.previews, { locale: 'en-US', count: 2 });
     assert.deepEqual(facts.languages, { version: '1.0.7', locales: ['en-US', 'de-DE'] });

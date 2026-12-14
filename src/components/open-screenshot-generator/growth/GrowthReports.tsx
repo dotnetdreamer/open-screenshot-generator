@@ -100,7 +100,7 @@ export function GrowthReports() {
         await saveBlobToDisk(blob, `${printing.fileStem}.pdf`);
       } catch (failure) {
         console.error('Saving the report as PDF failed', failure);
-        if (!cancelled) setError('The PDF could not be made. Save the report as Markdown instead');
+        if (!cancelled) setError('The PDF is unavailable, but you can save the report as text');
       } finally {
         if (!cancelled) setPrinting(null);
       }
@@ -115,8 +115,8 @@ export function GrowthReports() {
   if (!report || !span) {
     return (
       <EmptyState icon={FileTextIcon} title="No report yet">
-        A weekly report appears once you have numbers for a whole week, Monday to Sunday. A monthly report needs numbers for a
-        whole month. A yearly report appears with the first numbers of the year.
+        Reports appear here once your store sends data on downloads and reviews
+        <span className="mt-1 block">Choose a full week from Monday to Sunday, a calendar month or the year so far</span>
       </EmptyState>
     );
   }
@@ -140,7 +140,7 @@ export function GrowthReports() {
       await saveBlobToDisk(blob, `${fileStem}.${format}`);
     } catch (failure) {
       console.error('Saving the report failed', failure);
-      setError('The report could not be saved in the folder you chose. Try another folder');
+      setError('Choose a different folder to save this report');
     }
   };
 
@@ -150,7 +150,7 @@ export function GrowthReports() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      setError('The report could not be copied. Save the report as a file instead');
+      setError('Copying failed, but you can save the report as a file');
     }
   };
 
@@ -171,7 +171,7 @@ export function GrowthReports() {
           ))}
         </div>
         <Select value={span.from} onValueChange={setSelected}>
-          <SelectTrigger className="h-8 w-[220px] text-xs" aria-label="Which period">
+          <SelectTrigger className="h-8 w-[220px] text-xs" aria-label="Report dates">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -218,7 +218,7 @@ export function GrowthReports() {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                The AI can write a short summary from the numbers in the report. The summary says what changed and what to do next.
+                Ask AI to summarize what changed and suggest what to do next
               </p>
               <Gated reason={view.blocked.ai}>
                 <Button size="sm" disabled={busy} onClick={writeSummary}>
@@ -309,7 +309,7 @@ export function GrowthReports() {
           <div>
             <SectionTitle title="Timeline" />
             {report.events.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nothing on the timeline in this period.</p>
+              <p className="text-xs text-muted-foreground">No events during this period</p>
             ) : (
               <ul className="space-y-1 text-xs">
                 {report.events.map((event) => (
@@ -321,10 +321,10 @@ export function GrowthReports() {
             )}
           </div>
         </div>
-        {report.numbersFrom && <p className="text-xs text-muted-foreground">Your numbers start on {report.numbersFrom}.</p>}
+        {report.numbersFrom && <p className="text-xs text-muted-foreground">Data starts on {report.numbersFrom}</p>}
         {report.missingDays > 0 && (
           <p className="text-xs text-muted-foreground">
-            {report.owner} has not sent the numbers for {report.missingDays} day{report.missingDays === 1 ? '' : 's'} of this period yet.
+            Waiting for {report.missingDays} day{report.missingDays === 1 ? '' : 's'} of data from {report.owner}
           </p>
         )}
       </Panel>
@@ -474,7 +474,7 @@ const ReportSheet = React.forwardRef<HTMLDivElement, { report: PeriodReport; sum
         {heading('Reviews')}
         <p data-pdf-block style={{ margin: 0, fontSize: 12 }}>
           {reviewsSentence(report)}
-          {report.reviews.topics.length > 0 ? ` Topics: ${report.reviews.topics.join(', ')}.` : ''}
+          {report.reviews.topics.length > 0 ? ` · Topics: ${report.reviews.topics.join(', ')}` : ''}
         </p>
 
         {report.events.length > 0 && (
@@ -490,12 +490,12 @@ const ReportSheet = React.forwardRef<HTMLDivElement, { report: PeriodReport; sum
 
         {report.numbersFrom && (
           <p data-pdf-block style={{ margin: '18px 0 0', fontSize: 11, color: MUTED }}>
-            Your numbers start on {report.numbersFrom}.
+            Data starts on {report.numbersFrom}
           </p>
         )}
         {report.missingDays > 0 && (
           <p data-pdf-block style={{ margin: '18px 0 0', fontSize: 11, color: MUTED }}>
-            {report.owner} has not sent the numbers for {report.missingDays} day{report.missingDays === 1 ? '' : 's'} of this period yet.
+            Waiting for {report.missingDays} day{report.missingDays === 1 ? '' : 's'} of data from {report.owner}
           </p>
         )}
         <p data-pdf-block style={{ margin: '22px 0 0', fontSize: 10, color: MUTED }}>

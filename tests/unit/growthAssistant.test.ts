@@ -539,7 +539,7 @@ test('a refused click is not made, and the model hears why', async () => {
   sendMessage('Clean up my old keys');
   await idle();
   assert.deepEqual(browser.clicks, []);
-  assert.match(lastOf('notice')!.text, /never presses "Revoke"/);
+  assert.match(lastOf('notice')!.text, /Only you can click "Revoke"/);
   assert.equal(growth.prompts.length, 3);
 });
 
@@ -591,7 +591,7 @@ test('a choice that turns something off is refused, and one that changes the acc
   await idle();
   assert.deepEqual(browser.picks, [[4, 'Publish now']]);
   const notices = items().filter((item): item is Extract<ChatItem, { kind: 'notice' }> => item.kind === 'notice');
-  assert.ok(notices.some((notice) => /never chooses "Disable account"/.test(notice.text)));
+  assert.ok(notices.some((notice) => /Only you can choose "Disable account"/.test(notice.text)));
   assert.equal(growth.prompts.length, 4);
 });
 
@@ -771,7 +771,7 @@ test("an App Store key file is saved only under its own Key ID, a renamed one un
   const stray = await fresh([open, save, json({ say: 'No file.', next: 'user' }), open, save, json({ say: 'Still no file.', next: 'user' })]);
   stray.browser.show(url, `Issuer ID ${ISSUER}\nMy key | ${KEY_ID} | Admin`);
   addKeyFile({ kind: 'apple-key', fileName: `AuthKey_${KEY_ID}.p8`, content: P8, downloadId: 424242 });
-  assert.ok(items().some((item) => item.kind === 'notice' && item.text.includes("wasn't kept: the app couldn't tell which setup asked for it")));
+  assert.ok(items().some((item) => item.kind === 'notice' && item.text.includes(`Growth discarded AuthKey_${KEY_ID}.p8 because its source was unclear`)));
   await idle();
   sendMessage(`Open ${url} and save Issuer ID ${ISSUER}, Key ID ${KEY_ID}`);
   await idle();
@@ -833,7 +833,7 @@ test('a key pasted into the chat is saved and never sent', async () => {
   await until(() => !!growth.saved.apple, 'the pasted key to be saved');
   await idle();
   assert.equal(growth.saved.apple!.privateKey, P8);
-  assert.equal(lastOf('user')!.text, 'A private key (kept out of the chat)');
+  assert.equal(lastOf('user')!.text, 'Private key hidden from AI');
   for (const prompt of growth.prompts) assert.doesNotMatch(prompt, /PRIVATE KEY/);
 });
 

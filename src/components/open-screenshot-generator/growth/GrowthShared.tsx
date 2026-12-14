@@ -221,8 +221,8 @@ const TONE_ICON: Record<InsightTone, React.ComponentType<{ className?: string }>
 
 const TONE_LABEL: Record<InsightTone, string> = {
   good: 'Good news',
-  neutral: 'For your information',
-  warning: 'Worth a look',
+  neutral: 'Information',
+  warning: 'Needs attention',
   problem: 'Problem',
 };
 

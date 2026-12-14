@@ -140,7 +140,7 @@ export function GrowthListing() {
   if (!listing) {
     return (
       <EmptyState icon={InfoIcon} title="Store page not loaded yet">
-        {view.blocked.app ? `${view.blocked.app}.` : view.data.status.listing.message ?? 'Refresh to load your store page.'}
+        {view.blocked.app || (view.data.status.listing.message ?? 'Refresh to load your store page')}
       </EmptyState>
     );
   }
@@ -161,7 +161,7 @@ export function GrowthListing() {
       await task();
     } catch (error) {
       console.error('Growth listing action failed', error);
-      setMessage({ tone: 'error', text: error instanceof Error ? error.message : 'Your last action did not work. Try again' });
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : 'Try updating your store page again' });
     } finally {
       setListingJob(appId, null);
     }
@@ -193,22 +193,22 @@ export function GrowthListing() {
       if (toApply.length === 0) return;
       for (const change of toApply) {
         if (!fields.includes(change.field)) {
-          throw new Error(`${view.words.store} has no ${labelOf(change.field).toLowerCase()}. Remove the ${labelOf(change.field).toLowerCase()} change first`);
+          throw new Error(`Remove the change to ${labelOf(change.field).toLowerCase()} because ${view.words.the} has no field for it`);
         }
         if (!fieldEditable(listing, change.field).ok) {
-          throw new Error(`${labelOf(change.field)} cannot be changed right now. Remove the ${labelOf(change.field).toLowerCase()} change first`);
+          throw new Error(`Remove the change to ${labelOf(change.field).toLowerCase()} while ${view.words.the} has that field locked`);
         }
         if (fieldLength(change.after) > listingLimit(appId, change.field)) {
-          throw new Error(`The ${listingLanguageName(change.locale)} ${labelOf(change.field).toLowerCase()} is over the ${listingLimit(appId, change.field)} character limit`);
+          throw new Error(`Shorten the ${listingLanguageName(change.locale)} ${labelOf(change.field).toLowerCase()} to ${listingLimit(appId, change.field)} characters or fewer`);
         }
       }
       let result: { applied: string[]; warnings: string[]; sentForReview?: boolean };
       if (play) {
-        if (!view.playCredentials) throw new Error('Add your Google Play service account key under Setup first');
+        if (!view.playCredentials) throw new Error('Add your Google Play service account key in Setup');
         const written = await applyPlayListingChanges(view.playCredentials, listing, toApply);
         result = { applied: written.applied, warnings: [], sentForReview: written.sentForReview };
       } else {
-        if (!view.credentials) throw new Error('Add your App Store Connect API key under Setup first');
+        if (!view.credentials) throw new Error('Add your App Store Connect API key in Setup');
         result = await applyListingChanges(view.credentials, listing, toApply);
       }
       const took = new Set(result.applied);
@@ -233,14 +233,14 @@ export function GrowthListing() {
       if (applied.length > 0) setAiIssues([]);
       setMessage(
         result.warnings.length > 0
-          ? { tone: 'error', text: `Applied ${applied.length} of ${toApply.length} changes. ${result.warnings.join(' ')}` }
+          ? { tone: 'error', text: `Applied ${applied.length} of ${toApply.length} changes (${result.warnings.join(', ')})` }
           : play
             ? {
                 tone: 'ok',
-                text: `Applied ${applied.length} change${applied.length === 1 ? '' : 's'} in Play Console. ${
+                text: `Applied ${applied.length} change${applied.length === 1 ? '' : 's'} in Play Console ${
                   result.sentForReview === false
-                    ? 'Google Play holds the changes until you send the changes for review in Play Console'
-                    : 'Google checks the changes before people see the changes, which can take up to a week'
+                    ? '(submit for review to publish)'
+                    : '(Google may take up to a week to review your edits)'
                 }`,
               }
             : { tone: 'ok', text: `Applied ${applied.length} change${applied.length === 1 ? '' : 's'} in App Store Connect` }
@@ -271,8 +271,7 @@ export function GrowthListing() {
               <div>
                 <p className="text-sm font-semibold">Google Play store page</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  You can change every field at any time. Google checks each change before people see the change, which can take up
-                  to a week.
+                  You can edit this page at any time, but Google may take up to a week to review and publish changes
                 </p>
               </div>
             ) : (
@@ -286,8 +285,8 @@ export function GrowthListing() {
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {listing.editable
-                    ? `You can change every field until you submit version ${listing.versionString} for review. People see the changes when version ${listing.versionString} is in the App Store.`
-                    : `Version ${listing.versionString} is live or in review, so you can only change the promotional text.`}
+                    ? `Make your edits before submitting version ${listing.versionString} for review so they go live with the update`
+                    : `You can still edit the promotional text while version ${listing.versionString} is live or in review`}
                 </p>
               </div>
             )}
@@ -296,7 +295,7 @@ export function GrowthListing() {
                 <p className={cn('text-2xl font-semibold leading-none', score >= 80 ? 'text-[hsl(var(--growth-good))]' : score < 55 ? 'text-[hsl(var(--growth-bad))]' : '')}>
                   {score}
                 </p>
-                <p className="text-[11px] text-muted-foreground">store page score</p>
+                <p className="text-[11px] text-muted-foreground">store page score out of 100</p>
               </div>
               <Gated reason={view.blocked.ai}>
                 <Button
@@ -307,12 +306,12 @@ export function GrowthListing() {
                     void run('ai-review', async () => {
                       const found = await reviewListingWithAi(listing);
                       setAiIssues(found);
-                      setMessage({ tone: 'ok', text: found.length > 0 ? `The AI found ${found.length} spelling or wording mistake${found.length === 1 ? '' : 's'}` : 'The AI found no spelling or wording mistakes' });
+                      setMessage({ tone: 'ok', text: found.length > 0 ? `AI suggested ${found.length} change${found.length === 1 ? '' : 's'} to spelling or wording` : 'AI found no spelling or wording issues' });
                     })
                   }
                 >
                   {busy === 'ai-review' ? <Loader2Icon className="mr-1.5 h-4 w-4 animate-spin" /> : <SparklesIcon className="mr-1.5 h-4 w-4" />}
-                  Check spelling
+                  Check spelling and wording
                 </Button>
               </Gated>
             </div>
@@ -359,14 +358,14 @@ export function GrowthListing() {
                     disabled={busy !== null}
                     onClick={() =>
                       void run('add-language', async () => {
-                        if (!view.credentials) throw new Error('Add your App Store Connect API key under Setup first');
+                        if (!view.credentials) throw new Error('Add your App Store Connect API key in Setup');
                         const primary = listing.locales.find((entry) => entry.locale === listing.primaryLocale);
                         const infoId = await editableAppInfoId(view.credentials, view.app.id);
                         await addListingLanguage(view.credentials, listing, newLanguage, infoId, primary?.name ?? view.app.name);
                         await refreshListing();
                         setLocale(newLanguage);
                         setNewLanguage('');
-                        setMessage({ tone: 'ok', text: `${listingLanguageName(newLanguage)} added. Fill in the ${listingLanguageName(newLanguage)} text below, then apply the changes` });
+                        setMessage({ tone: 'ok', text: `Enter your text for ${listingLanguageName(newLanguage)}, then apply the changes` });
                       })
                     }
                   >
@@ -382,7 +381,7 @@ export function GrowthListing() {
         <Panel className="space-y-4">
           <SectionTitle
             title={`${listingLanguageName(current.locale)} store page`}
-            hint={play ? 'Nothing changes on Google Play until you apply your edits' : 'Nothing changes in the App Store until you apply your edits'}
+            hint={`Your edits are drafts until you apply them in ${view.words.console}`}
           />
           {fields.map((field) => {
             const value = valueOf(field);
@@ -415,15 +414,15 @@ export function GrowthListing() {
                         onClick={() => {
                           const cleanup = cleanKeywords({ ...current, keywords: value, name: valueOf('name'), subtitle: valueOf('subtitle') });
                           if (cleanup.keywords === value) {
-                            setMessage({ tone: 'ok', text: 'The keywords are already clean' });
+                            setMessage({ tone: 'ok', text: 'No extra spaces or repeated keywords to remove' });
                             return;
                           }
-                          upsert([{ locale: current.locale, field, before: current[field], after: cleanup.keywords, reason: `Made the keywords ${cleanup.saved} character${cleanup.saved === 1 ? '' : 's'} shorter` }]);
+                          upsert([{ locale: current.locale, field, before: current[field], after: cleanup.keywords, reason: `Saved ${cleanup.saved} character${cleanup.saved === 1 ? '' : 's'} in the keywords field` }]);
                         }}
-                        title="Remove spaces after commas, repeated keywords and words already in the name or subtitle"
+                        title="Remove extra spaces, repeated keywords and words already in the name or subtitle"
                       >
                         <WandSparklesIcon className="mr-1 h-3 w-3" />
-                        Clean up
+                        Clean up keywords
                       </Button>
                     )}
                     {editable.ok && (
@@ -439,15 +438,15 @@ export function GrowthListing() {
                               // The text on the store, or the edit waiting: as a change it
                               // would be dropped, or would undo the edit, without a word.
                               if (after === current[field] || after === valueOf(field)) {
-                                setMessage({ tone: 'ok', text: `The AI would not change the ${labelOf(field).toLowerCase()}` });
+                                setMessage({ tone: 'ok', text: `AI has no new suggestion for the ${labelOf(field).toLowerCase()}` });
                                 return;
                               }
-                              upsert([{ locale: current.locale, field, before: current[field], after, reason: 'Written by AI' }]);
+                              upsert([{ locale: current.locale, field, before: current[field], after, reason: 'AI suggestion' }]);
                             })
                           }
                         >
                           {busy === `suggest:${field}` ? <Loader2Icon className="mr-1 h-3 w-3 animate-spin" /> : <SparklesIcon className="mr-1 h-3 w-3" />}
-                          Suggest
+                          Suggest with AI
                         </Button>
                       </Gated>
                     )}
@@ -479,7 +478,7 @@ export function GrowthListing() {
           {current.locale === listing.primaryLocale && listing.locales.length > 1 && (
             <div className="space-y-2 rounded-md border border-dashed p-3">
               <p className="text-xs font-medium">
-                Translate into your other {listing.locales.length - 1} language{listing.locales.length === 2 ? '' : 's'}
+                Translate into {listing.locales.length - 1} other language{listing.locales.length === 2 ? '' : 's'}
               </p>
               <div className="flex flex-wrap gap-3">
                 {fields.filter((field) => field !== 'name').map((field) => (
@@ -514,7 +513,7 @@ export function GrowthListing() {
                       setMessage({
                         tone: result.failed.length > 0 ? 'error' : 'ok',
                         text: `${result.changes.length} translation${result.changes.length === 1 ? '' : 's'} added to your changes${
-                          result.failed.length > 0 ? `. No translation came back for ${result.failed.map(listingLanguageName).join(', ')}` : ''
+                          result.failed.length > 0 ? ` (missing translations for ${result.failed.map(listingLanguageName).join(', ')})` : ''
                         }`,
                       });
                     })
@@ -540,7 +539,7 @@ export function GrowthListing() {
         <Panel>
           <SectionTitle
             title="Changes to apply"
-            hint={pending.length === 0 ? 'No changes yet. Edit a field, or add a fix or an AI suggestion.' : undefined}
+            hint={pending.length === 0 ? 'Review your edits and suggestions here before you apply them' : undefined}
           />
           {pending.length > 0 && (
             <ul className="mb-3 max-h-[360px] space-y-2 overflow-y-auto pr-1">
@@ -591,7 +590,7 @@ export function GrowthListing() {
             actions={
               localeIssues.some((issue) => issue.fix) ? (
                 <Button variant="outline" size="sm" className="h-7 text-xs" onClick={addEveryFix}>
-                  Add every fix
+                  Add all fixes
                 </Button>
               ) : undefined
             }
@@ -621,7 +620,7 @@ export function GrowthListing() {
                       <div className="mt-1 flex flex-wrap gap-2">
                         {issue.fix && fieldEditable(listing, issue.fix.field).ok && (
                           <button type="button" className="font-medium text-[hsl(var(--growth-series))] hover:underline" onClick={() => upsert([issue.fix!])}>
-                            Fix
+                            Add fix
                           </button>
                         )}
                         {isKeywordsIssue(issue.id) && issue.id.endsWith(':not-found') && (
@@ -663,7 +662,7 @@ function LiveScreenshots() {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Screenshots</p>
           <p className="text-xs text-muted-foreground">
-            Most people look at the screenshots on your store page. Upload new screenshots from the editor. The Overview then compares your downloads before and after the new screenshots go live.
+            After your new screenshots go live, open Overview to compare downloads before and after the update
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={view.onPublish}>
@@ -676,8 +675,8 @@ function LiveScreenshots() {
   return (
     <Panel>
       <SectionTitle
-        title={play ? 'Your phone screenshots in Play Console' : `In the App Store now, version ${live.version}`}
-        hint={play ? 'Google Play shows new screenshots to people after Google checks the new screenshots' : 'The first three screenshots also show in search results'}
+        title={play ? 'Your phone screenshots in Play Console' : `App Store screenshots for version ${live.version}`}
+        hint={play ? 'New screenshots appear on Google Play after review' : 'Search results can show the first three screenshots'}
         actions={
           <Button size="sm" variant="outline" onClick={view.onPublish}>
             <UploadCloudIcon className="mr-1.5 h-4 w-4" />
@@ -738,7 +737,7 @@ function KeywordRanks({
   if (!facts) {
     return (
       <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground" data-testid="growth-listing-keyword-ranks">
-        See where these keywords rank in App Store search
+        See where your app appears when people search for these keywords
         <button type="button" className="font-medium text-[hsl(var(--growth-series))] hover:underline disabled:opacity-50" disabled={busy} onClick={() => track(entries)}>
           Track {entries.length === 1 ? 'this keyword' : `these ${entries.length} keywords`}
         </button>
@@ -753,7 +752,7 @@ function KeywordRanks({
   const untracked = entries.filter((term) => !facts.terms.includes(term));
   return (
     <div className="flex flex-wrap items-center gap-1 pt-0.5" data-testid="growth-listing-keyword-ranks">
-      <span className="mr-0.5 text-[11px] text-muted-foreground">Rank in {territoryName(country)}:</span>
+      <span className="mr-0.5 text-[11px] text-muted-foreground">Search rankings ({territoryName(country)})</span>
       {entries.map((term) =>
         facts.terms.includes(term) ? (
           <span key={term} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-2 pr-1 text-[11px]">
@@ -761,7 +760,7 @@ function KeywordRanks({
             <RankText day={facts.standings.get(country)?.get(term)?.latest} />
           </span>
         ) : (
-          <span key={term} className="inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" title="Not tracked on Keywords">
+          <span key={term} className="inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground" title="Not tracking this keyword">
             {term}
           </span>
         )
@@ -771,10 +770,10 @@ function KeywordRanks({
           type="button"
           className="ml-1 text-[11px] font-medium text-[hsl(var(--growth-series))] hover:underline disabled:opacity-50"
           disabled={busy || facts.terms.length + untracked.length > MAX_KEYWORDS}
-          title={facts.terms.length + untracked.length > MAX_KEYWORDS ? `You can track ${MAX_KEYWORDS} keywords. Stop tracking some on Keywords first` : undefined}
+          title={facts.terms.length + untracked.length > MAX_KEYWORDS ? `Stop tracking a few terms in Keywords to stay within the limit of ${MAX_KEYWORDS}` : undefined}
           onClick={() => track(untracked)}
         >
-          Track {untracked.length === 1 ? 'the other one' : `the other ${untracked.length}`}
+          Track {untracked.length === 1 ? '1 more keyword' : `${untracked.length} more keywords`}
         </button>
       )}
       <button type="button" className="ml-1 text-[11px] font-medium text-[hsl(var(--growth-series))] hover:underline" onClick={() => view.goTo('keywords', { territory: country })}>

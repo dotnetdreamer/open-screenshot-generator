@@ -557,7 +557,7 @@ test('a store page change is one commit, and a refused change leaves no edit beh
     await assert.rejects(applyPlayListingChanges(credentials, listing, [{ locale: 'en-US', field: 'name', after: 'x'.repeat(31) }]), /Title is too long/);
     assert.equal(google.calls.at(-1)?.method, 'DELETE', 'the refused edit is deleted');
     assert.ok(!google.calls.some((call) => call.url.includes(':commit')));
-    await assert.rejects(applyPlayListingChanges(credentials, listing, [{ locale: 'fr-FR', field: 'name', after: 'Pebble' }]), /not a language/);
+    await assert.rejects(applyPlayListingChanges(credentials, listing, [{ locale: 'fr-FR', field: 'name', after: 'Pebble' }]), /Your Google Play store page does not include French/);
   } finally {
     google.restore();
   }

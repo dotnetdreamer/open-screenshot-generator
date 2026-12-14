@@ -249,7 +249,7 @@ async function accessToken(key: AppleAdsKey, signal?: AbortSignal): Promise<stri
   } catch (error) {
     if (isAbort(error, signal)) throw error;
     console.error('Apple sign-in could not be reached for Apple Ads', error);
-    throw new AppleAdsError("Apple's sign-in couldn't be reached. Check your connection and try again", 'network');
+    throw new AppleAdsError("Check your internet connection and try signing in to Apple again", 'network');
   }
   noteAppleClock(response);
   const text = await response.text();
@@ -258,15 +258,15 @@ async function accessToken(key: AppleAdsKey, signal?: AbortSignal): Promise<stri
     // A key Apple does not know is a 400 or 401 with "invalid_client".
     if (response.status === 400 || response.status === 401) {
       throw new AppleAdsError(
-        "Apple Ads didn't accept the key. Check that Apple Ads has the public key from this app, and that the three IDs are the ones Apple Ads showed for the key",
+        "Apple Ads didn't accept the key, so check that the public key and all three IDs match those in Apple Ads",
         'key',
         response.status
       );
     }
-    throw new AppleAdsError(`Apple's sign-in answered with error ${response.status}. Try again later`, 'request', response.status);
+    throw new AppleAdsError(`Try signing in to Apple later (error ${response.status})`, 'request', response.status);
   }
   const body = JSON.parse(text) as { access_token?: string; expires_in?: number };
-  if (!body.access_token) throw new AppleAdsError("Apple's sign-in sent no access token. Try again later", 'request');
+  if (!body.access_token) throw new AppleAdsError("Try signing in to Apple again later", 'request');
   const seconds = typeof body.expires_in === 'number' && body.expires_in > 0 ? body.expires_in : 3600;
   // Two minutes early, so a token never runs out between here and Apple.
   tokens.set(tokenId(key), { token: body.access_token, until: Date.now() + Math.max(60, seconds - 120) * 1000 });
@@ -297,7 +297,7 @@ async function apiRequest<T>(path: string, options: { method: 'GET' | 'POST'; bo
     } catch (error) {
       if (isAbort(error, signal)) throw error;
       console.error('Apple Ads could not be reached', error);
-      throw new AppleAdsError("Apple Ads couldn't be reached. Check your connection and try again", 'network');
+      throw new AppleAdsError("Check your internet connection and try connecting Apple Ads again", 'network');
     }
     noteAppleClock(response);
     // An answer asked again is dropped unread, so its body is let go first
@@ -324,16 +324,16 @@ async function apiRequest<T>(path: string, options: { method: 'GET' | 'POST'; bo
     if (response.ok) return (text ? JSON.parse(text) : {}) as T;
     const said = appleAdsMessage(text);
     console.error(`Apple Ads answered ${response.status} for ${path}`, text);
-    if (response.status === 401) throw new AppleAdsError("Apple Ads didn't accept the key. Connect Apple Ads again", 'key', 401);
+    if (response.status === 401) throw new AppleAdsError("Reconnect Apple Ads to verify your key", 'key', 401);
     if (response.status === 403) {
       throw new AppleAdsError(
-        "Your Apple Ads user can't read popularity. In Apple Ads, give the user an API role, such as API Account Read Only",
+        "Ask your Apple Ads admin for an API role such as API Account Read Only to see keyword scores",
         'access',
         403
       );
     }
-    if (response.status === 429) throw new AppleAdsError('Apple Ads asked Growth to slow down. Growth tries again later', 'limit', 429);
-    throw new AppleAdsError(said ? `Apple Ads said: ${said}` : `Apple Ads answered with error ${response.status}. Try again later`, 'request', response.status);
+    if (response.status === 429) throw new AppleAdsError('Growth will try again later because Apple Ads received too many requests', 'limit', 429);
+    throw new AppleAdsError(said ? `Apple Ads said: ${said}` : `Try connecting Apple Ads later (error ${response.status})`, 'request', response.status);
   }
 }
 
@@ -346,7 +346,7 @@ export async function listAdAccounts(key: AppleAdsKey, signal?: AbortSignal): Pr
   // An answer in another shape says nothing about the accounts, so it is not "no ad account".
   if (!Array.isArray(acls)) {
     console.error('Apple Ads answered the account list in a shape Growth does not read', body);
-    throw new AppleAdsError("Apple Ads sent an answer Growth couldn't read. Try again later", 'request');
+    throw new AppleAdsError("Growth couldn't read the Apple Ads account list, so try again later", 'request');
   }
   const out: AppleAdsAccount[] = [];
   for (const acl of acls) {
@@ -359,7 +359,7 @@ export async function listAdAccounts(key: AppleAdsKey, signal?: AbortSignal): Pr
   // ones is passed over, since it may be access to something else.
   if (acls.length > 0 && out.length === 0) {
     console.error('Apple Ads answered the account list in a shape Growth does not read', body);
-    throw new AppleAdsError("Apple Ads sent an answer Growth couldn't read. Try again later", 'request');
+    throw new AppleAdsError("Growth couldn't read the Apple Ads account list, so try again later", 'request');
   }
   return out;
 }
@@ -372,7 +372,7 @@ export async function testAppleAdsKey(key: AppleAdsKey, signal?: AbortSignal): P
   forgetAppleAdsToken(key);
   const accounts = await listAdAccounts(key, signal);
   if (accounts.length === 0) {
-    throw new AppleAdsError('This Apple Ads user has no ad account to read. Make an ad account in Apple Ads, then try again', 'account');
+    throw new AppleAdsError('Create an ad account in Apple Ads or ask an admin for access to an existing account', 'account');
   }
   return accounts;
 }

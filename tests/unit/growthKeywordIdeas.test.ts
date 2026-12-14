@@ -162,7 +162,7 @@ test('review ideas say whose reviews a phrase comes from, and tracked keywords a
   assert.deepEqual(
     ideas.map((idea) => [idea.term, idea.why]),
     [
-      ['offline mode', 'In 3 reviews, 2 of them of your app'],
+      ['offline mode', 'In 3 reviews, including 2 for your app'],
       ['widget', 'In 2 reviews of apps you follow'],
     ]
   );

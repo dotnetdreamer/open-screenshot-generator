@@ -189,19 +189,19 @@ test.describe('app health on the App Store', () => {
     await expect(view.getByText('1,234 ratings in 1 country')).toBeVisible({ timeout: 90_000 });
     const healthRow = view.locator('li').filter({ hasText: 'Crashes and freezes' });
     // A snapshot answers for every day up to its processing date (instanceDays).
-    await expect(healthRow).toContainText(`Crash numbers up to ${dayLabel(utcDay(-1), true)}`);
+    await expect(healthRow).toContainText(`Crash reports through ${dayLabel(utcDay(-1), true)}`);
 
     await section(view, 'Ratings').click();
     // The one sentence first: crashes per 1,000 sessions on the newest version against the one before.
     const finding = view.getByTestId('growth-health-finding');
-    await expect(finding).toContainText('Crashes went up with version 2.4');
-    await expect(finding).toContainText('7.5 per 1,000 sessions on 2.4, up from 1.6 per 1,000 on 2.3.');
-    await expect(finding).toContainText(`1 review since ${dayLabel(utcDay(-12))} mentions crashes.`);
+    await expect(finding).toContainText('Higher crash rate in version 2.4');
+    await expect(finding).toContainText('7.5 per 1,000 sessions on 2.4, up from 1.6 per 1,000 on 2.3');
+    await expect(finding).toContainText(`1 review since ${dayLabel(utcDay(-12))} mentions crashes or freezes`);
 
     // On the same timeline as the ratings, by day.
     const timeline = view.getByTestId('growth-health-timeline');
     await expect(timeline.getByRole('img', { name: 'Crashes per 1,000 sessions per day' })).toBeVisible();
-    await expect(timeline).toContainText('Reviews that mention crashes');
+    await expect(timeline).toContainText('Reviews about crashes or freezes');
 
     // Every version, newest first, with its rate against the one before and Xcode's hang rate.
     const table = view.getByTestId('growth-health-versions');
@@ -211,7 +211,7 @@ test.describe('app health on the App Store', () => {
     await expect(newest).toContainText(`Released ${dayLabel(utcDay(-12))}`);
     await expect(table.locator('tr[data-version="2.3"]')).toContainText(`Seen ${dayLabel(utcDay(-24))} to ${dayLabel(utcDay(-10))}`);
     await expect(newest).toContainText('7.5 per 1,000');
-    await expect(newest).toContainText('4.7 times the one before');
+    await expect(newest).toContainText('4.7 times the previous rate');
     await expect(newest).toContainText('2.1 s/hr');
     await expect(table.locator('tr[data-version="2.3"]')).toContainText('1.6 per 1,000');
     await expect(table.locator('tr[data-version="2.3"]')).toContainText('0.4 s/hr');
@@ -225,7 +225,7 @@ test.describe('app health on the App Store', () => {
     await expect(timeline.locator('.recharts-reference-area')).toHaveCount(0);
 
     // The reviews behind the sentence, and only those.
-    await finding.getByRole('button', { name: 'Read the 1 review' }).click();
+    await finding.getByRole('button', { name: 'Read 1 review' }).click();
     await expect(view.getByText('It crashes every time I open a note.')).toBeVisible();
     await expect(view.getByText('Exactly the notes app I wanted.')).toHaveCount(0);
 
@@ -332,7 +332,7 @@ test.describe('app health on Google Play', () => {
     await section(view, 'Setup').click();
     const healthRow = view.locator('li').filter({ hasText: 'Crashes and freezes' });
     await expect(healthRow).toContainText('Not set up yet', { timeout: 90_000 });
-    await expect(healthRow).toContainText('Turn on the Google Play Developer Reporting API for the Cloud project of your service account');
+    await expect(healthRow).toContainText('Turn on the Google Play Developer Reporting API in the Google Cloud project that owns the service account');
     await healthRow.getByRole('button', { name: 'Turn on the API' }).click();
     await expect.poll(() => tauri.openedUrls()).toEqual([ACTIVATION]);
 
@@ -342,7 +342,7 @@ test.describe('app health on Google Play', () => {
     await expect(waits.getByRole('button', { name: 'Turn on the API' })).toBeVisible();
     // The review that mentions crashes still shows under the timeline, and its version in the table.
     await expect(view.getByTestId('growth-health-timeline')).toContainText('1 review');
-    await expect(view.getByTestId('growth-health-versions').getByRole('button', { name: 'Read the 1 review about crashes on 2.4' })).toBeVisible();
+    await expect(view.getByTestId('growth-health-versions').getByRole('button', { name: 'Read 1 review about crashes or freezes on 2.4' })).toBeVisible();
   });
 
   test("with vitals stored, a version over Google's line is the first thing said, with its freezes and its build", async ({ app, page }) => {
@@ -387,15 +387,15 @@ test.describe('app health on Google Play', () => {
     await section(view, 'Ratings').click();
 
     const finding = view.getByTestId('growth-health-finding');
-    await expect(finding).toContainText("Version 2.4 is over Google's line for crashes");
-    await expect(finding).toContainText('1.6% of people using 2.4 had a crash, up from 0.4% on 2.3, 4 times as many.');
-    await expect(finding).toContainText("Google's line is 1.09%; above it, Google Play can show your app to fewer people.");
+    await expect(finding).toContainText("Version 2.4 reached Google's crash limit");
+    await expect(finding).toContainText('1.6% of people using 2.4 experienced a crash, up from 0.4% on 2.3 (4 times the previous rate)');
+    await expect(finding).toContainText("At 1.09% or higher, Google Play may show your app to fewer people");
     // The rating as the Ratings screen averages it on Google Play, Germany's report-only average beside the page's.
-    await expect(finding).toContainText('Your rating went from 4.1 to 4.0 since then.');
+    await expect(finding).toContainText('Your overall rating changed from 4.1 to 4.0 since');
 
     const timeline = view.getByTestId('growth-health-timeline');
-    await expect(timeline.getByRole('img', { name: 'People with a crash or a freeze per day' })).toBeVisible();
-    await expect(timeline.getByRole('list', { name: 'Legend' })).toContainText("Google's lines");
+    await expect(timeline.getByRole('img', { name: 'Percentage of people who experienced a crash or freeze per day' })).toBeVisible();
+    await expect(timeline.getByRole('list', { name: 'Legend' })).toContainText("Google's limits");
 
     const table = view.getByTestId('growth-health-versions');
     // Newest by build number; the review's build joins it to the build's numbers, named by the review, with the typed release name beside it.
@@ -407,9 +407,9 @@ test.describe('app health on Google Play', () => {
     await expect(newest).toContainText('1 review, 1.0 stars');
     await expect(newest).toContainText(`Seen ${dayLabel(utcDay(-10))} to ${dayLabel(utcDay(-3))}`);
     await expect(newest).toContainText('1.6%');
-    await expect(newest).toContainText("Over Google's line");
+    await expect(newest).toContainText("At or above Google's limit");
     await expect(newest).toContainText('0.2%');
-    await expect(newest.getByRole('button', { name: 'Read the 1 review about crashes on 2.4' })).toBeVisible();
+    await expect(newest.getByRole('button', { name: 'Read 1 review about crashes or freezes on 2.4' })).toBeVisible();
     const older = table.locator('tr[data-version="2.3"]');
     await expect(older).toContainText('0.4%');
     await expect(older).toContainText('build 157');

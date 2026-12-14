@@ -542,12 +542,12 @@ test('a keyword last checked before any app followed now says Not checked, never
     assert.deepEqual(gapWords(entry), { text: 'Not checked', tone: 'muted' }, term);
     assert.equal(noBestWords(entry), 'Not checked', term);
   }
-  assert.deepEqual(gapWords(all.get('board')!), { text: 'Only you found', tone: 'good' }, 'checked, and not found');
+  assert.deepEqual(gapWords(all.get('board')!), { text: 'Only your app ranks', tone: 'good' }, 'checked, and not found');
   assert.equal(noBestWords(all.get('board')!), 'Not found');
-  assert.deepEqual(gapWords(all.get('star')!), { text: 'No one found', tone: 'muted' });
+  assert.deepEqual(gapWords(all.get('star')!), { text: 'No apps rank', tone: 'muted' });
   assert.deepEqual(gapWords({ own: 20, best: { id: 'r1', rank: 3 }, rivals: [{ id: 'r1', rank: 3 }] }), { text: '17 places behind', tone: 'bad' });
   assert.deepEqual(gapWords({ own: 2, best: { id: 'r1', rank: 3 }, rivals: [{ id: 'r1', rank: 3 }] }), { text: '1 place ahead', tone: 'good' });
-  assert.deepEqual(gapWords({ own: null, best: { id: 'r1', rank: 3 }, rivals: [{ id: 'r1', rank: 3 }] }), { text: "You're not found", tone: 'bad' });
+  assert.deepEqual(gapWords({ own: null, best: { id: 'r1', rank: 3 }, rivals: [{ id: 'r1', rank: 3 }] }), { text: "Your app is missing", tone: 'bad' });
 });
 
 test('the gaps as a CSV file name every app, and a rank not checked says so', () => {

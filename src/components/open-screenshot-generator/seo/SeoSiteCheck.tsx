@@ -34,8 +34,8 @@ export function SeoSiteCheck() {
   if (!run) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <EmptyState icon={SearchIcon} title="Nothing checked yet">
-          <p className="max-w-sm text-sm text-muted-foreground">Check your site to see what keeps it from showing up on Google and how to fix it.</p>
+        <EmptyState icon={SearchIcon} title="No site check yet">
+          <p className="max-w-sm text-sm text-muted-foreground">Check which pages Google can read and see how to fix any problems</p>
           {view.site && (
             <Button className="mt-1" onClick={() => view.check()}>
               {view.site.url ? 'Check now' : 'Check before publishing'}
@@ -54,11 +54,11 @@ export function SeoSiteCheck() {
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold">Site check</h2>
           <p className="text-xs text-muted-foreground">
-            {run.findings.length} things found on {pagesRead} {pagesRead === 1 ? 'page' : 'pages'} of {view.site?.name}
+            Issues found ({run.findings.length}) · Checked {pagesRead} {pagesRead === 1 ? 'page' : 'pages'} on {view.site?.name}
             {run.mode === 'draft' ? ', before publishing' : ''}
           </p>
         </div>
-        <div role="group" aria-label="Show" className="flex rounded-lg border bg-muted/30 p-0.5">
+        <div role="group" aria-label="Group results" className="flex rounded-lg border bg-muted/30 p-0.5">
           {(['problems', 'pages'] as const).map((choice) => (
             <button
               key={choice}
@@ -74,7 +74,7 @@ export function SeoSiteCheck() {
       </div>
       {mode === 'problems' ? (
         <>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="How urgent">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
             <FilterChip on={level === 'all'} onClick={() => setLevel('all')} label={`All (${run.findings.length})`} />
             {SEVERITY_ORDER.map((severity) => (
               <FilterChip key={severity} on={level === severity} onClick={() => setLevel(severity)} label={`${SEVERITY_WORDS[severity]} (${counts[severity]})`} dot={SEVERITY_STYLE[severity].dot} disabled={!counts[severity]} />
@@ -87,7 +87,7 @@ export function SeoSiteCheck() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nothing at this level. Pick another one above.</p>
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No issues match this filter</p>
           )}
         </>
       ) : (
@@ -144,13 +144,13 @@ function FindingCard({ finding, open: startOpen }: { finding: SiteFinding; open:
               <p className="mt-1 text-sm">{plain.why}</p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">What to do</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">How to fix it</p>
               <p className="mt-1 text-sm">{plain.fix}</p>
             </div>
           </div>
           {pages.length > 0 && (
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Where</p>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Affected pages</p>
               <ul className="mt-1 divide-y rounded-lg border">
                 {pages.slice(0, 12).map((page, index) => (
                   <li key={`${page.url}:${index}`} className="flex items-center gap-2 px-3 py-2 text-sm">
@@ -173,14 +173,14 @@ function FindingCard({ finding, open: startOpen }: { finding: SiteFinding; open:
             <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
               {original && <p className="mb-1">{original}</p>}
               {!pages.length && finding.pages[0]?.evidence && <p className="font-mono">{finding.pages[0].evidence}</p>}
-              <p className="mt-1">Check id: {finding.id}</p>
+              <p className="mt-1">Check name for developers · {finding.id}</p>
             </div>
           )}
           {WORD_FINDINGS.has(finding.id) && pages[0] && <NewWords pageUrl={pages[0].url} />}
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" className="h-8" onClick={() => view.goTo('ask', { question: `How do I fix "${plain.title}" on my site? It's on ${pages.length || 1} ${pages.length === 1 ? 'page' : 'pages'}.` })}>
+            <Button variant="outline" size="sm" className="h-8" onClick={() => view.goTo('ask', { question: `How can I fix "${plain.title}" on the ${pages.length || 1} affected ${pages.length === 1 ? 'page' : 'pages'}?` })}>
               <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />
-              Ask AI about this
+              Ask AI for help
             </Button>
             <Button variant="ghost" size="sm" className="h-8" onClick={() => setDetails((value) => !value)} aria-pressed={details}>
               {details ? 'Hide details' : 'Details'}
@@ -206,7 +206,7 @@ function NewWords({ pageUrl }: { pageUrl: string }) {
     try {
       setWords(await suggestPageWords({ page, siteName: view.site?.name ?? '', knowledge: getKnowledgeState() }));
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'The AI did not answer. Try again');
+      setProblem(error instanceof Error ? error.message : 'Try again if the AI did not respond');
     } finally {
       setBusy(false);
     }
@@ -215,12 +215,12 @@ function NewWords({ pageUrl }: { pageUrl: string }) {
     <div className="rounded-lg border border-[hsl(var(--seo-accent))]/25 bg-[hsl(var(--seo-accent))]/5 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 text-sm">
-          {words ? `New words for ${page.label}` : `Want new words for ${page.label}? AI writes a title and a description from the page.`}
+          {words ? `Suggested title and description for ${page.label}` : `Ask AI to suggest a title and description for ${page.label}`}
         </p>
         <Gated reason={view.ai.available ? null : view.ai.reason}>
           <Button size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => void write()}>
             {busy ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />}
-            {busy ? 'Writing' : words ? 'Write again' : 'Write new words'}
+            {busy ? 'Writing' : words ? 'Try another version' : 'Suggest with AI'}
           </Button>
         </Gated>
       </div>
@@ -249,7 +249,7 @@ function NewWords({ pageUrl }: { pageUrl: string }) {
             );
           })}
           {view.site?.source === 'website' && (
-            <p className="text-xs text-muted-foreground">Paste them into the Website view: the title comes from Your app, the description from Home page.</p>
+            <p className="text-xs text-muted-foreground">In Website, paste the title under Your app and the description under Home page</p>
           )}
         </div>
       )}
@@ -258,10 +258,10 @@ function NewWords({ pageUrl }: { pageUrl: string }) {
 }
 
 const STATUS_WORDS = (page: PageReport): { text: string; tone: string } => {
-  if (page.status === null) return { text: "Couldn't open", tone: 'text-[hsl(var(--rules-critical))]' };
+  if (page.status === null) return { text: "Page unavailable", tone: 'text-[hsl(var(--rules-critical))]' };
   if (page.status >= 400) return { text: `Error ${page.status}`, tone: 'text-[hsl(var(--rules-critical))]' };
-  if (page.redirects.length) return { text: 'Redirects', tone: 'text-[hsl(var(--rules-medium))]' };
-  return { text: 'Opens', tone: 'text-[hsl(var(--growth-good))]' };
+  if (page.redirects.length) return { text: 'Opens another address', tone: 'text-[hsl(var(--rules-medium))]' };
+  return { text: 'Page opens', tone: 'text-[hsl(var(--growth-good))]' };
 };
 
 function PageList({ pages, findings, openUrl }: { pages: PageReport[]; findings: SiteFinding[]; openUrl?: string }) {
@@ -291,7 +291,7 @@ function PageList({ pages, findings, openUrl }: { pages: PageReport[]; findings:
                   <span className="block truncate text-xs text-muted-foreground">{page.checks?.facts.title || page.problem || shortAddress(page.finalUrl)}</span>
                 </span>
                 <span className={cn('shrink-0 text-xs', status.tone)}>{status.text}</span>
-                <span className="flex w-16 shrink-0 justify-end gap-1" aria-label={`${list.length} problems`}>
+                <span className="flex w-16 shrink-0 justify-end gap-1" aria-label={`Issues found: ${list.length}`}>
                   {SEVERITY_ORDER.map((severity) => {
                     const n = list.filter((finding) => finding.severity === severity).length;
                     return n ? (
@@ -347,7 +347,7 @@ function PageDetail({ page, findings }: { page: PageReport; findings: SiteFindin
             {facts.images.total} in all{unnamedPictures(facts.images) ? `, ${unnamedPictures(facts.images)} with no description` : ''}
           </Fact>
           {page.redirects.length > 0 && <Fact label="Redirects">{page.redirects.map(shortAddress).join(' to ')}</Fact>}
-          <Fact label="Google may read it">{page.googleAllowed ? 'Yes' : 'No, robots.txt keeps Google out'}</Fact>
+          <Fact label="Can Google read this page?">{page.googleAllowed ? 'Yes' : 'No, the rules in robots.txt block Google'}</Fact>
         </dl>
       )}
       {findings.length > 0 && (
@@ -376,20 +376,20 @@ function PageDetail({ page, findings }: { page: PageReport; findings: SiteFindin
 }
 
 const COVERAGE_WORDS: Array<[RegExp, string]> = [
-  [/submitted and indexed|indexed, not submitted/i, 'On Google'],
-  [/crawled.*not indexed/i, 'Google read the page but left it out for now'],
-  [/discovered.*not indexed/i, "Google knows the page but hasn't read it yet"],
-  [/unknown to google/i, "Google doesn't know this page yet"],
-  [/noindex/i, 'Left out because of a noindex tag'],
-  [/blocked by robots/i, 'robots.txt keeps Google out'],
-  [/redirect/i, 'The address redirects somewhere else'],
-  [/not found|404/i, 'Google got a not found error'],
-  [/duplicate/i, 'Google treats it as a copy of another page'],
-  [/alternate page with proper canonical/i, "Google shows the page's main version instead, which is fine"],
+  [/submitted and indexed|indexed, not submitted/i, 'Can appear in Google Search'],
+  [/crawled.*not indexed/i, 'Google has read the page but has not added it to search results'],
+  [/discovered.*not indexed/i, "Google has found the page but hasn't read it yet"],
+  [/unknown to google/i, "Google hasn't found this page yet"],
+  [/noindex/i, 'The page asks Google to leave it out of search results'],
+  [/blocked by robots/i, 'The rules in robots.txt block Google'],
+  [/redirect/i, 'This address opens a different page'],
+  [/not found|404/i, 'Google could not find a page at this address'],
+  [/duplicate/i, 'Google considers this a copy of another page'],
+  [/alternate page with proper canonical/i, "Google uses the main version of this page in search results"],
 ];
 
 export function coverageWords(inspection: Inspection): string {
-  return COVERAGE_WORDS.find(([pattern]) => pattern.test(inspection.coverageState))?.[1] ?? (inspection.verdict === 'PASS' ? 'On Google' : inspection.coverageState || 'Google gave no answer');
+  return COVERAGE_WORDS.find(([pattern]) => pattern.test(inspection.coverageState))?.[1] ?? (inspection.verdict === 'PASS' ? 'Can appear in Google Search' : inspection.coverageState || 'No result from Google');
 }
 
 /** Ask Search Console whether a page is in Google, when Search Console is connected. */
@@ -403,11 +403,11 @@ function OnGoogle({ url }: { url: string }) {
   const failed = view.state.errors.inspect;
   const problem = failed && failed.siteId === site.id && failed.url === url ? failed : null;
   const reason = !view.desktop
-    ? 'Needs the desktop app'
+    ? 'Open the desktop app to check this page with Google'
     : !google.active
-      ? 'Add a Google key under Setup first'
+      ? 'Add your Google key in Setup'
       : !property
-        ? 'Pick the Search Console property under Setup first'
+        ? 'Choose your site in Search Console under Setup'
         : movedFrom(site, view.run)
           ? MOVED_REASON
           : null;
@@ -416,13 +416,13 @@ function OnGoogle({ url }: { url: string }) {
       <Gated reason={reason}>
         <Button variant="outline" size="sm" className="h-8" disabled={busy} onClick={() => void inspectPage(site.id, url)}>
           {busy ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <SearchIcon className="mr-1.5 h-3.5 w-3.5" />}
-          Is it on Google?
+          Check Google Search
         </Button>
       </Gated>
       {inspection && (
         <span className={cn('text-xs', inspection.verdict === 'PASS' ? 'text-[hsl(var(--growth-good))]' : 'text-[hsl(var(--rules-medium))]')} title={`Google says: ${inspection.coverageState}`}>
           {coverageWords(inspection)}
-          {inspection.lastCrawlTime ? `, last read ${new Date(inspection.lastCrawlTime).toLocaleDateString()}` : ''}
+          {inspection.lastCrawlTime ? `, last visited by Google on ${new Date(inspection.lastCrawlTime).toLocaleDateString()}` : ''}
         </span>
       )}
       {problem && (

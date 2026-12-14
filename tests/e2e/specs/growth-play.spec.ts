@@ -232,7 +232,7 @@ async function downloads(page: Page, name: string): Promise<number> {
 async function syncOnce(page: Page) {
   const view = await openGrowth(page);
   await section(view, 'Setup').click();
-  await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+  await expect(view.getByText('4.3 stars on average (2 countries reporting)')).toBeVisible({ timeout: 90_000 });
   await expect(view.locator('header').getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
   return view;
 }
@@ -312,7 +312,7 @@ test.describe('growth on Google Play', () => {
     await expect(setup.getByRole('heading', { name: 'Data from Google' })).toBeVisible();
     await expect(setup.getByText('2 languages')).toBeVisible();
     await expect(setup.getByText('2 written reviews', { exact: true })).toBeVisible();
-    await expect(setup.getByText(/^Numbers up to /)).toBeVisible();
+    await expect(setup.getByText(/^Reports through /)).toBeVisible();
     await expect(setup.getByText(/Sales and Trends/)).toHaveCount(0);
     await expect(setup.getByRole('textbox', { name: 'Cloud Storage URI' })).toHaveValue(`gs://${BUCKET}/stats/installs/`);
 
@@ -391,7 +391,7 @@ test.describe('growth on Google Play', () => {
 
     await section(view, 'Keywords').click();
     const ideas = view.getByTestId('growth-keyword-ideas');
-    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Searches that found you', exact: true }).click();
+    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Google Play searches', exact: true }).click();
     await expect(ideas.locator('[data-idea]')).toHaveCount(2);
     await expect(ideas.locator('[data-idea="notes"]')).toContainText('25 installs from 250 visitors in the last 3 months');
     await expect(ideas.locator('[data-idea="note taking"]')).toContainText('6 installs from 60 visitors in the last 3 months');
@@ -444,7 +444,7 @@ test.describe('growth on Google Play', () => {
 
     await section(view, 'Keywords').click();
     const ideas = view.getByTestId('growth-keyword-ideas');
-    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Searches that found you', exact: true }).click();
+    await ideas.getByRole('group', { name: 'Ideas from' }).getByRole('button', { name: 'Google Play searches', exact: true }).click();
     await expect(ideas.locator('[data-idea="note app"]')).toContainText('4 installs from 40 visitors in the last 3 months');
   });
 
@@ -541,7 +541,7 @@ test.describe('growth on Google Play', () => {
     await releaseHeld(page);
     await header.getByRole('button', { name: 'Refresh', exact: true }).click();
     // The average is the overview's, and the countries are the country file's.
-    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(view.getByText('4.3 stars on average (2 countries reporting)')).toBeVisible({ timeout: 90_000 });
     await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
     // The twelfth audit: the newest ratings are written once all their files
     // are read, and the next refresh downloaded every one of them again.
@@ -578,7 +578,7 @@ test.describe('growth on Google Play', () => {
     // before drops out of the newest two and only goes into the history.
     await useRules(page, [...others, ...storageRules({ ...twoMonths, ...same(NEXT_MONTH) })]);
     await header.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(view.getByText('4.3 stars on average (2 countries reporting)')).toBeVisible({ timeout: 90_000 });
     await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
     // The thirteenth audit: its days went into the history when it was read,
     // and the history downloaded it again.
@@ -605,7 +605,7 @@ test.describe('growth on Google Play', () => {
 
     await releaseHeld(page);
     await header.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(view.getByText('4.3 stars on average (2 countries reporting)')).toBeVisible({ timeout: 90_000 });
     await expect(header.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible({ timeout: 90_000 });
     expect(await downloads(page, byCountry), 'the file read before the Stop was downloaded again').toBe(1);
     expect(await downloads(page, bySource)).toBe(2);
@@ -659,7 +659,7 @@ test.describe('growth on Google Play', () => {
     await expect(review.getByText('351 / 350')).toBeVisible();
     await expect(review.getByRole('button', { name: 'Send reply' })).toBeDisabled();
     await box.fill('Sorry about that. Version 3.1 fixes the sync.');
-    await expect(review.getByText('Replies are public. Google Play shows each reply under the review.')).toBeVisible();
+    await expect(review.getByText('Google Play posts your reply publicly under the review right away')).toBeVisible();
     await review.getByRole('button', { name: 'Send reply' }).click();
     await expect(review.getByText('Published')).toBeVisible();
 
@@ -677,7 +677,7 @@ test.describe('growth on Google Play', () => {
     await view.locator('#growth-field-subtitle').fill('Calm notes, lists and reminders');
     await expect(view.getByText('Changes to apply')).toBeVisible();
     await view.getByRole('button', { name: 'Apply in Play Console' }).click();
-    await expect(view.getByText(/^Applied 1 change in Play Console\. Google checks the changes before people see the changes/)).toBeVisible();
+    await expect(view.getByText(/^Applied 1 change in Play Console \(Google may take up to a week to review/)).toBeVisible();
 
     const sent = await requests(page);
     const patch = sent.find((request) => request.method === 'PATCH');
@@ -714,14 +714,14 @@ test.describe('growth on Google Play', () => {
     await section(view, 'Overview').click();
     const hero = view.getByTestId('growth-impact');
     await expect(hero).toContainText('Not on Google Play yet');
-    await expect(hero).toContainText('Google Play holds the new screenshots until you send the changes for review in Play Console');
+    await expect(hero).toContainText('Send your changes for review in Play Console and allow up to a week for Google to approve them');
 
-    const day = hero.getByLabel('Day the new screenshots went live');
+    const day = hero.getByLabel('Date people first saw the new screenshots');
     await day.fill(DAY);
-    await hero.getByRole('button', { name: 'Save the day' }).click();
+    await hero.getByRole('button', { name: 'Save date' }).click();
     await expect(hero).not.toContainText('Not on Google Play yet');
     await expect(hero).toContainText('on Google Play since');
-    await expect(hero).toContainText('Growth compares your numbers before and after the day you set.');
+    await expect(hero).toContainText('The comparison uses the date you saved');
     expect((await readEvent(page, 'shots:play-held'))?.liveDate).toBe(DAY);
   });
 
@@ -829,12 +829,12 @@ test.describe('a Google Play upload from the editor', () => {
     await expect(view).toBeVisible();
     await expect(view.getByRole('combobox', { name: 'App' })).toContainText(/Pebble Notes|com\.example\.pebble/);
     await section(view, 'Setup').click();
-    await expect(view.getByText('4.3 stars on average, ratings from 2 countries')).toBeVisible({ timeout: 90_000 });
+    await expect(view.getByText('4.3 stars on average (2 countries reporting)')).toBeVisible({ timeout: 90_000 });
     await section(view, 'Overview').click();
     const hero = view.getByTestId('growth-impact');
     await expect(hero).toContainText('Not on Google Play yet');
-    await expect(hero).toContainText('Google Play holds the new screenshots until you send the changes for review in Play Console');
-    await expect(hero.getByLabel('Day the new screenshots went live')).toBeVisible();
+    await expect(hero).toContainText('Send your changes for review in Play Console and allow up to a week for Google to approve them');
+    await expect(hero.getByLabel('Date people first saw the new screenshots')).toBeVisible();
   });
 
   test('a foldable board stays out of every Play slot until it is converted to a phone size', async ({ app, page }) => {
@@ -919,17 +919,17 @@ test.describe('growth on Google Play, next to competitors', () => {
     await section(view, 'Ratings').click();
     const ratings = view.getByTestId('growth-ratings');
     // 100 ratings, not 200 from two pages.
-    await expect(ratings.getByText('100 ratings in every country')).toBeVisible();
+    await expect(ratings.getByText('100 ratings worldwide')).toBeVisible();
     // One page's mix, the United States' (the busiest country, read first), as shares only.
-    await expect(ratings.getByText('Ratings by stars in United States')).toBeVisible();
+    await expect(ratings.getByText('Ratings by stars (United States)')).toBeVisible();
     await expect(ratings.getByRole('list', { name: 'Ratings by stars' }).getByRole('listitem').first()).toHaveText(/^5 stars\s*50%$/);
     // A country has its average and no count of its own.
     await expect(view.getByTestId('growth-ratings-countries').getByRole('columnheader', { name: 'Ratings', exact: true })).toHaveCount(0);
 
     const card = view.getByTestId('growth-ratings-goal');
-    await expect(card.getByTestId('growth-ratings-goal-play')).toContainText("Google Play doesn't say how many ratings make up the average it shows");
+    await expect(card.getByTestId('growth-ratings-goal-play')).toContainText("Google Play gives recent ratings more weight and only shows a worldwide count");
     await expect(card.getByTestId('growth-ratings-goal-result')).toHaveCount(0);
-    await expect(card.getByLabel('Show this average')).toHaveCount(0);
+    await expect(card.getByLabel('Target rating')).toHaveCount(0);
   });
 
   test("Stop while the app's own Google Play pages are read keeps the countries read before it", async ({ app, page }) => {
@@ -988,7 +988,7 @@ test.describe('growth on Google Play, next to competitors', () => {
     const view = await openGrowth(page);
     await section(view, 'Ratings').click();
     const ratings = view.getByTestId('growth-ratings');
-    await expect(ratings.getByText('10,345,400 ratings in every country')).toBeVisible();
+    await expect(ratings.getByText('10,345,400 ratings worldwide')).toBeVisible();
     await expect(ratings.getByTestId('growth-ratings-new')).toHaveText('0');
     // The bars' numbers are a country's mix, not counts: the tooltip gives shares, as the stars panel does.
     const indiaRow = view.getByTestId('growth-ratings-countries').locator('tbody tr').filter({ hasText: 'India' });
@@ -1022,7 +1022,7 @@ test.describe('growth on Google Play, next to competitors', () => {
     const view = await openGrowth(page);
     await section(view, 'Ratings').click();
     const ratings = view.getByTestId('growth-ratings');
-    await expect(ratings.getByText('10,345,322 ratings in every country')).toBeVisible();
+    await expect(ratings.getByText('10,345,322 ratings worldwide')).toBeVisible();
     await expect(ratings.getByTestId('growth-ratings-new')).toHaveText('144');
   });
 

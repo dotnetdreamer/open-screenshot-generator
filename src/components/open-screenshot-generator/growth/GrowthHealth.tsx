@@ -60,17 +60,17 @@ export function versionMarks(appId: string, rows: VersionRow[]): TimelineEvent[]
 /** Where the numbers come from, in the store's own terms. */
 function SourceTip({ store }: { store: HealthStore }) {
   return (
-    <InfoTip label="Where the crash numbers come from">
+    <InfoTip label="How the stores count crashes and freezes">
       {store === 'appstore' ? (
         <>
-          <p>From App Analytics: crashes for every 1,000 sessions, counting only people who share analytics with developers.</p>
-          <p>Apple sends crash numbers only once at least five of those people had a crash, so a small app can have none. The numbers cover every country.</p>
-          <p>Freezes are Xcode&apos;s hang rate for your newest versions, in the versions table.</p>
+          <p>Apple counts crashes per 1,000 sessions across all countries, using data from people who share analytics</p>
+          <p>Apple only reports days when at least five of those people had a crash, so a blank day can still have crashes</p>
+          <p>See Versions for the time your app spent frozen on a typical iPhone</p>
         </>
       ) : (
         <>
-          <p>From Android vitals: the share of people who had a crash, or a freeze of the app, while using it each day.</p>
-          <p>Google&apos;s lines are 1.09% for crashes and 0.47% for freezes. Above them, Google Play can show your app to fewer people. The numbers cover every country.</p>
+          <p>Android vitals shows the percentage of daily users who experienced a crash or freeze across all countries</p>
+          <p>Google Play may show your app to fewer people if crashes reach 1.09% or freezes reach 0.47%</p>
         </>
       )}
     </InfoTip>
@@ -82,12 +82,12 @@ function HealthWaits({ status, owner, health }: { status: FeedStatus; owner: str
   const hasAny = !!health && Object.keys(health.days).length > 0;
   const text =
     status.state === 'needs-setup' || status.state === 'forbidden' || status.state === 'empty' || status.state === 'error'
-      ? status.message ?? `${owner} has sent no crash numbers yet`
+      ? status.message ?? `No crash reports from ${owner} yet`
       : hasAny && health?.through
-        ? `No crash numbers in these days. The newest are from ${formatDay(health.through, { withYear: true })}`
+        ? `No crash data for these dates (latest report on ${formatDay(health.through, { withYear: true })})`
         : status.state === 'syncing'
-          ? `Asking ${owner} for crash numbers`
-          : `Crash numbers come with the next refresh`;
+          ? `Loading crash reports from ${owner}`
+          : `Refresh to check for crash reports`;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-muted/50 px-3 py-3 text-xs text-muted-foreground" data-testid="growth-health-waits">
       <HeartPulseIcon className="h-3.5 w-3.5 shrink-0" />
@@ -123,10 +123,10 @@ function ReviewStrip({ buckets, granularity, scale, right }: { buckets: HealthBu
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>Reviews that mention crashes</span>
+        <span>Reviews about crashes or freezes</span>
         <span className="tabular-nums">{plural(total, 'review')}</span>
       </div>
-      <ul className="relative h-7 border-b" style={{ marginLeft: 44, marginRight: right }} aria-label="Reviews that mention crashes">
+      <ul className="relative h-7 border-b" style={{ marginLeft: 44, marginRight: right }} aria-label="Reviews about crashes or freezes">
         {buckets.map((bucket, index) => {
           const center = scale === 'band' ? ((index + 0.5) / count) * 100 : count > 1 ? (index / (count - 1)) * 100 : 50;
           const width = Math.max(3, Math.min(12, 240 / count));
@@ -180,12 +180,12 @@ function HealthTooltip({
         <p className="mt-0.5 text-muted-foreground">
           {store === 'appstore'
             ? `${formatExact(crash.events ?? 0)} in ${formatExact(crash.volume)} sessions`
-            : `${formatExact(crash.volume)} people a day, added up`}
+            : `${formatExact(crash.volume)} users in total, counting each person once per day`}
         </p>
       )}
       {partial(crash) && (
         <p className="mt-0.5 text-muted-foreground">
-          {`Apple sent crash numbers for ${crash.coveredDays} of the ${plural(crash.days ?? 0, 'day')} with sessions`}
+          {`Apple provided crash data for ${crash.coveredDays} of the ${plural(crash.days ?? 0, 'day')} people used your app`}
         </p>
       )}
       {bucket.freeze && (
@@ -196,7 +196,7 @@ function HealthTooltip({
         </p>
       )}
       <p className="mt-1 text-muted-foreground">
-        {bucket.crashReviews > 0 ? mentionWords(bucket.crashReviews) : 'No reviews mention crashes'}
+        {bucket.crashReviews > 0 ? mentionWords(bucket.crashReviews) : 'No reviews mention crashes or freezes'}
       </p>
     </div>
   );
@@ -254,7 +254,7 @@ export function HealthTimeline({
   const right = bars ? 8 : 12;
   const trimmed = (value: number) => (value >= 10 ? value.toFixed(0) : value.toFixed(2).replace(/\.?0+$/, ''));
   const format = (value: number) => (store === 'appstore' ? trimmed(value) : `${trimmed(value)}%`);
-  const label = store === 'appstore' ? 'Crashes per 1,000 sessions' : 'People with a crash or a freeze';
+  const label = store === 'appstore' ? 'Crashes per 1,000 sessions' : 'Percentage of people who experienced a crash or freeze';
 
   return (
     <div className="space-y-2 border-t pt-4" data-testid="growth-health-timeline">
@@ -263,8 +263,8 @@ export function HealthTimeline({
           <span>
             App health
             <span className="font-normal text-muted-foreground">
-              {store === 'appstore' ? ', crashes per 1,000 sessions' : ', share of people'}
-              {everyCountry ? ', every country' : ''}
+              {store === 'appstore' ? ', crashes per 1,000 sessions' : ', percentage of users affected'}
+              {everyCountry ? ', all countries' : ''}
             </span>
           </span>
           <SourceTip store={store} />
@@ -274,7 +274,7 @@ export function HealthTimeline({
             items={[
               { label: 'Crashes', color: CRASH_COLOR, dashed: true },
               ...(hasFreeze ? [{ label: 'Freezes', color: FREEZE_COLOR, dashed: true }] : []),
-              ...(crashLine || freezeLine ? [{ label: "Google's lines", color: LINE_COLOR, dashed: true }] : []),
+              ...(crashLine || freezeLine ? [{ label: "Google's limits", color: LINE_COLOR, dashed: true }] : []),
             ]}
           />
         )}
@@ -311,7 +311,7 @@ export function HealthTimeline({
                   y={GOOGLE_CRASH_LINE * 100}
                   stroke={LINE_COLOR}
                   strokeDasharray="6 4"
-                  label={{ value: "Google's line for crashes", position: 'insideTopRight', fontSize: 10, fill: LINE_COLOR }}
+                  label={{ value: "Google's crash limit", position: 'insideTopRight', fontSize: 10, fill: LINE_COLOR }}
                 />
               )}
               {freezeLine && (
@@ -319,7 +319,7 @@ export function HealthTimeline({
                   y={GOOGLE_FREEZE_LINE * 100}
                   stroke={LINE_COLOR}
                   strokeDasharray="2 4"
-                  label={{ value: "Google's line for freezes", position: 'insideBottomRight', fontSize: 10, fill: LINE_COLOR }}
+                  label={{ value: "Google's freeze limit", position: 'insideBottomRight', fontSize: 10, fill: LINE_COLOR }}
                 />
               )}
               <Line type="monotone" dataKey="crash" name="Crashes" stroke={CRASH_COLOR} strokeWidth={2} dot={data.filter((row) => row.crash !== null).length < 3 ? { r: 4, fill: CRASH_COLOR, strokeWidth: 0 } : false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'hsl(var(--card))' }} connectNulls isAnimationActive={false} />
@@ -333,7 +333,7 @@ export function HealthTimeline({
         <HealthWaits status={status} owner={owner} health={health} />
       )}
       {hasCrash && store === 'playstore' && !crashLine && (
-        <p className="text-[11px] text-muted-foreground">Well under Google&apos;s lines of 1.09% for crashes and 0.47% for freezes.</p>
+        <p className="text-[11px] text-muted-foreground">Google&apos;s limits are 1.09% for crashes and 0.47% for freezes</p>
       )}
       {(hasCrash || anyReviews) && <ReviewStrip buckets={buckets} granularity={granularity} scale={bars ? 'band' : 'point'} right={right} />}
     </div>
@@ -370,25 +370,25 @@ export function HealthFindingCard({
   const title =
     measure === 'crash'
       ? overLine
-        ? `${Named} is over Google's line for crashes`
+        ? `${Named} reached Google's crash limit`
         : worse
-          ? `Crashes went up with ${named}`
-          : `${Named} crashes less`
+          ? `Higher crash rate in ${named}`
+          : `Lower crash rate in ${named}`
       : overLine
-        ? `${Named} is over Google's line for freezes`
+        ? `${Named} reached Google's freeze limit`
         : worse
-          ? `Freezes went up with ${named}`
-          : `${Named} freezes less`;
+          ? `Higher freeze rate in ${named}`
+          : `Lower freeze rate in ${named}`;
   const times = worse ? timesWords(after, before) : null;
-  const what = measure === 'crash' ? 'a crash' : 'the app freeze';
+  const what = measure === 'crash' ? 'a crash' : 'a freeze';
   const first =
     store === 'appstore'
-      ? `${crashWords(store, after)} on ${v}, ${worse ? 'up' : 'down'} from ${crashWords(store, before, { short: true })} on ${shortName(previous)}.`
-      : `${shareWords(after)} of people using ${v} had ${what}, ${worse ? 'up' : 'down'} from ${shareWords(before)} on ${shortName(previous)}${times ? `, ${times} as many` : ''}.`;
-  const line = overLine ? ` Google's line is ${measure === 'crash' ? '1.09%' : '0.47%'}; above it, Google Play can show your app to fewer people.` : '';
-  const reviews = crashReviewIds.length > 0 ? ` ${plural(crashReviewIds.length, 'review')} since ${formatDay(since)} ${crashReviewIds.length === 1 ? 'mentions' : 'mention'} crashes.` : '';
+      ? `${crashWords(store, after)} on ${v}, ${worse ? 'up' : 'down'} from ${crashWords(store, before, { short: true })} on ${shortName(previous)}`
+      : `${shareWords(after)} of people using ${v} experienced ${what}, ${worse ? 'up' : 'down'} from ${shareWords(before)} on ${shortName(previous)}${times ? ` (${times} the previous rate)` : ''}`;
+  const line = overLine ? `At ${measure === 'crash' ? '1.09%' : '0.47%'} or higher, Google Play may show your app to fewer people` : '';
+  const reviews = crashReviewIds.length > 0 ? `${plural(crashReviewIds.length, 'review')} since ${formatDay(since)} ${crashReviewIds.length === 1 ? 'mentions' : 'mention'} crashes or freezes` : '';
   const ratingMoved = rating.before !== null && rating.now !== null && Math.abs(rating.now - rating.before) >= 0.05;
-  const ratingText = ratingMoved ? ` Your rating went from ${formatRating(rating.before)} to ${formatRating(rating.now)} since then.` : '';
+  const ratingText = ratingMoved ? `Your overall rating changed from ${formatRating(rating.before)} to ${formatRating(rating.now)} since ${formatDay(since)}` : '';
   return (
     <div
       className={cn(
@@ -405,12 +405,12 @@ export function HealthFindingCard({
       )}
       <div className="min-w-[220px] flex-1 space-y-1">
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">
-          {first}
-          {line}
-          {reviews}
-          {ratingText}
-        </p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>{first}</p>
+          {line && <p>{line}</p>}
+          {reviews && <p>{reviews}</p>}
+          {ratingText && <p>{ratingText}</p>}
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" className="h-8 text-xs" aria-pressed={shown} onClick={onShow}>
@@ -418,7 +418,7 @@ export function HealthFindingCard({
         </Button>
         {crashReviewIds.length > 0 && (
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => onReadReviews(crashReviewIds)}>
-            Read the {plural(crashReviewIds.length, 'review')}
+            Read {plural(crashReviewIds.length, 'review')}
           </Button>
         )}
       </div>
@@ -443,7 +443,7 @@ function datesWords(row: VersionRow): string {
 
 /** "1 review mentions crashes", "3 reviews mention crashes". */
 function mentionWords(count: number): string {
-  return `${plural(count, 'review')} ${count === 1 ? 'mentions' : 'mention'} crashes`;
+  return `${plural(count, 'review')} ${count === 1 ? 'mentions' : 'mention'} crashes or freezes`;
 }
 
 /** A Google Play share, crashes or freezes alike: "2.1%". */
@@ -453,7 +453,7 @@ function shareWords(rate: number): string {
 
 function ChangeNote({ store, change }: { store: HealthStore; change: NonNullable<ReturnType<typeof crashChange>> }) {
   if (change.kind === 'over-line') {
-    return <span className="rounded-full bg-[hsl(var(--growth-bad))]/10 px-1.5 py-0.5 text-[10px] font-medium text-[hsl(var(--growth-bad))]">Over Google&apos;s line</span>;
+    return <span className="rounded-full bg-[hsl(var(--growth-bad))]/10 px-1.5 py-0.5 text-[10px] font-medium text-[hsl(var(--growth-bad))]">At or above Google&apos;s limit</span>;
   }
   const worse = change.kind === 'worse';
   const times = worse ? timesWords(change.after, change.before) : null;
@@ -463,9 +463,9 @@ function ChangeNote({ store, change }: { store: HealthStore; change: NonNullable
         'rounded-full px-1.5 py-0.5 text-[10px] font-medium',
         worse ? 'bg-[hsl(var(--growth-bad))]/10 text-[hsl(var(--growth-bad))]' : 'bg-[hsl(var(--growth-good))]/10 text-[hsl(var(--growth-good))]'
       )}
-      title={`${worse ? 'Up' : 'Down'} from ${crashWords(store, change.before)} on the version before`}
+      title={`${worse ? 'Up' : 'Down'} from ${crashWords(store, change.before)} in the last version with enough data`}
     >
-      {worse ? (times ? `${times} the one before` : 'Up on the one before') : 'Down on the one before'}
+      {worse ? (times ? `${times} the previous rate` : 'Higher crash rate') : 'Lower crash rate'}
     </span>
   );
 }
@@ -495,13 +495,13 @@ export function HealthVersions({
         title="Versions"
         hint={
           store === 'appstore'
-            ? 'New ratings and crashes while each version was out. Pick one to see its days on the charts'
-            : 'Written reviews, crashes and freezes of each version. Pick one to see its days on the charts'
+            ? 'Select a version to see its dates on the ratings and crash charts'
+            : 'Select a version to see its dates on the review, crash and freeze charts'
         }
       />
       {rows.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {store === 'appstore' ? 'Shows after Growth has read your ratings on two days with a version on sale, or once Apple sends crash numbers.' : 'Shows once Google sends crash numbers, or a written review names a version.'}
+          {store === 'appstore' ? 'Versions appear after two days of ratings for the same version or when Apple sends crash reports' : 'Versions appear when Google sends crash reports or a review includes a version number'}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -513,11 +513,17 @@ export function HealthVersions({
                 <th className="py-2 pr-3 font-medium">
                   <span className="inline-flex items-center gap-1">
                     Dates
-                    <InfoTip label="About the dates">
+                    <InfoTip label="How to read these dates">
                       {store === 'appstore' ? (
-                        <p>Released is the day the App Store put the version out. Seen is the first and the last day Apple counted people using it, or Growth saw it on sale. It shows for a version Growth didn&apos;t see come out.</p>
+                        <>
+                          <p>Released shows when this version first appeared on the App Store</p>
+                          <p>If the release date is unknown, Seen shows when Apple recorded use of this version or Growth found it on the store</p>
+                        </>
                       ) : (
-                        <p>Google Play doesn&apos;t say when a build came out. Seen is the first and the last day Google counted people using it, or, for a version without crash numbers, the days of the reviews that name it.</p>
+                        <>
+                          <p>Google Play doesn&apos;t provide release dates for individual builds</p>
+                          <p>Seen shows the first and last days Google recorded people using this build, or the dates of its reviews if usage data is missing</p>
+                        </>
                       )}
                     </InfoTip>
                   </span>
@@ -528,15 +534,16 @@ export function HealthVersions({
                 {hangs && (
                   <th className="py-2 pr-3 font-medium">
                     <span className="inline-flex items-center gap-1">
-                      Hang rate
-                      <InfoTip label="About the hang rate">
-                        <p>Xcode&apos;s hang rate for your newest versions: how long the app was frozen for each hour it was used, for a typical iPhone. Apple sends it only for the newest versions.</p>
-                        {hangSummary && <p>From Apple: {hangSummary}</p>}
+                      Time frozen
+                      <InfoTip label="How Apple measures freezes">
+                        <p>Apple reports how long your app spent frozen per hour of use on a typical iPhone</p>
+                        <p>Xcode calls this the hang rate and reports it for recent versions only</p>
+                        {hangSummary && <p>{hangSummary}</p>}
                       </InfoTip>
                     </span>
                   </th>
                 )}
-                <th className="py-2 pr-3 text-right font-medium">About crashes</th>
+                <th className="py-2 pr-3 text-right font-medium">Reviews about crashes or freezes</th>
               </tr>
             </thead>
             <tbody>
@@ -590,12 +597,12 @@ export function HealthVersions({
                     <td className="py-2 pr-3">
                       {health && health.crash.rate !== null ? (
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className={cn('tabular-nums', thin && 'text-muted-foreground')} title={thin && !partial(health.crash) ? 'From few sessions or users, so it can jump' : undefined}>
+                          <span className={cn('tabular-nums', thin && 'text-muted-foreground')} title={thin && !partial(health.crash) ? 'With so little usage, a single crash can change the rate a lot' : undefined}>
                             {crashWords(store, health.crash.rate, { short: true })}
                           </span>
                           {thin && !partial(health.crash) && <span className="text-[10px] text-muted-foreground">few {store === 'appstore' ? 'sessions' : 'users'}</span>}
                           {partial(health.crash) && (
-                            <span className="text-[10px] text-muted-foreground" title="Apple sends no crash file for a day when fewer than five people who share analytics had a crash">
+                            <span className="text-[10px] text-muted-foreground" title="Apple only reports days when at least five people who share analytics had a crash">
                               on {health.crash.coveredDays} of {plural(health.crash.days ?? 0, 'day')}
                             </span>
                           )}
@@ -624,7 +631,7 @@ export function HealthVersions({
                             event.stopPropagation();
                             onReadReviews(row.crashReviewIds);
                           }}
-                          aria-label={`Read the ${plural(row.crashReviewIds.length, 'review')} about crashes on ${shortName(row)}`}
+                          aria-label={`Read ${plural(row.crashReviewIds.length, 'review')} about crashes or freezes on ${shortName(row)}`}
                         >
                           {formatExact(row.crashReviewIds.length)}
                         </button>

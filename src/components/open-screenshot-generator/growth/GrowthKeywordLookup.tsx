@@ -94,7 +94,7 @@ export function KeywordLookup({
       } catch (error) {
         if ((error as Error)?.name === 'AbortError' || controller.signal.aborted) return;
         console.error('Looking up a keyword failed', error);
-        setProblem(`${words.The} didn't answer. Check your connection and try again`);
+        setProblem(`${words.The} didn't respond, so check your connection and try again`);
       } finally {
         if (stop.current === controller) {
           stop.current = null;
@@ -125,7 +125,7 @@ export function KeywordLookup({
       <Panel className="space-y-3">
         <SectionTitle
           title="Look up a keyword"
-          hint="See who ranks for any word in any country, how much people search it and how hard the first 10 are to join, before you track it"
+          hint="Check which apps rank for a keyword, how popular it is and how hard it might be to reach the top 10"
         />
         <form
           className="flex flex-wrap items-center gap-2"
@@ -136,10 +136,10 @@ export function KeywordLookup({
         >
           <div className="relative min-w-[200px] flex-1">
             <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="A word or phrase people might search" aria-label="Keyword to look up" className="h-9 pl-8 text-sm" />
+            <Input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Enter a word or phrase" aria-label="Keyword to look up" className="h-9 pl-8 text-sm" />
           </div>
           <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger className="h-9 w-[180px] text-xs" aria-label="Country to look in">
+            <SelectTrigger className="h-9 w-[180px] text-xs" aria-label="Search country">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -168,7 +168,7 @@ export function KeywordLookup({
         {problem && <p className="text-xs text-destructive">{problem}</p>}
         {recent.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span>Looked up lately:</span>
+            <span>Recent searches</span>
             {recent.map((entry) => (
               <button
                 key={`${entry.country}|${entry.term}`}
@@ -252,8 +252,7 @@ function LookupResult({
               &quot;{run.term}&quot; <KindChip kind={kind} className="ml-1 align-middle" />
             </p>
             <p className="text-xs text-muted-foreground">
-              {territoryName(run.country)}, looked up {formatAgo(run.at)}. The first {Math.min(LOOKUP_DEPTH, apps.length)} of the {run.search.ids.length} apps{' '}
-              {STORE_WORDS[store].the} lists
+              {territoryName(run.country)}, looked up {formatAgo(run.at)} (showing {Math.min(LOOKUP_DEPTH, apps.length)} of {run.search.ids.length} results)
             </p>
           </div>
           {isTracked ? (
@@ -300,7 +299,7 @@ function LookupResult({
             );
           })}
         </ol>
-        {apps.length === 0 && <p className="px-4 pb-4 text-xs text-muted-foreground">{STORE_WORDS[store].The} lists no app for this search</p>}
+        {apps.length === 0 && <p className="px-4 pb-4 text-xs text-muted-foreground">{STORE_WORDS[store].The} found no apps for this search</p>}
       </Panel>
 
       <div className="space-y-4">
@@ -323,7 +322,7 @@ function LookupResult({
                 </dd>
               )}
               <dd className="mt-0.5 text-[11px] text-muted-foreground">
-                {run.difficulty.listed === 0 ? 'No app ranks for it' : difficulty === null ? "The store didn't show how big the first 10 are" : difficultyWords(difficulty)}
+                {run.difficulty.listed === 0 ? 'No apps in the results' : difficulty === null ? "No rating or install counts for the top apps" : difficultyWords(difficulty)}
               </dd>
             </div>
             <div>
@@ -347,18 +346,21 @@ function LookupResult({
           </dl>
           {run.popularity?.source === 'estimate' && (
             <p className="flex items-start gap-1 text-[11px] text-muted-foreground">
-              Popularity is Growth&apos;s estimate
-              <InfoTip label="How the estimate is made">
+              Estimated popularity
+              <InfoTip label="How popularity is estimated">
                 <p>
-                  From how early {STORE_WORDS[store].the} suggests the keyword while people type it, how many longer searches start with it, and how big the apps that rank
-                  for it are.
+                  Growth looks at the top apps and any search suggestions from {STORE_WORDS[store].the}
+                </p>
+                <p>
+                  Keywords that appear after a few letters or start many longer phrases tend to score higher
                 </p>
                 {run.reach && (
                   <p>
                     {run.reach.typed === null
-                      ? `${STORE_WORDS[store].The} didn't suggest "${run.term}" itself.`
-                      : `${STORE_WORDS[store].The} suggested it after ${run.reach.typed} ${run.reach.typed === 1 ? 'letter' : 'letters'}.`}{' '}
-                    {run.reach.continuations.length} longer {run.reach.continuations.length === 1 ? 'search starts' : 'searches start'} with it.
+                      ? `${STORE_WORDS[store].The} didn't suggest "${run.term}" on its own`
+                      : `${STORE_WORDS[store].The} suggested it after ${run.reach.typed} ${run.reach.typed === 1 ? 'letter' : 'letters'}`}
+                    <br />
+                    {run.reach.continuations.length} longer {run.reach.continuations.length === 1 ? 'search starts' : 'searches start'} with it
                   </p>
                 )}
               </InfoTip>
@@ -368,7 +370,7 @@ function LookupResult({
 
         {change && (
           <Panel className="space-y-2" data-testid="growth-lookup-change">
-            <SectionTitle title="Since your last look-up" hint={`On ${formatDay(dayOf(new Date(change.since)), { withYear: false })}`} />
+            <SectionTitle title="Since your last search" hint={`On ${formatDay(dayOf(new Date(change.since)), { withYear: false })}`} />
             <ul className="space-y-1 text-xs">
               {change.rank && (
                 <li>
@@ -386,10 +388,10 @@ function LookupResult({
                   Difficulty {change.difficulty.before} to {change.difficulty.after}
                 </li>
               )}
-              {joined.length > 0 && <li>New in the first 10: {joined.map((app) => app.name).join(', ')}</li>}
-              {left.length > 0 && <li>Out of the first 10: {left.map((app) => app.name).join(', ')}</li>}
+              {joined.length > 0 && <li>New in the top 10 {joined.map((app) => app.name).join(', ')}</li>}
+              {left.length > 0 && <li>Left the top 10 {left.map((app) => app.name).join(', ')}</li>}
               {!change.rank && joined.length === 0 && left.length === 0 && change.difficulty?.before === change.difficulty?.after && (
-                <li className="text-muted-foreground">Nothing moved in the first 10</li>
+                <li className="text-muted-foreground">No changes in the top 10</li>
               )}
             </ul>
           </Panel>
@@ -400,9 +402,9 @@ function LookupResult({
           {suggestNote ? (
             <p className="text-xs text-muted-foreground">{suggestNote}</p>
           ) : run.suggestionsFailed ? (
-            <p className="text-xs text-muted-foreground">{STORE_WORDS[store].The}&apos;s suggestions couldn&apos;t be read this time. Look the keyword up again to try once more</p>
+            <p className="text-xs text-muted-foreground">Try searching again to load suggestions from {STORE_WORDS[store].the}</p>
           ) : longer.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{STORE_WORDS[store].The} suggests no longer search for it</p>
+            <p className="text-xs text-muted-foreground">{STORE_WORDS[store].The} has no longer phrases to suggest</p>
           ) : (
             <ul className="flex flex-wrap gap-1.5">
               {longer.map((suggestion) => (

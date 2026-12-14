@@ -460,7 +460,7 @@ test('with the keywords full the tip says so and offers no fix', () => {
   const [issue] = keywordListingIssues(page, { terms: ['online'], countries: ['US'], standings: new Map() });
   assert.equal(issue.id, 'en-US:keywords:tracked-missing');
   assert.equal(issue.fix, undefined);
-  assert.match(issue.detail, /Your keywords are full/);
+  assert.match(issue.detail, /Remove a keyword to make room/);
 });
 
 test('keywords on the page that search has not found the app for in a week get a tip of their own', () => {
@@ -490,8 +490,8 @@ test('keywords on the page that search has not found the app for in a week get a
   const issue = keywordListingIssues(page, facts).find((entry) => entry.id === 'en-US:keywords:not-found');
   assert.ok(issue);
   // "multiplayer" has six checks in the US, and "ludo king" ranks in Pakistan.
-  assert.equal(issue.title, "1 of your keywords isn't found in search");
-  assert.match(issue.detail, /^Search in United States and Pakistan didn't find your app for "offline" in any of Growth's last 7 checks\./);
+  assert.equal(issue.title, "Your app didn't appear in searches for 1 keyword");
+  assert.match(issue.detail, /^Try replacing "offline" after 7 searches in a row without a match \(United States and Pakistan\)/);
   assert.equal(isKeywordsIssue(issue.id), true);
   assert.equal(issue.fix, undefined);
 });

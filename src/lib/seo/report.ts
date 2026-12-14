@@ -65,7 +65,7 @@ export function readPage(input: PageInput, robots: ReturnType<typeof parseRobots
     // a page as unreadable and goes on, and so does this check.
     console.error(`SEO check: the checks stopped on ${input.finalUrl}`, error);
     delete report.checks;
-    report.problem = "The check couldn't read this page's HTML, so it isn't counted";
+    report.problem = "The check skipped this page because it could not read the page code";
     return report;
   }
   report.excerpt = words.slice(0, EXCERPT_CHARS);
@@ -259,7 +259,7 @@ export function siteFindings(
   const home = pages.find((page) => page.foundBy === 'start' || (page.foundBy === 'draft' && /^Home/.test(page.label)));
   if (home?.checks && extras.homeHtml) {
     const appBlock = APP_TYPES.exec(extras.homeHtml);
-    if (!home.checks.facts.jsonld_blocks) add('no-structured-data', { url: home.finalUrl, label: home.label }, 'no JSON-LD on the home page');
+    if (!home.checks.facts.jsonld_blocks) add('no-structured-data', { url: home.finalUrl, label: home.label }, 'No structured app details found on the home page');
     else if (appBlock && (!/"offers"\s*:/.test(extras.homeHtml) || !/"applicationCategory"\s*:/.test(extras.homeHtml))) {
       const missing = [!/"offers"\s*:/.test(extras.homeHtml) && 'offers (price)', !/"applicationCategory"\s*:/.test(extras.homeHtml) && 'applicationCategory'].filter(Boolean).join(' and ');
       add('app-details-incomplete', { url: home.finalUrl, label: home.label }, `${appBlock[1]} has no ${missing}`);

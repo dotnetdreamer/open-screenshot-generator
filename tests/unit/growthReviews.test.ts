@@ -721,7 +721,7 @@ test('the AI’s themes keep only reviews it was given, once each, biggest theme
   assert.deepEqual(result.ideas, ['A board that pops']);
   const stars = themeStars(result.groups.disliked[0], new Map(Array.from(byShortId.values()).map((entry) => [entry.id, entry])));
   assert.equal(stars.average, byShortId.get('r6')!.rating);
-  assert.throws(() => readSummaryAnswer('{"liked": [{"theme": "x", "reviews": ["r77"]}]}', byShortId), /did not sort the reviews/);
+  assert.throws(() => readSummaryAnswer('{"liked": [{"theme": "x", "reviews": ["r77"]}]}', byShortId), /could not group these reviews by topic/);
   assert.throws(() => readSummaryAnswer('no json here', byShortId));
 });
 

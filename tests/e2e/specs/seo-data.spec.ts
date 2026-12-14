@@ -137,14 +137,14 @@ test.describe('SEO numbers per site, property and project', () => {
     await checkSite(view);
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
     await section(view, 'Setup').click();
-    await view.getByLabel("A website's address").fill('otter.example');
+    await view.getByLabel("Website address").fill('otter.example');
     await view.getByRole('button', { name: 'Add and check' }).click();
     await expect(view.getByTestId('seo-score')).toContainText('2 pages', { timeout: 30_000 });
     await expect(view.getByTestId('seo-check-now')).toBeVisible({ timeout: 30_000 });
 
     // On Pebble's Speed screen, pick Pebble's support page, then switch to Otter.
     await pickSite(page, view, 'pebble.example');
-    await section(view, 'Speed').click();
+    await section(view, 'Page speed').click();
     await view.getByLabel('Page to test').click();
     await page.getByRole('option', { name: '/support' }).click();
     await pickSite(page, view, 'otter.example');
@@ -201,7 +201,7 @@ test.describe('SEO numbers per site, property and project', () => {
     await view.getByTestId('seo-check-now').click();
     await expect(view.getByTestId('seo-score')).toContainText('2 pages', { timeout: 30_000 });
     await expect(view.getByTestId('seo-check-now')).toBeVisible({ timeout: 30_000 });
-    await section(view, 'Speed').click();
+    await section(view, 'Page speed').click();
     await view.getByLabel('Page to test').click();
     await expect(page.getByRole('option', { name: '/support' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -211,8 +211,8 @@ test.describe('SEO numbers per site, property and project', () => {
     if (isDesktop) await serve();
     await openSeo(page, app);
     await pickSite(page, view, /Pebble/);
-    await expect(view.getByText('This check read pebble.example, where the site was before. Check again to read it at otter.example.')).toBeVisible({ timeout: 30_000 });
-    await section(view, 'Speed').click();
+    await expect(view.getByText('These results are for pebble.example, so run a new check for otter.example')).toBeVisible({ timeout: 30_000 });
+    await section(view, 'Page speed').click();
     await expect(view.getByLabel('Page to test')).toHaveCount(0);
     await view.getByTestId('seo-test-speed').click();
     await expect(view.getByText('otter.example on a phone')).toBeVisible({ timeout: 30_000 });
@@ -257,7 +257,7 @@ test.describe('SEO numbers per site, property and project', () => {
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
 
     // Analytics is turned off: Search's numbers still arrive, and each screen has its own news.
-    await section(view, 'Search').click();
+    await section(view, 'Search traffic').click();
     await expect(view.getByTestId('seo-search-tiles')).toContainText('120', { timeout: 30_000 });
     await expect(view.getByText('is turned off for this key')).toHaveCount(0);
     await section(view, 'Visitors').click();
@@ -268,9 +268,9 @@ test.describe('SEO numbers per site, property and project', () => {
     await section(view, 'Setup').click();
     await view.getByLabel('Search Console property').click();
     await page.getByRole('option', { name: `${SITE}/` }).click();
-    await section(view, 'Search').click();
+    await section(view, 'Search traffic').click();
     await expect(view).toContainText(`${SITE}/, the last 28 days`);
-    await expect(view.getByText('Getting your numbers from Google')).toBeVisible();
+    await expect(view.getByText('Loading data from Google')).toBeVisible();
     await expect(view.getByTestId('seo-search-tiles')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpHeld: unknown[] } }).__E2E_TAURI__.httpHeld.length)).toBeGreaterThan(0);
     await page.evaluate(() => (window as unknown as { __E2E_TAURI__: { releaseHttp(): number } }).__E2E_TAURI__.releaseHttp());
@@ -293,7 +293,7 @@ test.describe('SEO numbers per site, property and project', () => {
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
 
     // No property can be listed yet: Search says why, under each list, with a way to fix it.
-    await section(view, 'Search').click();
+    await section(view, 'Search traffic').click();
     await expect(view.getByText("The Google Search Console API is turned off for this key's Google Cloud project")).toBeVisible({ timeout: 30_000 });
     await expect(view.getByText("The Google Analytics Admin API is turned off for this key's Google Cloud project")).toBeVisible();
     const turnOn = view.getByRole('button', { name: 'Turn it on in Google Cloud' });
@@ -326,16 +326,16 @@ test.describe('SEO numbers per site, property and project', () => {
     const rows = view.getByTestId('seo-pages').locator(':scope > li');
     await expect(rows).toHaveCount(2);
     await rows.nth(0).locator('button[aria-expanded]').click();
-    const ask = view.getByRole('button', { name: 'Is it on Google?' });
+    const ask = view.getByRole('button', { name: 'Check Google Search' });
     await ask.click();
-    await expect(view.getByText("Search Console can't look up this page. It may be outside the property you picked under Setup")).toBeVisible({ timeout: 30_000 });
+    await expect(view.getByText("In Setup, check that the Search Console property covers this page")).toBeVisible({ timeout: 30_000 });
     await expect(view.getByRole('button', { name: 'Turn it on in Google Cloud' })).toHaveCount(0);
 
     // The API turned off since: the same place says so, with Google's page that turns it on.
     await serveSites(page, isDesktop, { [SITE]: sitePages() }, [TOKEN, { match: inspect, ...apiOff('Google Search Console API', 'searchconsole.googleapis.com') }]);
     await ask.click();
     await expect(view.getByText("The Google Search Console API is turned off for this key's Google Cloud project")).toBeVisible({ timeout: 30_000 });
-    await expect(view.getByText("Search Console can't look up this page")).toHaveCount(0);
+    await expect(view.getByText("In Setup, check that the Search Console property covers this page")).toHaveCount(0);
     await view.getByRole('button', { name: 'Turn it on in Google Cloud' }).click();
     await expect.poll(() => tauri.openedUrls()).toEqual(['https://console.developers.google.com/apis/api/searchconsole.googleapis.com/overview?project=123456789012']);
 
@@ -372,7 +372,7 @@ test.describe('SEO numbers per site, property and project', () => {
     const view = await openSeo(page, app);
     await checkSite(view);
     await expect(view.getByTestId('seo-score')).toBeVisible({ timeout: 30_000 });
-    await section(view, 'Search').click();
+    await section(view, 'Search traffic').click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __E2E_TAURI__: { httpHeld: unknown[] } }).__E2E_TAURI__.httpHeld.length), { timeout: 30_000 }).toBeGreaterThan(0);
     // Analytics is held: Search Console's numbers are on screen anyway.
     await expect(view.getByTestId('seo-search-tiles')).toContainText('120', { timeout: 30_000 });

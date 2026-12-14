@@ -593,8 +593,8 @@ test('a period that starts before the app\'s first number says where the numbers
   assert.equal(year.numbersFrom, 'Aug 23, 2026');
   assert.equal(year.missingDays, 1, 'not the 234 days before the app had numbers');
   const markdown = reportMarkdown(year);
-  assert.ok(markdown.includes('Your numbers start on Aug 23, 2026.'));
-  assert.ok(markdown.includes('Apple has not sent the numbers for 1 day of this period yet.'));
+  assert.ok(markdown.includes('Data starts on Aug 23, 2026'));
+  assert.ok(markdown.includes('Waiting for 1 day of data from Apple'));
   assert.ok(reportFacts(year).includes('The numbers start on Aug 23, 2026'));
   assert.ok(reportFacts(year).includes('1 day in the period has no data yet.'));
 
@@ -704,7 +704,7 @@ test('the before and after names what else changed in its weeks, but not the rel
   assert.ok(impact.others.some((event) => event.id === 'campaign'));
   assert.ok(!impact.others.some((event) => event.id === release.id), 'the release is the change itself');
   // Nobody logged the sample's feature, but its browse impressions show it.
-  assert.equal(impact.others.filter((event) => event.title === 'Apple probably featured your app').length, 1);
+  assert.equal(impact.others.filter((event) => event.title === 'Apple may have featured your app').length, 1);
   assert.match(describeEvents(impact.others), /Spring sale \(/);
   const insight = buildInsights({
     appId: SAMPLE_APP_ID,
@@ -782,7 +782,7 @@ test('a yearly report is the year so far beside the same days a year before, the
   const report = buildReport({ appName: 'Juniper', records, reviews: sampleReviews(), events: sampleEvents(), period: 'year', window: year });
   assert.ok(report.lines.length > 3);
   assert.ok(report.lines.every((line) => line.change === null));
-  assert.match(comparisonNote(report) ?? '', /^Nothing is compared with /);
+  assert.match(comparisonNote(report) ?? '', /^Not enough data from /);
   assert.ok(reportMarkdown(report).includes(comparisonNote(report)!));
   assert.match(reportFacts(report), /year of/);
   // A week the sample fully covers is compared as before.

@@ -61,7 +61,7 @@ test.describe('Growth Today', () => {
       const today = view.getByTestId('growth-today');
       const brief = today.getByTestId('growth-today-brief');
       await expect(brief).toContainText('Your apps got');
-      await expect(brief).toContainText(`In ${STUDIO_APPS.juniper.name}, the download rate is up`);
+      await expect(brief).toContainText(`For ${STUDIO_APPS.juniper.name}, the download rate is up`);
 
       const list = today.getByTestId('growth-today-apps');
       await expect(list.locator('li[data-app-id]')).toHaveCount(5);
@@ -83,7 +83,7 @@ test.describe('Growth Today', () => {
       await expect(tile).toContainText('Compared for 3 of 4 apps');
       // Google Play's numbers end earlier, so the dates differ and the newest columns are lighter.
       await expect(today.getByRole('button', { name: 'Why the dates differ' })).toBeVisible();
-      await expect(today.getByTestId('growth-today-columns')).toContainText("some apps' numbers aren't in yet");
+      await expect(today.getByTestId('growth-today-columns')).toContainText("missing data for some apps");
       // The new screenshots of the sample app are measured here too.
       await expect(today.getByTestId('growth-today-screenshots')).toContainText(STUDIO_APPS.juniper.name);
       await expect(today.getByTestId('growth-today-countries')).toContainText('United States');
@@ -120,12 +120,12 @@ test.describe('Growth Today', () => {
       const todo = view.getByTestId('growth-today-todo');
       const counts = todo.getByTestId('growth-today-todo-counts');
       await expect(counts).toContainText('0Due today');
-      await todo.getByRole('button', { name: 'Add a to-do' }).click();
+      await todo.getByRole('button', { name: 'Add task' }).click();
       const form = todo.getByTestId('growth-today-add-todo');
-      await form.getByRole('textbox', { name: 'What needs doing' }).fill('Send the new build to TestFlight');
+      await form.getByRole('textbox', { name: 'Task name' }).fill('Send the new build to TestFlight');
       // The person's own calendar day, which is what the date box and "Due today" use.
       const day = await page.evaluate(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; });
-      await form.getByLabel('Due on').fill(day);
+      await form.getByLabel('Due date').fill(day);
       await form.getByRole('button', { name: 'Add', exact: true }).click();
 
       const item = todo.locator('li').filter({ hasText: 'Send the new build to TestFlight' });
@@ -139,7 +139,7 @@ test.describe('Growth Today', () => {
       const again = await openGrowth(page);
       const kept = again.getByTestId('growth-today-todo').locator('li').filter({ hasText: 'Send the new build to TestFlight' });
       await expect(kept).toBeVisible();
-      await kept.getByRole('checkbox', { name: 'Done: Send the new build to TestFlight' }).click();
+      await kept.getByRole('checkbox', { name: 'Mark "Send the new build to TestFlight" as done' }).click();
       await expect(kept.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
       await expect(again.getByTestId('growth-today-todo-counts')).toContainText('0Due today');
       await expect(section(again, 'Today')).not.toContainText('1');
@@ -184,9 +184,9 @@ test.describe('Growth Today', () => {
     test("To do lists each app's reviews waiting for a reply, and Answer opens them on that app", async ({ page }) => {
       const view = await openGrowth(page);
       const todo = view.getByTestId('growth-today-todo');
-      const item = todo.locator('li').filter({ hasText: STUDIO_APPS.pebble.name }).filter({ hasText: 'Answer 1 review' });
+      const item = todo.locator('li').filter({ hasText: STUDIO_APPS.pebble.name }).filter({ hasText: 'Reply to 1 review' });
       await expect(item).toBeVisible();
-      await item.getByRole('button', { name: 'Answer' }).click();
+      await item.getByRole('button', { name: 'Reply' }).click();
       await expect(section(view, 'Reviews')).toHaveAttribute('aria-current', 'page');
       await expect(view.getByRole('combobox', { name: 'App' })).toContainText(STUDIO_APPS.pebble.name);
       await expect(view.getByText('Sync lost a note')).toBeVisible();

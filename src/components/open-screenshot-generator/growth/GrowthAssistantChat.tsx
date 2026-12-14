@@ -182,8 +182,9 @@ function KeyRequest({ item, onPick }: { item: Extract<ChatItem, { kind: 'key-req
       <p className="text-sm font-medium">{apple ? 'Add your .p8 key file' : 'Add your service account key file'}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {apple
-          ? 'Choose the AuthKey file you downloaded from App Store Connect, or drop it here. It stays on this computer and the AI never sees it.'
-          : 'Choose the JSON key file you downloaded from Google Cloud, or drop it here. It stays on this computer and the AI never sees it.'}
+          ? 'Choose or drop the AuthKey file from App Store Connect'
+          : 'Choose or drop the JSON key file from Google Cloud'}
+        <span className="block">The file stays on this computer and the AI never sees your key</span>
       </p>
       {item.state === 'asking' && (
         <Button size="sm" variant="outline" className="mt-2.5 h-8" onClick={onPick}>
@@ -277,7 +278,7 @@ export function AssistantMessages({ items, phase, running, progress, onPickKeyFi
                   Can I {row.verb} &quot;{row.action}&quot;{where ? <> in &quot;{where}&quot;</> : null}?
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  It&apos;s {row.site ? `on ${row.site} and ` : ''}can change your account, so I&apos;m checking with you first.
+                  This step can change your account{row.site ? ` on ${row.site}` : ''}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <Button size="sm" className="h-8" onClick={() => answerApproval(row.id, true)}>
@@ -315,8 +316,8 @@ export function AssistantMessages({ items, phase, running, progress, onPickKeyFi
           case 'key-file':
             return (
               <Card key={row.id} icon={KeyRoundIcon}>
-                <p className="text-sm font-medium">Got {row.fileName}</p>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.detail}. The key stays on this computer.</p>
+                <p className="text-sm font-medium">Received {row.fileName}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.detail} <span className="block">Your key stays on this computer</span></p>
               </Card>
             );
           case 'key-request':
@@ -417,7 +418,7 @@ export function AssistantComposer({ reason, running, placeholder, onPickKeyFile,
           size="sm"
           className="h-8 px-2 text-xs text-muted-foreground"
           onClick={onPickKeyFile}
-          title="Add a .p8 or service account key file you already have. The AI never sees it"
+          title="Add an Apple .p8 or Google JSON key file without sharing it with AI"
         >
           <PaperclipIcon className="mr-1 h-3.5 w-3.5" />
           Add a key file

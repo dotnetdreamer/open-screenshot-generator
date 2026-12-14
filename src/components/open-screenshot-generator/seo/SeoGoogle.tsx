@@ -36,13 +36,13 @@ function NeedsGoogle({ what }: { what: 'search' | 'visitors' }) {
   const Icon = what === 'search' ? MousePointerClickIcon : UsersRoundIcon;
   return (
     <div className="mx-auto max-w-3xl p-6">
-      <EmptyState icon={Icon} title={what === 'search' ? 'See how people find you on Google' : 'See who visits your site'}>
+      <EmptyState icon={Icon} title={what === 'search' ? 'See how people find you on Google' : 'See how people use your site'}>
         <p className="max-w-md text-sm text-muted-foreground">
           {what === 'search'
-            ? 'Search Console shows how often your site comes up on Google, how many people click, and what they searched for. It is free, from your own Google account.'
-            : 'Google Analytics shows how many people visit, where they come from and which pages they read. It is free, from your own Google account.'}
+            ? 'Connect Google Search Console to see what people searched for, how often your site appeared and how many clicks it got'
+            : 'Connect Google Analytics to see how many people visit, how they find your site and which pages they view'}
         </p>
-        {reason && <p className="max-w-md text-xs text-muted-foreground">{reason}.</p>}
+        {reason && <p className="max-w-md text-xs text-muted-foreground">{reason}</p>}
         <div className="mt-1 flex flex-wrap justify-center gap-2">
           {view.setUpGoogleWithAi && (
             <Button className="bg-[hsl(var(--seo-accent))] text-white hover:bg-[hsl(var(--seo-accent))]/90 dark:text-background" onClick={view.setUpGoogleWithAi}>
@@ -52,7 +52,7 @@ function NeedsGoogle({ what }: { what: 'search' | 'visitors' }) {
           )}
           <Button variant="outline" onClick={() => view.goTo('setup')}>
             <KeyRoundIcon className="mr-1.5 h-4 w-4" />
-            Set it up myself
+            Set up manually
           </Button>
         </div>
       </EmptyState>
@@ -117,11 +117,11 @@ export function PropertyPicker({ compact = false }: { compact?: boolean }) {
       setSearchSites(searchAnswer.value);
       const likely = site.url ? propertyFor(site.url, searchAnswer.value) : null;
       if (likely && !chosen.searchConsole) setSiteProperties(site.id, { searchConsole: likely });
-    } else next.search = listProblem(searchAnswer.reason, 'Search Console did not answer');
+    } else next.search = listProblem(searchAnswer.reason, 'Could not load sites from Search Console');
     if (analyticsAnswer.status === 'fulfilled') {
       setAnalytics(analyticsAnswer.value);
       if (!chosen.analytics && analyticsAnswer.value.length === 1) setSiteProperties(site.id, { analytics: analyticsAnswer.value[0].property, analyticsName: analyticsAnswer.value[0].name });
-    } else next.analytics = listProblem(analyticsAnswer.reason, 'Analytics did not answer');
+    } else next.analytics = listProblem(analyticsAnswer.reason, 'Could not load properties from Google Analytics');
     setProblem(next);
     setLoading(false);
   };
@@ -139,7 +139,7 @@ export function PropertyPicker({ compact = false }: { compact?: boolean }) {
         <p className="text-xs font-medium">Search Console property</p>
         <Select value={chosen.searchConsole ?? ''} onValueChange={(value) => pick({ searchConsole: value })} disabled={!searchSites?.length}>
           <SelectTrigger className="h-9 text-xs" aria-label="Search Console property">
-            <SelectValue placeholder={loading ? 'Looking' : searchSites?.length ? 'Pick one' : 'None shared with the key yet'} />
+            <SelectValue placeholder={loading ? 'Loading' : searchSites?.length ? 'Choose a property' : 'No properties available'} />
           </SelectTrigger>
           <SelectContent>
             {(searchSites ?? []).map((entry) => (
@@ -152,7 +152,7 @@ export function PropertyPicker({ compact = false }: { compact?: boolean }) {
         </Select>
         {problem.search && <GoogleProblemNote problem={problem.search} />}
         {searchSites && !searchSites.length && !problem.search && (
-          <p className="text-xs text-muted-foreground">Add {key.email} as a user of your site in Search Console, then look again.</p>
+          <p className="text-xs text-muted-foreground">Add {key.email} as a user in Search Console, then refresh the list</p>
         )}
       </div>
       <div className="space-y-1">
@@ -163,7 +163,7 @@ export function PropertyPicker({ compact = false }: { compact?: boolean }) {
           disabled={!analytics?.length}
         >
           <SelectTrigger className="h-9 text-xs" aria-label="Analytics property">
-            <SelectValue placeholder={loading ? 'Looking' : analytics?.length ? 'Pick one' : 'None shared with the key yet'} />
+            <SelectValue placeholder={loading ? 'Loading' : analytics?.length ? 'Choose a property' : 'No properties available'} />
           </SelectTrigger>
           <SelectContent>
             {(analytics ?? []).map((entry) => (
@@ -175,12 +175,12 @@ export function PropertyPicker({ compact = false }: { compact?: boolean }) {
           </SelectContent>
         </Select>
         {problem.analytics && <GoogleProblemNote problem={problem.analytics} />}
-        {analytics && !analytics.length && !problem.analytics && <p className="text-xs text-muted-foreground">Add {key.email} as a Viewer in Analytics, then look again.</p>}
+        {analytics && !analytics.length && !problem.analytics && <p className="text-xs text-muted-foreground">Add {key.email} as a Viewer in Google Analytics, then refresh the list</p>}
       </div>
       <div className={cn('flex items-center gap-2', !compact && 'sm:col-span-2')}>
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" disabled={loading} onClick={() => void load()}>
           <RefreshCwIcon className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-          Look again
+          Refresh list
         </Button>
       </div>
     </div>
@@ -225,7 +225,7 @@ function DayChart({ points, label, format, updates = [], reversed = false }: { p
   const to = points[points.length - 1]?.date;
   const shown = useMemo(() => (from && to ? updates.filter((update) => update.date >= from && update.date <= to && /core|spam|ranking|helpful/i.test(`${update.kind} ${update.name}`)) : []), [updates, from, to]);
   const gradient = useMemo(() => `seo-fill-${Math.random().toString(36).slice(2, 8)}`, []);
-  if (!points.length) return <p className="py-10 text-center text-sm text-muted-foreground">No days to show yet</p>;
+  if (!points.length) return <p className="py-10 text-center text-sm text-muted-foreground">No daily data yet</p>;
   return (
     <div className="h-56 w-full" role="img" aria-label={`${label} by day`}>
       <ResponsiveContainer width="100%" height="100%">
@@ -250,11 +250,11 @@ function DayChart({ points, label, format, updates = [], reversed = false }: { p
                   <p className="font-medium">{shortDay(point.date)}</p>
                   <p className="mt-1 flex items-center gap-2">
                     <span className="inline-block h-0.5 w-3 rounded" style={{ background: SERIES }} aria-hidden />
-                    {label}: <span className="font-medium tabular-nums">{format(point.value)}</span>
+                    {label} <span className="font-medium tabular-nums">{format(point.value)}</span>
                   </p>
                   {today.map((update) => (
                     <p key={update.name} className="mt-1 max-w-[240px]">
-                      <span className="font-medium">Google update:</span> {update.name}
+                      <span className="font-medium">Google update</span> {update.name}
                     </p>
                   ))}
                 </div>
@@ -277,7 +277,7 @@ const SEARCH_METRICS: Record<SearchMetric, { label: string; format: (value: numb
   clicks: { label: 'Clicks', format: (value) => formatNumber(value) },
   impressions: { label: 'Times seen', format: (value) => formatNumber(value) },
   ctr: { label: 'Click rate', format: (value) => `${(value * 100).toFixed(1)}%` },
-  position: { label: 'Average place', format: (value) => value.toFixed(1) },
+  position: { label: 'Average position', format: (value) => value.toFixed(1) },
 };
 
 export function SeoSearch() {
@@ -296,7 +296,7 @@ export function SeoSearch() {
     return (
       <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6">
         <Card>
-          <CardTitle icon={MousePointerClickIcon} title="Pick your site in Search Console" hint={`Search Console lists the sites that ${google.active?.email ?? 'the key'} may see.`} />
+          <CardTitle icon={MousePointerClickIcon} title="Choose your site in Search Console" hint={`Only sites shared with ${google.active?.email ?? 'this service account'} appear here`} />
           <PropertyPicker />
         </Card>
       </div>
@@ -308,9 +308,9 @@ export function SeoSearch() {
     <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">Search</h2>
+          <h2 className="text-base font-semibold">Search traffic</h2>
           <p className="text-xs text-muted-foreground">
-            {property.replace(/^sc-domain:/, '')}, the last 28 days{search ? `. Updated ${formatAgo(search.fetchedAt)}` : ''}
+            {property.replace(/^sc-domain:/, '')}, the last 28 days{search ? `, updated ${formatAgo(search.fetchedAt)}` : ''}
           </p>
         </div>
         <Button variant="outline" size="sm" className="h-8" disabled={busy} onClick={() => void refreshGoogle(site.id)}>
@@ -322,7 +322,7 @@ export function SeoSearch() {
       {!search ? (
         <Card className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" aria-busy={busy}>
           {busy && <Loader2Icon className="h-4 w-4 animate-spin" />}
-          {busy ? 'Getting your numbers from Google' : 'No numbers yet. Press Refresh.'}
+          {busy ? 'Loading data from Google' : 'Select Refresh to load data from Google'}
         </Card>
       ) : (
         <>
@@ -330,7 +330,7 @@ export function SeoSearch() {
             {(Object.keys(SEARCH_METRICS) as SearchMetric[]).map((key) => (
               <button key={key} type="button" className={cn('rounded-xl text-left ring-offset-background transition-shadow', metric === key && 'ring-2 ring-[hsl(var(--seo-accent))]/50')} onClick={() => setMetric(key)} aria-pressed={metric === key}>
                 <Tile label={SEARCH_METRICS[key].label} value={SEARCH_METRICS[key].format(search.totals[key])}>
-                  <Delta change={changeOf(search.totals[key], search.previous[key])} higherIsBetter={key !== 'position'} /> from the 28 days before
+                  <Delta change={changeOf(search.totals[key], search.previous[key])} higherIsBetter={key !== 'position'} /> vs the previous 28 days
                 </Tile>
               </button>
             ))}
@@ -339,10 +339,10 @@ export function SeoSearch() {
             <CardTitle
               icon={TrendingUpIcon}
               title={`${SEARCH_METRICS[metric].label} by day`}
-              hint={metric === 'position' ? 'Lower is better: 1 is the first result on Google.' : 'The last two days can still change while Google counts.'}
+              hint={metric === 'position' ? 'Position 1 means your site was the first result on Google' : 'Google may still update the last two days of results'}
               actions={
                 <InfoTip label="About the dashed lines">
-                  A dashed line marks a day Google confirmed an update to how it ranks pages, from claude-seo&apos;s list of Google&apos;s announcements. A change in your numbers right after one is often the update, not your site.
+                  Each dashed line marks a Google ranking update that may have affected your results
                 </InfoTip>
               }
             />
@@ -356,21 +356,21 @@ export function SeoSearch() {
           </Card>
           {close.length > 0 && (
             <Card>
-              <CardTitle icon={SparklesIcon} title="Searches you're close to page one on" hint="People see your site for these, but it sits low on the page. A better title or a page about the search can move it up." />
+              <CardTitle icon={SparklesIcon} title="Searches where your site could rank higher" hint="For each search, check whether your page title matches what people are looking for" />
               <ul className="divide-y">
                 {close.map((row) => (
                   <li key={row.keys[0]} className="flex items-center gap-3 py-2 text-sm">
                     <span className="min-w-0 flex-1 truncate">{row.keys[0]}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">Seen {formatNumber(row.impressions)} times</span>
-                    <span className="w-20 shrink-0 text-right text-xs font-medium tabular-nums">Place {row.position.toFixed(0)}</span>
+                    <span className="w-20 shrink-0 text-right text-xs font-medium tabular-nums">Position {row.position.toFixed(0)}</span>
                   </li>
                 ))}
               </ul>
             </Card>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
-            <RowsTable title="What people searched" rows={search.queries} first="Search" />
-            <RowsTable title="Pages they found" rows={search.pages} first="Page" page />
+            <RowsTable title="What people searched for" rows={search.queries} first="Search" />
+            <RowsTable title="Pages in search results" rows={search.pages} first="Page" page />
           </div>
         </>
       )}
@@ -389,8 +389,8 @@ function RowsTable({ title, rows, first, page = false }: { title: string; rows: 
               <tr>
                 <th className="px-4 py-2 font-medium">{first}</th>
                 <th className="px-2 py-2 text-right font-medium">Clicks</th>
-                <th className="px-2 py-2 text-right font-medium">Seen</th>
-                <th className="px-4 py-2 text-right font-medium">Place</th>
+                <th className="px-2 py-2 text-right font-medium">Times seen</th>
+                <th className="px-4 py-2 text-right font-medium">Position</th>
               </tr>
             </thead>
             <tbody className="divide-y [&>tr:nth-child(even)]:bg-transparent">
@@ -408,7 +408,7 @@ function RowsTable({ title, rows, first, page = false }: { title: string; rows: 
           </table>
         </div>
       ) : (
-        <p className="px-4 py-6 text-sm text-muted-foreground">Nothing yet. A new site takes a few days to show up in Search Console.</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground">It can take a few days for a new site to appear in Search Console</p>
       )}
     </Card>
   );
@@ -428,7 +428,7 @@ export function SeoVisitors() {
     return (
       <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6">
         <Card>
-          <CardTitle icon={UsersRoundIcon} title="Pick your site in Analytics" hint={`Analytics lists the properties that ${google.active?.email ?? 'the key'} may see.`} />
+          <CardTitle icon={UsersRoundIcon} title="Choose your site in Google Analytics" hint={`Only properties shared with ${google.active?.email ?? 'this service account'} appear here`} />
           <PropertyPicker />
         </Card>
       </div>
@@ -441,10 +441,10 @@ export function SeoVisitors() {
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold">Visitors</h2>
           <p className="text-xs text-muted-foreground">
-            {google.sites[site.id]?.analyticsName ?? property}, the last 28 days{analytics ? `. Updated ${formatAgo(analytics.fetchedAt)}` : ''}
+            {google.sites[site.id]?.analyticsName ?? property}, the last 28 days{analytics ? `, updated ${formatAgo(analytics.fetchedAt)}` : ''}
           </p>
         </div>
-        <Gated reason={busy ? 'Already getting the numbers' : null}>
+        <Gated reason={busy ? 'Refresh in progress' : null}>
           <Button variant="outline" size="sm" className="h-8" onClick={() => void refreshGoogle(site.id)}>
             <RefreshCwIcon className={cn('mr-1.5 h-3.5 w-3.5', busy && 'animate-spin')} />
             Refresh
@@ -455,22 +455,22 @@ export function SeoVisitors() {
       {!analytics ? (
         <Card className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
           {busy && <Loader2Icon className="h-4 w-4 animate-spin" />}
-          {busy ? 'Getting your numbers from Google' : 'No numbers yet. Press Refresh.'}
+          {busy ? 'Loading data from Google' : 'Select Refresh to load data from Google'}
         </Card>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="seo-visitor-tiles">
             <Tile label="Visitors" value={formatNumber(analytics.totals.users)}>
-              <Delta change={changeOf(analytics.totals.users, analytics.previous.users)} /> from the 28 days before
+              <Delta change={changeOf(analytics.totals.users, analytics.previous.users)} /> vs the previous 28 days
             </Tile>
             <Tile label="Visits" value={formatNumber(analytics.totals.sessions)}>
-              <Delta change={changeOf(analytics.totals.sessions, analytics.previous.sessions)} /> from the 28 days before
+              <Delta change={changeOf(analytics.totals.sessions, analytics.previous.sessions)} /> vs the previous 28 days
             </Tile>
-            <Tile label="Visits that stayed" value={formatNumber(analytics.totals.engaged)} title="Visits that lasted 10 seconds or more, opened another page or did something">
-              <Delta change={changeOf(analytics.totals.engaged, analytics.previous.engaged)} /> from the 28 days before
+            <Tile label="Engaged visits" value={formatNumber(analytics.totals.engaged)} title="Visits that lasted at least 10 seconds, included multiple page views or led to a key action such as a signup">
+              <Delta change={changeOf(analytics.totals.engaged, analytics.previous.engaged)} /> vs the previous 28 days
             </Tile>
-            <Tile label="Pages read" value={formatNumber(analytics.totals.views)}>
-              <Delta change={changeOf(analytics.totals.views, analytics.previous.views)} /> from the 28 days before
+            <Tile label="Page views" value={formatNumber(analytics.totals.views)}>
+              <Delta change={changeOf(analytics.totals.views, analytics.previous.views)} /> vs the previous 28 days
             </Tile>
           </div>
           <Card>
@@ -479,7 +479,7 @@ export function SeoVisitors() {
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardTitle title="Where visits come from" hint="Organic Search is people who found you on Google or another search engine." />
+              <CardTitle title="Where visits come from" hint="Organic Search counts visits from unpaid results on Google and other search engines" />
               <ul className="space-y-2">
                 {analytics.channels.map((row) => (
                   <li key={row.channel} className="text-sm">
@@ -495,12 +495,12 @@ export function SeoVisitors() {
               </ul>
             </Card>
             <Card className="p-0">
-              <p className="border-b px-4 py-3 text-sm font-semibold">Pages people read</p>
+              <p className="border-b px-4 py-3 text-sm font-semibold">Pages people viewed</p>
               <table className="w-full text-left text-sm">
                 <thead className="bg-card text-[11px] uppercase tracking-wide text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 font-medium">Page</th>
-                    <th className="px-2 py-2 text-right font-medium">Reads</th>
+                    <th className="px-2 py-2 text-right font-medium">Views</th>
                     <th className="px-4 py-2 text-right font-medium">Visitors</th>
                   </tr>
                 </thead>

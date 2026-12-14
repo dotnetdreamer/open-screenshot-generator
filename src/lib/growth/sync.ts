@@ -249,7 +249,7 @@ export function isAbort(error: unknown, signal?: AbortSignal): boolean {
 }
 
 export function describe(error: unknown): string {
-  return error instanceof Error ? error.message : 'The data could not be loaded. Refresh to try again';
+  return error instanceof Error ? error.message : 'Refresh to try loading your store data again';
 }
 
 async function runSync(options: SyncOptions): Promise<SyncStatus> {
@@ -285,7 +285,7 @@ async function runSync(options: SyncOptions): Promise<SyncStatus> {
     // The feeds after a Stop do not start at all, rather than each one
     // starting and failing on its first request.
     if (options.signal?.aborted) {
-      status[feed] = { state: 'idle', message: 'The refresh was stopped', updatedAt: Date.now() };
+      status[feed] = { state: 'idle', message: 'Refresh stopped', updatedAt: Date.now() };
       emit();
       return;
     }
@@ -300,7 +300,7 @@ async function runSync(options: SyncOptions): Promise<SyncStatus> {
       status[feed] = { ...(await task()), updatedAt: Date.now() };
     } catch (error) {
       if (isAbort(error, options.signal)) {
-        status[feed] = { state: 'idle', message: 'The refresh was stopped', updatedAt: Date.now() };
+        status[feed] = { state: 'idle', message: 'Refresh stopped', updatedAt: Date.now() };
       } else if (error instanceof AscAuthError) {
         authFailure = error.message;
         status[feed] = { state: 'error', message: error.message, updatedAt: Date.now() };
@@ -340,12 +340,12 @@ async function runSync(options: SyncOptions): Promise<SyncStatus> {
 async function syncListing(options: SyncOptions): Promise<FeedStatus> {
   try {
     const listing = await fetchListing(options.credentials, options.app, options.signal);
-    if (!listing) return { state: 'empty', message: 'Your app has no App Store version yet' };
+    if (!listing) return { state: 'empty', message: 'This app has no version in App Store Connect yet' };
     await writeListing(listing);
     return { state: 'ok', message: `Version ${listing.versionString}, ${listing.locales.length} language${listing.locales.length === 1 ? '' : 's'}` };
   } catch (error) {
     if (error instanceof AscForbiddenError) {
-      return { state: 'forbidden', message: 'Your key cannot load the store page. Use a key with the Admin, App Manager or Marketing role' };
+      return { state: 'forbidden', message: 'To load the store page, use a key with the Admin, App Manager or Marketing role' };
     }
     throw error;
   }
@@ -406,7 +406,7 @@ async function syncReviews(options: SyncOptions, setProgress: (value: SyncProgre
     return { state: 'ok', message: `${total} written review${total === 1 ? '' : 's'}` };
   } catch (error) {
     if (error instanceof AscForbiddenError) {
-      return { state: 'forbidden', message: 'Your key cannot load reviews. Use a key with the Admin, App Manager, Customer Support or Marketing role' };
+      return { state: 'forbidden', message: 'To read reviews, use a key with the Admin, App Manager, Customer Support or Marketing role' };
     }
     throw error;
   }
@@ -559,16 +559,16 @@ async function syncSalesDays(options: SyncOptions, vendor: string, setProgress: 
     return {
       state: 'forbidden',
       message: /vendor/i.test(fatal.message)
-        ? 'Apple did not accept your vendor number. Check the vendor number in App Store Connect, under Payments and Financial Reports'
-        : 'Your key cannot load Sales and Trends. Use a key with the Admin, Finance or Sales role',
+        ? 'Check your vendor number under Payments and Financial Reports in App Store Connect'
+        : 'To see sales and downloads, use a key with the Admin, Finance or Sales role',
     };
   }
   if (fatal) throw fatal;
   await zeroFill(options.app.id, fetched);
 
   const days = Object.keys(fetched).length;
-  if (days === 0 && notYet > 0) return { state: 'pending', message: 'Apple has not sent the first sales numbers yet' };
-  const retry = failedDays > 0 ? `. ${failedDays} day${failedDays === 1 ? '' : 's'} could not be loaded. The next refresh tries again` : '';
+  if (days === 0 && notYet > 0) return { state: 'pending', message: 'Waiting for the first sales report from Apple' };
+  const retry = failedDays > 0 ? ` (Growth will retry ${plural(failedDays, 'missing day')} on the next refresh)` : '';
   return { state: 'ok', message: `${days} day${days === 1 ? '' : 's'} of sales${retry}`, since: readSince(fetched) };
 }
 
@@ -699,7 +699,7 @@ async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProg
     if (error instanceof AscForbiddenError) {
       return {
         state: 'forbidden',
-        message: 'Your key cannot load App Analytics. Use a key with the Admin, Sales or Finance role',
+        message: 'To see App Analytics, use a key with the Admin, Sales or Finance role',
       };
     }
     throw error;
@@ -708,9 +708,9 @@ async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProg
     return refusedCreate
       ? {
           state: 'needs-setup',
-          message: 'An Admin key has to turn on App Analytics one time',
+          message: 'Use an Admin key to turn on App Analytics for the first time',
         }
-      : { state: 'pending', message: 'Growth asked Apple to turn on App Analytics. The first numbers usually come within two days' };
+      : { state: 'pending', message: 'Growth requested App Analytics and Apple usually sends the first report within two days' };
   }
 
   // Which reports to read, from each request. `pages` is the Detailed
@@ -859,19 +859,19 @@ async function syncAnalytics(options: SyncOptions, setProgress: (value: SyncProg
   }
 
   if (!newest) {
-    return { state: 'pending', message: 'Apple is getting App Analytics ready. The first numbers usually come within two days' };
+    return { state: 'pending', message: 'Apple usually takes up to two days to prepare the first App Analytics report' };
   }
   if (remaining > 0) {
-    return { state: 'ok', message: `Loaded ${processed} files from Apple. Files left for the next refresh: ${remaining}` };
+    return { state: 'ok', message: `Loaded ${plural(processed, 'file')} from Apple with ${remaining} left for the next refresh` };
   }
   // The day the numbers reach, which an instance's processing date is not.
-  const reach = `Numbers up to ${formatDay(newest, { withYear: true })}`;
+  const reach = `Reports through ${formatDay(newest, { withYear: true })}`;
   if (missing.length === 0) return { state: 'ok', message: reach };
-  const gap = `${plural(missing.length, 'day')} ${missing.length === 1 ? 'is' : 'are'} missing`;
-  if (refusedCreate || history.snapshotRefused) return { state: 'ok', message: `${reach}. ${gap}. An Admin key can ask Apple for them again` };
+  const gap = plural(missing.length, 'missing day');
+  if (refusedCreate || history.snapshotRefused) return { state: 'ok', message: `${reach} (use an Admin key to request data for ${gap})` };
   // An ask that never reached Apple is not noted, and the next sync makes it.
   const asked = history.snapshotAskedAt !== undefined && Date.now() - history.snapshotAskedAt < SNAPSHOT_EVERY_MS;
-  return { state: 'ok', message: asked ? `${reach}. ${gap}, and Growth asked Apple for them again` : `${reach}. ${gap}. The next refresh asks Apple for them again` };
+  return { state: 'ok', message: asked ? `${reach} (Growth requested data from Apple for ${gap})` : `${reach} (Growth will request data for ${gap} on the next refresh)` };
 }
 
 
@@ -1051,7 +1051,7 @@ async function syncRatings(options: SyncOptions, setProgress: (value: SyncProgre
   if (known.length === 0) {
     // Not found is not "not on the store": an app can be sold in a few
     // countries only, and a sweep asks twenty.
-    return { state: 'empty', message: live || lastLive ? 'No ratings yet' : 'Not found on the App Store in the countries checked' };
+    return { state: 'empty', message: live || lastLive ? 'No ratings yet' : 'App unavailable in the countries checked' };
   }
   const count = known.reduce((sum, rating) => sum + rating.count, 0);
   return { state: 'ok', message: `${count.toLocaleString('en-US')} rating${count === 1 ? '' : 's'} in ${known.length} ${known.length === 1 ? 'country' : 'countries'}` };

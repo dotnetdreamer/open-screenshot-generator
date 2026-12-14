@@ -35,11 +35,11 @@ import { appColor } from './GrowthRatingCharts';
 function basisWords(score: PopularityScore): string {
   const from =
     score.signals?.reach === null || !score.signals
-      ? "from the search alone, without the store's suggestions"
+      ? "from the search alone"
       : score.partial
-        ? 'from the search and some of the store suggestions'
-        : 'from the search and the store suggestions';
-  const few = score.fewApps !== undefined ? `, with only ${score.fewApps} ${score.fewApps === 1 ? 'app' : 'apps'} in the search to judge by` : '';
+        ? 'from search results and some store suggestions'
+        : 'from search results and store suggestions';
+  const few = score.fewApps !== undefined ? `, with only ${score.fewApps} ${score.fewApps === 1 ? 'app' : 'apps'} in the results` : '';
   return `${from}${few}`;
 }
 
@@ -48,8 +48,8 @@ export function popularityTitle(score: PopularityScore, store: GrowthStore): str
   // Apple's own score reads as it always did, with its level in words; an estimate says it is one.
   if (score.source === 'apple-ads') return `Popularity ${score.value} of 100, ${tierWords(tierOf(score.value)).toLowerCase()}`;
   const base = `About ${score.value} of 100, estimated by Growth ${basisWords(score)}`;
-  if (score.capped) return `${base}. Apple Ads lists no score for it, so few people search it`;
-  return store === 'playstore' ? `${base}. Google publishes no popularity for Google Play` : base;
+  if (score.capped) return `${base} (Apple Ads has no score for this keyword)`;
+  return store === 'playstore' ? `${base} (Google Play doesn't publish scores)` : base;
 }
 
 /** Five rising bars and the number: Apple's score in solid bars, an estimate in lighter ones with "about" before it. */
@@ -95,14 +95,14 @@ export function ScoreBars({ score, store, large = false, className }: { score: P
 export function PopularityValue({ score, store, waiting, unlisted }: { score: PopularityScore | null; store: GrowthStore; waiting?: boolean; unlisted?: boolean }) {
   if (!score && unlisted) {
     return (
-      <span className="whitespace-nowrap text-[11px] text-muted-foreground" title="Apple Ads lists no score for this keyword. It lists only words with at least 500 searches a week">
+      <span className="whitespace-nowrap text-[11px] text-muted-foreground" title="A keyword needs at least 500 weekly searches to get a score">
         No score
       </span>
     );
   }
   if (!score) {
     return waiting ? (
-      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Working out the popularity" />
+      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-label="Checking popularity" />
     ) : (
       <span className="text-[11px] text-muted-foreground" title="Popularity shows after the first check">
         Waiting
@@ -125,7 +125,7 @@ export function DifficultyValue({ difficulty }: { difficulty: Difficulty | null 
   const value = difficultyValue(difficulty);
   if (value === null) {
     return (
-      <span className="text-[11px] text-muted-foreground" title="The store didn't show how big the first 10 apps are">
+      <span className="text-[11px] text-muted-foreground" title="No rating or install counts for the top apps">
         Not known
       </span>
     );
@@ -157,7 +157,7 @@ export function KindChip({ kind, className }: { kind: KeywordKind; className?: s
         kind === 'own-brand' ? 'bg-[hsl(var(--growth-series))]/12 text-[hsl(var(--growth-series))]' : 'bg-muted text-muted-foreground',
         className
       )}
-      title={kind === 'own-brand' ? 'People search for your app by name with this keyword' : "This keyword is another app's name. People who search it mostly want that app"}
+      title={kind === 'own-brand' ? 'People may be looking for your app by name' : "People may be looking for another app by name"}
       data-keyword-kind={kind}
     >
       {KIND_WORDS[kind]}
@@ -211,7 +211,7 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
   const hard = difficultyValue(difficulty);
   // Checked, with no difficulty to give: the opportunity needs one too, so
   // both say why rather than "Waiting" for a check that already ran.
-  const unknownWhy = !difficulty ? null : difficulty.listed === 0 ? 'No app ranks for it' : hard === null ? "The store didn't show how big the first 10 are" : null;
+  const unknownWhy = !difficulty ? null : difficulty.listed === 0 ? 'No apps in the results' : hard === null ? "No rating or install counts for the top apps" : null;
   return (
     <div className="space-y-2" data-testid="growth-keyword-scores">
       <div className="grid grid-cols-2 gap-2">
@@ -221,12 +221,17 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
             <>
               <p>
                 {store === 'appstore'
-                  ? "With Apple Ads connected, this is Apple Ads' own score. Without it, Growth estimates it."
-                  : 'Google publishes no popularity for Google Play, so Growth estimates it.'}
+                  ? "Growth uses the Apple Ads score when available and marks estimates with a ~"
+                  : 'Google Play does not publish popularity scores, so Growth estimates them'}
               </p>
               <p>
-                The estimate comes from how early the store suggests the keyword while people type it, how many longer searches start with it, and how big the apps
-                that rank for it are. It goes from 1 to 100, like Apple&apos;s score, and compares keywords with each other. It isn&apos;t a number of searches.
+                A score of 100 means the keyword is among the most popular searches
+              </p>
+              <p>
+                Growth looks at the top apps and any search suggestions the store provides
+              </p>
+              <p>
+                Keywords that appear after a few letters or start many longer phrases tend to score higher
               </p>
             </>
           }
@@ -237,8 +242,7 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
           label="Difficulty"
           tip={
             <p>
-              How hard it is to get into the first 10. Mostly how big those apps are ({store === 'playstore' ? 'their installs' : 'their ratings'}), and partly how
-              many of them have the keyword in their name.
+              Reaching the top 10 may be harder when the top apps have many {store === 'playstore' ? 'installs' : 'ratings'} or use the keyword in their names
             </p>
           }
           value={
@@ -252,13 +256,13 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
             !difficulty
               ? 'After the first check'
               : hard !== null
-                ? `${difficultyWords(hard)}, ${Math.round(difficulty.targeting * Math.min(10, difficulty.listed))} of the first ${Math.min(10, difficulty.listed)} name it`
+                ? `${difficultyWords(hard)}, ${Math.round(difficulty.targeting * Math.min(10, difficulty.listed))} of ${Math.min(10, difficulty.listed)} app names include it`
                 : (unknownWhy ?? '')
           }
         />
         <Tile
           label="Opportunity"
-          tip={<p>High when many people search the keyword and the first 10 are easy to join. Low when few people search it, or the first 10 are hard to join.</p>}
+          tip={<p>Popular keywords with less competition for a spot in the top 10 get higher scores</p>}
           value={
             opportunity !== null ? (
               <span className="text-lg font-semibold tabular-nums leading-none">{opportunity}</span>
@@ -266,11 +270,11 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
               <span className="text-xs text-muted-foreground">{unknownWhy ? 'Not known' : 'Waiting'}</span>
             )
           }
-          words={opportunity === null ? (unknownWhy ?? 'After the first check') : opportunity >= 50 ? 'A good target' : opportunity >= 30 ? 'Worth a try' : 'A hard target'}
+          words={opportunity === null ? (unknownWhy ?? 'After the first check') : opportunity >= 50 ? 'High' : opportunity >= 30 ? 'Medium' : 'Low'}
         />
         <Tile
           label="Movement"
-          tip={<p>How much the first 10 apps of this search change from day to day, over the last checks. Ranks move more where the results move a lot.</p>}
+          tip={<p>Higher scores mean the top 10 results change more from day to day</p>}
           value={volatility ? <span className="text-lg font-semibold tabular-nums leading-none">{volatility.value}</span> : <span className="text-xs text-muted-foreground">Waiting</span>}
           words={volatility ? volatilityWords(volatility.value) : 'After 4 checks in a row'}
         />
@@ -283,7 +287,7 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="auto" className="text-xs">
-              {KIND_WORDS[scores.guess]} (Growth&apos;s guess)
+              {KIND_WORDS[scores.guess]} (automatic)
             </SelectItem>
             <SelectItem value="own-brand" className="text-xs">
               {KIND_WORDS['own-brand']}
@@ -296,7 +300,7 @@ export function ScoreTiles({ scores, store, onKind }: { scores: DetailScores; st
             </SelectItem>
           </SelectContent>
         </Select>
-        {scores.kind === 'competitor-brand' && <span className="text-[11px] text-muted-foreground">Left out of your visibility and of advice</span>}
+        {scores.kind === 'competitor-brand' && <span className="text-[11px] text-muted-foreground">Growth skips this keyword when calculating visibility and suggesting changes</span>}
       </div>
     </div>
   );
@@ -325,10 +329,15 @@ export function VisibilityTile({ visibility }: { visibility: VisibilityNow | nul
         Visibility
         <InfoTip label="About visibility">
           <p>
-            How much your app shows up across your keywords, from 0 to 100. A first place in every keyword is 100. Each keyword counts as much as people search it,
-            and a place counts less the further down it is.
+            Visibility measures how easy your app is to find across your keywords, from 0 to 100
           </p>
-          <p>Keywords that are another app&apos;s name are left out.</p>
+          <p>
+            Your app scores 100 if it ranks first for every keyword
+          </p>
+          <p>
+            Higher rankings and more popular keywords have a bigger effect on your score
+          </p>
+          <p>Growth skips searches for other apps by name</p>
         </InfoTip>
       </p>
       <p className="text-2xl font-semibold tabular-nums leading-tight">{visibility ? visibility.value : 'None'}</p>
@@ -348,7 +357,7 @@ export function VisibilityTile({ visibility }: { visibility: VisibilityNow | nul
 }
 
 /**
- * Share of voice: one bar split between the user's app and the apps followed,
+ * Share of visibility splits the bar between the user's app and the apps followed,
  * each in its own colour, over the keywords every one of them was checked on.
  * The bar and a legend entry for every app are there before the first check,
  * on a grid whose rows depend only on how many apps there are, so nothing
@@ -373,10 +382,10 @@ export function VoiceBar({ voice, names, ownId }: { voice: VoiceShares; names: M
   return (
     <div className="space-y-1.5" data-testid="growth-keyword-voice">
       <p className="flex items-center gap-0.5 text-xs text-muted-foreground">
-        Share of voice
-        <InfoTip label="About share of voice">
-          <p>Your visibility next to the visibility of the apps you follow, over the same keywords, as parts of their total.</p>
-          <p>Only the keywords whose latest check covered every app count, so each app is compared on the same searches.</p>
+        Share of visibility
+        <InfoTip label="About share of visibility">
+          <p>The bar shows how much of the total visibility belongs to each app</p>
+          <p>The comparison includes only keywords checked for every app in the latest search</p>
         </InfoTip>
       </p>
       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={label}>
@@ -400,7 +409,7 @@ export function VoiceBar({ voice, names, ownId }: { voice: VoiceShares; names: M
 
 /** Installs a store search brought, as Google Play's reports count them, for the table. */
 export function SearchInstalls({ acquisitions, visitors, monthLabel }: { acquisitions: number; visitors: number; monthLabel: string }) {
-  const title = `${formatCount(acquisitions)} ${acquisitions === 1 ? 'install' : 'installs'} from ${formatCount(visitors)} ${visitors === 1 ? 'visitor' : 'visitors'} who searched this, in ${monthLabel}`;
+  const title = `${formatCount(acquisitions)} ${acquisitions === 1 ? 'install' : 'installs'} from ${formatCount(visitors)} ${visitors === 1 ? 'visitor' : 'visitors'} who searched for this keyword in ${monthLabel}`;
   return (
     <span className="whitespace-nowrap text-xs tabular-nums" title={title}>
       {formatCount(acquisitions)}

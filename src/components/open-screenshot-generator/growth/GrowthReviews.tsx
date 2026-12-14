@@ -242,7 +242,7 @@ export function GrowthReviews() {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2Icon className="h-4 w-4 animate-spin" />
-        Loading the reviews
+        Loading reviews
       </p>
     );
   }
@@ -255,14 +255,14 @@ export function GrowthReviews() {
             ? view.data.status.reviews.message
             : play
               ? view.data.status.reviews.state === 'empty'
-                ? 'Google Play has no written reviews from the last 7 days. The monthly report files under Setup bring the older reviews.'
-                : 'Refresh to load your written reviews. Google Play sends the reviews of the last 7 days, and the monthly report files under Setup bring the older reviews.'
-              : 'Refresh to load your written reviews. Star ratings without text are on Ratings.'}
+                ? 'To see reviews older than 7 days, connect your monthly Google Play reports in Setup'
+                : 'Refresh to see reviews from the last 7 days or connect monthly reports in Setup for older reviews'
+              : 'Written reviews appear here and star ratings without a comment appear in Ratings'}
         </EmptyState>
         {everyApp.length > 1 && (
           <div className="flex justify-center">
             <Button size="sm" variant="outline" onClick={() => setScope('every')}>
-              See the reviews of every app
+              See reviews for all apps
             </Button>
           </div>
         )}
@@ -286,10 +286,12 @@ export function GrowthReviews() {
         title="Reviews"
         hint={
           <span className="inline-flex items-center gap-1">
-            Answer each review, or mark it done if it needs no answer. Tags help you find reviews again.
-            <InfoTip label="How the review inbox works">
-              <p>To do has every review without a reply. Replied has the ones you answered, also replies Apple is still checking. Done has the ones you marked done without a reply.</p>
-              <p>Keys: J and K move between reviews. R opens the reply box. E marks a review as done. X selects it. / jumps to the search.</p>
+            Reply to a review or mark it done if it needs no response
+            <InfoTip label="Review status and keyboard shortcuts">
+              <p>Unanswered reviews start in To do</p>
+              <p>Sending a reply moves a review to Replied, even while Apple checks your reply</p>
+              <p>Choose Done if a review needs no reply</p>
+              <p>Press J or K to move between reviews, R to reply, E to mark a review done or reopen it, X to select it, or / to search</p>
             </InfoTip>
           </span>
         }
@@ -305,12 +307,12 @@ export function GrowthReviews() {
                     onClick={() => setScope(value)}
                     className={cn('rounded px-2.5 py-1 text-xs', scope === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground')}
                   >
-                    {value === 'app' ? 'This app' : 'Every app'}
+                    {value === 'app' ? 'This app' : 'All apps'}
                   </button>
                 ))}
               </div>
             )}
-            <Button size="sm" variant="outline" className="h-8" onClick={() => void exportCsv(shown)} disabled={shown.length === 0} title="Save the reviews on the list as a spreadsheet file">
+            <Button size="sm" variant="outline" className="h-8" onClick={() => void exportCsv(shown)} disabled={shown.length === 0} title="Export all matching reviews as a spreadsheet file">
               <DownloadIcon className="mr-1.5 h-3.5 w-3.5" />
               Export CSV
             </Button>
@@ -446,7 +448,7 @@ export function GrowthReviews() {
           aria-pressed={filter.changed}
           onClick={() => patch({ changed: !filter.changed })}
           className={cn('h-9 rounded-md border px-3 text-xs', filter.changed ? 'border-foreground bg-foreground text-background' : 'hover:bg-muted')}
-          title="Only reviews whose stars changed after Growth first loaded them"
+          title="Show reviews where the reviewer changed their star rating since the first check"
         >
           Stars changed
         </button>
@@ -461,7 +463,7 @@ export function GrowthReviews() {
         </span>
         {filtered && (
           <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setFilter({ ...DEFAULT_FILTER, status: filter.status })}>
-            Clear the filters
+            Clear filters
           </button>
         )}
         {shown.length > 0 && (
@@ -470,7 +472,7 @@ export function GrowthReviews() {
             className="underline underline-offset-2 hover:text-foreground"
             onClick={() => setSelected(selected.size === Math.min(shown.length, limit) ? new Set() : new Set(visible.map((review) => review.id)))}
           >
-            {selected.size === Math.min(shown.length, limit) ? 'Select none' : `Select the ${visible.length === 1 ? 'review' : `${visible.length} reviews`} shown`}
+            {selected.size === Math.min(shown.length, limit) ? 'Deselect all' : `Select ${visible.length === 1 ? 'this review' : `all ${visible.length} visible reviews`}`}
           </button>
         )}
       </div>
@@ -480,7 +482,7 @@ export function GrowthReviews() {
           <span className="text-xs font-medium">{selected.size} selected</span>
           <TagMenu
             tags={inbox.tags}
-            label="Tag the selected reviews"
+            label="Tag selected reviews"
             onPick={(tag) => void setTag(selectedReviews, tag.id, true)}
             onCreate={async (name) => {
               const tag = await createTag(name);
@@ -493,23 +495,23 @@ export function GrowthReviews() {
           </Button>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void setDone(selectedReviews, false)}>
             <Undo2Icon className="mr-1 h-3.5 w-3.5" />
-            Back to To do
+            Reopen
           </Button>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void exportCsv(selectedReviews)}>
             <DownloadIcon className="mr-1 h-3.5 w-3.5" />
             Export CSV
           </Button>
           <Button size="sm" variant="ghost" className="ml-auto h-7 text-xs" onClick={() => setSelected(new Set())}>
-            Clear
+            Clear selection
           </Button>
         </div>
       )}
 
       {shown.length === 0 ? (
         filter.status === 'todo' && !filtered ? (
-          <EmptyState icon={CheckIcon} title="Nothing to do">
-            Every review has a reply or is done.{' '}
-            <button type="button" className="underline underline-offset-2" onClick={() => patch({ status: 'all' })}>
+          <EmptyState icon={CheckIcon} title="No reviews waiting">
+            You&apos;ve replied to every review or marked it done
+            <button type="button" className="mx-auto block underline underline-offset-2" onClick={() => patch({ status: 'all' })}>
               See all reviews
             </button>
           </EmptyState>
@@ -573,7 +575,7 @@ export function TagChip({ tag, onRemove }: { tag: ReviewTag; onRemove?: () => vo
       <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: tagColor(tag.color) }} />
       {tag.name}
       {onRemove && (
-        <button type="button" onClick={onRemove} className="text-muted-foreground hover:text-foreground" aria-label={`Take the tag ${tag.name} off`}>
+        <button type="button" onClick={onRemove} className="text-muted-foreground hover:text-foreground" aria-label={`Remove tag ${tag.name}`}>
           <XIcon className="h-3 w-3" />
         </button>
       )}
@@ -614,7 +616,7 @@ function TagMenu({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 p-2">
         {tags.length === 0 ? (
-          <p className="px-1 pb-2 text-xs text-muted-foreground">No tags yet. Type a name to make the first one.</p>
+          <p className="px-1 pb-2 text-xs text-muted-foreground">Enter a name for your first tag</p>
         ) : (
           <div className="mb-2 max-h-56 space-y-0.5 overflow-y-auto">
             {tags.map((tag) => {
@@ -637,7 +639,7 @@ function TagMenu({
           }}
         >
           <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="New tag" className="h-7 text-xs" aria-label="New tag" maxLength={30} />
-          <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={!name.trim()} aria-label="Make the tag">
+          <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={!name.trim()} aria-label="Create tag">
             <PlusIcon className="h-3.5 w-3.5" />
           </Button>
         </form>
@@ -723,10 +725,10 @@ function ReviewCard({
     (play
       ? view.playCredentials
         ? null
-        : 'Add your Google Play service account key under Setup first'
+        : 'Add your Google Play service account key in Setup'
       : view.credentials
         ? null
-        : 'Add your App Store Connect API key under Setup first');
+        : 'Add your App Store Connect API key in Setup');
   const change = review.ratingChanges?.length ? review.ratingChanges[review.ratingChanges.length - 1] : null;
   const afterReply = changeAfterReply(review);
   const templates = useMemo(() => sortTemplates(inbox.templates), [inbox.templates]);
@@ -749,7 +751,7 @@ function ReviewCard({
     } catch (failure) {
       if ((failure as Error)?.name === 'AbortError') return;
       console.error('Growth review action failed', failure);
-      setError(failure instanceof Error ? failure.message : 'Your last action did not work. Try again');
+      setError(failure instanceof Error ? failure.message : 'Try again to complete this action');
     } finally {
       setBusy(null);
     }
@@ -762,10 +764,10 @@ function ReviewCard({
       onAnswered();
       let response;
       if (play) {
-        if (!view.playCredentials) throw new Error('Add your Google Play service account key under Setup first');
+        if (!view.playCredentials) throw new Error('Add your Google Play service account key in Setup');
         response = await replyToPlayReview(view.playCredentials, review.id, text);
       } else {
-        if (!view.credentials) throw new Error('Add your App Store Connect API key under Setup first');
+        if (!view.credentials) throw new Error('Add your App Store Connect API key in Setup');
         response = await replyToReview(view.credentials, review.id, text);
       }
       await writeReview({ ...review, response });
@@ -776,7 +778,7 @@ function ReviewCard({
   const remove = () =>
     run('delete', async () => {
       if (!review.response) return;
-      if (!view.credentials) throw new Error('Add your App Store Connect API key under Setup first');
+      if (!view.credentials) throw new Error('Add your App Store Connect API key in Setup');
       await deleteReviewReply(view.credentials, review.response.id);
       await writeReview({ ...review, response: undefined });
     });
@@ -812,7 +814,7 @@ function ReviewCard({
     const body = draft.trim();
     if (!body) return;
     if (inbox.templates.some((entry) => entry.body.trim() === body)) {
-      setSaved('That reply is a template already');
+      setSaved('This reply is already in your templates');
       return;
     }
     await writeTemplates([...inbox.templates, { id: `tpl-${Date.now().toString(36)}`, name: templateName(body), body, createdAt: Date.now(), uses: 0 }]);
@@ -843,7 +845,7 @@ function ReviewCard({
                 status === 'todo' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-muted text-muted-foreground'
               )}
             >
-              {status === 'replied' && review.response?.state === 'PENDING_PUBLISH' ? `Replied, ${owner} is checking` : STATUS_LABELS[status]}
+              {status === 'replied' && review.response?.state === 'PENDING_PUBLISH' ? `Replied, awaiting ${owner} approval` : STATUS_LABELS[status]}
             </span>
           </div>
           <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
@@ -881,7 +883,7 @@ function ReviewCard({
 
       <div className="flex flex-wrap items-center gap-1.5 pl-7">
         {topics.map((topic) => (
-          <span key={topic} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title="Found in the text by Growth">
+          <span key={topic} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title="Growth identified this topic in the review">
             {REVIEW_TOPIC_LABELS[topic]}
           </span>
         ))}
@@ -967,10 +969,10 @@ function ReviewCard({
           {status === 'done' ? (
             <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onDone(false)}>
               <Undo2Icon className="mr-1.5 h-3.5 w-3.5" />
-              Back to To do
+              Reopen
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onDone(true)} title="Mark the review done without a reply, so it leaves To do">
+            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onDone(true)} title="Mark this review as done without answering">
               <CheckIcon className="mr-1.5 h-3.5 w-3.5" />
               Done
             </Button>
@@ -985,7 +987,7 @@ function ReviewCard({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             rows={4}
-            placeholder={view.aiAvailable ? 'Write a reply, or some notes for the AI to use' : 'Write a reply'}
+            placeholder={view.aiAvailable ? 'Write your reply or add notes for an AI draft' : 'Write a reply'}
             className="text-sm"
             onKeyDown={(event) => {
               if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -1005,11 +1007,11 @@ function ReviewCard({
               <Gated reason={view.blocked.ai}>
                 <Button variant="outline" size="sm" className="h-8 text-xs" disabled={busy !== null} onClick={() => void suggest()}>
                   {busy === 'suggest' ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />}
-                  {draft.trim() ? 'Write from notes' : 'Suggest a reply'}
+                  {draft.trim() ? 'Draft from notes' : 'Suggest a reply'}
                 </Button>
               </Gated>
               <Select value={tone} onValueChange={(value) => setTone(value as ReplyTone)}>
-                <SelectTrigger className="h-8 w-[110px] text-xs" aria-label="How the reply sounds">
+                <SelectTrigger className="h-8 w-[110px] text-xs" aria-label="Reply style">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1029,8 +1031,8 @@ function ReviewCard({
                     onClick={() => void run('translate-draft', async () => setDraft(await translateText(draft, reviewerLanguage, aiSignal())))}
                     title={
                       play
-                        ? `Translate the reply into ${reviewerLanguage}, the language of the review`
-                        : `Translate the reply into ${reviewerLanguage}, the main language of ${territoryName(review.territory)}`
+                        ? `Translate your reply to match the review language (${reviewerLanguage})`
+                        : `Translate your reply to ${reviewerLanguage}, the main language in ${territoryName(review.territory)}`
                     }
                   >
                     {busy === 'translate-draft' ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <LanguagesIcon className="mr-1.5 h-3.5 w-3.5" />}
@@ -1067,8 +1069,8 @@ function ReviewCard({
           </div>
           <p className="text-[11px] text-muted-foreground">
             {play
-              ? 'Replies are public. Google Play shows each reply under the review.'
-              : 'Replies are public. Apple checks each reply before the reply shows under the review.'}
+              ? 'Google Play posts your reply publicly under the review right away'
+              : 'Apple checks each reply before posting it publicly under the review'}
           </p>
         </div>
       )}
@@ -1111,12 +1113,12 @@ function TemplateMenu({
             ))}
           </>
         ) : (
-          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">No templates yet. Save a reply you like to use it again.</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Save a reply as a template to use it again</DropdownMenuLabel>
         )}
         <DropdownMenuSeparator />
         {onSave && (
           <DropdownMenuItem className="text-xs" onSelect={onSave}>
-            Save this reply as a template
+            Save as template
           </DropdownMenuItem>
         )}
         <DropdownMenuItem className="text-xs" onSelect={onManage}>

@@ -160,25 +160,25 @@ function changeTitle(change: RivalChange, name: string): string {
     case 'icon':
       return `${name} changed its icon`;
     case 'price':
-      return `${name} changed its price from ${change.before[0] || 'nothing'} to ${change.after[0] || 'nothing'}`;
+      return `${name} changed its price from ${change.before[0] || 'unknown'} to ${change.after[0] || 'unknown'}`;
     case 'description':
       return `${name} changed its description`;
     case 'short-description':
       return `${name} changed its short description`;
     case 'subtitle':
-      if (!change.before[0]) return `${name} added a subtitle: "${change.after[0] ?? ''}"`;
+      if (!change.before[0]) return `${name} added the subtitle "${change.after[0] ?? ''}"`;
       if (!change.after[0]) return `${name} removed its subtitle`;
       return `${name} changed its subtitle to "${change.after[0]}"`;
     case 'event-started':
-      return `${name} started an in-app event: ${change.after[0] ?? ''}`;
+      return `${name} started the event "${change.after[0] ?? ''}"`;
     case 'event-ended':
-      return `${name} ended an in-app event: ${change.before[0] ?? ''}`;
+      return `${name} ended the event "${change.before[0] ?? ''}"`;
     case 'featured':
-      return `The App Store featured ${name} in a story: ${storyName(change, name)}`;
+      return `The App Store featured ${name} in "${storyName(change, name)}"`;
     case 'editors-choice':
       return change.after[0] === 'true' ? `${name} got the Editors' Choice badge` : `${name} no longer has the Editors' Choice badge`;
     case 'captions':
-      return `${name} changed the words on its screenshots`;
+      return `${name} changed its screenshot captions`;
   }
 }
 
@@ -197,7 +197,7 @@ function setChangeText(change: RivalChange): string {
   if (reordered) return 'Same screenshots in a new order';
   const parts: string[] = [];
   if (added > 0) parts.push(`${added} new ${added === 1 ? 'screenshot' : 'screenshots'}`);
-  if (removed > 0) parts.push(`${removed} taken out`);
+  if (removed > 0) parts.push(`${removed} removed`);
   return parts.join(', ') || 'Screenshots changed';
 }
 
@@ -317,7 +317,7 @@ export function GrowthCompetitors() {
       if ((error as Error)?.name === 'AbortError') return;
       console.error('The competitors check failed', error);
       if (error instanceof PlayPageUnreadable) return;
-      setMessage({ tone: 'error', text: `${storesText(listStores)} could not be reached. Check your connection and try again` });
+      setMessage({ tone: 'error', text: `${storesText(listStores)} could not be reached, so check your internet connection and try again` });
     });
   };
 
@@ -382,22 +382,22 @@ export function GrowthCompetitors() {
   const troubleLines = checkedStores.flatMap((store) => {
     const trouble = list?.trouble?.[store];
     if (!trouble) return [];
-    if (trouble.unreadable) return ['Growth could not read some Google Play pages in the last check. Google may have changed how its pages are built'];
+    if (trouble.unreadable) return ['Growth couldn\'t read some Google Play pages during the last check'];
     if (lastFailed) return [];
     const where = trouble.countries === 1 ? '1 country' : `${trouble.countries} countries`;
-    return [`${storesText([store])} did not answer in ${where} in the last check. Growth tries again in an hour`];
+    return [`${storesText([store])} did not respond in ${where}, so Growth will try again in an hour`];
   });
   // A page Growth could not read is an answer, so that store is not one that did not answer.
   const silent = checkedStores.filter((store) => !list?.trouble?.[store]?.unreadable);
-  if (lastFailed && silent.length > 0) troubleLines.unshift(`${storesText(silent)} did not answer the last check. Growth tries again in an hour`);
+  if (lastFailed && silent.length > 0) troubleLines.unshift(`${storesText(silent)} did not respond, so Growth will try again in an hour`);
   const pageTrouble = canReadAppStorePages() ? list?.pageTrouble : undefined;
   if (pageTrouble) {
     troubleLines.push(
       pageTrouble.refused
-        ? "The App Store refused to show its web pages to Growth in the last check, so subtitles, in-app events and stories wait for the next check"
+        ? "Apple blocked access to its store pages, so Growth will check subtitles, events and stories again next time"
         : pageTrouble.unreadable
-          ? "Growth could not read some App Store web pages in the last check. Apple may have changed how its pages are built"
-          : `The App Store did not send ${pageTrouble.failed === 1 ? '1 web page' : `${pageTrouble.failed} web pages`} in the last check. Growth asks again at the next check`
+          ? "Growth couldn't read some App Store pages during the last check"
+          : `Growth will try again to load ${pageTrouble.failed === 1 ? '1 missing App Store page' : `${pageTrouble.failed} missing App Store pages`}`
     );
   }
   // The App Store apps whose pages say where the user's App Store app is listed.
@@ -445,13 +445,13 @@ export function GrowthCompetitors() {
         onChange={setDevice}
       />
       {checking ? (
-        <Button variant="outline" size="sm" className="h-8" onClick={() => stopRivalCheck(owner)} title="Stop checking and keep what came back">
+        <Button variant="outline" size="sm" className="h-8" onClick={() => stopRivalCheck(owner)} title="Stop checking and keep the results so far">
           <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
           Stop
         </Button>
       ) : (
         <Gated reason={checkReason}>
-          <Button variant="outline" size="sm" className="h-8" onClick={check} title="Check every app you follow in every country now">
+          <Button variant="outline" size="sm" className="h-8" onClick={check} title="Check all followed apps in the countries you selected">
             <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
             Check now
           </Button>
@@ -465,8 +465,8 @@ export function GrowthCompetitors() {
   );
 
   const findHint = playToo
-    ? 'Type the name of an App Store app, or paste the link of an app on the App Store or Google Play'
-    : 'Type the name of the app or paste its App Store link';
+    ? 'Search the App Store by name or paste a link from the App Store or Google Play'
+    : 'Enter an app name or paste an App Store link';
   const finder = (
     <AppFinder
       territory={country}
@@ -479,7 +479,7 @@ export function GrowthCompetitors() {
             ? 'Your app'
             : null
       }
-      blocked={rivals.length >= MAX_RIVALS ? `You can follow ${MAX_RIVALS} apps. Stop following one first` : null}
+      blocked={rivals.length >= MAX_RIVALS ? `Stop following an app to stay within the limit of ${MAX_RIVALS}` : null}
       onPick={follow}
     />
   );
@@ -488,7 +488,7 @@ export function GrowthCompetitors() {
     <div className="space-y-4" data-testid="growth-competitors">
       <SectionTitle
         title="Competitors"
-        hint={`Apps you follow on the App Store${playToo ? ' and Google Play' : ''}. Growth checks the apps twice a day and tells you when one of them changes its screenshots`}
+        hint={`Growth checks the apps you follow on the App Store${playToo ? ' and Google Play' : ''} twice a day and alerts you to screenshot changes`}
         actions={controls}
       />
 
@@ -504,7 +504,7 @@ export function GrowthCompetitors() {
                 : checking.phase === 'pages'
                   ? `Reading ${checking.done} of ${checking.total} App Store pages`
                   : checking.phase === 'captions'
-                    ? `Reading the words on ${checking.done} of ${checking.total} screenshots`
+                    ? `Reading captions on ${checking.done} of ${checking.total} screenshots`
                     : `Checking ${checking.done} of ${checking.total} countries`}
           </span>
           {!checking.waiting && !checking.starting && (
@@ -519,7 +519,7 @@ export function GrowthCompetitors() {
       ) : (
         list?.checkedAt && (
           <p className="text-xs text-muted-foreground" data-testid="growth-competitors-checked">
-            Checked {formatAgo(list.checkedAt)}. Growth checks again every {HOURS_BETWEEN_CHECKS} hours while the editor is open
+            Checked {formatAgo(list.checkedAt)} (every {HOURS_BETWEEN_CHECKS} hours while the editor is open)
           </p>
         )
       )}
@@ -532,7 +532,7 @@ export function GrowthCompetitors() {
       {message && <p className={cn('text-xs', message.tone === 'error' ? 'text-destructive' : 'text-[hsl(var(--growth-good))]')}>{message.text}</p>}
       {unowned && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-xs" data-testid="growth-unowned-rivals">
-          <span className="min-w-0 flex-1">You followed {namesText(unowned.rivals.map((rival) => rival.name))} before you added your key.</span>
+          <span className="min-w-0 flex-1">You followed {namesText(unowned.rivals.map((rival) => rival.name))} before connecting your store account</span>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => void moveUnownedRivals(owner)}>
             Follow {unowned.rivals.length === 1 ? unowned.rivals[0].name : `the ${unowned.rivals.length} apps`} for {view.app.name}
           </Button>
@@ -544,8 +544,7 @@ export function GrowthCompetitors() {
           {rivals.length === 0 ? (
             <>
               <EmptyState icon={EyeIcon} title="No competitors yet">
-                {playToo ? `Follow up to ${MAX_RIVALS} apps from the App Store or Google Play.` : `Follow up to ${MAX_RIVALS} App Store apps.`} Growth then shows their
-                screenshots, rating, version and price in each country, and tells you when one of them changes its screenshots.
+                Follow up to {MAX_RIVALS} apps to compare screenshots, ratings, versions and prices by country
               </EmptyState>
               <Panel>
                 <SectionTitle title="Follow an app" hint={findHint} />
@@ -568,11 +567,11 @@ export function GrowthCompetitors() {
                   captions={captions}
                   captionsNote={
                     captionsReadable === false
-                      ? 'Reading the words on screenshots needs the desktop app on a Mac'
+                      ? 'Use the desktop app on a Mac to read screenshot captions'
                       : captionsReadable && captions.size > 0
                         ? // Vision reads stylized captions wrong with full confidence
                           // ("TAKE THE GROWN" for CROWN, measured 2026-12-05).
-                          'Your Mac reads the words under each screenshot from the picture, and can misread fancy lettering'
+                          'Your Mac reads captions from each screenshot and may misread decorative fonts'
                         : null
                   }
                   ownFallback={play && ownId === owner ? { shots: view.data.live?.screenshotUrls ?? [], rating: ratingSummary(view.data.ratings) } : null}
@@ -600,7 +599,7 @@ export function GrowthCompetitors() {
         <div className="space-y-4">
           {rivals.length > 0 && (
             <Panel>
-              <SectionTitle title="Follow an app" hint={`${findHint}. Up to ${MAX_RIVALS} apps`} />
+              <SectionTitle title="Follow an app" hint={`${findHint} (up to ${MAX_RIVALS} apps)`} />
               {finder}
             </Panel>
           )}
@@ -656,7 +655,7 @@ export function Shot({ url, alt, className }: { url: string; alt: string; classN
   if (broken) {
     return (
       <span className={cn('flex aspect-[9/19.5] items-center justify-center rounded-md border border-dashed bg-muted px-1 text-center text-[10px] text-muted-foreground', className)}>
-        Picture no longer on the App Store
+        Image unavailable
       </span>
     );
   }
@@ -800,8 +799,8 @@ export function AppFinder({
           setResults([]);
           setNotice(
             error instanceof AppleAnswerUnreadable
-              ? "Growth couldn't read the App Store's answer. Try again later"
-              : 'The App Store could not be reached. Check your connection and try again'
+              ? "Growth couldn't read the App Store results"
+              : 'Check your internet connection and try searching the App Store again'
           );
         })
         .finally(() => {
@@ -855,7 +854,7 @@ export function AppFinder({
                         setPicking(candidate.id);
                         void onPick(candidate)
                           .then(() => setQuery(''))
-                          .catch((error) => setNotice(error instanceof Error ? error.message : 'That app could not be added'))
+                          .catch((error) => setNotice(error instanceof Error ? error.message : 'Could not add this app'))
                           .finally(() => setPicking(null));
                       }}
                     >
@@ -896,9 +895,9 @@ function ChangesPanel({
   const shown = all ? changes : short;
   return (
     <Panel data-testid="growth-competitor-changes">
-      <SectionTitle title="What changed" hint="What Growth found in the apps you follow, newest first" />
+      <SectionTitle title="What changed" hint="Updates from apps you follow, newest first" />
       {changes.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No changes yet. Growth compares each check with the one before it.</p>
+        <p className="text-xs text-muted-foreground">No changes found yet</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((change) => (
@@ -1019,7 +1018,7 @@ function ChangeCard({
       {(change.kind === 'version' || change.kind === 'update') && change.notes && (
         <details className="mt-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">
-            {change.kind === 'version' ? `What is new in version ${change.after[0]}` : 'What is new in the update'}
+            {change.kind === 'version' ? `What's new in version ${change.after[0]}` : "What's new in this update"}
           </summary>
           <p className="mt-1 whitespace-pre-line break-words">{change.notes}</p>
         </details>
@@ -1033,7 +1032,7 @@ function TextChange({ change }: { change: RivalChange }) {
   const captions = change.kind === 'captions';
   return (
     <details className="mt-2 text-xs" data-testid="growth-change-text">
-      <summary className="cursor-pointer text-muted-foreground">{captions ? 'Show the words before and after' : 'Show before and after'}</summary>
+      <summary className="cursor-pointer text-muted-foreground">{captions ? 'Compare screenshot captions' : 'Show before and after'}</summary>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
         {(
           [
@@ -1052,7 +1051,7 @@ function TextChange({ change }: { change: RivalChange }) {
                 ))}
               </ol>
             ) : (
-              <p className="max-h-60 overflow-y-auto whitespace-pre-line break-words rounded-md border bg-muted/30 p-2">{texts[0] || 'Nothing'}</p>
+              <p className="max-h-60 overflow-y-auto whitespace-pre-line break-words rounded-md border bg-muted/30 p-2">{texts[0] || 'No text'}</p>
             )}
           </div>
         ))}
@@ -1106,10 +1105,10 @@ function SideBySide({
     let note: string | null = null;
     if (googlePlay && device === 'ipad') {
       shots = [];
-      note = `Google Play shows the screenshots of every device together, under ${deviceNames.iphone}`;
+      note = `Choose ${deviceNames.iphone} to see Google Play screenshots for all devices`;
     } else if (fallback) {
-      if (shots.length === 0) note = 'Refresh Growth to read your screenshots from Google Play';
-    } else if (storefront === undefined) note = `Not checked in ${countryName} yet`;
+      if (shots.length === 0) note = 'Refresh to load your Google Play screenshots';
+    } else if (storefront === undefined) note = `Not checked yet (${countryName})`;
     else if (storefront === null) note = googlePlay ? 'Not on Google Play' : `Not on the App Store in ${countryName}`;
     else if (shots.length === 0) note = `No ${deviceNames[device]} screenshots in ${countryName}`;
     const rating = fallback ? fallback.rating?.average ?? null : storefront?.rating ?? null;
@@ -1123,7 +1122,7 @@ function SideBySide({
         : [];
     // Kept from an earlier check: the last answer for this country came without the app.
     if (!note && storefront?.missingAt && storefront.missingAt > storefront.seenAt) {
-      facts.push(`Not found in the last check. This is how the app looked ${formatAgo(storefront.seenAt)}`);
+      facts.push(`App not found on the last check (showing details from ${formatAgo(storefront.seenAt)})`);
     }
     // Store search shows the first three screenshots, or only the first when it is a wide one.
     const wide = !!shots[0] && isWideShot(shots[0]);
@@ -1157,7 +1156,7 @@ function SideBySide({
                   className="h-7 w-7 p-0"
                   onClick={() => void openExternal(storefront.storeUrl!)}
                   title={googlePlay ? 'Open the Google Play page' : 'Open the App Store page'}
-                  aria-label={`${googlePlay ? 'Open the Google Play page of' : 'Open the App Store page of'} ${entry.name}`}
+                  aria-label={`${googlePlay ? 'Open the Google Play page for' : 'Open the App Store page for'} ${entry.name}`}
                 >
                   <ExternalLinkIcon className="h-3.5 w-3.5" />
                 </Button>
@@ -1191,8 +1190,8 @@ function SideBySide({
         title={`Screenshots in ${countryName}`}
         hint={
           layout === 'search'
-            ? `How the apps look in ${hasPlay ? 'store' : 'App Store'} search results: the first three screenshots`
-            : `Every screenshot, in the order ${hasPlay ? 'each store shows' : 'the App Store shows'} them`
+            ? `See how up to three screenshots appear in ${hasPlay ? 'store' : 'App Store'} search results`
+            : `Screenshots in the order they appear on ${hasPlay ? 'each store page' : 'the App Store'}`
         }
         actions={
           <Toggle
@@ -1216,18 +1215,18 @@ function SideBySide({
 function RecommendsPanel({ apps, shelf, home, readable }: { apps: Contender[]; shelf: ShelfRecord | null; home: string; readable: boolean }) {
   const { listed, read } = presenceCount(shelf, apps.map((entry) => entry.id), home);
   const status = (presence: ShelfPresence | undefined): { text: string; detail: string | null; listed: boolean } => {
-    if (!presence) return { text: 'Not read yet', detail: null, listed: false };
-    if (presence.size === null) return { text: 'Its page shows no You Might Also Like list', detail: `Read ${formatAgo(presence.readAt)}`, listed: false };
+    if (!presence) return { text: 'Not checked yet', detail: null, listed: false };
+    if (presence.size === null) return { text: 'No recommendations', detail: `Checked ${formatAgo(presence.readAt)}`, listed: false };
     if (presence.place !== null) {
       return {
-        text: `Place ${presence.place} of ${presence.size}`,
+        text: `Position ${presence.place} of ${presence.size}`,
         detail: presence.firstSeen ? `Listed since ${formatDay(new Date(presence.firstSeen).toISOString().slice(0, 10))}` : null,
         listed: true,
       };
     }
     return {
       text: 'Not listed',
-      detail: presence.lastSeen ? `Last listed ${formatDay(new Date(presence.lastSeen).toISOString().slice(0, 10))}` : `Read ${formatAgo(presence.readAt)}`,
+      detail: presence.lastSeen ? `Last listed ${formatDay(new Date(presence.lastSeen).toISOString().slice(0, 10))}` : `Checked ${formatAgo(presence.readAt)}`,
       listed: false,
     };
   };
@@ -1235,14 +1234,14 @@ function RecommendsPanel({ apps, shelf, home, readable }: { apps: Contender[]; s
     <Panel data-testid="growth-competitor-recommends">
       <SectionTitle
         title="Pages that recommend your app"
-        hint={`Whether the App Store lists your app under You Might Also Like on the page of each app you follow, in ${territoryName(home)}`}
+        hint={`See where your app appears under "You Might Also Like" on competitors' pages in ${territoryName(home)}`}
       />
       {!readable ? (
-        <p className="text-xs text-muted-foreground">The desktop app reads this from the App Store&apos;s web pages</p>
+        <p className="text-xs text-muted-foreground">Open the desktop app to check these App Store recommendations</p>
       ) : (
         <>
           <p className="mb-2 text-sm font-medium" data-testid="growth-recommends-summary">
-            {read === 0 ? 'No page read yet' : `On ${listed} of ${read} ${read === 1 ? 'page' : 'pages'} read`}
+            {read === 0 ? 'No pages checked yet' : `Recommended on ${listed} of ${read} ${read === 1 ? 'page' : 'pages'} checked`}
           </p>
           <ul className="space-y-2">
             {apps.map((entry) => {
@@ -1286,7 +1285,7 @@ function projectRow(project: ProjectSet, layout: Layout, device: Device, deviceN
   const limit = layout === 'search' ? (firstWide ? 1 : 3) : undefined;
   const facts = [
     ...(project.language ? [`In ${localeLabel(project.language)}`] : []),
-    ...(projectShots(project.boards, project.spill, limit).some((shot) => shot.flat) ? ['Some 3D frames are drawn flat here'] : []),
+    ...(projectShots(project.boards, project.spill, limit).some((shot) => shot.flat) ? ['Some 3D frames appear flat in this preview'] : []),
   ];
   return (
     <AppRow
@@ -1308,7 +1307,7 @@ function projectRow(project: ProjectSet, layout: Layout, device: Device, deviceN
   );
 }
 
-const ROW_BADGE: Record<ContenderKind, string | null> = { you: 'You', project: 'Not on the store yet', rival: null };
+const ROW_BADGE: Record<ContenderKind, string | null> = { you: 'You', project: 'Editor preview', rival: null };
 
 function Pill({ icon: Icon, title, children }: { icon?: React.ComponentType<{ className?: string }>; title?: string; children: React.ReactNode }) {
   return (
@@ -1331,7 +1330,7 @@ function PageBadges({ page }: { page: AppStorePage }) {
         </Pill>
       )}
       {page.chart && (
-        <Pill icon={TrophyIcon} title={`Its place in the ${page.chart.category} chart, as the App Store page shows it`}>
+        <Pill icon={TrophyIcon} title={`App Store ranking in ${page.chart.category}`}>
           #{page.chart.position} in {page.chart.category}
         </Pill>
       )}
@@ -1342,7 +1341,7 @@ function PageBadges({ page }: { page: AppStorePage }) {
       )}
       {page.events.length > 0 && (
         <Pill icon={CalendarIcon} title={page.events.map((event) => event.title).join('\n')}>
-          {page.events.length === 1 ? '1 in-app event' : `${page.events.length} in-app events`}
+          {page.events.length === 1 ? '1 app event' : `${page.events.length} app events`}
         </Pill>
       )}
     </div>
@@ -1509,8 +1508,8 @@ function CountryTable({
           <span className="tabular-nums">
             {shots.length}
             {own && (
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground" title={`Different screenshots from the ones in ${territoryName(home.territory)}`}>
-                Own set
+              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground" title={`These screenshots differ from the ones in ${territoryName(home.territory)}`}>
+                Different set
               </span>
             )}
           </span>
@@ -1521,8 +1520,8 @@ function CountryTable({
   return (
     <Panel data-testid="growth-competitor-countries">
       <SectionTitle
-        title="In each country"
-        hint="Pick a country to see its screenshots above"
+        title="Compare by country"
+        hint="Select a country to compare screenshots"
         actions={
           <Toggle
             label="Show in the table"
@@ -1598,7 +1597,7 @@ function YourAppPanel({
     <Panel data-testid="growth-your-app">
       <SectionTitle
         title="Your app"
-        hint={yourApp ? undefined : `Name your app on the App Store${canReadGooglePlay() ? ' or Google Play' : ''} to see your screenshots next to theirs`}
+        hint={yourApp ? undefined : `Choose your app from the App Store${canReadGooglePlay() ? ' or Google Play' : ''} to compare screenshots side by side`}
       />
       {yourApp ? (
         <div className="flex items-center gap-2">
@@ -1608,7 +1607,7 @@ function YourAppPanel({
             <p className="truncate text-xs text-muted-foreground">{storefront?.developer || yourApp.developer}</p>
           </div>
           <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onClear}>
-            Change
+            Change app
           </Button>
         </div>
       ) : (
@@ -1641,8 +1640,8 @@ function CountriesPanel({
         title="Countries to check"
         hint={
           hasPlay
-            ? `Up to ${MAX_RIVAL_COUNTRIES} countries. Each country is one look at the App Store, and one look at Google Play for each Google Play app`
-            : `Up to ${MAX_RIVAL_COUNTRIES} countries. Each country is one look at the App Store`
+            ? `Choose up to ${MAX_RIVAL_COUNTRIES} countries (Growth checks Google Play apps one at a time in each country)`
+            : `Choose up to ${MAX_RIVAL_COUNTRIES} countries to compare apps`
         }
       />
       <ul className="mb-3 flex flex-wrap gap-1.5">
@@ -1655,14 +1654,14 @@ function CountriesPanel({
               onClick={() => onChange((current) => current.filter((other) => other !== code))}
               disabled={countries.length <= 1}
               aria-label={`Stop checking ${territoryName(code)}`}
-              title={countries.length <= 1 ? 'Growth needs one country to check' : `Stop checking ${territoryName(code)}`}
+              title={countries.length <= 1 ? 'Keep at least one country selected' : `Stop checking ${territoryName(code)}`}
             >
               <XIcon className="h-3 w-3" />
             </button>
           </li>
         ))}
       </ul>
-      <Gated reason={full ? `You can check ${MAX_RIVAL_COUNTRIES} countries. Remove one first` : null}>
+      <Gated reason={full ? `Remove a country to stay within the limit of ${MAX_RIVAL_COUNTRIES}` : null}>
         <Select value="" onValueChange={(code) => onChange((current) => (current.includes(code) ? current : [...current, code]))}>
           <SelectTrigger className="h-8 text-xs" aria-label="Add a country">
             <SelectValue placeholder="Add a country" />

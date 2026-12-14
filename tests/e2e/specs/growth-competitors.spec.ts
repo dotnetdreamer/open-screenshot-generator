@@ -191,8 +191,8 @@ test.describe('growth competitors', () => {
     await table.getByRole('button', { name: 'Price', exact: true }).click();
     await expect(germany).toContainText('Gratis');
     await table.getByRole('button', { name: 'iPhone screenshots', exact: true }).click();
-    await expect(table.getByRole('row', { name: /^Japan/ })).toContainText('Own set');
-    await expect(table.getByRole('row', { name: /^Germany/ })).not.toContainText('Own set');
+    await expect(table.getByRole('row', { name: /^Japan/ })).toContainText('Different set');
+    await expect(table.getByRole('row', { name: /^Germany/ })).not.toContainText('Different set');
 
     // A country picked in the table is the one shown side by side.
     await table.getByRole('button', { name: 'Japan', exact: true }).click();
@@ -272,7 +272,7 @@ test.describe('growth competitors', () => {
     await expect(section(page.getByTestId('growth-view'), 'Competitors')).toHaveAttribute('aria-current', 'page');
     const card = screen.locator('[data-rival-change]').filter({ hasText: 'Ludo King changed its iPhone screenshots' });
     await expect(card.getByTestId('growth-change-new')).toBeVisible();
-    await expect(card).toContainText('1 new screenshot, 1 taken out');
+    await expect(card).toContainText('1 new screenshot, 1 removed');
     await expect(card).toContainText('In every country checked');
     // Opened from the alert, the change shows its screenshots before and after.
     await expect(card.getByRole('img', { name: /before, screenshot/ })).toHaveCount(3);
@@ -304,7 +304,7 @@ test.describe('growth competitors', () => {
     const screen = competitors(page);
     await screen.getByRole('textbox', { name: 'Find an app to follow' }).fill('https://play.google.com/store/apps/details?id=com.ludo.king');
     await expect(
-      screen.getByText('Google Play apps can be followed in the desktop app. Here, paste an App Store link or type the name of the app', { exact: true })
+      screen.getByText('Open this Google Play link in the desktop app or search for the app on the App Store', { exact: true })
     ).toBeVisible();
     await expect(screen.getByRole('list', { name: 'Apps found' })).toHaveCount(0);
     expect(await store.requests(), 'nothing is asked of Apple for a Google Play link').toHaveLength(0);
@@ -359,7 +359,7 @@ test.describe('growth competitors', () => {
     const devices = screen.getByRole('group', { name: 'Device' });
     await expect(devices.getByRole('button')).toHaveText(['Phone', 'Tablet']);
     await devices.getByRole('button', { name: 'Tablet' }).click();
-    await expect(kingRow).toContainText('Google Play shows the screenshots of every device together, under Phone');
+    await expect(kingRow).toContainText('Choose Phone to see Google Play screenshots for all devices');
     await devices.getByRole('button', { name: 'Phone' }).click();
 
     // In each country: the rating that country gives, and the update day.
@@ -388,12 +388,12 @@ test.describe('growth competitors', () => {
     await expect(page.getByTestId('growth-badge')).toHaveCount(0);
     const card = competitors(page).locator('[data-rival-change]').filter({ hasText: 'Ludo King® changed its Google Play screenshots' });
     await expect(card.getByTestId('growth-change-new')).toBeVisible();
-    await expect(card).toContainText('1 new screenshot, 1 taken out');
+    await expect(card).toContainText('1 new screenshot, 1 removed');
     await expect(card).toContainText('In every country checked');
     await expect(card.getByRole('img', { name: /before, screenshot/ })).toHaveCount(3);
     await expect(card.getByRole('img', { name: /now, screenshot/ })).toHaveCount(3);
     const update = competitors(page).locator('[data-rival-change]').filter({ hasText: 'Ludo King® released an update' });
-    await update.getByText('What is new in the update').click();
+    await update.getByText("What's new in this update").click();
     await expect(update).toContainText('Winter board');
     // What the page showed is kept under the app's Google Play id.
     const kept = await growthMeta<{ countries: Record<string, { screenshots: string[] } | null> }>(page, 'rivals:app:play:com.ludo.king');
@@ -434,7 +434,7 @@ test.describe('growth competitors', () => {
     await openCompetitors(page);
     const screen = competitors(page);
     await expect(screen.getByTestId('growth-competitors-checked')).toContainText('Checked just now', { timeout: 30_000 });
-    await expect(screen.getByTestId('growth-competitors-trouble')).toHaveText(['Google Play did not answer in 1 country in the last check. Growth tries again in an hour']);
+    await expect(screen.getByTestId('growth-competitors-trouble')).toHaveText(['Google Play did not respond in 1 country, so Growth will try again in an hour']);
     // A Google Play page that shows a version has it read.
     const playRow = screen.getByTestId('growth-competitor-compare').getByTestId('growth-competitor-row').filter({ hasText: 'Ludo King®' });
     await expect(playRow).toContainText('Version 3.9.0, Nov 6');
@@ -488,7 +488,7 @@ test.describe('growth competitors', () => {
     await openCompetitors(page);
     const screen = competitors(page);
     await expect.poll(async () => (await store.playRequests()).length, { timeout: 30_000 }).toBe(1);
-    await screen.getByTitle('Stop checking and keep what came back').click();
+    await screen.getByTitle('Stop checking and keep the results so far').click();
     await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible({ timeout: 10_000 });
     // The tenth audit: a country was saved only once both stores had answered,
     // so a Stop on the Google Play page lost the App Store's answer.
@@ -531,7 +531,7 @@ test.describe('growth competitors', () => {
     await openCompetitors(page);
     let screen = competitors(page);
     await expect.poll(async () => (await store.playRequests()).length, { timeout: 30_000 }).toBe(1);
-    await screen.getByTitle('Stop checking and keep what came back').click();
+    await screen.getByTitle('Stop checking and keep the results so far').click();
     await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible({ timeout: 10_000 });
     // The eleventh audit: saving the App Store's answer reloaded the list,
     // which was still due, and the screen started the check again at once.
@@ -555,7 +555,7 @@ test.describe('growth competitors', () => {
     await openCompetitors(page);
     screen = competitors(page);
     // Check now, or Stop if the check started again.
-    await expect(screen.getByRole('button', { name: 'Check now', exact: true }).or(screen.getByTitle('Stop checking and keep what came back'))).toBeVisible({ timeout: 30_000 });
+    await expect(screen.getByRole('button', { name: 'Check now', exact: true }).or(screen.getByTitle('Stop checking and keep the results so far'))).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(4_000);
     expect(await asked(), 'the check started again after a reload').toBe(0);
     await expect(screen.getByRole('button', { name: 'Check now', exact: true })).toBeVisible();
@@ -783,7 +783,7 @@ test.describe('growth competitors', () => {
     const compare = competitors(page).getByTestId('growth-competitor-compare');
     const projectRow = compare.getByTestId('growth-competitor-project');
     // Two, four and two 3D phones on the first three artboards: six in 3D, then two drawn flat.
-    await expect(projectRow).toContainText('Some 3D frames are drawn flat here');
+    await expect(projectRow).toContainText('Some 3D frames appear flat in this preview');
     const phones = projectRow.locator('canvas');
     await expect(phones).toHaveCount(6, { timeout: 30_000 });
     await phones.evaluateAll((canvases) => canvases.forEach((canvas) => canvas.setAttribute('data-e2e-kept', '')));
@@ -792,7 +792,7 @@ test.describe('growth competitors', () => {
     // rescales the boards and builds none of them again.
     await compare.getByRole('button', { name: 'All screenshots' }).click();
     await expect(compare.getByRole('button', { name: 'All screenshots' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(projectRow).toContainText('Some 3D frames are drawn flat here');
+    await expect(projectRow).toContainText('Some 3D frames appear flat in this preview');
     await expect(phones).toHaveCount(6, { timeout: 30_000 });
     await expect(projectRow.locator('canvas[data-e2e-kept]')).toHaveCount(6);
   });
@@ -859,7 +859,7 @@ test.describe('growth competitors', () => {
       await section(view, 'Competitors').click();
       const screen = competitors(page);
       const notice = screen.getByTestId('growth-unowned-rivals');
-      await expect(notice).toContainText('You followed Ludo King before you added your key.');
+      await expect(notice).toContainText('You followed Ludo King before connecting your store account');
       await expect(screen.getByText('No competitors yet', { exact: true })).toBeVisible();
       await notice.getByRole('button', { name: 'Follow Ludo King for Ludo Wala: 3D & Action' }).click();
       await expect(notice).toHaveCount(0);

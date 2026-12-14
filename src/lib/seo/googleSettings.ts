@@ -123,11 +123,11 @@ export function readKeyFile(text: string): { json: string; email: string } | { p
   try {
     const parsed = JSON.parse(text) as { type?: string; client_email?: string; private_key?: string };
     if (parsed.type !== 'service_account' || !parsed.client_email || !parsed.private_key) {
-      return { problem: "That file isn't a service account key. Pick the JSON file Google Cloud gave you for the service account" };
+      return { problem: "Choose the JSON key file for your Google Cloud service account" };
     }
     return { json: text, email: parsed.client_email };
   } catch {
-    return { problem: "That file isn't a key file. Pick the .json file Google Cloud downloaded" };
+    return { problem: "Choose the .json file you downloaded from Google Cloud" };
   }
 }
 

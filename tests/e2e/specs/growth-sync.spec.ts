@@ -339,7 +339,7 @@ test.describe('growth sync', () => {
     await expect(view.getByText('2 written reviews')).toBeVisible();
     await expect(view.getByText('30 days of sales')).toBeVisible();
     // The newest day the analytics files hold, not an instance's processing date.
-    await expect(view.getByText(`Numbers up to ${DAY_LABEL}`)).toBeVisible();
+    await expect(view.getByText(`Reports through ${DAY_LABEL}`)).toBeVisible();
     // The saved vendor number is in its box, not only its look-alike placeholder.
     await expect(view.getByRole('textbox', { name: 'Vendor number' })).toHaveValue('85012345');
     await expect(view.getByRole('button', { name: 'Save', exact: true }).first()).toBeDisabled();
@@ -452,7 +452,7 @@ test.describe('growth sync', () => {
       await app.dismissStartDialog();
       // Ratings come from the public lookup: a refused key must not stop them.
       const view = await syncOnce(page);
-      await expect(view.getByText('Authentication credentials are missing or invalid.').first()).toBeVisible();
+      await expect(view.getByText('Apple could not verify your key, so check the Issuer ID, Key ID and private key in Setup').first()).toBeVisible();
       const salesTries = await page.evaluate(
         () => ((window as any).__E2E_TAURI__.httpRequests as Array<{ url: string }>).filter((request) => request.url.includes('/v1/salesReports')).length
       );
@@ -696,7 +696,7 @@ test.describe('growth sync', () => {
 
       // 35 days from the snapshot's end to the newest file's first day.
       await section(view, 'Setup').click();
-      await expect(view.getByText(`Numbers up to ${DAY_LABEL}. 35 days are missing, and Growth asked Apple for them again`)).toBeVisible();
+      await expect(view.getByText(`Reports through ${DAY_LABEL} (Growth requested data from Apple for 35 missing days)`)).toBeVisible();
       const asked = async () =>
         (await httpLog(page)).filter((request) => request.method === 'POST' && request.url.endsWith('/v1/analyticsReportRequests'));
       expect(await asked()).toHaveLength(1);

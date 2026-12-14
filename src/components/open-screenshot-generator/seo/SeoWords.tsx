@@ -25,10 +25,10 @@ interface Meter {
 
 function meters(copy: ContentQuality): Meter[] {
   return [
-    { label: 'Filler', value: copy.filler_score, flagAt: 50, higherIsBetter: false, hint: 'Phrases like "at the end of the day" that take space and say nothing' },
-    { label: 'AI phrasing', value: copy.ai_pattern_score, flagAt: 40, higherIsBetter: false, hint: 'Phrases common in AI-written copy, like "unlock the full potential"' },
-    { label: 'Repetition', value: copy.repetition_score, flagAt: 30, higherIsBetter: false, hint: 'Pairs of words that come up again and again' },
-    { label: 'Facts', value: Math.round(copy.information_density * 100), flagAt: 20, higherIsBetter: true, hint: 'Numbers and names for every hundred words: prices, devices, places' },
+    { label: 'Filler', value: copy.filler_score, flagAt: 50, higherIsBetter: false, hint: 'Phrases you can often cut, like "at the end of the day"' },
+    { label: 'Common AI phrases', value: copy.ai_pattern_score, flagAt: 40, higherIsBetter: false, hint: 'Phrases AI often uses, like "unlock the full potential"' },
+    { label: 'Repetition', value: copy.repetition_score, flagAt: 30, higherIsBetter: false, hint: 'How often the same two words appear together' },
+    { label: 'Names and numbers', value: Math.round(copy.information_density * 100), flagAt: 20, higherIsBetter: true, hint: 'A higher score means the page mentions more names and numbers, like places and prices' },
   ];
 }
 
@@ -55,7 +55,7 @@ export function SeoWords() {
     return (
       <div className="mx-auto max-w-3xl p-6">
         <EmptyState icon={TypeIcon} title="Check your site first">
-          <p className="max-w-sm text-sm text-muted-foreground">The check reads the words on each page and points out filler and copy that reads machine-made.</p>
+          <p className="max-w-sm text-sm text-muted-foreground">Find repeated phrases and words you could cut from each page</p>
           {view.site && (
             <Button className="mt-1" onClick={() => view.check()}>
               Check now
@@ -73,21 +73,21 @@ export function SeoWords() {
     <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">Words</h2>
+          <h2 className="text-base font-semibold">Page text</h2>
           <p className="text-xs text-muted-foreground">
             {flagged.length
-              ? `${flagged.length} ${flagged.length === 1 ? 'page reads' : 'pages read'} machine-made in places. Google rates copy made in bulk as low quality.`
-              : 'No page reads machine-made. Google rewards words with real details about your app.'}
+              ? `${flagged.length} ${flagged.length === 1 ? 'page uses' : 'pages use'} filler or phrases common in AI writing`
+              : 'No pages stood out for filler or common AI phrases'}
           </p>
         </div>
-        <InfoTip label="About the copy check">
-          The check counts phrases common in filler and in AI-written copy, words that repeat, and facts such as numbers and names. It never says an AI wrote a page: good AI copy passes, and a person can write filler. The phrase lists are English, so other languages get the repetition score only.
+        <InfoTip label="How the scores work">
+          Scores run from 0 to 100 and show how often words or phrases appear, without guessing who wrote the text
         </InfoTip>
       </div>
 
       {templated.length > 0 && (
         <Card className="border-[hsl(var(--rules-medium))]/30">
-          <CardTitle title="Titles and descriptions that look made in bulk" hint="These descriptions repeat their page's title and end with a stock sales line. Write each one by hand, or ask AI for new words on the Site check screen." />
+          <CardTitle title="Descriptions that repeat the page title" hint="Tell readers what they'll find on each page or ask AI to suggest a description in Site check" />
           <ul className="space-y-1.5">
             {templated.slice(0, 8).map((page) => (
               <li key={page.url ?? page.title} className="text-sm">
@@ -107,7 +107,7 @@ export function SeoWords() {
                 <p className="truncate text-sm font-medium">{page.label}</p>
                 <p className="text-xs text-muted-foreground">{page.copy.tokens} words</p>
               </div>
-              {page.copy.coverage && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title="The phrase lists are English">Not English</span>}
+              {page.copy.coverage && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title="The full check only works for English text">Repetition only</span>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               {(page.copy.coverage ? meters(page.copy).filter((meter) => meter.label === 'Repetition') : meters(page.copy)).map((meter) => (
@@ -124,9 +124,9 @@ export function SeoWords() {
               </div>
             )}
             {page.copy.flags.some((flag) => flag === 'filler' || flag === 'ai-patterns') && (
-              <Button variant="outline" size="sm" className="h-8" onClick={() => view.goTo('ask', { question: `Rewrite the machine-made parts of ${page.label} in plain words, with real details. These phrases came up: ${[...page.copy.matches.filler, ...page.copy.matches.ai_patterns].slice(0, 6).join(', ')}.` })}>
+              <Button variant="outline" size="sm" className="h-8" onClick={() => view.goTo('ask', { question: `Can you rewrite ${page.label} in plain language using specific details instead of phrases like ${[...page.copy.matches.filler, ...page.copy.matches.ai_patterns].slice(0, 6).join(', ')}?` })}>
                 <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />
-                Ask AI to rewrite it
+                Ask AI to rewrite these phrases
               </Button>
             )}
           </Card>
@@ -135,8 +135,8 @@ export function SeoWords() {
 
       {tooShort.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {tooShort.length} {tooShort.length === 1 ? 'page has' : 'pages have'} too few words to judge: {tooShort.slice(0, 6).map((page) => page.label).join(', ')}
-          {tooShort.length > 6 ? ' and more' : ''}.
+          {tooShort.length} {tooShort.length === 1 ? 'page has' : 'pages have'} fewer than 80 words, so the check skipped {tooShort.slice(0, 6).map((page) => page.label).join(', ')}
+          {tooShort.length > 6 ? ' and more' : ''}
         </p>
       )}
     </div>

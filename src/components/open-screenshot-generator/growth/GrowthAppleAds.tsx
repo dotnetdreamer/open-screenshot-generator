@@ -46,7 +46,7 @@ import { Gated, Panel, SectionTitle } from './GrowthShared';
 export function useAppleAdsBlocked(): string | null {
   const [desktop, setDesktop] = useState<boolean | null>(null);
   useEffect(() => setDesktop(isTauri()), []);
-  return desktop === false ? 'Popularity needs the desktop app' : null;
+  return desktop === false ? 'Open the desktop app to connect Apple Ads' : null;
 }
 
 // --- the dialog -----------------------------------------------------------------------------
@@ -190,7 +190,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       setCopied(false);
     } catch (error) {
       console.error('Making an Apple Ads key failed', error);
-      setKeyProblem("The key couldn't be made on this computer. Try again");
+      setKeyProblem("Try creating the key again on this computer");
     } finally {
       setMaking(false);
     }
@@ -206,7 +206,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       setPasted('');
     } catch (error) {
       console.error('Reading a pasted Apple Ads key failed', error);
-      setKeyProblem("That private key couldn't be read. Paste the whole key file, with its BEGIN and END lines");
+      setKeyProblem("Paste the entire private key, including the BEGIN and END lines");
     }
   };
 
@@ -217,7 +217,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       setCopied(true);
     } catch (error) {
       console.error('Copying the public key failed', error);
-      setKeyProblem('The public key couldn\'t be copied. Select the text in the box and copy it yourself');
+      setKeyProblem('Select the public key in the box and copy it manually');
     }
   };
 
@@ -232,7 +232,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     const before = appleAdsSetupStamp();
     const changedElsewhere = () => {
       if (appleAdsSetupStamp() === before) return false;
-      setProblem('Another window changed Apple Ads while this one was connecting, so nothing was saved');
+      setProblem('Apple Ads changed in another window, so Growth skipped saving this connection');
       return true;
     };
     setConnecting(true);
@@ -256,13 +256,13 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     } catch (error) {
       if (attempt.current !== mine) return;
       console.error('Connecting Apple Ads failed', error);
-      setProblem(error instanceof AppleAdsError ? error.message : "Apple Ads couldn't be reached. Check your connection and try again");
+      setProblem(error instanceof AppleAdsError ? error.message : "Check your internet connection and try connecting Apple Ads again");
     } finally {
       if (attempt.current === mine) setConnecting(false);
     }
   };
 
-  const connectReason = !privateKeyPem ? 'Make a key first' : !hasAllIds(parsed) ? 'Paste the clientId, teamId and keyId from Apple Ads first' : null;
+  const connectReason = !privateKeyPem ? 'Create a key first' : !hasAllIds(parsed) ? 'Paste the clientId, teamId and keyId from Apple Ads first' : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -270,22 +270,21 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         <DialogHeader>
           <DialogTitle>Connect Apple Ads</DialogTitle>
           <DialogDescription>
-            Apple Ads gives the words people search on the App Store a popularity score from 1 to 100. Growth shows the score beside your keywords. Growth never
-            makes ads and never spends money.
+            See Apple&apos;s popularity score next to each keyword without running ads or spending money
           </DialogDescription>
         </DialogHeader>
 
         <ol className="space-y-5">
-          <li className="flex gap-3" aria-label="Step 1, make a key">
+          <li className="flex gap-3" aria-label="Step 1, create a key">
             <StepNumber index={1} done={!!publicKeyPem} />
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-sm font-medium">Make a key</p>
+              <p className="text-sm font-medium">Create a key</p>
               {importing ? (
                 <div className="space-y-2">
                   <Textarea
                     value={pasted}
                     onChange={(event) => setPasted(event.target.value)}
-                    placeholder={'-----BEGIN EC PRIVATE KEY-----\n...\n-----END EC PRIVATE KEY-----'}
+                    placeholder="Paste your private key, including the BEGIN and END lines"
                     aria-label="Your private key"
                     spellCheck={false}
                     className="h-28 font-mono text-[11px]"
@@ -301,7 +300,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 </div>
               ) : publicKeyPem ? (
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground">Here&apos;s the public key for Apple Ads. The private key stays on this computer.</p>
+                  <p className="text-xs text-muted-foreground">Copy the public key below for Apple Ads</p>
                   <pre className="max-h-28 select-all overflow-auto whitespace-pre-wrap break-all rounded-md border bg-muted/50 p-2 font-mono text-[11px] text-foreground" data-testid="apple-ads-public-key">
                     {publicKeyPem.trim()}
                   </pre>
@@ -311,20 +310,21 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                       {copied ? 'Copied' : 'Copy public key'}
                     </Button>
                     <Button size="sm" variant="ghost" className="text-xs text-muted-foreground" disabled={making || connecting} onClick={() => void makeKey()}>
-                      Make a new key
+                      Create a new key
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-muted-foreground">Growth makes the key on this computer. You give Apple Ads the public half, and the private half stays here.</p>
+                  <p className="text-xs text-muted-foreground">Share the public key with Apple Ads only</p>
+                  <p className="text-xs text-muted-foreground">Growth keeps the private key on this computer</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" disabled={making || connecting} onClick={() => void makeKey()}>
                       {making ? <Loader2Icon className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <KeyRoundIcon className="mr-1.5 h-3.5 w-3.5" />}
-                      Make a key
+                      Create a key
                     </Button>
                     <Button size="sm" variant="ghost" className="text-xs" disabled={connecting} onClick={() => setImporting(true)}>
-                      I have a key already
+                      Use an existing key
                     </Button>
                   </div>
                 </div>
@@ -339,14 +339,15 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               <div className="flex items-center gap-1">
                 <p className="text-sm font-medium">Add the public key in Apple Ads</p>
                 <InfoTip label="If you don't see API in Apple Ads">
-                  <p>Apple Ads shows API only to a user with an API role.</p>
-                  <p>An admin of the Apple Ads account can invite you, or another Apple Account of yours, under Account Settings, then User Management. The API Account Read Only role is enough for Growth.</p>
+                  <p>You need an API role to see this option</p>
+                  <p>Ask your Apple Ads admin to invite your Apple Account with the API Account Read Only role</p>
+                  <p>They can do this under Account Settings, then User Management</p>
                 </InfoTip>
               </div>
               <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
-                <li>Open Apple Ads and sign in.</li>
-                <li>Go to Account Settings, then API.</li>
-                <li>Paste the public key into the Public Key box, then click Save.</li>
+                <li>Sign in to Apple Ads</li>
+                <li>Open Account Settings and select API</li>
+                <li>Paste the key into the Public Key box and select Save</li>
               </ol>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void openExternal(APPLE_ADS_URL)}>
@@ -364,8 +365,8 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <li className="flex gap-3" aria-label="Step 3, paste the IDs from Apple Ads">
             <StepNumber index={3} done={connected} />
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-sm font-medium">Paste the IDs Apple Ads shows</p>
-              <p className="text-xs text-muted-foreground">After you click Save, Apple Ads shows a clientId, a teamId and a keyId above the key. Copy the three lines and paste them here.</p>
+              <p className="text-sm font-medium">Paste the three IDs from Apple Ads</p>
+              <p className="text-xs text-muted-foreground">After you save the key, copy the three lines above it labelled clientId, teamId and keyId</p>
               <Textarea
                 value={ids}
                 onChange={(event) => {
@@ -373,7 +374,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   setIdsFrom(null);
                   setProblem(null);
                 }}
-                placeholder={'clientId SEARCHADS...\nteamId SEARCHADS...\nkeyId ...'}
+                placeholder="Paste all three lines here"
                 aria-label="IDs from Apple Ads"
                 spellCheck={false}
                 className="h-20 font-mono text-[11px]"
@@ -403,7 +404,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 <div className="flex flex-wrap items-center gap-2 rounded-md border p-2.5" role="status" data-testid="apple-ads-key-changed">
                   <p className="text-xs">{staleWords}</p>
                   <Button size="sm" variant="outline" onClick={showSavedKey}>
-                    {privateKeyPem ? 'Show that key' : 'Start again'}
+                    {privateKeyPem ? 'Show saved key' : 'Start again'}
                   </Button>
                 </div>
               ) : connected ? (
@@ -414,7 +415,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   </p>
                   {shownAccounts && accounts && shownAccounts.length > 1 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs">Read popularity through</span>
+                      <span className="text-xs">Ad account for keyword scores</span>
                       <Select
                         value={setup.account?.id}
                         onValueChange={(id) => {
@@ -433,7 +434,7 @@ export function AppleAdsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                             .then(() => {
                               if (pick.current !== mine) return;
                               if (appleAdsSetupStamp() !== before) {
-                                setProblem("Another window changed Apple Ads meanwhile, so the ad account wasn't changed");
+                                setProblem("Apple Ads changed in another window, so Growth kept the saved ad account");
                                 return;
                               }
                               setAppleAdsSetup({ account });
@@ -489,7 +490,7 @@ export function AppleAdsPanel() {
   const connected = isAppleAdsConnected(setup);
   return (
     <Panel data-testid="growth-apple-ads">
-      <SectionTitle title="Apple Ads, for keyword popularity" hint="Growth reads the popularity score of your keywords. Growth never makes ads or spends money." />
+      <SectionTitle title="Keyword popularity" hint="Growth reads scores from Apple Ads without creating ads or spending money" />
       {connected ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -540,7 +541,7 @@ export function AppleAdsPanel() {
           </Button>
         </Gated>
       )}
-      <p className="mt-3 text-xs text-muted-foreground">The key stays on your computer and goes only to Apple.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Your private key stays on this computer</p>
       <AppleAdsDialog open={open} onOpenChange={setOpen} />
     </Panel>
   );
@@ -577,9 +578,9 @@ export function PopularityPrompt({ onConnect }: { onConnect: () => void }) {
     >
       <BarChart3Icon className="h-5 w-5 shrink-0 text-[hsl(var(--growth-series))]" aria-hidden />
       <div className="min-w-[200px] flex-1">
-        <p className="text-sm font-medium">Use Apple&apos;s own popularity</p>
+        <p className="text-sm font-medium">See Apple&apos;s keyword scores</p>
         <p className="text-xs text-muted-foreground">
-          Growth estimates how popular each keyword is. Apple Ads gives Apple&apos;s own score from 1 to 100 in each country, and Growth shows it instead.
+          Connect Apple Ads to replace estimates with Apple&apos;s popularity scores from 1 to 100 for each country
         </p>
       </div>
       <Gated reason={blocked}>
@@ -591,8 +592,8 @@ export function PopularityPrompt({ onConnect }: { onConnect: () => void }) {
         size="sm"
         variant="ghost"
         className="h-8 w-8 p-0 text-muted-foreground"
-        aria-label="Hide this for now"
-        title="Hide this for now. Setup has Apple Ads too"
+        aria-label="Hide this suggestion"
+        title="Hide this suggestion and connect later from the setup screen"
         onClick={() => {
           try {
             window.localStorage.setItem(PROMPT_KEY, 'hidden');

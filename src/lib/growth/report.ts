@@ -191,7 +191,7 @@ export function buildReport(input: {
           figure('New downloads', 'downloads', formatCount),
           figure('Download rate', 'conversion', formatRate),
           figure('Redownloads', 'redownloads', formatCount),
-          figure('In-app purchases', 'iapUnits', formatCount),
+          figure('Purchases in the app', 'iapUnits', formatCount),
           figure('Earnings', 'proceeds', (value) => formatMoney(value, currency)),
         ]
   ).filter((entry): entry is ReportLine => entry !== null);
@@ -257,8 +257,8 @@ export function buildReport(input: {
 
 /** The reviews line every form of the report shares. */
 export function reviewsSentence(report: PeriodReport): string {
-  if (report.reviews.count === 0) return 'No written reviews in this period.';
-  return `${plural(report.reviews.count, 'written review')}, ${report.reviews.average} stars on average. ${plural(report.reviews.unanswered, 'low rating')} without a reply.`;
+  if (report.reviews.count === 0) return 'No written reviews during this period';
+  return `${plural(report.reviews.count, 'written review')}, ${report.reviews.average} stars on average · ${plural(report.reviews.unanswered, 'low rating')} without a reply`;
 }
 
 function periodNoun(period: ReportPeriod): string {
@@ -268,11 +268,10 @@ function periodNoun(period: ReportPeriod): string {
 /** Why some figures have no change, or null when every figure has one. */
 export function comparisonNote(report: PeriodReport): string | null {
   if (report.uncompared.length === 0) return null;
-  const which =
-    report.uncompared.length === report.lines.length
-      ? 'Nothing is compared'
-      : `${listOf(report.uncompared.map((label) => label.toLowerCase()), 'and')} ${report.uncompared.length === 1 ? 'is' : 'are'} not compared`;
-  return `${which.charAt(0).toUpperCase()}${which.slice(1)} with ${formatWindow(report.previous)}, because your numbers do not cover the whole period.`;
+  const previous = formatWindow(report.previous);
+  if (report.uncompared.length === report.lines.length) return `Not enough data from ${previous} to compare these periods`;
+  const missing = listOf(report.uncompared.map((label) => label.toLowerCase()), 'and');
+  return `Not enough data from ${previous} to compare ${missing}`;
 }
 
 function listOf(items: string[], joiner: string): string {
@@ -306,7 +305,7 @@ export function reportMarkdown(report: PeriodReport, summary?: string | null): s
   const out: string[] = [];
   out.push(`# ${report.appName}: ${report.title}`);
   out.push('');
-  out.push(`${formatWindow(report.window)}, compared with ${formatWindow(report.previous)}.`);
+  out.push(`${formatWindow(report.window)}, compared with ${formatWindow(report.previous)}`);
   if (summary && summary.trim()) {
     out.push('');
     out.push('## Summary');
@@ -344,23 +343,23 @@ export function reportMarkdown(report: PeriodReport, summary?: string | null): s
   out.push('## Reviews');
   out.push('');
   out.push(reviewsSentence(report));
-  if (report.reviews.topics.length) out.push(`Topics: ${report.reviews.topics.join(', ')}.`);
+  if (report.reviews.topics.length) out.push(`Topics: ${report.reviews.topics.join(', ')}`);
   if (report.events.length) {
     out.push('');
     out.push('## Timeline');
     out.push('');
-    for (const event of report.events) out.push(`- ${event.date}: ${event.label}`);
+    for (const event of report.events) out.push(`* ${event.date}: ${event.label}`);
   }
   if (report.numbersFrom) {
     out.push('');
-    out.push(`Your numbers start on ${report.numbersFrom}.`);
+    out.push(`Data starts on ${report.numbersFrom}`);
   }
   if (report.missingDays > 0) {
     out.push('');
-    out.push(`${report.owner} has not sent the numbers for ${plural(report.missingDays, 'day')} of this period yet.`);
+    out.push(`Waiting for ${plural(report.missingDays, 'day')} of data from ${report.owner}`);
   }
   out.push('');
-  out.push('Made with Open Screenshot Generator.');
+  out.push('Made with Open Screenshot Generator');
   return out.join('\n');
 }
 

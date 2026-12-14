@@ -89,8 +89,8 @@ export function bestMatch(verdicts: FieldVerdict[]): FieldMatch {
 
 /** A verdict in words, for the screen. */
 export const MATCH_WORDS: Record<FieldMatch, string> = {
-  phrase: 'The whole keyword',
+  phrase: 'Words in order',
   all: 'Every word',
   some: 'Some words',
-  none: 'None of it',
+  none: 'No match',
 };

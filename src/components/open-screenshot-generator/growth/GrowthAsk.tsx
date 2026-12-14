@@ -41,28 +41,28 @@ import { Gated, useGrowthView } from './GrowthShared';
 const DESKTOP_URL = 'https://openscrgen.app';
 
 const STARTERS = [
-  'Did my new screenshots work?',
+  'Did downloads change after I updated my screenshots?',
   'Why did downloads change over the last two weeks?',
-  'Which language should I translate the screenshots into next?',
-  'What are people complaining about in their reviews?',
+  'Which language should I add next?',
+  'What problems do people mention most in reviews?',
   'Where do most of my downloads come from?',
 ];
 
 /** What the user keeps in their hands while the assistant works. */
 const TRUST: Array<{ icon: React.ComponentType<{ className?: string }>; text: string }> = [
-  { icon: LogInIcon, text: 'You sign in yourself' },
-  { icon: ShieldCheckIcon, text: 'Nothing changes without your yes' },
+  { icon: LogInIcon, text: 'You sign in' },
+  { icon: ShieldCheckIcon, text: 'You approve each change' },
   { icon: KeyRoundIcon, text: 'Keys stay on this computer' },
 ];
 
 const STORE_CHOICES: Array<{ stores: GrowthStore[]; label: string; icon: React.ComponentType<{ className?: string }>; message: string }> = [
-  { stores: ['appstore'], label: 'App Store', icon: AppleIcon, message: 'My app is on the App Store. Help me connect it.' },
-  { stores: ['playstore'], label: 'Google Play', icon: PlayIcon, message: 'My app is on Google Play. Help me connect it.' },
+  { stores: ['appstore'], label: 'App Store', icon: AppleIcon, message: 'Help me connect my App Store account' },
+  { stores: ['playstore'], label: 'Google Play', icon: PlayIcon, message: 'Help me connect my Google Play account' },
   {
     stores: ['appstore', 'playstore'],
     label: 'Both',
     icon: LayersIcon,
-    message: 'My app is on the App Store and Google Play. Help me connect both.',
+    message: 'Help me connect both the App Store and Google Play',
   },
 ];
 
@@ -103,7 +103,7 @@ function useTasks(): { tasks: Task[]; stores: GrowthStore[] } {
       done: !!apple && !view.assistant.appleAppsError,
       detail: apple ? `Key ID ${apple.keyId}` : null,
       problem: apple ? view.assistant.appleAppsError : null,
-      ask: 'Help me make an App Store Connect API key',
+      ask: 'Help me create an App Store Connect API key',
     },
     {
       store: 'appstore',
@@ -119,7 +119,7 @@ function useTasks(): { tasks: Task[]; stores: GrowthStore[] } {
       done: !!play && !(onPlay && status.listing.state === 'forbidden'),
       detail: play ? play.packageName : null,
       problem: play && onPlay && status.listing.state === 'forbidden' ? status.listing.message ?? null : null,
-      ask: 'Help me make a Google Play service account key',
+      ask: 'Help me create a Google Play service account key',
     },
     {
       store: 'playstore',
@@ -231,10 +231,10 @@ function SetupProgress({ onAsk }: { onAsk: (text: string) => void }) {
           className="mt-2 text-xs text-muted-foreground hover:text-foreground"
           onClick={() => {
             setGrowthSettings({ setupStores: ['appstore', 'playstore'] });
-            onAsk(`My app is on ${STORE_LABEL[other]} too. Help me connect it.`);
+            onAsk(`Help me connect ${STORE_LABEL[other]} too`);
           }}
         >
-          Also on {STORE_LABEL[other]}? Set it up too
+          Connect {STORE_LABEL[other]} too
         </button>
       )}
     </div>
@@ -244,7 +244,7 @@ function SetupProgress({ onAsk }: { onAsk: (text: string) => void }) {
 function Welcome({ setUp, onAsk }: { setUp: boolean; onAsk: (text: string) => void }) {
   const view = useGrowthView();
   const reason = view.assistant.reason;
-  const desktopOnly = reason === 'Growth works in the desktop app only';
+  const desktopOnly = reason === 'Open the desktop app to connect your store and see your app data';
 
   if (setUp) {
     return (
@@ -253,8 +253,8 @@ function Welcome({ setUp, onAsk }: { setUp: boolean; onAsk: (text: string) => vo
         <p className="mt-3 text-base font-semibold">{view.app.id ? `Ask about ${view.app.name}` : 'Ask about your app'}</p>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
           {view.aiLabel
-            ? `${view.aiLabel} answers with your numbers, reviews, store page and timeline`
-            : 'The AI answers with your numbers, reviews, store page and timeline'}
+            ? `${view.aiLabel} uses your store data, reviews and timeline to answer questions`
+            : 'The AI uses your store data, reviews and timeline to answer questions'}
         </p>
         {reason && <p className="mt-2 max-w-md text-xs text-muted-foreground">{reason}</p>}
         <div className="mt-4 flex max-w-xl flex-wrap justify-center gap-2">
@@ -279,9 +279,9 @@ function Welcome({ setUp, onAsk }: { setUp: boolean; onAsk: (text: string) => vo
       <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[hsl(var(--growth-assistant))] to-[hsl(var(--growth-series))] text-white shadow-lg shadow-[hsl(var(--growth-assistant))]/25">
         <MonitorSmartphoneIcon className="h-7 w-7" />
       </span>
-      <p className="mt-4 text-lg font-semibold">Let&apos;s connect your stores</p>
+      <p className="mt-4 text-lg font-semibold">Connect your store</p>
       <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-        I&apos;ll open App Store Connect and Google Play right here, find what Growth needs and save it for you.
+        Connect the App Store or Google Play in the desktop app to see your downloads, ratings and reviews
       </p>
       <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
         {TRUST.map(({ icon: Icon, text }) => (
@@ -292,7 +292,7 @@ function Welcome({ setUp, onAsk }: { setUp: boolean; onAsk: (text: string) => vo
         ))}
       </ul>
       {reason && !desktopOnly && <p className="mt-3 max-w-md rounded-lg bg-muted px-3 py-2 text-xs">{reason}</p>}
-      <p className="mt-5 text-xs font-medium text-muted-foreground">Where&apos;s your app?</p>
+      <p className="mt-5 text-xs font-medium text-muted-foreground">Which store do you use?</p>
       <div className="mt-2 grid w-full max-w-md grid-cols-3 gap-2">
         {STORE_CHOICES.map((choice) => {
           const Icon = choice.icon;
@@ -329,7 +329,7 @@ function Welcome({ setUp, onAsk }: { setUp: boolean; onAsk: (text: string) => vo
           className="mt-5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           onClick={() => view.goTo('connect')}
         >
-          I&apos;d rather set it up myself
+          Set up manually
         </button>
       )}
     </div>
@@ -351,7 +351,7 @@ export function GrowthAsk() {
   const [settings] = useGrowthSettings();
   // Automatic shows the AI it lands on; a choice made here stays.
   const aiChoice: AiChoice | null = settings.aiWriter && settings.aiWriter !== 'auto' ? settings.aiWriter : view.aiInUse;
-  const desktopOnly = reason === 'Growth works in the desktop app only';
+  const desktopOnly = reason === 'Open the desktop app to connect your store and see your app data';
 
   const ask = (text: string) => {
     if (reason) return;
@@ -421,7 +421,7 @@ export function GrowthAsk() {
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="growth-ask">
       {!wide && showBrowser && (
-        <div className="flex gap-1 border-b p-1.5" role="tablist" aria-label="Ask AI sides">
+        <div className="flex gap-1 border-b p-1.5" role="tablist" aria-label="Chat and browser">
           {(['chat', 'browser'] as const).map((value) => (
             <button
               key={value}
@@ -468,7 +468,7 @@ export function GrowthAsk() {
                 className="h-8 w-8"
                 disabled={!lastUserQuestion}
                 onClick={() => lastUserQuestion?.kind === 'user' && view.onAskAgent?.(lastUserQuestion.text)}
-                title="Send the question to the agent. The agent can read your numbers and change your screenshots"
+                title="Send your last question to the agent, which can read your store data and edit screenshots"
                 aria-label="Ask the agent"
               >
                 <BotIcon className="h-4 w-4" />
@@ -492,7 +492,7 @@ export function GrowthAsk() {
                 <AiPicker
                   value={aiChoice}
                   onPick={(choice) => setGrowthSettings({ aiWriter: choice })}
-                  title="The AI for this chat, and for replies, store page text and report summaries in Growth"
+                  title="Choose which AI answers questions and drafts replies, store page text and report summaries"
                 />
               </div>
             </div>
@@ -507,7 +507,7 @@ export function GrowthAsk() {
                   <Loader2Icon className="h-5 w-5 animate-spin text-[hsl(var(--growth-assistant))]" />
                   <p className="max-w-sm rounded-2xl bg-muted px-4 py-2.5 text-sm">{chat.pending}</p>
                   <p className="max-w-sm text-xs text-muted-foreground">
-                    {reason && reason !== 'Loading' ? `This goes as soon as the AI is ready. ${reason}` : 'This goes as soon as the AI is ready'}
+                    {reason && reason !== 'Loading' ? `Waiting to send your message (${reason})` : 'Your message will send when the AI is ready'}
                   </p>
                 </div>
               ) : chat.items.length === 0 ? (
@@ -528,7 +528,7 @@ export function GrowthAsk() {
             <AssistantComposer
               reason={reason}
               running={chat.running}
-              placeholder={setUp ? 'Ask about your downloads, reviews or store page' : 'Ask me anything, or tell me what to set up'}
+              placeholder={setUp ? 'Ask about your downloads, reviews or store page' : 'Ask for help connecting a store'}
               onPickKeyFile={picker.open}
             />
           </div>
@@ -537,7 +537,7 @@ export function GrowthAsk() {
             <div className="pointer-events-none absolute inset-2 grid place-items-center rounded-2xl border-2 border-dashed border-[hsl(var(--growth-assistant))]/60 bg-background/85">
               <p className="flex items-center gap-2 text-sm font-medium">
                 <FileKeyIcon className="h-4 w-4 text-[hsl(var(--growth-assistant))]" />
-                Drop your key file. It stays on this computer
+                Drop your key file here to save it on this computer
               </p>
             </div>
           )}

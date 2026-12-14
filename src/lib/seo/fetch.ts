@@ -40,14 +40,14 @@ export interface Fetched {
 export type FetchProblem = 'private' | 'insecure' | 'blocked' | 'offline' | 'timeout' | 'too-big' | 'unreadable' | 'too-many-redirects' | 'stopped';
 
 export const FETCH_PROBLEM_WORDS: Record<FetchProblem, string> = {
-  private: 'The address is on this computer or a private network, so the check leaves it alone',
-  insecure: 'The desktop app reads https:// sites only',
-  blocked: "This browser can't read other sites. Check it in the desktop app, or check your Website view's pages before you publish",
-  offline: "The site didn't answer. Check the address and your internet connection",
-  timeout: 'The site took longer than 20 seconds to answer',
-  'too-big': 'The page is larger than 8 MB, so the check left it out',
-  unreadable: "The page's text couldn't be read, so the check left it out",
-  'too-many-redirects': 'The page redirects more than five times',
+  private: 'Use a public website address instead of one on this computer or a private network',
+  insecure: 'Enter an address that starts with https:// in the desktop app',
+  blocked: "Your browser could not read this site, so try checking it in the desktop app",
+  offline: "Check the website address and your internet connection, then try again",
+  timeout: 'The site did not respond within 20 seconds',
+  'too-big': 'The check skipped this page because it is larger than 8 MB',
+  unreadable: "The check skipped this page because it could not read the text",
+  'too-many-redirects': 'The page sends visitors to more than five addresses in a row',
   stopped: 'Stopped',
 };
 

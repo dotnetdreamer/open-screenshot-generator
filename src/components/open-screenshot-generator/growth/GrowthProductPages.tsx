@@ -2,7 +2,7 @@
 
 // The Overview's Product pages card: the default product page and each custom
 // product page over the last 28 days every feed has reported, with product
-// page views, Get taps, the share of views that ended in a Get tap, and how
+// page views, Button taps, the share of views that ended in a Get tap, and how
 // each custom page's share compares with the default page's (productPages.ts).
 // App Store only: Google Play sends no split by store listing.
 
@@ -63,8 +63,8 @@ export function ProductPagesCard() {
   const title = (
     <SectionTitle
       title="Product pages"
-      hint={`Your default page and each custom product page, ${formatDay(window.from)} to ${formatDay(window.to, { withYear: true })}${
-        covered < PAGE_WINDOW_DAYS ? `. Apple's split by page covers ${covered} of these ${PAGE_WINDOW_DAYS} days` : ''
+      hint={`Default and custom pages from ${formatDay(window.from)} to ${formatDay(window.to, { withYear: true })}${
+        covered < PAGE_WINDOW_DAYS ? ` (Apple reports individual pages for ${covered} of ${PAGE_WINDOW_DAYS} days)` : ''
       }`}
     />
   );
@@ -74,9 +74,8 @@ export function ProductPagesCard() {
       <Panel data-testid="growth-product-pages">
         {title}
         <p className="text-xs text-muted-foreground" data-testid="growth-product-pages-thin">
-          Apple&apos;s split by page has {formatCount(split)} of your {formatCount(standard ?? 0)} page views in {covered < PAGE_WINDOW_DAYS ? `the ${covered} days it covers` : 'these days'}, too few
-          to compare your pages.
-          Apple leaves small numbers out of that split to protect people&apos;s privacy, so it fills in as more people visit your pages.
+          Apple lists the page for {formatCount(split)} of your {formatCount(standard ?? 0)} page views, too few to compare pages
+          <span className="block">Apple hides small counts to protect visitors&apos; privacy</span>
         </p>
       </Panel>
     );
@@ -90,14 +89,14 @@ export function ProductPagesCard() {
             <tr className="text-left">
               <th className="py-1.5 pr-3 font-normal">Page</th>
               <th className="py-1.5 pr-3 text-right font-normal">Page views</th>
-              <th className="py-1.5 pr-3 text-right font-normal" title="Taps on the page's Get, Buy or Pre-order button">
-                Get taps
+              <th className="py-1.5 pr-3 text-right font-normal" title="How many times people tapped Get, Buy or the preorder button">
+                Button taps
               </th>
-              <th className="py-1.5 pr-3 text-right font-normal" title="Get taps out of page views, not App Store Connect's conversion rate">
-                Get tap rate
+              <th className="py-1.5 pr-3 text-right font-normal" title="The percentage of page views that led to a tap on Get, Buy or the preorder button">
+                Tap rate
               </th>
-              <th className="py-1.5 text-right font-normal" title="The page's Get tap rate against your default page's">
-                Against default
+              <th className="py-1.5 text-right font-normal" title="How much higher or lower the tap rate is than on your default page">
+                Compared with default
               </th>
             </tr>
           </thead>
@@ -110,7 +109,7 @@ export function ProductPagesCard() {
                 <td className="py-1.5 pr-3 text-right tabular-nums">{row.tapRate === null ? 'n/a' : formatRate(row.tapRate)}</td>
                 <td className="py-1.5 text-right">
                   {row.isDefault ? (
-                    <span className="text-muted-foreground">Baseline</span>
+                    <span className="text-muted-foreground">Default page</span>
                   ) : (
                     <Delta change={row.ratio === null ? null : row.ratio - 1} title={row.ratio === null ? 'Nothing to compare yet' : undefined} />
                   )}
@@ -122,8 +121,8 @@ export function ProductPagesCard() {
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">
         {custom.length === 0
-          ? 'No custom product page had views in these days. A custom product page shows other screenshots to people who come from a link, an ad or one of its keywords.'
-          : 'Apple leaves small numbers out of the split by page to protect people\'s privacy, so these can add up to less than your totals.'}
+          ? 'Apple reported no views for custom pages during this period'
+          : 'Apple hides small counts for privacy, so these figures can add up to less than your total'}
       </p>
     </Panel>
   );

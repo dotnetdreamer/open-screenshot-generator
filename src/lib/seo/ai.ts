@@ -124,7 +124,7 @@ ${COMMON_RULES}`;
 export function readPlan(raw: string, run: SiteRun): FixPlan {
   const known = new Set(run.findings.map((finding) => finding.id));
   const answer = extractJsonCandidates(raw).find((value): value is { summary?: unknown; steps?: unknown } => Boolean(value) && typeof value === 'object' && Array.isArray((value as { steps?: unknown }).steps));
-  if (!answer) throw new Error("The AI's answer couldn't be read. Try again");
+  if (!answer) throw new Error("The AI's answer couldn't be read, so try again");
   const steps: FixStep[] = [];
   for (const entry of answer.steps as Array<Record<string, unknown>>) {
     const title = cut(entry?.title, 80);
@@ -134,7 +134,7 @@ export function readPlan(raw: string, run: SiteRun): FixPlan {
     steps.push({ title, why: cut(entry.why, 300), how: cut(entry.how, 700), findings, effort });
     if (steps.length === 7) break;
   }
-  if (!steps.length && run.findings.length) throw new Error('The AI sent a plan with no steps. Try again');
+  if (!steps.length && run.findings.length) throw new Error('The AI left out the steps, so try creating the plan again');
   return { runId: run.id, summary: cut(answer.summary, 500), steps, madeAt: Date.now() };
 }
 
@@ -174,7 +174,7 @@ export async function askAboutSite(input: { question: string; history: ChatTurn[
     .join('\n\n');
   const raw = await runSeoPrompt({ system: ASK_SYSTEM, user, signal: input.signal });
   const answer = tidy(raw.replace(/^```[a-z]*\n?|```$/gim, ''));
-  if (!answer) throw new Error('The AI sent an empty answer. Try asking again');
+  if (!answer) throw new Error('The AI sent a blank reply, so try asking again');
   return answer;
 }
 
@@ -205,10 +205,10 @@ export async function suggestPageWords(input: { page: PageReport; siteName: stri
   ].join('\n');
   const raw = await runSeoPrompt({ system: WORDS_SYSTEM, user: [fence('PAGE', page), fence('APP', input.siteName), notes('copy', input.knowledge), 'Write the title and the description now, as JSON.'].filter(Boolean).join('\n\n'), signal: input.signal });
   const answer = extractJsonCandidates(raw).find((value): value is { title?: unknown; description?: unknown } => Boolean(value) && typeof value === 'object' && 'title' in (value as object));
-  if (!answer) throw new Error("The AI's answer couldn't be read. Try again");
+  if (!answer) throw new Error("The AI's answer couldn't be read, so try again");
   const title = cut(answer.title, 90);
   const description = cut(answer.description, 220);
-  if (!title || !description) throw new Error('The AI left the title or the description empty. Try again');
+  if (!title || !description) throw new Error('The title or description is missing, so try again');
   return { title, description };
 }
 

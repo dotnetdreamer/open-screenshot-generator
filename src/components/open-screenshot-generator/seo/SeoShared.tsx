@@ -170,7 +170,7 @@ export function AreaBars({ areas, onPick, className }: { areas: Record<CheckArea
           </>
         );
         return (
-          <li key={area} title={score === null ? `${words.hint}. Not measured yet` : words.hint}>
+          <li key={area} title={score === null ? `${words.hint} (not measured yet)` : words.hint}>
             {onPick ? (
               <button type="button" className="flex w-full items-center gap-3 rounded-md px-1 py-0.5 hover:bg-muted/60" onClick={() => onPick(area)}>
                 {body}

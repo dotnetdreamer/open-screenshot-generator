@@ -23,14 +23,14 @@ import {
 // growth-sync.spec.ts covers the sync itself.
 
 const EMPTY_SECTIONS: Array<[string, string]> = [
-  ['Overview', 'No numbers for your app yet'],
+  ['Overview', 'No app data yet'],
   ['Insights', 'No insights to show'],
   ['Reviews', 'No written reviews yet'],
   ['Store page', 'Store page not loaded yet'],
-  ['Countries', 'No numbers by country yet'],
+  ['Countries', 'No country data yet'],
   ['Timeline', 'Nothing on the timeline yet'],
   ['Reports', 'No report yet'],
-  ['Ask AI', "Let's connect your stores"],
+  ['Ask AI', 'Connect your store'],
 ];
 
 /** abs_claude_detect for a Claude Code signed in on a Max plan (ClaudeDetection). */
@@ -91,8 +91,8 @@ test.describe('growth', () => {
     await expect(view.getByTestId('growth-no-app')).toHaveCount(0);
     await section(view, 'Overview').click();
     const reason = isDesktop
-      ? 'Add your App Store Connect API key or Google Play service account key under Setup first'
-      : 'Growth works in the desktop app only';
+      ? 'Connect the App Store or Google Play in Setup'
+      : 'Open the desktop app to connect your store and see your app data';
     await expect(view.getByTestId('growth-no-app')).toContainText(reason);
     const sync = view.getByRole('button', { name: 'Refresh', exact: true });
     await expect(sync).toBeDisabled();
@@ -109,7 +109,7 @@ test.describe('growth', () => {
     await expect(send).toBeDisabled();
     await expect(gateOf(send)).toHaveAttribute(
       'data-gated-reason',
-      isDesktop ? /sign in to Claude Code or Codex, or add a provider in the AI panel|Looking for Claude Code and Codex/ : reason
+      isDesktop ? /Sign in to Claude Code or Codex, or add a provider in the AI panel|Looking for Claude Code and Codex/ : reason
     );
     await expect(gateOf(view.getByRole('button', { name: 'Ask the agent' }))).toHaveAttribute('data-gated-reason', reason);
 
@@ -123,7 +123,7 @@ test.describe('growth', () => {
       // The desktop app takes the key here.
       await expect(view.locator('#asc-issuer')).toBeVisible();
     } else {
-      await expect(view.getByText('Your own numbers need the desktop app')).toBeVisible();
+      await expect(view.getByText('Connect a store in the desktop app')).toBeVisible();
       const addKey = view.getByRole('button', { name: 'Add your key' });
       await expect(addKey).toBeDisabled();
       await expect(gateOf(addKey)).toHaveAttribute('data-gated-reason', reason);
@@ -195,7 +195,7 @@ test.describe('growth', () => {
       await expect(view.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
 
       const impact = view.getByTestId('growth-impact');
-      await expect(impact).toContainText('Did the new screenshots work?');
+      await expect(impact).toContainText('What changed after the screenshot update?');
       await expect(impact).toContainText('Up');
       await expect(impact).toContainText('to version 2.4');
       await expect(impact).toContainText('14 of 14 days measured');
@@ -216,7 +216,7 @@ test.describe('growth', () => {
 
       const card = view.locator('[data-insight-kind="localize"]').filter({ hasText: 'Japanese' });
       await expect(card).toBeVisible();
-      await card.getByRole('button', { name: 'Translate the screenshots' }).click();
+      await card.getByRole('button', { name: 'Translate screenshots' }).click();
 
       // The screenshots are in the editor, so that is where it goes.
       await expect(view).toBeHidden();
@@ -250,7 +250,7 @@ test.describe('growth', () => {
       const report = view.getByTestId('growth-report');
       await expect(report).toContainText(/\d{4} so far/);
       // The numbers go back half a year, so the year before has nothing to stand beside.
-      await expect(report.getByTestId('growth-report-note')).toContainText('Nothing is compared with');
+      await expect(report.getByTestId('growth-report-note')).toContainText('Not enough data from');
 
       await view.getByRole('button', { name: 'Save as PDF' }).click();
       await expect.poll(async () => (await tauri.files()).length, { timeout: 30_000 }).toBe(1);
@@ -302,7 +302,7 @@ test.describe('growth', () => {
 
       const suggest = review.getByRole('button', { name: 'Suggest a reply' });
       await expect(suggest).toBeDisabled();
-      await expect(gateOf(suggest)).toHaveAttribute('data-gated-reason', /sign in to Claude Code or Codex, or add a provider in the AI panel/);
+      await expect(gateOf(suggest)).toHaveAttribute('data-gated-reason', /Sign in to Claude Code or Codex, or add a provider in the AI panel/);
       // A reply written by hand needs no AI.
       await expect(review.getByRole('textbox', { name: 'Reply' })).toBeEditable();
     });

@@ -46,7 +46,7 @@ const PERIODS: Array<[number, string]> = [
   [30, 'Last 30 days'],
   [90, 'Last 90 days'],
   [365, 'Last 12 months'],
-  [0, 'All the reviews'],
+  [0, 'All dates'],
 ];
 
 const STAR_SCOPES: Array<[SummaryScope['stars'], string]> = [
@@ -121,10 +121,10 @@ export function GrowthReviewSummary() {
   };
 
   const reason = !chosen
-    ? 'Pick an app first'
+    ? 'Choose an app to summarize its reviews'
     : own
-      ? view.blocked.ai ?? (ownReviews.length < MIN_SUMMARY_REVIEWS ? `A summary needs at least ${MIN_SUMMARY_REVIEWS} reviews here` : null)
-      : view.blocked.aiAlone ?? (play && !view.rivals.snapshots.get(chosen.id) ? 'Check the app on Competitors first' : null);
+      ? view.blocked.ai ?? (ownReviews.length < MIN_SUMMARY_REVIEWS ? `Choose filters that include at least ${MIN_SUMMARY_REVIEWS} reviews` : null)
+      : view.blocked.aiAlone ?? (play && !view.rivals.snapshots.get(chosen.id) ? 'Open Competitors and check this app for new reviews' : null);
 
   const write = () => {
     if (!chosen) return;
@@ -161,7 +161,7 @@ export function GrowthReviewSummary() {
   if (apps.length === 0) {
     return (
       <EmptyState icon={SparklesIcon} title="Nothing to summarize yet">
-        A summary sorts your reviews into what people like, dislike and ask for. Add your app under Setup, or follow an app on Competitors to read its reviews.
+        Connect your app in Setup or follow an app in Competitors to summarize its reviews
       </EmptyState>
     );
   }
@@ -172,10 +172,11 @@ export function GrowthReviewSummary() {
         title="Review summary"
         hint={
           <span className="inline-flex items-center gap-1">
-            What people like, dislike and ask for, in your app or one you follow
-            <InfoTip label="How the summary is made">
-              <p>The AI reads the newest reviews, up to 200, and sorts them into themes. Growth then counts the reviews in each theme and quotes them, so every number is a real review.</p>
-              <p>Which reviews fit a theme is the AI&apos;s call. Open a theme to read the reviews behind it.</p>
+            See what people like, what frustrates them and what they want next
+            <InfoTip label="How review summaries work">
+              <p>AI groups up to 200 of the newest matching reviews by topic</p>
+              <p>Growth counts reviews in each topic and quotes the original text</p>
+              <p>Read the reviews under a topic to check how the AI grouped them</p>
             </InfoTip>
           </span>
         }
@@ -212,7 +213,7 @@ export function GrowthReviewSummary() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">
-                {own && view.store === 'playstore' ? 'All languages' : own ? 'All countries' : 'Every country you check'}
+                {own && view.store === 'playstore' ? 'All languages' : own ? 'All countries' : 'Tracked countries'}
               </SelectItem>
               {places.map((code) => (
                 <SelectItem key={code} value={code} className="text-xs">
@@ -257,7 +258,7 @@ export function GrowthReviewSummary() {
             <>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
                 <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-                {own ? 'Reading the reviews' : 'Getting the reviews, then reading them'}
+                {own ? 'Summarizing reviews' : 'Loading and summarizing reviews'}
               </span>
               <Button size="sm" variant="outline" className="h-9" onClick={() => chosen && stopReviewSummary(chosen.id, scope)}>
                 <SquareIcon className="mr-1.5 h-3.5 w-3.5" />
@@ -268,16 +269,16 @@ export function GrowthReviewSummary() {
             <Gated reason={reason}>
               <Button size="sm" className="h-9" onClick={write}>
                 <SparklesIcon className="mr-1.5 h-3.5 w-3.5" />
-                {shown ? 'Write a new summary' : 'Write summary'}
+                {shown ? 'Update summary' : 'Write summary'}
               </Button>
             </Gated>
           )}
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 border-t pt-3 text-xs">
-          <span className="text-muted-foreground">Write a summary on its own</span>
-          <Gated reason={desktop ? null : 'Summaries on their own need the desktop app'}>
+          <span className="text-muted-foreground">Summary schedule</span>
+          <Gated reason={desktop ? null : 'Open the desktop app to schedule summaries'}>
             <Select value={schedule} onValueChange={(value) => changeSchedule(value as SummaryEvery | 'off')}>
-              <SelectTrigger className="h-8 w-[160px] text-xs" aria-label="Write a summary on its own">
+              <SelectTrigger className="h-8 w-[160px] text-xs" aria-label="Summary schedule">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -287,19 +288,21 @@ export function GrowthReviewSummary() {
               </SelectContent>
             </Select>
           </Gated>
-          <InfoTip label="How summaries on their own work">
-            <p>While the desktop app is open, Growth writes a summary of the last 7 days of reviews every week, or of the last 30 days every month, and a message tells you when it&apos;s ready.</p>
-            <p>Each summary is one request to the AI you picked under Setup.</p>
+          <InfoTip label="How scheduled summaries work">
+            <p>Weekly summaries cover the last 7 days and monthly summaries cover the last 30 days</p>
+            <p>Scheduled summaries include all star ratings across all available countries and languages</p>
+            <p>Keep the desktop app open to get a notification when your summary is ready</p>
+            <p>Each summary uses one request to the AI you chose in Setup</p>
           </InfoTip>
         </div>
         <p className="w-full text-xs text-muted-foreground">
           {own
             ? ownReviews.length === 0
-              ? 'No reviews match these choices'
-              : `Reads the ${ownReviews.length > 200 ? '200 newest of ' : ''}${formatExact(ownReviews.length)} review${ownReviews.length === 1 ? '' : 's'} that match`
+              ? 'No reviews match these filters'
+              : `${ownReviews.length > 200 ? 'Newest 200 of ' : ''}${formatExact(ownReviews.length)} matching review${ownReviews.length === 1 ? '' : 's'}`
             : play
-              ? "Reads the reviews Google Play shows on the app's page, which each competitors check keeps"
-              : 'Gets the newest reviews from the App Store first, then reads them'}
+              ? "Uses reviews saved from the app's Google Play page during competitor checks"
+              : 'Uses the latest matching reviews from the App Store'}
         </p>
       </Panel>
 
@@ -310,14 +313,14 @@ export function GrowthReviewSummary() {
       ) : (
         !writing && (
           <EmptyState icon={SparklesIcon} title="No summary yet">
-            Pick the reviews to read above, then click Write summary. The summary stays here, so you can compare it with the next one.
+            Choose which reviews to include, then select Write summary
           </EmptyState>
         )
       )}
 
       {summaries.length > 1 && (
         <Panel>
-          <SectionTitle title="Earlier summaries" hint={`Of ${chosen?.name}, newest first`} />
+          <SectionTitle title="Earlier summaries" hint={`${chosen?.name}, newest first`} />
           <ul className="divide-y">
             {summaries.map((summary) => (
               <li key={summary.id}>
@@ -341,8 +344,8 @@ export function GrowthReviewSummary() {
 }
 
 function scopeText(scope: SummaryScope): string {
-  const where = scope.place === 'all' ? 'all countries' : placeLabel(scope.place);
-  const when = scope.days > 0 ? `last ${scope.days} days` : 'all reviews';
+  const where = scope.place === 'all' ? 'all locations' : placeLabel(scope.place);
+  const when = scope.days > 0 ? `last ${scope.days} days` : 'all dates';
   const stars = scope.stars === 'all' ? '' : scope.stars === 'low' ? ', 1 to 3 stars' : ', 4 and 5 stars';
   return `${where}, ${when}${stars}`;
 }
@@ -367,10 +370,10 @@ function SummaryCard({ summary, onDelete }: { summary: ReviewSummary; onDelete: 
         <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
           <span>
             From {formatExact(summary.reviewCount)} review{summary.reviewCount === 1 ? '' : 's'}
-            {summary.from && summary.to ? `, ${formatDay(summary.from)} to ${formatDay(summary.to)}` : ''}, {scopeText(summary.scope)}.
+            {summary.from && summary.to ? `, ${formatDay(summary.from)} to ${formatDay(summary.to)}` : ''}, {scopeText(summary.scope)},
           </span>
           <span>
-            Sorted by {summary.writer ?? 'the AI'} on {formatDay(new Date(summary.writtenAt).toISOString().slice(0, 10), { withYear: true })}.
+            summarized by {summary.writer ?? 'AI'} on {formatDay(new Date(summary.writtenAt).toISOString().slice(0, 10), { withYear: true })}
           </span>
           <button type="button" onClick={onDelete} className="ml-1 inline-flex items-center gap-1 underline-offset-2 hover:text-foreground hover:underline">
             <Trash2Icon className="h-3 w-3" />
@@ -384,7 +387,7 @@ function SummaryCard({ summary, onDelete }: { summary: ReviewSummary; onDelete: 
           <Panel key={group} className="min-w-0 space-y-3" data-summary-group={group}>
             <p className="text-sm font-semibold">{GROUP_LABELS[group]}</p>
             {summary.groups[group].length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nothing here in these reviews</p>
+              <p className="text-xs text-muted-foreground">No matching comments in these reviews</p>
             ) : (
               summary.groups[group].map((theme) => {
                 const { average } = themeStars(theme, reviews);
@@ -411,11 +414,11 @@ function SummaryCard({ summary, onDelete }: { summary: ReviewSummary; onDelete: 
 
       {summary.ideas.length > 0 && (
         <Panel className="space-y-2">
-          <p className="text-sm font-semibold">{summary.own ? 'Lines for your screenshots' : `What people miss in ${summary.appName}`}</p>
+          <p className="text-sm font-semibold">{summary.own ? 'Screenshot caption ideas' : `What reviewers want from ${summary.appName}`}</p>
           <p className="text-xs text-muted-foreground">
             {summary.own
-              ? 'Ideas the AI took from what people like. Check each one against the reviews before you use it.'
-              : 'Things the reviews ask for that your screenshots could show, if your app has them.'}
+              ? 'Check these AI suggestions against the reviews before using them'
+              : 'If your app offers these features, show them in your screenshots'}
           </p>
           <ul className="flex flex-wrap gap-2">
             {summary.ideas.map((idea) => (
@@ -485,7 +488,7 @@ function ThemeBlock({
       </ul>
       {onOpen ? (
         <button type="button" onClick={onOpen} className="text-xs underline-offset-2 hover:underline">
-          Open the {count === 1 ? 'review' : `${count} reviews`} in Reviews
+          {count === 1 ? 'Open review' : `Open ${count} reviews`}
         </button>
       ) : (
         all.length > quotes.length && (

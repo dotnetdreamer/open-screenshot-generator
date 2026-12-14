@@ -100,7 +100,7 @@ test('checks: a page that stops the checks is left out with a reason, and the ot
   // page_checks.py raises on these two (IndexError and OverflowError); claude-seo's crawler leaves such a page out.
   const odd = page('https://a.example/odd', '<html><body><img src="a.png" srcset=",\u000b"></body></html>', '/odd');
   assert.equal(odd.checks, undefined);
-  assert.equal(odd.problem, "The check couldn't read this page's HTML, so it isn't counted");
+  assert.equal(odd.problem, "The check skipped this page because it could not read the page code");
   const huge = page('https://a.example/huge', `<html><body><img src="a.png" width="${'9'.repeat(400)}"></body></html>`, '/huge');
   assert.equal(huge.checks, undefined);
   const fine = page('https://a.example/', '<p>One</p>', 'Home page');
@@ -141,7 +141,7 @@ test('plain words: no dashes and no trailing period in a title, every site check
   for (const [id, check] of Object.entries(SITE_CHECKS)) assert.ok(['Critical', 'High', 'Medium', 'Low'].includes(check.severity), id);
   assert.equal(SEVERITY_WORDS.Critical, 'Fix now');
   assert.ok(AREA_WORDS.ai.title);
-  assert.equal(plainFinding('something-new').title, 'Something on the page needs a look');
+  assert.equal(plainFinding('something-new').title, 'Review this page');
   assert.equal(severityOf('noindex'), 'Critical');
 });
 
@@ -671,7 +671,7 @@ test('a live check: llms.txt answered with a web page is its own finding, and a 
   assert.match(runDigest(spa, 'Pebble'), /llms\.txt: none, the site answers with a web page\./);
   const odd = spa.pages.find((entry) => entry.label === '/odd');
   assert.equal(odd?.checks, undefined);
-  assert.equal(odd?.problem, "The check couldn't read this page's HTML, so it isn't counted");
+  assert.equal(odd?.problem, "The check skipped this page because it could not read the page code");
   // A body that starts with an HTML tag is a web page only when its Content-Type says html.
   const tagged = '<head>\n# Pebble\n\n> Notes for your phone.\n\n- [Home](https://pebble.example/): the app\n';
   const asHtml = await checkLiveSite(site, { transport: fakeTransport(routes({ status: 200, body: tagged, headers: { 'content-type': 'text/html' } })), pauseMs: 0 });
@@ -786,7 +786,7 @@ test("GPT's cases: an unread sitemap isn't missing, and a page that redirects ou
   const left = await checkLiveSite({ id: 'url:h', url: 'https://name.github.io/pebble/', name: 'Pebble', source: 'address', addedAt: 0 }, { transport: desktop, pauseMs: 0 });
   const support = left.pages.find((page) => page.url === 'https://name.github.io/pebble/support/');
   assert.equal(support?.checks, undefined, "the other site's page isn't read");
-  assert.match(support?.problem ?? '', /^Redirects out of this site, to https:\/\/elsewhere\.example\/support\//);
+  assert.match(support?.problem ?? '', /^The check skipped this page because it opens another site at https:\/\/elsewhere\.example\/support\//);
   for (const finding of left.findings) {
     for (const page of finding.pages) assert.ok(!page.url.startsWith('https://elsewhere.example/'), `${finding.id} on the other site's page`);
   }
@@ -882,7 +882,7 @@ test("draft check: a site's pages are drawn from its own project, never the one 
   const open = { id: 'B', artboards: [board('open B')] };
   assert.deepEqual((await draftArtboards(site, open, read)).map((entry) => entry.id), ['saved A']);
   assert.deepEqual((await draftArtboards(site, { id: 'A', artboards: [board('open A')] }, read)).map((entry) => entry.id), ['open A']);
-  await assert.rejects(draftArtboards({ ...site, projectId: 'gone' }, open, read), /isn't on this device anymore/);
+  await assert.rejects(draftArtboards({ ...site, projectId: 'gone' }, open, read), /on the device where you saved its project/);
 });
 
 test('speed: a result belongs to the site whose page it tested, and another site\'s is never shown or scored', () => {
@@ -943,7 +943,7 @@ test("speed: a page that redirects to another site isn't scored as this one, and
     win.fetch = realFetch;
   }
   assert.equal(asked.length, 1);
-  assert.match(getSeoState().errors.speed?.message ?? '', /^PageSpeed ended up at https:\/\/b\.example\/landing\/, which isn't on this site/);
+  assert.match(getSeoState().errors.speed?.message ?? '', /^PageSpeed opened another site at https:\/\/b\.example\/landing\//);
   assert.equal(speedOf(site, 'mobile'), kept, 'the result before stays');
   assert.equal(scoreWithSpeed(run, speedOf(site, 'mobile')).overall, before, "another site's speed never moves the score");
   // An answer that names no page it tested isn't kept either.
@@ -953,7 +953,7 @@ test("speed: a page that redirects to another site isn't scored as this one, and
   } finally {
     win.fetch = realFetch;
   }
-  assert.match(getSeoState().errors.speed?.message ?? '', /^PageSpeed didn't say which page it tested, so the result isn't kept/);
+  assert.match(getSeoState().errors.speed?.message ?? '', /^PageSpeed did not identify the page it tested, so the app could not save the result/);
   assert.equal(speedOf(site, 'mobile'), kept, 'the result before stays');
   // A result kept from before that turns out to be another site's is never shown.
   const away = { ...kept, testedUrls: ['https://a.example/', 'https://b.example/'] };
@@ -1257,7 +1257,7 @@ test("Google's real answers when an API is off: each call says which one to turn
         assert.ok(error instanceof GoogleApiOffError, `${label}: ${String(error)}`);
         assert.equal(error.api, title, label);
         assert.equal(error.activationUrl, `https://console.developers.google.com/apis/api/${service}/overview?project=123456789012`, label);
-        assert.equal(error.message, `The ${title} is turned off for this key's Google Cloud project. Turn it on, wait a minute and try again`);
+        assert.equal(error.message, `The ${title} is turned off for this key's Google Cloud project, so turn it on and try again in a minute`);
         return true;
       });
     }

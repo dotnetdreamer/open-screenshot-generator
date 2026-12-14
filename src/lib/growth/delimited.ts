@@ -14,7 +14,7 @@ export function isGzip(bytes: Uint8Array): boolean {
 
 export async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('This app cannot unpack Apple\'s report files here. Update the app or your system web view.');
+    throw new Error("Update the app or your operating system to open Apple's compressed reports");
   }
   const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());

@@ -257,7 +257,7 @@ export function eventImpact(
       appId: event.appId,
       date: spike.date,
       kind: 'featured',
-      title: 'Apple probably featured your app',
+      title: 'Apple may have featured your app',
       origin: 'auto',
       createdAt: 0,
     }));

@@ -1,11 +1,8 @@
 "use client";
 
-// Gaps: the tracked keywords against the apps followed on Competitors, from
-// the same daily checks as the ranks (keywordGaps.ts). Four lists that can
-// overlap (only competitors rank, competitors ahead, the user ahead, no one
-// ranks), seen against every app followed or one of them, biggest gap first,
-// and the whole table as a CSV file. Mounted by GrowthKeywords.tsx for the
-// country on screen; it asks no store anything.
+// The Compare ranks tab uses daily checks already saved for the selected
+// country (keywordGaps.ts). The four filters can overlap. Users can compare
+// one competitor or all of them and export the results as CSV.
 
 import React, { useMemo, useState } from 'react';
 import { DownloadIcon, UsersIcon } from 'lucide-react';
@@ -36,7 +33,7 @@ export interface KeywordGapsProps {
 
 const EVERY_APP = '__every__';
 /** Why a row has no followed app in it: each was followed after the keyword's last check. */
-const NOT_CHECKED_HINT = "None of the apps you follow were in this keyword's last check";
+const NOT_CHECKED_HINT = "The last check for this keyword didn't include any apps you follow";
 
 export function GrowthKeywordGaps({ appName, country, terms, history, followed, onSelect }: KeywordGapsProps) {
   const view = useGrowthView();
@@ -57,9 +54,9 @@ export function GrowthKeywordGaps({ appName, country, terms, history, followed, 
   if (followed.length === 0) {
     return (
       <Panel className="space-y-3" data-testid="growth-keyword-gaps">
-        <SectionTitle title="Gaps" hint="How your ranks compare with the apps you follow" />
+        <SectionTitle title="Compare ranks" hint="Compare your app with the apps you follow" />
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          Follow apps on Competitors to see the keywords they rank for and you don&apos;t
+          Follow an app in Competitors to compare rankings for your keywords
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => view.goTo('competitors')}>
             <UsersIcon className="mr-1 h-3 w-3" />
             Open Competitors
@@ -78,8 +75,8 @@ export function GrowthKeywordGaps({ appName, country, terms, history, followed, 
     <Panel className="space-y-3 p-0" data-testid="growth-keyword-gaps">
       <div className="space-y-3 px-4 pt-4">
         <SectionTitle
-          title="Gaps"
-          hint={`How ${appName}'s ranks in ${territoryName(country)} compare with the apps you follow`}
+          title="Compare ranks"
+          hint={`Compare search rankings for ${appName} and the apps you follow in ${territoryName(country)}`}
           actions={
             <>
               <Select value={picked ?? EVERY_APP} onValueChange={setRival}>
@@ -102,7 +99,7 @@ export function GrowthKeywordGaps({ appName, country, terms, history, followed, 
                 size="sm"
                 className="h-8 text-xs"
                 disabled={shown.length === 0}
-                title="Save this list, with every followed app's rank, as a spreadsheet file"
+                title="Save these keywords and every competitor's rank as a CSV file"
                 onClick={() =>
                   void saveBlobToDisk(new Blob([gapsCsv(shown, names, country)], { type: 'text/csv;charset=utf-8' }), `${appName} keyword gaps ${day}.csv`).catch((error) =>
                     console.error('Saving the keyword gaps failed', error)
@@ -135,9 +132,9 @@ export function GrowthKeywordGaps({ appName, country, terms, history, followed, 
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="px-4 pb-4 text-xs text-muted-foreground">Gaps show here after Growth checks your keywords with the apps you follow</p>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">Check your keywords to compare rankings with the apps you follow</p>
       ) : shown.length === 0 ? (
-        <p className="px-4 pb-4 text-xs text-muted-foreground">No keywords in this list{list !== 'all' ? `: ${GAP_LIST_HINTS[list].charAt(0).toLowerCase()}${GAP_LIST_HINTS[list].slice(1)}` : ''}</p>
+        <p className="px-4 pb-4 text-xs text-muted-foreground">No keywords match this filter{list !== 'all' ? ` (${GAP_LIST_HINTS[list].toLowerCase()})` : ''}</p>
       ) : (
         <div className="overflow-x-auto pb-1">
           <table className="w-full border-collapse text-sm">
@@ -150,7 +147,7 @@ export function GrowthKeywordGaps({ appName, country, terms, history, followed, 
                   You
                 </th>
                 <th scope="col" className="px-3 py-2 text-left text-[11px] font-medium text-muted-foreground">
-                  {picked ? names.get(picked) : 'Best competitor'}
+                  {picked ? names.get(picked) : 'Highest ranked competitor'}
                 </th>
                 <th scope="col" className="px-3 py-2 text-left text-[11px] font-medium text-muted-foreground">
                   Difference

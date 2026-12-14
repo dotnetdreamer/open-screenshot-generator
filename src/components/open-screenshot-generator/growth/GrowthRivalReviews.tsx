@@ -77,7 +77,7 @@ export function GrowthRivalReviews() {
         .catch((failure) => {
           if (cancelled || (failure as Error)?.name === 'AbortError') return;
           console.error('Reading the competitor reviews failed', failure);
-          setError('The App Store did not send the reviews. Try again in a minute');
+          setError('Could not load App Store reviews, please try again in a minute');
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -129,7 +129,7 @@ export function GrowthRivalReviews() {
       })
       .catch((failure) => {
         console.error('Reading more competitor reviews failed', failure);
-        setError('The App Store did not send more reviews. Try again in a minute');
+        setError('Could not load more App Store reviews, please try again in a minute');
       })
       .finally(() => setLoading(false));
   };
@@ -142,7 +142,7 @@ export function GrowthRivalReviews() {
       .then(setSet)
       .catch((failure) => {
         console.error('Reading the competitor reviews failed', failure);
-        setError('The App Store did not send the reviews. Try again in a minute');
+        setError('Could not load App Store reviews, please try again in a minute');
       })
       .finally(() => setLoading(false));
   };
@@ -151,7 +151,7 @@ export function GrowthRivalReviews() {
   if (!rival) {
     return (
       <EmptyState icon={UsersIcon} title="No competitors yet">
-        <p>Follow an app on Competitors, and its reviews show here: what people like about it, and what they complain about.</p>
+        <p>Follow an app in Competitors to read its reviews and compare complaints with yours</p>
         <div className="mt-3 flex justify-center">
           <Button size="sm" variant="outline" onClick={() => view.goTo('competitors')}>
             Open Competitors
@@ -167,10 +167,12 @@ export function GrowthRivalReviews() {
         title="Competitor reviews"
         hint={
           <span className="inline-flex items-center gap-1">
-            What people say about the apps you follow, in each country
+            Choose an app and a country to see what reviewers say
             <InfoTip label="Where competitor reviews come from">
-              <p>App Store: Apple shows anyone the newest 500 reviews of an app in each country. Growth reads 50 at a time and keeps them for six hours.</p>
-              <p>Google Play: Google shows 20 reviews on an app&apos;s page, the ones it picks, some of them old. Growth keeps them each time it checks your competitors.</p>
+              <p>Apple makes the latest 500 reviews in each country public</p>
+              <p>Growth loads 50 at a time and checks for updates after six hours</p>
+              <p>Google Play chooses 20 reviews to show on each app page, including older ones</p>
+              <p>Growth saves those reviews each time it checks your competitors</p>
             </InfoTip>
           </span>
         }
@@ -216,22 +218,23 @@ export function GrowthRivalReviews() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Panel>
-          <p className="text-xs text-muted-foreground">Rating in {territoryName(shownCountry)}</p>
+          <p className="text-xs text-muted-foreground">Average rating ({territoryName(shownCountry)})</p>
           <div className="mt-1 flex items-end gap-2">
             <p className="text-3xl font-semibold leading-none">{formatRating(snapshot?.rating ?? null)}</p>
             <Stars rating={snapshot?.rating ?? 0} className="mb-1" />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            {snapshot?.ratingCount ? `${formatExact(snapshot.ratingCount)} ratings` : 'Checked on Competitors'}
+            {snapshot?.ratingCount ? `${formatExact(snapshot.ratingCount)} rating${snapshot.ratingCount === 1 ? '' : 's'}${play ? ' worldwide' : ''}` : 'From Competitors'}
             {snapshot?.seenAt ? `, checked ${formatAgo(snapshot.seenAt)}` : ''}
           </p>
         </Panel>
         <Panel>
           <p className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
-            {pageStars ? 'Ratings by stars' : `Stars of the ${formatExact(reviews.length)} reviews read`}
+            {pageStars ? 'Ratings by stars' : `Stars from ${formatExact(reviews.length)} written review${reviews.length === 1 ? '' : 's'}`}
             {!pageStars && (
               <InfoTip label="Where the stars come from">
-                <p>{play ? 'Growth reads the stars of every rating from the Google Play page when it checks your competitors. Until then, these' : 'Apple doesn\'t share how many ratings have each number of stars. These'} are the stars of the reviews Growth read.</p>
+                <p>This chart only includes the written reviews Growth has loaded</p>
+                <p>{play ? 'Check this app in Competitors to load the full breakdown from Google Play' : "Apple doesn't break down all ratings by star"}</p>
               </InfoTip>
             )}
           </p>
@@ -239,14 +242,15 @@ export function GrowthRivalReviews() {
         </Panel>
         <Panel>
           <p className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
-            What people complain about
+            Common complaints
             <InfoTip label="How complaints are compared">
-              <p>Topics in the 1 and 2 star reviews, found in the text by Growth. Each share is of the low reviews on that side.</p>
-              {yourLow.length < MIN_COMPARED && <p>Your app shows beside them once it has {MIN_COMPARED} low reviews.</p>}
+              <p>Each percentage shows how often a topic comes up in reviews with 1 or 2 stars</p>
+              <p>The comparison uses this country for the competitor and all available reviews for your app</p>
+              {yourLow.length < MIN_COMPARED && <p>You need at least {MIN_COMPARED} reviews with 1 or 2 stars to compare your app</p>}
             </InfoTip>
           </p>
           {complaints.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{theirLow.length === 0 ? 'No 1 or 2 star reviews in the ones read' : 'No common topics in the low reviews'}</p>
+            <p className="text-xs text-muted-foreground">{theirLow.length === 0 ? 'No reviews with 1 or 2 stars in this list' : 'No common complaints found'}</p>
           ) : (
             <ul className="space-y-1.5">
               {complaints.map((entry) => (
@@ -255,7 +259,7 @@ export function GrowthRivalReviews() {
                     <span>{REVIEW_TOPIC_LABELS[entry.topic]}</span>
                     <span className="tabular-nums text-muted-foreground">
                       <span className="font-medium text-foreground">{Math.round(entry.theirs * 100)}%</span>
-                      {entry.yours !== null && <span className="ml-1.5">yours {Math.round(entry.yours * 100)}%</span>}
+                      {entry.yours !== null && <span className="ml-1.5">your app {Math.round(entry.yours * 100)}%</span>}
                     </span>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
@@ -272,7 +276,7 @@ export function GrowthRivalReviews() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[180px] flex-1">
             <SearchIcon className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search the reviews of ${rival.name}`} className="h-9 pl-8 text-sm" aria-label="Search competitor reviews" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search reviews for ${rival.name}`} className="h-9 pl-8 text-sm" aria-label="Search competitor reviews" />
           </div>
           <Select value={filter} onValueChange={(value) => setFilter(value as StarFilter)}>
             <SelectTrigger className="h-9 w-[140px] text-xs" aria-label="Filter by stars">
@@ -293,15 +297,15 @@ export function GrowthRivalReviews() {
         </div>
         <p className="text-xs text-muted-foreground">
           {set
-            ? `${formatExact(shown.length)} of ${formatExact(reviews.length)} reviews${play ? ' from the Google Play page' : ''}, read ${formatAgo(set.fetchedAt)}`
+            ? `${formatExact(shown.length)} of ${formatExact(reviews.length)} reviews${play ? ' from the Google Play page' : ''}, updated ${formatAgo(set.fetchedAt)}`
             : loading
-              ? 'Getting the reviews from the App Store'
+              ? 'Loading App Store reviews'
               : play
-                ? 'Growth keeps the reviews of a Google Play app each time it checks your competitors. Check now on Competitors to get them.'
-                : 'No reviews read yet'}
+                ? 'Open Competitors and check this app to load its Google Play reviews'
+                : 'No reviews loaded yet'}
         </p>
         {error && <p className="text-xs text-destructive">{error}</p>}
-        {set && reviews.length === 0 && !loading && <p className="py-6 text-center text-xs text-muted-foreground">No reviews of {rival.name} in {territoryName(shownCountry)} yet</p>}
+        {set && reviews.length === 0 && !loading && <p className="py-6 text-center text-xs text-muted-foreground">No reviews yet for {rival.name} ({territoryName(shownCountry)})</p>}
         <ul className="space-y-2">
           {shown.slice(0, limit).map((review) => (
             <li key={review.id} className="rounded-md border px-3 py-2" data-rival-review={review.id}>
@@ -316,7 +320,7 @@ export function GrowthRivalReviews() {
               <p className="mt-1 whitespace-pre-line text-sm">{review.body}</p>
               {review.reply && (
                 <div className="mt-2 rounded-md border-l-2 border-muted-foreground/40 bg-muted/50 px-3 py-1.5 text-xs">
-                  <p className="font-medium">The developer replied{review.reply.date ? `, ${formatDay(normalizeDay(review.reply.date) ?? '')}` : ''}</p>
+                  <p className="font-medium">Developer reply{review.reply.date ? `, ${formatDay(normalizeDay(review.reply.date) ?? '')}` : ''}</p>
                   <p className="mt-0.5 whitespace-pre-line">{review.reply.body}</p>
                 </div>
               )}

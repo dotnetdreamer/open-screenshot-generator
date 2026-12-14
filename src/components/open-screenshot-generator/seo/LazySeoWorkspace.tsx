@@ -31,7 +31,7 @@ function Failed({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
       <h2 className="text-base font-semibold">The SEO view couldn't open</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">The rest of the app works as before. Try again, or restart the app if it keeps happening.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">Try again or restart the app if SEO still won&apos;t open</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
         Try again
       </Button>

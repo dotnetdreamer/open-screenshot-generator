@@ -23,7 +23,7 @@ export const ANALYTICS_SCOPE = 'https://www.googleapis.com/auth/analytics.readon
 /** Google says an API is turned off for the key's project, with the page that turns it on. */
 export class GoogleApiOffError extends Error {
   constructor(readonly api: string, readonly activationUrl: string | null) {
-    super(`The ${api} is turned off for this key's Google Cloud project. Turn it on, wait a minute and try again`);
+    super(`The ${api} is turned off for this key's Google Cloud project, so turn it on and try again in a minute`);
   }
 }
 
@@ -78,7 +78,7 @@ async function asServiceAccount<T>(key: ActiveKey, scope: string, url: string, i
     if (!response.ok) return failFrom(url, response);
     return (await response.json()) as T;
   }
-  throw new Error('Google refused the key twice');
+  throw new Error('Google rejected this key twice');
 }
 
 function isoDay(date: Date): string {
@@ -305,11 +305,11 @@ export type Rating = 'good' | 'okay' | 'poor';
 
 /** Google's Core Web Vitals lines (web.dev): good up to the first number, poor past the second. */
 export const VITALS = {
-  lcp: { name: 'Largest Contentful Paint', short: 'Main picture shows', good: 2500, poor: 4000, unit: 'ms' },
-  inp: { name: 'Interaction to Next Paint', short: 'Reacts to a tap', good: 200, poor: 500, unit: 'ms' },
-  cls: { name: 'Cumulative Layout Shift', short: 'Page stays still', good: 0.1, poor: 0.25, unit: '' },
-  fcp: { name: 'First Contentful Paint', short: 'Something shows', good: 1800, poor: 3000, unit: 'ms' },
-  ttfb: { name: 'Time to First Byte', short: 'Server answers', good: 800, poor: 1800, unit: 'ms' },
+  lcp: { name: 'Largest Contentful Paint', short: 'Main content appears', good: 2500, poor: 4000, unit: 'ms' },
+  inp: { name: 'Interaction to Next Paint', short: 'Response to a tap or click', good: 200, poor: 500, unit: 'ms' },
+  cls: { name: 'Cumulative Layout Shift', short: 'How much the page shifts', good: 0.1, poor: 0.25, unit: '' },
+  fcp: { name: 'First Contentful Paint', short: 'First text or image appears', good: 1800, poor: 3000, unit: 'ms' },
+  ttfb: { name: 'Time to First Byte', short: 'Server response time', good: 800, poor: 1800, unit: 'ms' },
 } as const;
 
 export type VitalId = keyof typeof VITALS;
@@ -423,7 +423,7 @@ export async function runPageSpeed(url: string, strategy: Strategy, apiKey: stri
   if (response.status === 429) {
     // The message says it all, so the page Google sent is let go unread.
     dropBody(response);
-    throw new PageSpeedBusyError(apiKey ? 'PageSpeed has had too many requests from this key today. Try again tomorrow' : 'PageSpeed only answers with a Google API key. Add a free one under Setup');
+    throw new PageSpeedBusyError(apiKey ? 'This key reached its daily PageSpeed limit, so try again tomorrow' : 'Add a free Google API key in Setup to test page speed');
   }
   if (!response.ok) return failFrom(endpoint, response);
   return readPageSpeed(url, strategy, (await response.json()) as PsiBody);
