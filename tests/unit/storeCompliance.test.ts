@@ -1479,8 +1479,8 @@ test('readiness: the checks come from the template, the guard seven without one'
   ]);
   const checks = readinessChecks(parseReadinessTemplate(template));
   assert.deepEqual(checks.map((check) => [check.key, check.title.slice(0, 20), !!check.how]), [
-    ['demo_account', 'The reviewer can sig', true],
-    ['review_notes', 'Your review notes sa', true],
+    ['demo_account', 'Can the reviewer sig', true],
+    ['review_notes', 'Do your review notes', true],
     ['testflight_link', 'Testflight link', false],
   ]);
   assert.equal(readinessChecks([]).find((check) => check.key === 'privacy_labels_match_runtime')!.naAllowed, false, 'every app has privacy answers');

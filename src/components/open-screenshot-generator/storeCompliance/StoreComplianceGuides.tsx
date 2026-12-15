@@ -42,7 +42,7 @@ function Reader({ path, anchor, onBack }: { path: string; anchor?: string; onBac
       .then((result) => live && setRead(result))
       .catch((failure) => {
         console.error('Reading a guide failed', failure);
-        if (live) setError(failure instanceof TypeError ? "Can't reach GitHub to get this guide. Check your internet connection, then try again." : "GitHub didn't send this guide. Try again in a minute.");
+        if (live) setError(failure instanceof TypeError ? "Check your internet connection and try again" : "Try again in a minute to download the guide from GitHub");
       });
     return () => {
       live = false;
@@ -82,7 +82,7 @@ function Reader({ path, anchor, onBack }: { path: string; anchor?: string; onBac
         </div>
         {read?.stale && (
           <p className="mb-4 rounded-lg border border-[hsl(var(--rules-medium))]/30 bg-[hsl(var(--rules-medium))]/10 px-3 py-2 text-xs text-[hsl(var(--rules-medium))]">
-            GitHub has a newer copy of this guide that couldn&apos;t be downloaded. Showing the copy saved on this computer.
+            You&apos;re reading a saved copy because the latest version didn&apos;t download from GitHub
           </p>
         )}
         {error ? (
@@ -155,7 +155,7 @@ export function StoreComplianceGuides() {
   if (library.guides.length === 0) {
     return (
       <EmptyState icon={BookOpenIcon} title="No guides yet">
-        <p className="max-w-sm text-sm text-muted-foreground">The playbook on GitHub lists no guides right now.</p>
+        <p className="max-w-sm text-sm text-muted-foreground">Guides will appear here when the authors add them on GitHub</p>
       </EmptyState>
     );
   }

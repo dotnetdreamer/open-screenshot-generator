@@ -204,7 +204,7 @@ export async function askAboutRules(
     claudeOnly: carriesCode,
   });
   const answer = cleanAnswer(raw.replace(/^```[a-z]*\n?|\n?```$/gi, '').trim(), input.library);
-  if (!answer.text) throw new Error('The AI sent an empty answer. Try asking again.');
+  if (!answer.text) throw new Error('The AI sent a blank reply, so try asking again');
   return { ...answer, fromCode: !!input.code || carriesCode };
 }
 
@@ -212,18 +212,18 @@ export async function askAboutRules(
 
 /** What the user can say about the app, so the check knows which rules apply. */
 export const APP_TRAITS = [
-  { id: 'accounts', label: 'People sign in', prompt: 'People make an account and sign in.' },
-  { id: 'purchases', label: 'Sells things in the app', prompt: 'It sells digital items, features or content inside the app.' },
+  { id: 'accounts', label: 'User accounts', prompt: 'People make an account and sign in.' },
+  { id: 'purchases', label: 'Digital purchases in the app', prompt: 'It sells digital items, features or content inside the app.' },
   { id: 'subscriptions', label: 'Subscriptions', prompt: 'It sells subscriptions.' },
-  { id: 'ads', label: 'Shows ads', prompt: 'It shows ads.' },
+  { id: 'ads', label: 'Ads', prompt: 'It shows ads.' },
   { id: 'ai', label: 'AI features', prompt: 'It has AI features, such as generated text or pictures, or a chat with an AI.' },
-  { id: 'ugc', label: 'People post or chat', prompt: 'People post, share or chat with each other.' },
-  { id: 'kids', label: 'Made for kids', prompt: 'It is made for children, or children are likely to use it.' },
-  { id: 'location', label: 'Uses location', prompt: 'It uses where the device is.' },
-  { id: 'health', label: 'Health or fitness', prompt: 'It reads or keeps health or fitness data.' },
-  { id: 'money', label: 'Money or crypto', prompt: 'It handles money: payments for real goods, loans, trading or crypto.' },
-  { id: 'chance', label: 'Loot boxes or betting', prompt: 'It has loot boxes, random rewards that cost money, or real money betting.' },
-  { id: 'eu', label: 'Sold in the EU', prompt: 'It is available in the European Union.' },
+  { id: 'ugc', label: 'Posts, sharing or chat', prompt: 'People post, share or chat with each other.' },
+  { id: 'kids', label: 'Children may use the app', prompt: 'It is made for children, or children are likely to use it.' },
+  { id: 'location', label: 'Device location', prompt: 'It uses where the device is.' },
+  { id: 'health', label: 'Health or fitness data', prompt: 'It reads or keeps health or fitness data.' },
+  { id: 'money', label: 'Payments, loans, trading or crypto', prompt: 'It handles money: payments for real goods, loans, trading or crypto.' },
+  { id: 'chance', label: 'Loot boxes, paid random rewards or betting', prompt: 'It has loot boxes, random rewards that cost money, or real money betting.' },
+  { id: 'eu', label: 'Available in the EU', prompt: 'It is available in the European Union.' },
 ] as const;
 
 export type AppTrait = (typeof APP_TRAITS)[number]['id'];
@@ -339,7 +339,7 @@ export function readCheckAnswer(raw: string, library: RulesLibrary, input: Check
   const answer = candidates.find(
     (candidate): candidate is { summary?: unknown; findings?: unknown } => !!candidate && typeof candidate === 'object' && Array.isArray((candidate as { findings?: unknown }).findings)
   );
-  if (!answer) throw new Error("The AI's answer could not be read. Try the check again.");
+  if (!answer) throw new Error("The AI's answer could not be read, so run the check again");
   const allowed = new Map(checkRules(library, input.stores, !!input.code).map((rule) => [rule.id, rule]));
   const places = new Map(input.places.map((place) => [place.id, place]));
   const seen = new Set<string>();

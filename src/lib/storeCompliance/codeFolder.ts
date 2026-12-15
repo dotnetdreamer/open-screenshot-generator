@@ -191,7 +191,7 @@ export async function chooseCodeFolder(projectId: string | null): Promise<Prompt
   const result = await pickPromptFolder();
   if (result.kind === 'picked') {
     const folder = sanitizeFolder(result.folder);
-    if (!folder) return { kind: 'refused', message: 'That folder could not be added' };
+    if (!folder) return { kind: 'refused', message: "We couldn't add that folder, so try choosing another one" };
     await save(project, folder);
     // Right after the pick, while the user is there to answer macOS if it asks.
     void lookAtFolder(folder.path);

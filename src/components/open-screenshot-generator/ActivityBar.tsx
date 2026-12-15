@@ -94,7 +94,7 @@ export const ACTIVITIES: Activity[] = [
   { id: 'capture', name: 'Capture screenshots', label: 'Capture screenshots of your app', icon: CameraIcon },
   { id: 'cutout', name: 'Remove background', label: 'Remove background: cut people and products out of photos', icon: ScissorsIcon },
   { id: 'growth', name: 'Growth', label: 'Growth: downloads, reviews and your store page', icon: TrendingUpIcon },
-  { id: 'compliance', name: 'Store compliance', label: 'Store compliance: avoid App Store and Google Play rejections', icon: ShieldCheckIcon },
+  { id: 'compliance', name: 'Store compliance', label: 'Store compliance checks for the App Store and Google Play', icon: ShieldCheckIcon },
   { id: 'website', name: 'Website', label: "Website: your app's home, support and privacy pages", icon: GlobeIcon, belowActions: true },
   { id: 'seo', name: 'SEO', label: "SEO, check how Google and AI tools see your website", icon: SearchCheckIcon, belowActions: true },
 ];

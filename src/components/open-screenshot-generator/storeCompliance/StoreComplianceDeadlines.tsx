@@ -32,7 +32,7 @@ export function regionOf(jurisdiction: string): Region {
 }
 
 function monthOf(day: string | null): string {
-  if (!day) return 'No date';
+  if (!day) return 'No date listed';
   const date = new Date(`${day}T00:00:00Z`);
   return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
@@ -69,8 +69,8 @@ function DeadlineCard({
   const shortMonth = date ? date.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }) : '';
   const dates: Array<[string, string | null]> = [
     ['Takes effect', deadline.effective ? formatDeadlineDay(deadline, deadline.effective) : null],
-    ['Time to get ready', deadline.grace],
-    ['Has to be done by', deadline.mandatory ? formatDeadlineDay(deadline, deadline.mandatory) : null],
+    ['Extra time to make changes', deadline.grace],
+    ['Required by', deadline.mandatory ? formatDeadlineDay(deadline, deadline.mandatory) : null],
     ['Enforced from', deadline.enforcement ? formatDeadlineDay(deadline, deadline.enforcement) : null],
   ];
   return (
@@ -91,7 +91,7 @@ function DeadlineCard({
               {changed && (
                 <span
                   className="rounded-full bg-[hsl(var(--rules-accent))]/10 px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--rules-accent))]"
-                  title={deadline.change?.day ? `The playbook changed this deadline on ${formatDay(deadline.change.day)}` : 'The playbook changed this deadline'}
+                  title={deadline.change?.day ? `Deadline details updated on ${formatDay(deadline.change.day)}` : 'Deadline details updated'}
                   data-testid="store-deadline-changed"
                 >
                   Changed
@@ -135,7 +135,7 @@ function DeadlineCard({
               // The plain words leave the law's name and its details out: here they are, as the playbook writes them.
               <dl className="space-y-2" data-testid="store-deadline-original">
                 <div>
-                  <dt className="text-muted-foreground">The law</dt>
+                  <dt className="text-muted-foreground">Law or store rule</dt>
                   <dd className="leading-relaxed">{deadline.law}</dd>
                 </div>
                 {deadline.requirement && deadline.plain.summary && (
@@ -157,15 +157,15 @@ function DeadlineCard({
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" className="h-8 gap-1.5" onClick={onAsk}>
                 <SparklesIcon className="h-3.5 w-3.5" />
-                What this means for my app
+                Ask AI how this affects my app
               </Button>
               {deadline.sourceUrl && (
                 <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => void openExternal(deadline.sourceUrl!)}>
                   <ExternalLinkIcon className="h-3.5 w-3.5" />
-                  Read the law
+                  View source
                 </Button>
               )}
-              {deadline.verifiedOn && <span className="text-muted-foreground">Checked against the source on {formatDay(deadline.verifiedOn)}</span>}
+              {deadline.verifiedOn && <span className="text-muted-foreground">Source checked on {formatDay(deadline.verifiedOn)}</span>}
             </div>
           </div>
         )}
@@ -217,11 +217,11 @@ export function StoreComplianceDeadlines() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-6" data-testid="store-compliance-deadlines">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg border bg-muted/30 p-0.5" role="tablist" aria-label="Which deadlines">
+        <div className="flex rounded-lg border bg-muted/30 p-0.5" role="tablist" aria-label="Deadlines by date">
           {(
             [
-              ['coming', `Coming up ${coming.length}`],
-              ['past', `Already started ${past.length}`],
+              ['coming', `Upcoming (${coming.length})`],
+              ['past', `Past (${past.length})`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -238,10 +238,10 @@ export function StoreComplianceDeadlines() {
         </div>
         <div className="relative min-w-[200px] flex-1">
           <SearchIcon aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the deadlines" aria-label="Search the deadlines" className="h-9 bg-card pl-8 text-xs" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search deadlines" aria-label="Search deadlines" className="h-9 bg-card pl-8 text-xs" />
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Where the deadline applies">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by store or region">
         {regions.map((name) => (
           <button
             key={name}
@@ -264,7 +264,7 @@ export function StoreComplianceDeadlines() {
           Today, {formatDay(today)}
         </p>
       )}
-      {months.length === 0 && <p className="rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center text-sm text-muted-foreground">No deadlines match</p>}
+      {months.length === 0 && <p className="rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center text-sm text-muted-foreground">No matching deadlines</p>}
       {months.map((group) => (
         <section key={group.month} aria-label={group.month}>
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.month}</h2>
