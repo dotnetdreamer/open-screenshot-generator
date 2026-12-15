@@ -10,6 +10,7 @@
 // explains why); the chat can change the answers it is written from, and
 // suggest a paragraph the developer puts in with a button.
 
+import { fence } from '@/lib/ai/fence';
 import { extractJsonCandidates } from '@/lib/ai/jsonExtract';
 import { clipText } from '@/lib/clipText';
 import { runAssistantTurn } from '@/lib/growth/ai';
@@ -21,12 +22,6 @@ import type { SiteDraft } from './types';
 export interface SiteChatTurn {
   role: 'user' | 'assistant';
   text: string;
-}
-
-function fence(label: string, text: string): string {
-  // A fence the text cannot close from inside.
-  const safe = text.replace(/<<<|>>>/g, '');
-  return `<<<${label}\n${safe}\n>>>`;
 }
 
 function languageName(locale: string): string {

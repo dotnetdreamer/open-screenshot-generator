@@ -61,6 +61,10 @@ const MAX_SELECTION_TEXT = 160;
  * The block every message starts with: what is open and what is selected, so
  * "make this bigger" can find its "this". JSON, because the agent reads ids out
  * of it and passes them straight to the tools.
+ *
+ * A project can come from someone else, so a name or a text in it must not be
+ * able to end the block and go on as the user's words: "</" is written "<\/",
+ * which is the same text in JSON.
  */
 export function editorContextBlock(context: AgentEditorContext): string {
   const payload = {
@@ -85,7 +89,7 @@ export function editorContextBlock(context: AgentEditorContext): string {
     })),
     language: context.activeLocale,
   };
-  return `<editor-context>\n${JSON.stringify(payload)}\n</editor-context>`;
+  return `<editor-context>\n${JSON.stringify(payload).replace(/<\//g, '<\\/')}\n</editor-context>`;
 }
 
 /**

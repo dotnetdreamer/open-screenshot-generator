@@ -20,6 +20,7 @@
 // Claude Code read there goes back to Claude Code only: a later question to
 // Codex or the AI panel carries the conversation without it (historyFor).
 
+import { fence } from '@/lib/ai/fence';
 import { extractJsonCandidates } from '@/lib/ai/jsonExtract';
 import { findQuotesInFolder } from '@/lib/ai/agentPrompt';
 import { rulesPromptGoesToClaude, runRulesPrompt } from '@/lib/growth/ai';
@@ -28,10 +29,6 @@ import { deadlineDay } from './parse';
 import { normalizeWords, type CheckPlace } from './places';
 import { extractsFor, ruleForStores, type Extracts } from './search';
 import type { Deadline, RejectionRule, RulesLibrary, Severity, ShipStore } from './types';
-
-function fence(label: string, text: string): string {
-  return `<<<${label}\n${text.replace(/<<<|>>>/g, '')}\n>>>`;
-}
 
 const STORE_NAMES: Record<string, string> = { apple: 'App Store', google: 'Google Play', both: 'both stores', web: 'websites and web apps' };
 

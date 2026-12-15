@@ -6,6 +6,7 @@
 // fenced and labelled as data.
 
 import { runSeoPrompt } from '@/lib/growth/ai';
+import { fence } from '@/lib/ai/fence';
 import { extractJsonCandidates } from '@/lib/ai/jsonExtract';
 import { lighthouseLlmsTxt, type LlmsVerdict } from './checks';
 import { plainFinding, SEVERITY_WORDS } from './plain';
@@ -14,14 +15,6 @@ import { knowledgeFor, type KnowledgeState } from './sync';
 import type { SeoJob } from './source';
 import type { AnalyticsReport, PageSpeedResult, SearchConsoleReport } from './google';
 import type { PageReport, SiteRun } from './types';
-
-/**
- * Site data between <<<LABEL and >>>. Each <<< or >>> inside becomes a space:
- * deleting them instead would let ">><<<>" close the fence early.
- */
-export function fence(label: string, text: string): string {
-  return `<<<${label}\n${text.replace(/<<<|>>>/g, ' ')}\n>>>`;
-}
 
 /** No dashes in anything a user reads (rule 19), whatever the model writes. */
 function tidy(text: string): string {

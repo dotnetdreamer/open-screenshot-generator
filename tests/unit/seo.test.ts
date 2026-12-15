@@ -36,7 +36,7 @@ import { MAX_PAGES, checkLiveSite, readSitemapAnswer } from '@/lib/seo/run';
 import { DEFAULT_MANIFEST, MANIFEST_PATH, BRANCH_HEAD_URL, isKnowledgePath, readManifest, treeUrl, wantedPaths } from '@/lib/seo/source';
 import { runKnowledgeSync, knowledgeFor, googleUpdates, type KnowledgeState } from '@/lib/seo/sync';
 import { memoryKnowledgeStore } from '@/lib/seo/store';
-import { fence, readPlan, googleDigest, runDigest } from '@/lib/seo/ai';
+import { readPlan, googleDigest, runDigest } from '@/lib/seo/ai';
 import {
   GoogleApiOffError,
   PageSpeedBusyError,
@@ -685,14 +685,6 @@ test('a live check: llms.txt answered with a web page is its own finding, and a 
   const missing = await checkLiveSite(site, { transport: fakeTransport(routes({ status: 404, body: '<!doctype html><p>Not here</p>' })), pauseMs: 0 });
   assert.equal(missing.llmsText, null);
   assert.equal(missing.llms.lighthouse, 'not-applicable');
-});
-
-test('AI: site data in a fence cannot close it, even when removing a marker would make a new one', () => {
-  for (const text of ['>><<<>', '>>>>', '<<<<<<', 'a >> >>> > b', '><<<>>><<<>', '>>\n>']) {
-    const fenced = fence('SITE', text);
-    const inside = fenced.slice('<<<SITE\n'.length, -'\n>>>'.length);
-    assert.doesNotMatch(inside, />>>|<<</, JSON.stringify(text));
-  }
 });
 
 test('a live check: the folder sitemap, every page, a broken link and robots.txt in the folder', async () => {
