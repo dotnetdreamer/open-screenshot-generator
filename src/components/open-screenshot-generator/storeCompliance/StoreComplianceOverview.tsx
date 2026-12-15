@@ -93,17 +93,17 @@ export function RulePackLine({ pack }: { pack: RulePack }) {
       <div className="min-w-0 space-y-0.5">
         {pack.newest && pack.age !== null ? (
           <p>
-            The playbook last checked Apple&apos;s, Google&apos;s and the laws&apos; own pages on{' '}
+            Last deadline check on{' '}
             <span className="font-medium text-foreground">{formatDay(pack.newest)}</span>
-            {version}.
+            {version}
           </p>
         ) : (
-          <p>The playbook doesn&apos;t say when it last checked Apple&apos;s, Google&apos;s and the laws&apos; own pages{version}, so some rules may be out of date.</p>
+          <p>Last deadline check unknown{version} · Confirm dates with the original source</p>
         )}
         {!pack.stale && pack.old > 0 && (
           <p>
-            {pack.old === 1 ? `1 of ${pack.total} deadlines hasn't` : `${pack.old} of ${pack.total} deadlines haven't`} been checked again for more than {pack.window} days, so{' '}
-            {pack.old === 1 ? 'it' : 'they'} may have changed.
+            {pack.old === 1 ? `1 of ${pack.total} deadlines hasn't` : `${pack.old} of ${pack.total} deadlines haven't`} been checked in over {pack.window} days, so{' '}
+            {pack.old === 1 ? 'it' : 'they'} may have changed
           </p>
         )}
       </div>
@@ -161,7 +161,7 @@ export function StoreComplianceOverview() {
         <div className="flex items-start gap-3 rounded-xl border border-[hsl(var(--rules-high))]/40 bg-[hsl(var(--rules-high))]/10 px-4 py-3" role="status" data-testid="store-compliance-stale">
           <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--rules-high))]" />
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-medium">The playbook hasn&apos;t checked Apple&apos;s and Google&apos;s pages for {pack.age} days.</span> Something may have changed since then. The rules here update when the playbook on GitHub does.
+            <span className="font-medium">The most recent deadline check was {pack.age} days ago.</span> Check the original source before you rely on a date.
           </p>
         </div>
       )}
@@ -169,7 +169,7 @@ export function StoreComplianceOverview() {
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[hsl(var(--rules-accent))]/30 bg-[hsl(var(--rules-accent))]/5 px-4 py-3" role="status" data-testid="store-compliance-news">
           <SparklesIcon className="h-4 w-4 shrink-0 text-[hsl(var(--rules-accent))]" />
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-medium">New since your last visit:</span>{' '}
+            <span className="font-medium">Since your last visit ·</span>{' '}
             {listWords(
               [
                 news.rules.length ? `${news.rules.length} rejection reason${news.rules.length === 1 ? '' : 's'}` : '',
@@ -180,15 +180,15 @@ export function StoreComplianceOverview() {
           </p>
           {news.rules.length > 0 && (
             <Button size="sm" variant="outline" className="h-8" onClick={() => view.goTo('rules', { onlyNew: true })}>
-              See the new rules
+              View new rules
             </Button>
           )}
           {(news.deadlines.length > 0 || changes > 0) && (
             <Button size="sm" variant="outline" className="h-8" onClick={() => view.goTo('deadlines')}>
-              See the deadlines
+              View deadlines
             </Button>
           )}
-          <Button size="icon" variant="ghost" className="h-8 w-8" title="Close" aria-label="Close the note about new rules" onClick={() => void markNewsSeen()}>
+          <Button size="icon" variant="ghost" className="h-8 w-8" title="Close" aria-label="Dismiss update" onClick={() => void markNewsSeen()}>
             <XIcon className="h-4 w-4" />
           </Button>
         </div>
@@ -200,20 +200,20 @@ export function StoreComplianceOverview() {
             <ProgressRing done={done} total={items.length} />
             <div className="min-w-0 flex-1">
               <h2 id="rules-ready-title" className="text-base font-semibold">
-                Ready for review?
+                Submission checklist
               </h2>
               <p className="text-sm text-muted-foreground" data-testid="store-compliance-progress">
                 {done} of {items.length} checks done{project.name ? ` for ${project.name}` : ''}
               </p>
               <Button size="sm" variant="outline" className="mt-2 h-8 gap-1.5" onClick={() => view.goTo('checklist')}>
-                {done > 0 ? 'Continue the checklist' : 'Open the checklist'}
+                {done > 0 ? 'Continue checklist' : 'Open checklist'}
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
           {firstItems.length > 0 && (
             <div className="mt-5 border-t pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">The two checks that stop most rejections</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Start with these checks</p>
               <ul className="space-y-2">
                 {firstItems.map((item) => {
                   const ticked = countsAsDone(item, ticks.get(item.id));
@@ -258,17 +258,17 @@ export function StoreComplianceOverview() {
             </div>
             <div>
               <h2 id="rules-check-title" className="text-base font-semibold">
-                Let AI check your app
+                Check your app with AI
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                AI reads the text on your screenshots and store page. It tells you what could get your app rejected.
+                Find wording a store reviewer might question and get suggestions for fixing it
               </p>
             </div>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               {[
-                'Text on all your screenshots, in every language',
-                'Your store page text',
-                `Checked against ${rules.length} rules`,
+                'Screenshot text in each language',
+                'Store page text',
+                `${rules.length} rules for the selected stores`,
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2">
                   <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[hsl(var(--rules-accent))]" />
@@ -284,7 +284,7 @@ export function StoreComplianceOverview() {
                 data-testid="store-compliance-last-check"
               >
                 <span className="font-medium text-foreground">
-                  Last check: {lastCheck.result.findings.length === 0 ? 'nothing to fix' : `${lastCheck.result.findings.length} thing${lastCheck.result.findings.length === 1 ? '' : 's'} to look at`}
+                  Last check · {lastCheck.result.findings.length === 0 ? 'No issues found' : `${lastCheck.result.findings.length} issue${lastCheck.result.findings.length === 1 ? '' : 's'} to review`}
                 </span>
                 , {formatAgo(lastCheck.result.at)}
               </button>
@@ -296,7 +296,7 @@ export function StoreComplianceOverview() {
               </Button>
               <Button size="sm" variant="outline" className="gap-1.5" onClick={() => view.goTo('ask', { start: 'rejected' })}>
                 <MessageSquareWarningIcon className="h-3.5 w-3.5" />
-                I got rejected
+                My app was rejected
               </Button>
             </div>
           </div>
@@ -307,17 +307,17 @@ export function StoreComplianceOverview() {
         <Tile
           icon={ClipboardCheckIcon}
           value={`${tried.done} of ${tried.total}`}
-          label="Test like a reviewer"
+          label="Test your app"
           detail={
             tried.failed > 0
               ? tried.failed === 1
-                ? "1 check didn't work"
-                : `${tried.failed} checks didn't work`
+                ? "1 check failed"
+                : `${tried.failed} checks failed`
               : tried.old > 0
-                ? `${tried.old} to try again`
+                ? `${tried.old} to test again`
                 : tried.done === tried.total
-                  ? 'Every check works'
-                  : 'What a reviewer tries on your app'
+                  ? 'All checks complete'
+                  : 'Try the steps a store reviewer takes'
           }
           onClick={() => view.goTo('readiness')}
         />
@@ -325,27 +325,27 @@ export function StoreComplianceOverview() {
           icon={ShieldAlertIcon}
           value={String(rules.length)}
           label="Why apps get rejected"
-          detail={`${critical.length} of them are critical`}
+          detail={`${critical.length} marked critical`}
           onClick={() => view.goTo('rules')}
         />
         <Tile
           icon={CalendarClockIcon}
           value={String(within90.length)}
           label="Deadlines in the next 90 days"
-          detail={coming[0] ? `Next: ${deadlineTitle(coming[0])}, ${deadlineCountdown(coming[0], today)!.text.toLowerCase()}` : 'Nothing dated ahead'}
+          detail={coming[0] ? `Next: ${deadlineTitle(coming[0])}, ${deadlineCountdown(coming[0], today)!.text.toLowerCase()}` : 'No upcoming deadlines'}
           onClick={() => view.goTo('deadlines')}
         />
-        <Tile icon={BookOpenIcon} value={String(guideCount)} label="Guides" detail="Apple, Google Play, appeals and the laws for apps" onClick={() => view.goTo('guides')} />
+        <Tile icon={BookOpenIcon} value={String(guideCount)} label="Guides" detail="Store rules, appeals and legal requirements" onClick={() => view.goTo('guides')} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border bg-card" aria-labelledby="rules-coming-title">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <h2 id="rules-coming-title" className="text-sm font-semibold">
-              Coming up
+              Upcoming deadlines
             </h2>
             <button type="button" className="text-xs font-medium text-[hsl(var(--rules-accent))] hover:underline" onClick={() => view.goTo('deadlines')}>
-              Every deadline
+              All deadlines
             </button>
           </div>
           <ul className="divide-y">
@@ -367,17 +367,17 @@ export function StoreComplianceOverview() {
                 </li>
               );
             })}
-            {coming.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">No dated deadlines ahead for {storeWords}</li>}
+            {coming.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">No upcoming deadlines listed for {storeWords}</li>}
           </ul>
         </section>
 
         <section className="rounded-2xl border bg-card" aria-labelledby="rules-common-title">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <h2 id="rules-common-title" className="text-sm font-semibold">
-              Biggest rejection risks
+              Highest rejection risks
             </h2>
             <button type="button" className="text-xs font-medium text-[hsl(var(--rules-accent))] hover:underline" onClick={() => view.goTo('rules')}>
-              All {rules.length}
+              View all {rules.length}
             </button>
           </div>
           <ul className="divide-y">

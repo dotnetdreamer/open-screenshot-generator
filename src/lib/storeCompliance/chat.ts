@@ -67,7 +67,7 @@ function isAbort(error: unknown): boolean {
 }
 
 function errorText(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : 'The AI did not answer. Try again.';
+  return error instanceof Error && error.message ? error.message : "The AI didn't reply, so try asking again";
 }
 
 /**

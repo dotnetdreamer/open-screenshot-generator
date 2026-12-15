@@ -371,16 +371,16 @@ export async function runSync(
 
 /** What a problem means for the user, said once here so every screen says the same. */
 export function problemMessage(kind: SyncProblem['kind'], haveCopy: boolean, path?: string): string {
-  const shown = haveCopy ? ' Showing the rules saved on this computer.' : '';
+  const shown = haveCopy ? ' · Showing the rules saved on this device' : '';
   switch (kind) {
     case 'offline':
-      return haveCopy ? `Can't reach GitHub right now.${shown}` : "Can't reach GitHub to get the rules. Check your internet connection, then try again.";
+      return haveCopy ? `GitHub is unavailable${shown}` : "Check your internet connection and try downloading the rules again";
     case 'limited':
-      return haveCopy ? `GitHub asked for a short wait before the next check.${shown}` : 'GitHub asked for a short wait. Try again in a few minutes.';
+      return haveCopy ? `GitHub has paused downloads${shown}` : 'GitHub has paused downloads, so try again in a few minutes';
     case 'broken':
-      return `The newest rules on GitHub have a file that can't be read${path ? ` (${path})` : ''}.${shown}`;
+      return `The app could not read the latest rules${path ? ` (${path})` : ''}${shown}`;
     default:
-      return haveCopy ? `GitHub didn't send the new rules.${shown}` : "GitHub didn't send the rules. Try again in a minute.";
+      return haveCopy ? `The update failed${shown}` : "The download failed, so try again in a minute";
   }
 }
 

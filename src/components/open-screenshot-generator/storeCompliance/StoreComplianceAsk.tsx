@@ -41,10 +41,10 @@ import { CheckAgain, CodeFolderControl, useCodeFolderState } from './StoreCompli
 import { CopyButton, DeadlineChip, Gate, PlainText, RuleChip, SeverityBadge, formatAgo, useRulesView } from './StoreComplianceShared';
 
 const STARTERS = [
-  'Can I link to my website so people pay there instead?',
-  'Do I have to let people delete their account?',
-  'What should I write in the notes for the App Store reviewer?',
-  'What changes for my app in the next 90 days?',
+  'Can I link to my website for payments?',
+  'Do I need to let people delete their accounts?',
+  'What should I include in my App Store review notes?',
+  'Which deadlines affect my app in the next 90 days?',
 ];
 
 /** What the check form holds between visits to the screen. */
@@ -102,13 +102,13 @@ function CheckCard({ result, projectName }: { result: CheckResult; projectName: 
               ? result.code
                 ? 'No problems found in your text or code'
                 : 'No problems found in your text'
-              : `${findings.length} thing${findings.length === 1 ? '' : 's'} to look at`}
+              : `${findings.length} issue${findings.length === 1 ? '' : 's'} to review`}
           </p>
           <p className="text-xs text-muted-foreground">
             {projectName ? `${projectName}, ` : ''}
-            {result.placeCount} place{result.placeCount === 1 ? '' : 's'} read
+            Checked {result.placeCount} section{result.placeCount === 1 ? '' : 's'} of text
             {result.code ? ` and the code in ${result.code.name}` : ''}
-            {result.skipped ? `, ${result.skipped} left out because there was too much text` : ''}, {formatAgo(result.at)}
+            {result.skipped ? `, ${result.skipped} skipped due to the text limit` : ''}, {formatAgo(result.at)}
             {result.ai ? `, by ${result.ai}` : ''}
           </p>
         </div>
@@ -164,8 +164,8 @@ function CheckCard({ result, projectName }: { result: CheckResult; projectName: 
       ) : (
         <p className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
           {result.code
-            ? "AI can miss things. Go through the checklist too. Most rejections come from things like a demo login or your privacy answers."
-            : 'AI only reads text. Go through the checklist too. Most rejections come from things like a demo login or your privacy answers.'}
+            ? "AI can miss issues, so use the Checklist to review your privacy answers and any login details you give reviewers"
+            : 'This check only covers text. Use the Checklist to review your privacy answers and any login details you give reviewers.'}
         </p>
       )}
     </div>
@@ -177,7 +177,7 @@ function Entry({ entry }: { entry: ChatEntry }) {
   if (entry.kind === 'question') {
     return (
       <div className="flex flex-col items-end gap-1">
-        {entry.rejected && <span className="text-[11px] font-medium text-muted-foreground">The store&apos;s message</span>}
+        {entry.rejected && <span className="text-[11px] font-medium text-muted-foreground">Rejection message</span>}
         <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-sm leading-relaxed">{entry.text}</p>
       </div>
     );
@@ -192,8 +192,8 @@ function Entry({ entry }: { entry: ChatEntry }) {
         <div className="min-w-0 flex-1">
           <Answer text={entry.text} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {reply && <CopyButton text={reply} label="Copy the reply" className="h-7" />}
-            <CopyButton text={plain} label="Copy" className="h-6 border-0 px-2 text-muted-foreground shadow-none" />
+            {reply && <CopyButton text={reply} label="Copy reply" className="h-7" />}
+            <CopyButton text={plain} label="Copy full answer" className="h-6 border-0 px-2 text-muted-foreground shadow-none" />
             {entry.ai && <span className="text-[11px] text-muted-foreground">Written by {entry.ai}</span>}
           </div>
         </div>
@@ -267,7 +267,7 @@ function CheckForm({ onClose }: { onClose: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Check my app</p>
           <p className="text-xs text-muted-foreground">
-            AI checks your app against {ruleCount} rules for {view.stores.length === 2 ? 'the App Store and Google Play' : view.stores[0] === 'apple' ? 'the App Store' : 'Google Play'}.
+            AI will check your app against {ruleCount} rules for {view.stores.length === 2 ? 'the App Store and Google Play' : view.stores[0] === 'apple' ? 'the App Store' : 'Google Play'}
           </p>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose} aria-label="Close the check" title="Close">
@@ -275,7 +275,7 @@ function CheckForm({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
 
-      <p className="mb-2 text-xs font-medium">What does your app have?</p>
+      <p className="mb-2 text-xs font-medium">Which of these apply to your app?</p>
       <div className="mb-4 flex flex-wrap gap-1.5">
         {APP_TRAITS.map((trait) => {
           const on = traits.includes(trait.id);
@@ -297,27 +297,27 @@ function CheckForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <label className="mb-1.5 block text-xs font-medium" htmlFor="rules-check-about">
-        What does it do? <span className="font-normal text-muted-foreground">Optional</span>
+        What does your app do? <span className="font-normal text-muted-foreground">Optional</span>
       </label>
       <Textarea
         id="rules-check-about"
         value={about}
         onChange={(event) => setAbout(event.target.value)}
-        placeholder="For example: a habit tracker with a free plan and a paid one"
+        placeholder="My app helps people track habits and offers a paid plan for extra reminders"
         className="mb-4 min-h-[60px] font-sans text-sm"
         maxLength={2000}
       />
 
-      <p className="mb-2 text-xs font-medium">What the AI reads</p>
+      <p className="mb-2 text-xs font-medium">What should AI check?</p>
       <div className="mb-4 space-y-2">
         <label className={cn('flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm', artboards.length === 0 && 'opacity-60')}>
           <input type="checkbox" className="mt-1 accent-[hsl(var(--rules-accent))]" checked={useArtboards && artboards.length > 0} disabled={artboards.length === 0} onChange={(event) => setUseArtboards(event.target.checked)} />
           <span>
-            <span className="block">{artboards.length === 0 ? 'Your screenshots have no text to read' : `The text on ${boardsWithText} artboard${boardsWithText === 1 ? '' : 's'}${languages > 1 ? `, in ${languages} languages` : ''}`}</span>
+            <span className="block">{artboards.length === 0 ? 'No text found on your artboards' : `Text on ${boardsWithText} artboard${boardsWithText === 1 ? '' : 's'}${languages > 1 ? `, in ${languages} languages` : ''}`}</span>
             {project.name && <span className="block text-xs text-muted-foreground">From {project.name}</span>}
             {useArtboards && skipped.length > 0 && (
               <span className="mt-1 block text-xs text-[hsl(var(--rules-medium))]" data-testid="store-compliance-check-skipped">
-                That&apos;s more text than one check can read, so the AI skips{' '}
+                To stay within the text limit, AI will skip{' '}
                 {skipped.length <= 3 ? skipped.join('; ') : `${skipped.slice(0, 3).join('; ')} and ${skipped.length - 3} more`}
               </span>
             )}
@@ -328,7 +328,7 @@ function CheckForm({ onClose }: { onClose: () => void }) {
             <input type="checkbox" className="mt-1 accent-[hsl(var(--rules-accent))]" checked={useListing} onChange={(event) => setUseListing(event.target.checked)} />
             <span>
               <span className="block">Your store page{listingName ? ` for ${listingName}` : ''}</span>
-              <span className="block text-xs text-muted-foreground">As Growth last read it</span>
+              <span className="block text-xs text-muted-foreground">Latest version saved in Growth</span>
             </span>
           </label>
         ) : (
@@ -338,7 +338,7 @@ function CheckForm({ onClose }: { onClose: () => void }) {
             </label>
             <Textarea id="rules-check-pasted" value={pasted} onChange={(event) => setPasted(event.target.value)} className="min-h-[60px] font-sans text-sm" />
             {pasted.trim().length > MAX_PASTED && (
-              <p className="mt-1 text-xs text-[hsl(var(--rules-medium))]">The AI reads the first {MAX_PASTED.toLocaleString()} characters of this</p>
+              <p className="mt-1 text-xs text-[hsl(var(--rules-medium))]">AI can check only the first {MAX_PASTED.toLocaleString()} characters</p>
             )}
           </div>
         )}
@@ -354,7 +354,7 @@ function CheckForm({ onClose }: { onClose: () => void }) {
             <span className="min-w-0">
               <span className="block">Your app&apos;s code in {code.folder.name}</span>
               <span className={cn('block text-xs', code.reason ? 'text-[hsl(var(--rules-medium))]' : 'text-muted-foreground')}>
-                {code.reason ?? 'Claude Code reads it on this computer. This can take a few minutes.'}
+                {code.reason ?? 'Claude Code may take a few minutes to check the files on this computer'}
               </span>
               {code.block && <CheckAgain folder={code.folder} />}
             </span>
@@ -363,14 +363,14 @@ function CheckForm({ onClose }: { onClose: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-sm">
             <span className="min-w-0">
               <span className="block">Your app&apos;s code</span>
-              <span className="block text-xs text-muted-foreground">Add your app&apos;s folder and Claude Code checks the code too</span>
+              <span className="block text-xs text-muted-foreground">Choose a folder for Claude Code to check</span>
             </span>
             <CodeFolderControl state={code} addLabel="Add folder" />
           </div>
         )}
       </div>
 
-      <Gate reason={view.ai.reason ?? (running ? 'Wait for the answer that is on its way' : null)}>
+      <Gate reason={view.ai.reason ?? (running ? 'Wait for AI to finish or select Stop' : null)}>
         <Button className="w-full gap-1.5 sm:w-auto" onClick={run}>
           <SparklesIcon className="h-4 w-4" />
           Run the check
@@ -404,8 +404,8 @@ function RejectedForm({ onClose }: { onClose: () => void }) {
           <MessageSquareWarningIcon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">I got rejected</p>
-          <p className="text-xs text-muted-foreground">Paste the message Apple or Google sent you. The AI finds what's wrong, how to fix it, and writes a reply.</p>
+          <p className="text-sm font-semibold">My app was rejected</p>
+          <p className="text-xs text-muted-foreground">AI can explain why Apple or Google rejected your app, suggest a fix and draft a reply</p>
         </div>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose} aria-label="Close" title="Close">
           <XIcon className="h-4 w-4" />
@@ -415,18 +415,18 @@ function RejectedForm({ onClose }: { onClose: () => void }) {
         autoFocus
         value={message}
         onChange={(event) => setMessage(event.target.value)}
-        placeholder="Guideline 2.1 - Performance - App Completeness ..."
-        aria-label="The message from the store"
+        placeholder="Paste the rejection message from Apple or Google"
+        aria-label="Rejection message"
         className="mb-3 min-h-[120px] font-sans text-sm"
         maxLength={8000}
       />
       <div className="mb-3">
         <CodeFolderControl state={code} compact />
       </div>
-      <Gate reason={view.ai.reason ?? (running ? 'Wait for the answer that is on its way' : !message.trim() ? 'Paste the message first' : null)}>
+      <Gate reason={view.ai.reason ?? (running ? 'Wait for AI to finish or select Stop' : !message.trim() ? 'Paste the message first' : null)}>
         <Button className="gap-1.5" onClick={send}>
           <SparklesIcon className="h-4 w-4" />
-          Find the fix
+          Suggest a fix and draft a reply
         </Button>
       </Gate>
     </div>
@@ -434,16 +434,16 @@ function RejectedForm({ onClose }: { onClose: () => void }) {
 }
 
 const RUNNING_WORDS: Record<NonNullable<ReturnType<typeof useRulesChat>['running']>, string> = {
-  question: 'Looking through the rules',
-  rejection: 'Reading the message and finding the fix',
-  check: 'Reading your screenshots against the rules',
+  question: 'Checking the store rules',
+  rejection: 'Reviewing the rejection message',
+  check: 'Checking your app against the store rules',
 };
 
 /** The same, while Claude Code reads the code too, which takes longer. */
 const RUNNING_WITH_CODE: Record<NonNullable<ReturnType<typeof useRulesChat>['running']>, string> = {
-  question: 'Looking through the rules and your code',
-  rejection: 'Reading the message and your code',
-  check: 'Reading your screenshots and code. This can take a few minutes',
+  question: 'Checking the store rules and your code',
+  rejection: 'Checking the rejection message against your code',
+  check: 'Checking your app and its code may take a few minutes',
 };
 
 export function StoreComplianceAsk() {
@@ -474,7 +474,7 @@ export function StoreComplianceAsk() {
       code: code.readsCode ? code.folder : null,
     });
   };
-  const composerReason = view.ai.reason ?? (chat.running ? 'Wait for the answer that is on its way' : null);
+  const composerReason = view.ai.reason ?? (chat.running ? 'Wait for AI to finish or select Stop' : null);
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="store-compliance-ask">
@@ -492,13 +492,13 @@ export function StoreComplianceAsk() {
             </p>
           )}
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8" disabled={chat.entries.length === 0 && !mode} onClick={() => { newRulesChat(); setMode(null); }} title="Start a new conversation" aria-label="New chat">
+        <Button variant="ghost" size="icon" className="h-8 w-8" disabled={chat.entries.length === 0 && !mode} onClick={() => { newRulesChat(); setMode(null); }} title="Start a new chat" aria-label="New chat">
           <SquarePenIcon className="h-4 w-4" />
         </Button>
       </div>
       <div className="border-b px-4 py-2">
         <div className="mx-auto max-w-2xl">
-          <AiPicker value={aiChoice} onPick={(choice) => setGrowthSettings({ aiWriter: choice })} title="The AI for Store compliance and Growth, one choice for both" />
+          <AiPicker value={aiChoice} onPick={(choice) => setGrowthSettings({ aiWriter: choice })} title="Growth, SEO and Store compliance all use the AI you choose here" />
         </div>
       </div>
 
@@ -510,8 +510,8 @@ export function StoreComplianceAsk() {
                 <SparklesIcon className="h-7 w-7" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold tracking-tight">Will your app pass review?</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Ask about a rule, check your app, or get help after a rejection.</p>
+                <h2 className="text-lg font-semibold tracking-tight">Need help with your app review?</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Ask about a store rule or choose a task below</p>
               </div>
               <div className="grid w-full gap-3 sm:grid-cols-2">
                 <button
@@ -521,7 +521,7 @@ export function StoreComplianceAsk() {
                 >
                   <ClipboardCheckIcon className="h-5 w-5 text-[hsl(var(--rules-accent))]" />
                   <span className="text-sm font-semibold">Check my app</span>
-                  <span className="text-xs text-muted-foreground">AI reads your screenshots and store page and finds problems</span>
+                  <span className="text-xs text-muted-foreground">Check the text on your screenshots and store page for possible issues</span>
                 </button>
                 <button
                   type="button"
@@ -529,8 +529,8 @@ export function StoreComplianceAsk() {
                   className="group flex flex-col gap-1.5 rounded-2xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[hsl(var(--rules-high))]/40 hover:shadow-md"
                 >
                   <MessageSquareWarningIcon className="h-5 w-5 text-[hsl(var(--rules-high))]" />
-                  <span className="text-sm font-semibold">I got rejected</span>
-                  <span className="text-xs text-muted-foreground">Paste the message you got. Get the fix and a reply.</span>
+                  <span className="text-sm font-semibold">My app was rejected</span>
+                  <span className="text-xs text-muted-foreground">Paste the rejection message to see what to change and how to reply</span>
                 </button>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
@@ -569,7 +569,7 @@ export function StoreComplianceAsk() {
               Check my app
             </button>
             <button type="button" className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setMode('rejected')}>
-              I got rejected
+              My app was rejected
             </button>
           </div>
         )}

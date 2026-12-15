@@ -43,9 +43,9 @@ export interface CodeFolderState {
   block: FolderBlock | null;
 }
 
-const ONLY_CLAUDE = 'Only Claude Code can read code. Pick Claude Code above';
-const BLOCKED = 'macOS blocks this folder. Allow it in System Settings > Privacy & Security > Files & Folders';
-const ASKING = 'macOS is asking about this folder. Click Allow in its message';
+const ONLY_CLAUDE = 'Choose Claude Code above to include your code';
+const BLOCKED = 'Allow access to this folder in macOS System Settings > Privacy & Security > Files & Folders';
+const ASKING = 'Click Allow when macOS asks for access to this folder';
 
 export function useCodeFolderState(): CodeFolderState {
   const view = useRulesView();
@@ -60,7 +60,7 @@ export function useCodeFolderState(): CodeFolderState {
   const choice = settings.aiWriter && settings.aiWriter !== 'auto' ? settings.aiWriter : view.ai.inUse;
   const block = folder ? folderBlockOf(folder.path) : null;
   let reason: string | null = null;
-  if (!desktop) reason = 'Reading your code needs the desktop app';
+  if (!desktop) reason = 'Open the desktop app to include your code';
   else if (!claude) reason = choice === 'claude' || choice === null ? view.ai.reason ?? 'Looking for Claude Code' : ONLY_CLAUDE;
   else if (block) reason = block === 'refused' ? BLOCKED : ASKING;
   // Read on each render: the view renders again when a look at the CLIs ends.
@@ -98,9 +98,9 @@ export function CheckAgain({ folder }: { folder: CodeFolder }) {
 function AboutCode() {
   return (
     <InfoTip label="How Claude Code reads your code">
-      <p>Only the folder&apos;s location is sent. Claude Code opens the files it needs itself, the same way it does in your terminal.</p>
-      <p>It can&apos;t change your files or run anything. It can&apos;t open files with passwords or keys, like .env.</p>
-      <p>Reading code uses your Claude plan, and a check can take a few minutes.</p>
+      <p>This app shares only the folder location with Claude Code, which opens the files it needs</p>
+      <p>Claude Code can&apos;t edit or run your files, or open protected files like .env</p>
+      <p>Each check uses your Claude plan and can take a few minutes</p>
     </InfoTip>
   );
 }
@@ -157,7 +157,7 @@ export function CodeFolderControl({ state, compact = false, addLabel = "Add your
             {state.block && <CheckAgain folder={folder} />}
           </>
         ) : (
-          <Gate reason={state.reason ?? (state.busy ? 'Wait for the answer that is on its way' : null)}>
+          <Gate reason={state.reason ?? (state.busy ? 'Wait for AI to finish or select Stop' : null)}>
             <Button
               type="button"
               variant={compact ? 'ghost' : 'outline'}

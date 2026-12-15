@@ -77,7 +77,7 @@ const NAV: Array<{ label?: string; items: NavItem[] }> = [
     label: 'Before you submit',
     items: [
       { section: 'checklist', label: 'Checklist', icon: ListChecksIcon },
-      { section: 'readiness', label: 'Test like a reviewer', icon: ClipboardCheckIcon },
+      { section: 'readiness', label: 'Test your app', icon: ClipboardCheckIcon },
       { section: 'rules', label: 'Why apps get rejected', icon: ShieldAlertIcon },
       { section: 'deadlines', label: 'Deadlines', icon: CalendarClockIcon },
     ],
@@ -229,7 +229,7 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
             <h1 id="store-compliance-title" className="text-sm font-semibold leading-tight">
               Store compliance
             </h1>
-            <p className="truncate text-[11px] text-muted-foreground">Get your app approved on the App Store and Google Play</p>
+            <p className="truncate text-[11px] text-muted-foreground">Check your app against App Store and Google Play rules</p>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -295,7 +295,7 @@ export function StoreComplianceWorkspace({ active, readProject }: { active: bool
         onClose={() => setRuleId(null)}
         onAsk={(rule) => {
           setRuleId(null);
-          ask(`Explain "${ruleTitle(rule)}" [${rule.id}] for my app. What should I check, and how do I fix it?`);
+          ask(`What does "${ruleTitle(rule)}" [${rule.id}] mean for my app and what should I check or change?`);
         }}
       />
     </section>
@@ -343,7 +343,7 @@ function StorePicker({ stores, onChange }: { stores: ShipStore[]; onChange: (sto
     { id: 'google', label: 'Google Play', icon: PlayIcon },
   ];
   return (
-    <div role="group" aria-label="Stores your app is on" className="flex rounded-lg border bg-muted/30 p-0.5" title="Every list here shows only what applies to the stores you pick">
+    <div role="group" aria-label="Choose stores" className="flex rounded-lg border bg-muted/30 p-0.5" title="Show the checklist, rules and deadlines for the stores you select">
       {choices.map((choice) => {
         const on = stores.includes(choice.id);
         const Icon = choice.icon;
@@ -354,7 +354,7 @@ function StorePicker({ stores, onChange }: { stores: ShipStore[]; onChange: (sto
             aria-pressed={on}
             onClick={() => onChange(on ? stores.filter((store) => store !== choice.id) : [...stores, choice.id])}
             disabled={on && stores.length === 1}
-            title={on && stores.length === 1 ? 'Pick at least one store' : undefined}
+            title={on && stores.length === 1 ? 'Keep at least one store selected' : undefined}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors disabled:cursor-default',
               on ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
@@ -377,7 +377,7 @@ function SyncStatus() {
   let detail = state.head?.checkedAt ? `Checked for updates ${formatAgo(state.head.checkedAt)}` : 'Not checked yet';
   if (state.checking) {
     text = state.progress && state.progress.total > 0 ? `Downloading updates, ${state.progress.done} of ${state.progress.total}` : 'Checking for updates';
-    detail = 'Asking GitHub for the latest rules';
+    detail = 'Checking GitHub for rule changes';
   } else if (problem) {
     dot = 'bg-[hsl(var(--rules-medium))]';
     text = problem.kind === 'offline' ? 'Offline' : problem.kind === 'broken' ? "Couldn't use the update" : "Couldn't check for updates";
@@ -415,10 +415,10 @@ function FirstLoad() {
   const problem = state.head?.problem ?? null;
   if ((problem || state.checkedOnce) && !state.checking) {
     return (
-      <EmptyState icon={problem?.kind === 'offline' ? WifiOffIcon : ShieldAlertIcon} title="The rules haven't downloaded yet">
+      <EmptyState icon={problem?.kind === 'offline' ? WifiOffIcon : ShieldAlertIcon} title="Store rules are unavailable">
         <p className="max-w-sm text-sm text-muted-foreground" data-testid="store-compliance-problem">
           {/* No problem saved means the database itself failed, as it can when a browser keeps no site data. */}
-          {problem?.message ?? "The rules couldn't be saved on this computer. Try again."}
+          {problem?.message ?? "Allow this app to save data on your device, then try again"}
         </p>
         <Button size="sm" className="mt-1" onClick={() => void checkStoreCompliance({ force: true })}>
           Try again
@@ -431,8 +431,8 @@ function FirstLoad() {
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
         <Loader2Icon className="h-4 w-4 animate-spin" />
         {state.progress && state.progress.total > 0
-          ? `Downloading the latest rules from GitHub, ${state.progress.done} of ${state.progress.total} files`
-          : 'Downloading the latest rules from GitHub'}
+          ? `Downloading store rules, ${state.progress.done} of ${state.progress.total} files`
+          : 'Downloading store rules'}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         {[0, 1, 2].map((index) => (

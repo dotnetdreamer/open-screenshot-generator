@@ -10,7 +10,7 @@ import { test, expect } from '../fixtures/test';
 // playbook's shapes. On the desktop, Claude Code is answered with canned
 // prompts, as the Growth and Website specs do.
 
-const RULES_VIEW = 'Store compliance: avoid App Store and Google Play rejections';
+const RULES_VIEW = 'Store compliance checks for the App Store and Google Play';
 const OWNER_REPO = 'dotnetdreamer/app-store-compliance';
 
 /** abs_claude_detect for a Claude Code signed in on a Max plan. */
@@ -314,11 +314,11 @@ test.describe('Store compliance', () => {
     repo.requests.length = 0;
     view = await openRules(page);
     const news = view.getByTestId('store-compliance-news');
-    await expect(news).toContainText('New since your last visit: 1 rejection reason');
+    await expect(news).toContainText('Since your last visit · 1 rejection reason');
     expect(repo.downloads()).toEqual(['data/rejection-patterns.json']);
     await expect(section(view, /^Why apps get rejected/)).toContainText('1');
 
-    await news.getByRole('button', { name: 'See the new rules' }).click();
+    await news.getByRole('button', { name: 'View new rules' }).click();
     const library = view.getByTestId('store-compliance-library');
     await expect(library.locator('[data-rule]')).toHaveCount(1);
     await expect(library.locator('[data-rule="APPLE-4.3-COPY"]')).toContainText('New');
@@ -328,7 +328,7 @@ test.describe('Store compliance', () => {
     await page.keyboard.press('Escape');
 
     await section(view, 'Overview').click();
-    await view.getByRole('button', { name: 'Close the note about new rules' }).click();
+    await view.getByRole('button', { name: 'Dismiss update' }).click();
     await expect(view.getByTestId('store-compliance-news')).toHaveCount(0);
   });
 
@@ -407,7 +407,7 @@ test.describe('Store compliance', () => {
     await repo.install(page);
     await app.dismissStartDialog();
     const view = await openRules(page);
-    await expect(view.getByTestId('store-compliance-problem')).toContainText("Can't reach GitHub to get the rules");
+    await expect(view.getByTestId('store-compliance-problem')).toContainText("Check your internet connection and try downloading the rules again");
     repo.down = false;
     await view.getByRole('button', { name: 'Try again' }).click();
     await expect(view.getByTestId('store-compliance-overview')).toBeVisible({ timeout: 30_000 });
@@ -426,7 +426,7 @@ test.describe('Store compliance', () => {
     const box = checklist.locator('li', { hasText: 'Notes for Review explain every feature' });
     await box.hover();
     await box.getByRole('button', { name: "Doesn't apply" }).click();
-    await box.getByLabel("Why the box doesn't apply").fill('No login, so no notes needed');
+    await box.getByLabel("Why this item doesn't apply").fill('No login, so no notes needed');
     await box.getByRole('button', { name: 'Save' }).click();
     await expect(box).toContainText("Doesn't apply: No login, so no notes needed");
     await expect(checklist.getByTestId('store-compliance-checklist-count')).toHaveText('2 of 4');
@@ -434,13 +434,13 @@ test.describe('Store compliance', () => {
     const privacy = checklist.locator('li', { hasText: 'The privacy form matches what the app collects' });
     await expect(privacy).toContainText('Every app');
     await privacy.hover();
-    await expect(privacy.getByRole('button', { name: 'Ask AI about this box' })).toBeVisible();
+    await expect(privacy.getByRole('button', { name: 'Ask AI about this item' })).toBeVisible();
     await expect(privacy.getByRole('button', { name: "Doesn't apply" })).toHaveCount(0);
 
     // Only the App Store: the Google Play box goes, and the count with it.
-    await view.getByRole('group', { name: 'Stores your app is on' }).getByRole('button', { name: 'Google Play' }).click();
+    await view.getByRole('group', { name: 'Choose stores' }).getByRole('button', { name: 'Google Play' }).click();
     await expect(checklist.getByTestId('store-compliance-checklist-count')).toHaveText('2 of 3');
-    await expect(checklist).toContainText('1 box only for Google Play is hidden');
+    await expect(checklist).toContainText('1 Google Play item hidden');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await app.waitForBoot();
@@ -466,7 +466,7 @@ test.describe('Store compliance', () => {
     await expect(status).toContainText('Set up an AI first');
     // Only Claude Code reads code, and only the desktop app can start it.
     await expect(view.getByRole('button', { name: "Add your app's code folder" })).toBeDisabled();
-    await expect(view.locator('[data-gated-reason="Reading your code needs the desktop app"]')).toHaveCount(1);
+    await expect(view.locator('[data-gated-reason="Open the desktop app to include your code"]')).toHaveCount(1);
     // A key added in the AI panel is saved without telling anyone.
     await page.evaluate(() =>
       localStorage.setItem(
@@ -525,7 +525,7 @@ test.describe('Store compliance', () => {
     let view = await openRules(page);
     await expect(view.getByTestId('store-compliance-overview')).toBeVisible({ timeout: 30_000 });
     expect(repo.downloads()).toContain('templates/app-review-readiness.json');
-    await section(view, 'Test like a reviewer').click();
+    await section(view, 'Test your app').click();
     const screen = view.getByTestId('store-compliance-readiness');
     const count = screen.getByTestId('store-readiness-count');
     await expect(count).toHaveText('0 of 7');
@@ -535,8 +535,8 @@ test.describe('Store compliance', () => {
 
     await check('demo_account').getByRole('button', { name: 'Yes', exact: true }).click();
     await check('live_backend').getByRole('button', { name: 'No', exact: true }).click();
-    await expect(check('live_backend')).toContainText("Didn't work today. Fix this before you send your app");
-    await expect(screen.getByTestId('store-readiness-warnings')).toContainText("1 check didn't work");
+    await expect(check('live_backend')).toContainText("Failed today");
+    await expect(screen.getByTestId('store-readiness-warnings')).toContainText("1 check failed");
     await check('iap_reachable_by_reviewer').getByRole('button', { name: "Doesn't apply" }).click();
     await check('iap_reachable_by_reviewer').getByLabel("Why the check doesn't apply").fill('Nothing to buy in the app');
     await check('iap_reachable_by_reviewer').getByRole('button', { name: 'Save' }).click();
@@ -545,18 +545,18 @@ test.describe('Store compliance', () => {
     await expect(check('privacy_labels_match_runtime')).toContainText('Every app');
     await expect(check('privacy_labels_match_runtime').getByRole('button', { name: "Doesn't apply" })).toHaveCount(0);
     await expect(count).toHaveText('2 of 7');
-    await screen.getByLabel('Version you tried').fill('1.2 (14)');
-    await screen.getByLabel('Version you tried').press('Enter');
+    await screen.getByLabel('Version tested').fill('1.2 (14)');
+    await screen.getByLabel('Version tested').press('Enter');
 
     // The review notes check shows the playbook's template.
-    await check('review_notes').getByRole('button', { name: 'See what to write' }).click();
+    await check('review_notes').getByRole('button', { name: 'View review notes template' }).click();
     const sheet = page.getByTestId('store-review-notes');
     await expect(sheet.getByTestId('store-review-notes-text')).toContainText('1. SCREEN RECORDING');
     await expect(sheet).not.toContainText('Copy the block below');
     await page.keyboard.press('Escape');
 
     const file = screen.getByTestId('store-readiness-file');
-    await file.getByLabel("Also stop the upload while a check isn't done").click();
+    await file.getByLabel("Also block uploads if any checks are unanswered").click();
     if (isDesktop) {
       await file.getByRole('button', { name: 'Save the file' }).click();
       const [written] = await tauri.waitForFiles(1);
@@ -591,21 +591,21 @@ test.describe('Store compliance', () => {
     await app.waitForBoot();
     view = await openRules(page);
     await expect(view.getByTestId('store-compliance-overview')).toContainText('2 of 7');
-    await section(view, 'Test like a reviewer').click();
+    await section(view, 'Test your app').click();
     await expect(view.getByTestId('store-readiness-count')).toHaveText('2 of 7');
-    await expect(view.getByLabel('Version you tried')).toHaveValue('1.2 (14)');
-    await expect(view.getByLabel("Also stop the upload while a check isn't done")).toBeChecked();
+    await expect(view.getByLabel('Version tested')).toHaveValue('1.2 (14)');
+    await expect(view.getByLabel("Also block uploads if any checks are unanswered")).toBeChecked();
 
     // Forty days on, every answer asks to be tried again.
     await page.clock.install({ time: new Date(Date.now() + 40 * 86_400_000) });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await app.waitForBoot();
     view = await openRules(page);
-    await section(view, 'Test like a reviewer').click();
+    await section(view, 'Test your app').click();
     await expect(view.getByTestId('store-readiness-warnings')).toContainText('3 answers are more than 30 days old');
-    await expect(view.locator('[data-readiness-check="demo_account"]')).toContainText("Tried 40 days ago. Try it again on the version you're sending");
+    await expect(view.locator('[data-readiness-check="demo_account"]')).toContainText("Last tested 40 days ago");
     await view.locator('[data-readiness-check="demo_account"]').getByRole('button', { name: 'Yes', exact: true }).click();
-    await expect(view.locator('[data-readiness-check="demo_account"]')).toContainText('Worked today');
+    await expect(view.locator('[data-readiness-check="demo_account"]')).toContainText('Passed today');
     await expect(view.getByTestId('store-readiness-warnings')).toContainText('2 answers are more than 30 days old');
     await expect(view.getByTestId('store-readiness-count')).toHaveText('2 of 7');
     // A fresh answer clicked again is taken back.
@@ -657,7 +657,7 @@ test.describe('Store compliance', () => {
     await expect(card.getByTestId('store-deadline-date')).toHaveText(new RegExp(`^${shortMonth}\\s*2099$`));
     await card.locator('button[aria-expanded]').click();
     const value = (label: string) => card.locator('dl > div', { has: page.locator('dt', { hasText: label }) }).locator('dd');
-    await expect(value('Has to be done by')).toHaveText(month);
+    await expect(value('Required by')).toHaveText(month);
     await expect(value('Enforced from')).toHaveText(month);
     // The day it was announced is a real day.
     await expect(value('Takes effect')).toHaveText(announced);
@@ -669,10 +669,10 @@ test.describe('Store compliance', () => {
     const january = await page.evaluate(() => new Date(Date.UTC(2099, 0, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }));
     const seasonCard = view.locator('[data-deadline="SEASON"]');
     await seasonCard.locator('button[aria-expanded]').click();
-    await expect(seasonCard.locator('dl > div', { has: page.locator('dt', { hasText: 'Has to be done by' }) }).locator('dd')).toHaveText('Spring 2099');
+    await expect(seasonCard.locator('dl > div', { has: page.locator('dt', { hasText: 'Required by' }) }).locator('dd')).toHaveText('Spring 2099');
     const fromMonthCard = view.locator('[data-deadline="FROM-MONTH"]');
     await fromMonthCard.locator('button[aria-expanded]').click();
-    await expect(fromMonthCard.locator('dl > div', { has: page.locator('dt', { hasText: 'Has to be done by' }) }).locator('dd')).toHaveText(january);
+    await expect(fromMonthCard.locator('dl > div', { has: page.locator('dt', { hasText: 'Required by' }) }).locator('dd')).toHaveText(january);
   });
 
   test('boxes for one store, a corrected deadline, how old the rules are, and the guide on what a scan proves', async ({ page, app, browserName }) => {
@@ -715,15 +715,15 @@ test.describe('Store compliance', () => {
     const overview = view.getByTestId('store-compliance-overview');
     await expect(overview).toBeVisible({ timeout: 30_000 });
     // The newest source is 90 days old, past the playbook's 60.
-    await expect(overview.getByTestId('store-compliance-stale')).toContainText("The playbook hasn't checked Apple's and Google's pages for 90 days.");
+    await expect(overview.getByTestId('store-compliance-stale')).toContainText("The most recent deadline check was 90 days ago.");
 
     await section(view, 'Checklist').click();
     const boxes = view.getByTestId('store-compliance-checklist');
     await expect(boxes.locator('li', { hasText: 'A custom screen before a permission alert' })).toHaveCount(1);
-    await view.getByRole('group', { name: 'Stores your app is on' }).getByRole('button', { name: 'App Store' }).click();
+    await view.getByRole('group', { name: 'Choose stores' }).getByRole('button', { name: 'App Store' }).click();
     await expect(boxes.locator('li', { hasText: 'A custom screen before a permission alert' })).toHaveCount(0);
     await expect(boxes.locator('li', { hasText: 'A screen that explains a permission' })).toHaveCount(1);
-    await view.getByRole('group', { name: 'Stores your app is on' }).getByRole('button', { name: 'App Store' }).click();
+    await view.getByRole('group', { name: 'Choose stores' }).getByRole('button', { name: 'App Store' }).click();
     await boxes.getByTestId('store-checklist-readiness').click();
     await expect(view.getByTestId('store-compliance-readiness')).toBeVisible();
 
@@ -752,11 +752,11 @@ test.describe('Store compliance', () => {
     await app.waitForBoot();
     view = await openRules(page);
     const news = view.getByTestId('store-compliance-news');
-    await expect(news).toContainText('New since your last visit: 1 change to deadlines');
+    await expect(news).toContainText('Since your last visit · 1 change to deadlines');
     await expect(view.getByTestId('store-compliance-stale')).toHaveCount(0);
-    await expect(view.getByTestId('store-compliance-freshness')).toContainText("The playbook last checked Apple's, Google's and the laws' own pages on");
-    await expect(view.getByTestId('store-compliance-freshness')).toContainText("1 of 2 deadlines hasn't been checked again for more than 60 days");
-    await news.getByRole('button', { name: 'See the deadlines' }).click();
+    await expect(view.getByTestId('store-compliance-freshness')).toContainText("Last deadline check on");
+    await expect(view.getByTestId('store-compliance-freshness')).toContainText("1 of 2 deadlines hasn't been checked in over 60 days");
+    await news.getByRole('button', { name: 'View deadlines' }).click();
     await expect(view.locator('[data-deadline="FAR-AHEAD"]').getByTestId('store-deadline-changed')).toBeVisible();
   });
 
@@ -785,12 +785,12 @@ test.describe('Store compliance', () => {
       await expect(view.getByTestId('store-compliance-ai-status')).toContainText('Using Claude Code');
       await view.getByRole('button', { name: /^Check my app/ }).first().click();
       const form = view.getByTestId('store-compliance-check-form');
-      await expect(form).toContainText('The text on 1 artboard');
-      await form.getByRole('button', { name: 'People sign in' }).click();
+      await expect(form).toContainText('Text on 1 artboard');
+      await form.getByRole('button', { name: 'User accounts' }).click();
       await form.getByRole('button', { name: 'Run the check' }).click();
 
       const result = view.getByTestId('store-compliance-check-result');
-      await expect(result).toContainText('1 thing to look at');
+      await expect(result).toContainText('1 issue to review');
       await expect(result.locator('[data-finding]')).toHaveCount(1);
       await expect(result).toContainText('Placeholder text on a screenshot');
       await expect(result).toContainText('"New Text"');
@@ -846,7 +846,7 @@ test.describe('Store compliance', () => {
       await form.getByRole('button', { name: 'Run the check' }).click();
 
       const result = view.getByTestId('store-compliance-check-result');
-      await expect(result).toContainText('1 thing to look at');
+      await expect(result).toContainText('1 issue to review');
       await expect(result).toContainText('and the code in marbly');
       await expect(result).toContainText('ios/Runner/Main.storyboard, line 42');
       await expect(result).toContainText('text="Lorem ipsum"');
@@ -891,7 +891,7 @@ test.describe('Store compliance', () => {
       await section(view, 'Ask AI').click();
       await expect(view.getByTestId('store-compliance-ai-status')).toContainText('Using Claude Code');
       const reason = view.getByTestId('store-compliance-code-folder-reason');
-      const blocked = 'macOS blocks this folder. Allow it in System Settings > Privacy & Security > Files & Folders';
+      const blocked = 'Allow access to this folder in macOS System Settings > Privacy & Security > Files & Folders';
       const lastPrompt = async () => {
         const calls = await tauri.callsTo('abs_claude_prompt');
         return calls[calls.length - 1].args as { prompt: string; folders: string[] | null };
@@ -949,7 +949,7 @@ test.describe('Store compliance', () => {
       // Still asking: the folder says what to click, and Check again looks once more.
       await tauri.setResponse('abs_claude_folder_access', 'asking');
       await view.getByRole('button', { name: 'Check again' }).first().click();
-      await expect(view.getByTestId('store-compliance-code-folder-reason')).toHaveText('macOS is asking about this folder. Click Allow in its message');
+      await expect(view.getByTestId('store-compliance-code-folder-reason')).toHaveText('Click Allow when macOS asks for access to this folder');
       await tauri.setResponse('abs_claude_folder_access', 'open');
       await view.getByRole('button', { name: 'Check again' }).first().click();
       await expect(view.getByText('Claude Code can read this folder')).toBeVisible();

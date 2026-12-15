@@ -96,7 +96,7 @@ function CheckCard({
       onAnswer(next);
     }
   };
-  const again = (next: ReadinessValue) => (value === next && old ? 'Give the same answer for today' : undefined);
+  const again = (next: ReadinessValue) => (value === next && old ? 'Confirm this answer again today' : undefined);
   return (
     <li
       className={cn(
@@ -139,14 +139,14 @@ function CheckCard({
               )}
             </div>
             {!check.naAllowed && (
-              <span className="inline-flex rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground" title="Every app has privacy answers, so this one always applies">
+              <span className="inline-flex rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground" title="Every app needs privacy answers">
                 Every app
               </span>
             )}
             {onNotes && (
               <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-xs" onClick={onNotes}>
                 <FileTextIcon className="h-3.5 w-3.5" />
-                See what to write
+                View review notes template
               </Button>
             )}
           </div>
@@ -165,7 +165,7 @@ function CheckCard({
                 autoFocus
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder={check.naExample ? `Why doesn't it apply? For example: ${check.naExample}` : "Why doesn't it apply?"}
+                placeholder={check.naExample ? `For example, ${check.naExample}` : "Why doesn't it apply?"}
                 aria-label="Why the check doesn't apply"
                 className="h-8 min-w-[240px] flex-1 text-xs"
                 maxLength={200}
@@ -183,14 +183,14 @@ function CheckCard({
               {value === 'na' ? (
                 <>
                   <span className="font-medium text-foreground">Doesn&apos;t apply:</span> {mark.note}
-                  {old && <span className="block">Said {whenTried(mark.at, today)}. Check it still doesn&apos;t apply to the version you&apos;re sending</span>}
+                  {old && <span className="block">Check whether the reason you gave {whenTried(mark.at, today)} still applies</span>}
                 </>
               ) : old ? (
-                `Tried ${whenTried(mark.at, today)}. Try it again on the version you're sending`
+                `Last tested ${whenTried(mark.at, today)}`
               ) : value === 'fail' ? (
-                `Didn't work ${whenTried(mark.at, today)}. Fix this before you send your app`
+                `Failed ${whenTried(mark.at, today)}`
               ) : (
-                `Worked ${whenTried(mark.at, today)}`
+                `Passed ${whenTried(mark.at, today)}`
               )}
             </p>
           )}
@@ -219,13 +219,13 @@ function ReviewNotesSheet({ open, source, onClose }: { open: boolean; source: st
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid="store-review-notes">
         <SheetHeader className="space-y-1 border-b p-5 pr-12 text-left">
-          <SheetTitle className="text-lg leading-snug">What to write in your review notes</SheetTitle>
+          <SheetTitle className="text-lg leading-snug">Review notes template</SheetTitle>
           <SheetDescription className="text-xs">
-            Paste the notes into App Review Information in App Store Connect, then fill in each part
+            In App Store Connect, paste this template into App Review Information and fill in each section
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-wrap gap-2 border-b px-5 py-3">
-          <CopyButton text={notes} label="Copy the notes" />
+          <CopyButton text={notes} label="Copy template" />
         </div>
         <div className="space-y-4 p-5 text-sm">
           <pre className="whitespace-pre-wrap break-words rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground" data-testid="store-review-notes-text">
@@ -249,10 +249,10 @@ function FileCard({ record, checks, today, onEnforce }: { record: ReadinessRecor
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h2 id="store-readiness-file-title" className="text-sm font-semibold">
-            For your AI coding tool
+            Save answers for your AI coding tool
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Using Claude Code, Codex or another AI tool with the playbook&apos;s guard? Put these answers in your app&apos;s code folder, and the guard stops an upload while one says No.
+            If your AI coding tool checks this file before uploading your app, save it in your app&apos;s folder. Any No answer will block the upload.
           </p>
         </div>
         <button
@@ -260,8 +260,8 @@ function FileCard({ record, checks, today, onEnforce }: { record: ReadinessRecor
           className="rounded p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground"
           onClick={() => setInfo((value) => !value)}
           aria-expanded={info}
-          aria-label="More about the file"
-          title="More about the file"
+          aria-label="How to use this file"
+          title="How to use this file"
         >
           <InfoIcon className="h-4 w-4" />
         </button>
@@ -269,18 +269,18 @@ function FileCard({ record, checks, today, onEnforce }: { record: ReadinessRecor
       {info && (
         <div className="mt-3 space-y-1.5 rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground" data-testid="store-readiness-file-info">
           <p>
-            The file is called <code className="rounded bg-background px-1 font-mono text-[11px] text-foreground">{READINESS_FILE_NAME}</code>, with a dot at the start. It goes in the folder you point the guard at.
+            Save the file as <code className="rounded bg-background px-1 font-mono text-[11px] text-foreground">{READINESS_FILE_NAME}</code> in your app&apos;s folder. Keep the dot at the start of the name.
           </p>
-          {!desktop && <p>A download loses the dot, so add it back. Or copy the text, paste it to your AI tool and ask it to save the file in your app&apos;s folder.</p>}
-          <p>The guard counts the answers as old once the oldest is more than {READINESS_MAX_AGE} days old.</p>
+          {!desktop && <p>Add the dot back after downloading the file. You can also copy the contents into your AI tool and ask it to save the file in your app&apos;s folder.</p>}
+          <p>The tool treats the whole file as outdated if any answer is more than {READINESS_MAX_AGE} days old</p>
         </div>
       )}
       <label className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-        <Switch checked={record.enforce} onCheckedChange={onEnforce} aria-label="Also stop the upload while a check isn't done" />
-        Also stop the upload while a check isn&apos;t done
+        <Switch checked={record.enforce} onCheckedChange={onEnforce} aria-label="Also block uploads if any checks are unanswered" />
+        Also block uploads if any checks are unanswered
       </label>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className={cn('inline-flex', !answered && 'cursor-not-allowed')} title={answered ? undefined : 'Answer a check first'}>
+        <span className={cn('inline-flex', !answered && 'cursor-not-allowed')} title={answered ? undefined : 'Answer at least one question first'}>
           <Button
             size="sm"
             className="h-8 gap-1.5"
@@ -302,7 +302,7 @@ function FileCard({ record, checks, today, onEnforce }: { record: ReadinessRecor
         {answered ? (
           <CopyButton text={text} label="Copy the file" className="h-8" />
         ) : (
-          <span className="inline-flex cursor-not-allowed" title="Answer a check first">
+          <span className="inline-flex cursor-not-allowed" title="Answer at least one question first">
             <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" disabled>
               <ClipboardCopyIcon className="h-3.5 w-3.5" />
               Copy the file
@@ -345,14 +345,14 @@ export function StoreComplianceReadiness() {
       <div className="rounded-2xl border bg-card p-5">
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold">Test your app like a reviewer</h2>
+            <h2 className="text-base font-semibold">Test your app</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Apple and Google try these on the version you send. Try them yourself first{project.name ? (
+              Run these checks on the version you plan to submit{project.name ? (
                 <>
-                  , then say how it went for <span className="font-medium text-foreground">{project.name}</span>
+                  , then record the results for <span className="font-medium text-foreground">{project.name}</span>
                 </>
               ) : (
-                ', then say how it went'
+                ', then record the results'
               )}
             </p>
           </div>
@@ -372,21 +372,21 @@ export function StoreComplianceReadiness() {
           <ul className="mt-3 space-y-1 text-xs" data-testid="store-readiness-warnings">
             {summary.failed > 0 && (
               <li className="font-medium text-[hsl(var(--rules-critical))]">
-                {summary.failed === 1 ? "1 check didn't work. Fix it before you send your app" : `${summary.failed} checks didn't work. Fix them before you send your app`}
+                {summary.failed === 1 ? "1 check failed and needs a fix before you submit" : `${summary.failed} checks failed and need fixes before you submit`}
               </li>
             )}
             {summary.old > 0 && (
               <li className="font-medium text-[hsl(var(--rules-high))]">
                 {summary.old === 1
-                  ? `1 answer is more than ${READINESS_MAX_AGE} days old. Try it again on the version you're sending`
-                  : `${summary.old} answers are more than ${READINESS_MAX_AGE} days old. Try them again on the version you're sending`}
+                  ? `1 answer is more than ${READINESS_MAX_AGE} days old, so repeat the check on the version you plan to submit`
+                  : `${summary.old} answers are more than ${READINESS_MAX_AGE} days old, so repeat those checks on the version you plan to submit`}
               </li>
             )}
           </ul>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
           <label className="flex items-center gap-2">
-            Version you tried
+            Version tested
             <Input
               value={build ?? record.build}
               onChange={(event) => setBuild(event.target.value)}
@@ -395,7 +395,7 @@ export function StoreComplianceReadiness() {
                 if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
               }}
               placeholder="1.2 (14)"
-              aria-label="Version you tried"
+              aria-label="Version tested"
               maxLength={80}
               disabled={!loaded}
               className="h-7 w-32 text-xs"
@@ -404,7 +404,7 @@ export function StoreComplianceReadiness() {
           <span className="ml-auto flex items-center gap-2">
             {confirmReset ? (
               <>
-                <span className="text-foreground">Clear every answer?</span>
+                <span className="text-foreground">Clear all answers and the version number?</span>
                 <Button
                   size="sm"
                   variant="destructive"
@@ -415,10 +415,10 @@ export function StoreComplianceReadiness() {
                     setConfirmReset(false);
                   }}
                 >
-                  Clear them
+                  Clear all
                 </Button>
                 <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setConfirmReset(false)}>
-                  Keep them
+                  Cancel
                 </Button>
               </>
             ) : (
@@ -428,7 +428,7 @@ export function StoreComplianceReadiness() {
                 className="h-7 gap-1.5 text-xs"
                 disabled={Object.keys(record.marks).length === 0 && !record.build}
                 onClick={() => setConfirmReset(true)}
-                title="Clear every answer, for your next version"
+                title="Clear all answers and the version number"
               >
                 <RotateCcwIcon className="h-3.5 w-3.5" />
                 Start over
@@ -439,7 +439,7 @@ export function StoreComplianceReadiness() {
       </div>
 
       {loaded && (
-        <ul className="space-y-2" aria-label="The checks a reviewer makes">
+        <ul className="space-y-2" aria-label="Checks before you submit">
           {checks.map((check) => (
             <CheckCard
               key={check.key}

@@ -486,7 +486,7 @@ test('an export whose language the person switches away and back while it captur
   expect(said).toMatch(/Another project or language came onto the canvas while this was exporting, so it stopped/);
 });
 
-for (const view of ['Store compliance: avoid App Store and Google Play rejections', 'Remove background: cut people and products out of photos'] as const) {
+for (const view of ['Store compliance checks for the App Store and Google Play', 'Remove background: cut people and products out of photos'] as const) {
   test(`an agent's export with ${view.split(':')[0]} in front comes out as the artboard, not blank`, async ({ app, page, tauri, isDesktop }) => {
     test.skip(!isDesktop, 'the agent bridge is the desktop app');
     // Store compliance asks GitHub for its rules once opened; nothing here reaches the network.

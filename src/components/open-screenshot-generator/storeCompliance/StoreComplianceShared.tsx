@@ -314,14 +314,14 @@ export function RuleSheet({ rule, isNew, onClose, onAsk }: { rule: RejectionRule
             <div className="flex-1 space-y-5 p-5 text-sm">
               <section>
                 <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">The problem</h3>
-                <PlainText className="leading-relaxed" text={ruleProblem(rule) || 'The playbook gives no detail for this rule.'} />
+                <PlainText className="leading-relaxed" text={ruleProblem(rule) || 'No details are available for this rule'} />
               </section>
               <section className="rounded-xl border border-[hsl(var(--rules-accent))]/25 bg-[hsl(var(--rules-accent))]/5 p-4">
                 <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[hsl(var(--rules-accent))]">
                   <CheckIcon className="h-3.5 w-3.5" />
                   How to fix it
                 </h3>
-                <PlainText className="leading-relaxed" text={ruleFix(rule) || 'The playbook gives no fix for this rule yet.'} />
+                <PlainText className="leading-relaxed" text={ruleFix(rule) || 'No fix is listed for this rule yet'} />
               </section>
               {(rule.plain || rule.signals.length > 0 || rule.counterSignals.length > 0 || rule.recipe) && (
                 <section>
@@ -337,7 +337,7 @@ export function RuleSheet({ rule, isNew, onClose, onAsk }: { rule: RejectionRule
                   )}
                   {rule.signals.length > 0 && (
                     <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
-                      Look for these in the code:{' '}
+                      Search the code for{' '}
                       {rule.signals.map((word) => (
                         <code key={word} className="mx-0.5 rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                           {word}
@@ -347,7 +347,7 @@ export function RuleSheet({ rule, isNew, onClose, onAsk }: { rule: RejectionRule
                   )}
                   {rule.counterSignals.length > 0 && (
                     <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
-                      These show it&apos;s fixed:{' '}
+                      Signs the issue may be fixed ·{' '}
                       {rule.counterSignals.map((word) => (
                         <code key={word} className="mx-0.5 rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
                           {word}
@@ -358,7 +358,7 @@ export function RuleSheet({ rule, isNew, onClose, onAsk }: { rule: RejectionRule
                   {rule.recipe && (
                     <div className="mt-2">
                       <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border bg-muted/60 p-3 font-mono text-[11px] leading-relaxed text-foreground">{rule.recipe}</pre>
-                      <CopyButton text={rule.recipe} label="Copy the search command" className="mt-2" />
+                      <CopyButton text={rule.recipe} label="Copy search command" className="mt-2" />
                     </div>
                   )}
                 </section>
@@ -371,7 +371,7 @@ export function RuleSheet({ rule, isNew, onClose, onAsk }: { rule: RejectionRule
               </Button>
               <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void openExternal(filePageUrl('data/rejection-patterns.json'))}>
                 <ExternalLinkIcon className="h-3.5 w-3.5" />
-                Open on GitHub
+                View source on GitHub
               </Button>
             </div>
           </>
