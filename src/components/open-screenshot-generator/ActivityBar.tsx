@@ -21,10 +21,15 @@
 // keeps Accounts and Manage. Those are `actions`: buttons with no view.
 //
 // The buttons at the top go in the order the user drags them into (the foot
-// stays put), kept with the rest of the layout in workspaceLayout.ts. A mouse
-// drags a button up or down; a finger holds one for its menu, which also opens
-// on a right click; the keyboard moves the focused button with Alt and the
-// up and down arrows. A view's menu also sets the size of its side panel.
+// stays put), kept with the rest of the layout in workspaceLayout.ts. Six dots
+// beside a button's icon say that it moves: on the button under the mouse, and
+// all the time on the open view's button, so a touch screen shows them too. A
+// mouse drags a button by any part of it, a finger only by the dots of the
+// open view's button. Anywhere else a finger scrolls the bar or, held still,
+// opens the button's menu, as a right click does, and that menu moves the
+// button too (Discover has no view, so a finger moves it only there). The
+// keyboard moves the focused button with Alt and the up and down arrows. A
+// view's menu also sets the size of its side panel.
 //
 // While the side panel of the view on screen is hidden, that view's button has
 // a round arrow on its edge, all the time, so a touch screen can reach it too.
@@ -58,6 +63,7 @@ import {
 import {
   BAR_DIVIDER,
   PANEL_SPECS,
+  dragInOrder,
   getBarOrder,
   isDefaultBarOrder,
   isPanelView,
@@ -126,8 +132,11 @@ export interface ActivityAction {
 // font, and 65 in bold, as the open view's name is drawn. That stays centered,
 // within the bar's 4px margin.
 export const BAR_BUTTON =
-  'relative flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring';
-const IDLE = 'text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground';
+  'group/bar relative flex w-16 shrink-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring';
+// Only with a pointer that can hover. iOS keeps this look where it was last
+// tapped, and once that button is dragged away another one stands there.
+const IDLE =
+  'text-sidebar-foreground/65 [@media(any-hover:hover)]:hover:bg-sidebar-accent [@media(any-hover:hover)]:hover:text-sidebar-foreground';
 
 /** The icon over its name. One slot size for every icon, the account's picture too, so the names line up. */
 export function BarFace({ icon, name, selected = false, badge }: { icon: React.ReactNode; name: string; selected?: boolean; badge?: React.ReactNode }) {
@@ -142,13 +151,68 @@ export function BarFace({ icon, name, selected = false, badge }: { icon: React.R
   );
 }
 
-function ViewButton({ activity, selected, count, onSelect }: { activity: Activity; selected: boolean; count: number; onSelect: (id: ActivityId) => void }) {
+/** The keys that move a button, for a screen reader, since the dots say nothing to one. */
+const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
+
+/**
+ * The six dots that say a button can be dragged. They come out on the button
+ * under the mouse, and stay out on the open view's button (`selected`), as a
+ * touch screen has no pointer to bring them out with. They are drawn larger on
+ * one. A finger drags only by the ones that stay out (startPress), so the
+ * browser must not scroll the bar from there. Their box ends where the icon
+ * and the name begin: there, a finger scrolls the bar or opens the menu. A tap
+ * on the dots is a tap on the button.
+ *
+ * They come out with the button's hover and have no hover or pressed style of
+ * their own. Chromium moves a finger's press to the innermost thing near it
+ * that has one, so a press on the icon would land here.
+ */
+function BarGrip({ selected = false, lifted }: { selected?: boolean; lifted: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-bar-grip={selected ? 'always' : 'hover'}
+      title="Drag to change the order"
+      className={cn(
+        'absolute -left-1 top-0 h-8 w-[26px] transition-opacity duration-150 motion-reduce:transition-none',
+        selected || lifted ? 'opacity-100' : 'opacity-0 [@media(any-hover:hover)]:group-hover/bar:opacity-100',
+        selected && 'touch-none',
+        lifted ? 'cursor-grabbing text-primary' : 'cursor-grab'
+      )}
+    >
+      {/* Level with the icon, halfway between it and the edge of the bar. */}
+      <svg
+        viewBox="0 0 6 10"
+        fill="currentColor"
+        className="absolute left-[13px] top-[18px] h-3 w-[7.2px] -translate-x-1/2 -translate-y-1/2 [@media(any-pointer:coarse)]:h-[15px] [@media(any-pointer:coarse)]:w-[9px]"
+      >
+        {[1, 5].map((x) => [1, 5, 9].map((y) => <circle key={`${x} ${y}`} cx={x} cy={y} r={1} />))}
+      </svg>
+    </span>
+  );
+}
+
+function ViewButton({
+  activity,
+  selected,
+  count,
+  lifted,
+  onSelect,
+}: {
+  activity: Activity;
+  selected: boolean;
+  count: number;
+  /** Being dragged. */
+  lifted: boolean;
+  onSelect: (id: ActivityId) => void;
+}) {
   const Icon = activity.icon;
   return (
     <button
       type="button"
       title={activity.label}
       aria-label={activity.label}
+      aria-keyshortcuts={MOVE_KEYS}
       aria-current={selected ? 'page' : undefined}
       onClick={() => onSelect(activity.id)}
       className={cn(BAR_BUTTON, selected ? 'text-sidebar-foreground' : IDLE)}
@@ -171,16 +235,20 @@ function ViewButton({ activity, selected, count, onSelect }: { activity: Activit
           )
         }
       />
+      <BarGrip selected={selected} lifted={lifted} />
     </button>
   );
 }
 
-function ActionButton({ action }: { action: ActivityAction }) {
+/** `lifted` is for a button that moves. The ones at the foot stay put, so they go without it and have no dots. */
+function ActionButton({ action, lifted }: { action: ActivityAction; lifted?: boolean }) {
+  const moves = lifted !== undefined;
   return (
     <button
       type="button"
       title={action.alert ?? action.title ?? action.label}
       aria-label={action.label}
+      aria-keyshortcuts={moves ? MOVE_KEYS : undefined}
       onClick={action.onClick}
       className={cn(BAR_BUTTON, IDLE)}
     >
@@ -197,6 +265,7 @@ function ActionButton({ action }: { action: ActivityAction }) {
           )
         }
       />
+      {moves && <BarGrip lifted={lifted} />}
     </button>
   );
 }
@@ -207,8 +276,24 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
 /** A slot in the bar's top list: a button, or the line between the views and the places under them. */
 type Slot = { key: string; kind: 'view'; activity: Activity } | { key: string; kind: 'action'; action: ActivityAction } | { key: string; kind: 'divider' };
 
+/**
+ * Nothing in the bar can be selected, or a finger resting on the dots would
+ * select a button's name and bring up the iOS Copy bar. Safari and the apps on
+ * Apple devices know this property only by the name with the prefix, which
+ * `select-none` leaves out. The other browsers take that name too.
+ */
+const NO_SELECTION = '[-webkit-user-select:none]';
+
 /** How far the pointer moves before a press on a button becomes a drag. */
 const DRAG_START_PX = 5;
+/** The same for a finger, which slips a little in an ordinary tap. */
+const TOUCH_DRAG_START_PX = 8;
+/**
+ * How long after a finger's drag a click still belongs to it. iOS takes a
+ * short drag for a tap as well and sends its click late, up to 120ms after the
+ * finger lifted in the Simulator.
+ */
+const LATE_CLICK_MS = 400;
 /** A finger held this long on a button opens its menu. */
 const LONG_PRESS_MS = 500;
 /** The space between two buttons (gap-0.5). */
@@ -216,10 +301,12 @@ const GAP_PX = 2;
 
 interface Reorder {
   key: string;
+  /** The button's slot, which has the pointer while it is dragged. */
+  target: HTMLElement;
   pointerId: number;
   startY: number;
   active: boolean;
-  /** Each slot's place when the drag began, in the order drawn. */
+  /** Where each slot rests, in the order drawn when the drag began. */
   slots: Array<{ key: string; top: number; height: number }>;
   index: number;
 }
@@ -312,14 +399,18 @@ export function ActivityBar({
     commitMove(key, drawn, to);
   };
 
-  // --- moving buttons with a mouse --------------------------------------------
+  // --- moving buttons with a mouse or a finger --------------------------------
 
   /** The button being dragged: where it started among the slots, how far it has gone, where it would land, and how far the others step aside. */
   const [reorder, setReorder] = useState<{ key: string; from: number; dy: number; target: number; shift: number } | null>(null);
   const pressRef = useRef<Reorder | null>(null);
+  /** Whether a finger is on the dots of the open view's button, or was a moment ago. */
+  const fingerOnDots = useRef(false);
   const suppressClick = useRef(false);
+  /** The wait until a press is over for good (finish). */
+  const clickWait = useRef<number | undefined>(undefined);
   const flipFrom = useRef<Map<string, number> | null>(null);
-  const endPress = useRef<((forgetClick?: boolean) => void) | null>(null);
+  const endPress = useRef<(() => void) | null>(null);
 
   const slotElements = () =>
     Array.from(listRef.current?.querySelectorAll<HTMLElement>(':scope > [data-bar-slot]') ?? []);
@@ -354,62 +445,61 @@ export function ActivityBar({
     return () => window.clearTimeout(done);
   }, [order, reorder]);
 
-  /** A dragged button stays between the first slot and the last. */
-  const clampDrag = (press: Reorder, dy: number) => {
-    const first = press.slots[0];
-    const last = press.slots[press.slots.length - 1];
-    const dragged = press.slots[press.index];
-    return Math.max(first.top - dragged.top, Math.min(last.top + last.height - dragged.top - dragged.height, dy));
-  };
-
-  const targetFor = (press: Reorder, dy: number) => {
-    const dragged = press.slots[press.index];
-    const center = dragged.top + dragged.height / 2 + dy;
-    let target = 0;
-    press.slots.forEach((slot, index) => {
-      if (index !== press.index && slot.top + slot.height / 2 < center) target += 1;
-    });
-    return target;
-  };
-
   const startPress = (event: React.PointerEvent<HTMLDivElement>, key: string) => {
+    // A second finger on the bar, such as the thumb that holds an iPad, leaves
+    // a drag alone. The same pointer down again means the page never heard the
+    // drag end, so that one ends here.
+    const dragged = pressRef.current;
+    if (dragged?.active && dragged.pointerId !== event.pointerId && dragged.target.hasPointerCapture(dragged.pointerId)) return;
+    const touch = event.pointerType === 'touch';
+    fingerOnDots.current = touch && event.target instanceof Element && event.target.closest('[data-bar-grip="always"]') !== null;
     if (event.button !== 0) return;
-    endPress.current?.(true);
+    endPress.current?.();
+    window.clearTimeout(clickWait.current);
     suppressClick.current = false;
-    const press: Reorder = { key, pointerId: event.pointerId, startY: event.clientY, active: false, slots: [], index: -1 };
-    pressRef.current = press;
     const target = event.currentTarget;
+    const press: Reorder = { key, target, pointerId: event.pointerId, startY: event.clientY, active: false, slots: [], index: -1 };
+    pressRef.current = press;
     const startX = event.clientX;
     let longPress: number | undefined;
-    if (event.pointerType === 'touch') {
-      // A finger gets the button's menu instead of a drag: the bar scrolls
-      // under a finger when the window is short.
+    // Off the dots, a finger gets the button's menu instead of a drag: the bar
+    // scrolls under it when the window is short.
+    const holds = touch && !fingerOnDots.current;
+    let menuOpened = false;
+    if (holds) {
       longPress = window.setTimeout(() => {
-        // The finger is still down: its click comes after the menu opens,
-        // and is not a click on the button.
+        // The finger is still down. A click that comes as it lifts is not one
+        // on the button, so this press goes on until then.
+        menuOpened = true;
         suppressClick.current = true;
-        openMenu(key, startX, press.startY);
-        finish(false);
+        openMenu(key, startX, press.startY, true);
       }, LONG_PRESS_MS);
     }
 
+    /** The drag with the pointer at this height, or null while it has not gone far enough to be one. */
+    const dragAt = (clientY: number) => {
+      const dy = clientY - press.startY;
+      if (!press.active) {
+        if (Math.abs(dy) < (touch ? TOUCH_DRAG_START_PX : DRAG_START_PX)) return null;
+        // Not where they are drawn: one let go a moment ago may still be gliding home.
+        press.slots = slotElements().map((element) => ({ key: element.dataset.barSlot ?? '', top: element.offsetTop, height: element.offsetHeight }));
+        press.index = press.slots.findIndex((slot) => slot.key === key);
+        if (press.index === -1) return null;
+        press.active = true;
+      }
+      return dragInOrder(press.slots, press.index, dy);
+    };
+
     const move = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== press.pointerId) return;
-      const dy = moveEvent.clientY - press.startY;
-      if (moveEvent.pointerType === 'touch') {
-        if (Math.hypot(moveEvent.clientX - startX, dy) > 10) finish();
+      if (holds) {
+        if (!menuOpened && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - press.startY) > 10) finish();
         return;
       }
-      if (!press.active) {
-        if (Math.abs(dy) < DRAG_START_PX) return;
-        const elements = slotElements();
-        press.slots = elements.map((element) => {
-          const rect = element.getBoundingClientRect();
-          return { key: element.dataset.barSlot ?? '', top: rect.top, height: rect.height };
-        });
-        press.index = press.slots.findIndex((slot) => slot.key === key);
-        if (press.index === -1) return finish();
-        press.active = true;
+      const started = press.active;
+      const drag = dragAt(moveEvent.clientY);
+      if (!drag) return;
+      if (!started) {
         try {
           target.setPointerCapture(press.pointerId);
         } catch {
@@ -417,22 +507,17 @@ export function ActivityBar({
         }
         document.body.style.cursor = 'grabbing';
       }
-      const clamped = clampDrag(press, dy);
-      setReorder({ key, from: press.index, dy: clamped, target: targetFor(press, clamped), shift: press.slots[press.index].height + GAP_PX });
+      setReorder({ key, from: press.index, dy: drag.dy, target: drag.index, shift: press.slots[press.index].height + GAP_PX });
     };
 
     const up = (upEvent: PointerEvent) => {
       if (upEvent.pointerId !== press.pointerId) return;
-      if (press.active && upEvent.type === 'pointerup') {
-        const to = targetFor(press, clampDrag(press, upEvent.clientY - press.startY));
-        suppressClick.current = true;
-        setReorder(null);
-        if (to !== press.index) commitMove(key, press.slots.map((slot) => slot.key), to);
-        else flip();
-      } else if (press.active) {
-        flip();
-        setReorder(null);
-      }
+      const drawn = press.active;
+      // iOS reports no movement at all for a quick flick, only where it ended.
+      const drag = upEvent.type === 'pointerup' && !holds ? dragAt(upEvent.clientY) : null;
+      if (drag) suppressClick.current = true;
+      if (drag && drag.index !== press.index) commitMove(key, press.slots.map((slot) => slot.key), drag.index);
+      else if (drawn) flip();
       finish();
     };
 
@@ -442,21 +527,27 @@ export function ActivityBar({
       keyEvent.stopPropagation();
       suppressClick.current = true;
       flip();
-      setReorder(null);
       finish();
     };
 
-    const finish = (forgetClick = true) => {
+    const finish = () => {
       window.clearTimeout(longPress);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       window.removeEventListener('keydown', escape, true);
-      if (press.active) document.body.style.cursor = '';
+      if (press.active) {
+        document.body.style.cursor = '';
+        setReorder(null);
+      }
       if (pressRef.current === press) pressRef.current = null;
       endPress.current = null;
-      // The click at the end of a drag has fired by the next task.
-      if (forgetClick) window.setTimeout(() => (suppressClick.current = false), 0);
+      // A click or a right click can still come from this press. The mouse's
+      // has fired by the next task.
+      clickWait.current = window.setTimeout(() => {
+        suppressClick.current = false;
+        fingerOnDots.current = false;
+      }, touch ? LATE_CLICK_MS : 0);
     };
     endPress.current = finish;
     window.addEventListener('pointermove', move);
@@ -479,13 +570,24 @@ export function ActivityBar({
 
   // --- the menu ----------------------------------------------------------------
 
-  const [menu, setMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  /** `held`: opened by a finger held on the button. */
+  const [menu, setMenu] = useState<{ key: string; x: number; y: number; held: boolean } | null>(null);
   /** The button the last menu was for, still known while the menu closes. */
   const menuKeyRef = useRef<string | null>(null);
-  const openMenu = (key: string, x: number, y: number) => {
+  const openMenu = (key: string, x: number, y: number, held = false) => {
     menuKeyRef.current = key;
-    setMenu({ key, x, y });
+    setMenu({ key, x, y, held });
   };
+  // An open menu switches off the page under the finger, and iOS's own hold
+  // comes a moment later. With no button there any more it would select the
+  // nearest text on the page, put the Copy bar over this menu, and ignore
+  // taps near that text afterwards.
+  const held = !!menu?.held;
+  useLayoutEffect(() => {
+    if (!held) return;
+    document.documentElement.classList.add(NO_SELECTION);
+    return () => document.documentElement.classList.remove(NO_SELECTION);
+  }, [held]);
   const menuSlot = menu ? slots.find((slot) => slot.key === menu.key) : undefined;
   const menuIndex = menu ? slots.findIndex((slot) => slot.key === menu.key) : -1;
   /** Whether a view's panel is a column beside the bar at this window width, so the menu can size it. */
@@ -562,7 +664,7 @@ export function ActivityBar({
         key={slot.key}
         data-bar-slot={slot.key}
         data-bar-item={slot.key}
-        className={cn('relative shrink-0 select-none rounded-md [-webkit-touch-callout:none]', lifted && 'z-10 cursor-grabbing bg-sidebar shadow-lg ring-1 ring-sidebar-border')}
+        className={cn('relative shrink-0 rounded-md [-webkit-touch-callout:none]', lifted && 'z-10 cursor-grabbing bg-sidebar shadow-lg ring-1 ring-sidebar-border')}
         style={style}
         onPointerDown={(event) => startPress(event, slot.key)}
         onContextMenu={(event) => {
@@ -570,6 +672,8 @@ export function ActivityBar({
           // The menu key and Shift+F10 come with no pointer: the menu opens by the button.
           const rect = event.currentTarget.getBoundingClientRect();
           const keyboard = event.clientX === 0 && event.clientY === 0;
+          // Windows and Android send this for a finger held still, and one on the dots is about to drag.
+          if (fingerOnDots.current && !keyboard) return;
           openMenu(slot.key, keyboard ? rect.right : event.clientX, keyboard ? rect.top + 8 : event.clientY);
         }}
         onKeyDown={(event) => {
@@ -583,9 +687,15 @@ export function ActivityBar({
         }}
       >
         {slot.kind === 'view' ? (
-          <ViewButton activity={slot.activity} selected={slot.activity.id === active} count={badges[slot.activity.id] ?? 0} onSelect={onSelect} />
+          <ViewButton
+            activity={slot.activity}
+            selected={slot.activity.id === active}
+            count={badges[slot.activity.id] ?? 0}
+            lifted={lifted}
+            onSelect={onSelect}
+          />
         ) : (
-          <ActionButton action={slot.action} />
+          <ActionButton action={slot.action} lifted={lifted} />
         )}
       </div>
     );
@@ -600,6 +710,7 @@ export function ActivityBar({
           // Scrolls rather than cutting off About in a window too short for
           // every button. The scroll bar is hidden, as everywhere in the app.
           'z-20 w-[4.5rem] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r bg-sidebar py-2 text-sidebar-foreground [scrollbar-width:none]',
+          NO_SELECTION,
           // The dev server draws Next's own badge over the bottom left corner,
           // where About would sit under it. Release builds have no badge.
           process.env.NODE_ENV === 'development' && 'pb-16',
@@ -611,9 +722,10 @@ export function ActivityBar({
         <div
           ref={listRef}
           className="flex w-full flex-col items-center gap-0.5"
-          // A press that became a drag ends without the click it would have been.
+          // A press that became a drag ends without the click it would have
+          // been. A click from the keyboard (detail 0) never ends a press.
           onClickCapture={(event) => {
-            if (!suppressClick.current) return;
+            if (!suppressClick.current || event.detail === 0) return;
             suppressClick.current = false;
             event.preventDefault();
             event.stopPropagation();

@@ -11,6 +11,7 @@ import {
   PANEL_SPECS,
   beginPanelDrag,
   cancelPanelDrag,
+  dragInOrder,
   endPanelDrag,
   getBarOrder,
   getLayout,
@@ -115,6 +116,51 @@ test('a button moves to a place counted without itself', () => {
   assert.deepEqual(moveInOrder(['a', 'b', 'c'], 'c', 0), ['c', 'a', 'b']);
   assert.deepEqual(moveInOrder(['a', 'b', 'c'], 'b', 99), ['a', 'c', 'b']);
   assert.deepEqual(moveInOrder(['a', 'b', 'c'], 'missing', 0), ['a', 'b', 'c']);
+});
+
+/** The slots of the bar from their heights, spaced as the bar draws them: 2 pixels apart, and 4 more on both sides of the line. */
+function slotsOf(heights: number[]): Array<{ top: number; height: number }> {
+  let top = 8;
+  return heights.map((height) => {
+    const margin = height === LINE ? 4 : 0;
+    const slot = { top: top + margin, height };
+    top += height + 2 * margin + 2;
+    return slot;
+  });
+}
+const LINE = 1;
+/** Buttons with a name on one line and on two, and the line, in the order a new install has them. */
+const BAR = [51, 64, 64, 51, 64, LINE, 51, 51, 51];
+
+test('a dragged button can take every place, whatever stands at the ends', () => {
+  for (const heights of [BAR, [...BAR].reverse(), [51, 64], [64, 51], [51, LINE, 64], [64, LINE, 51], [51, 51, 51]]) {
+    const slots = slotsOf(heights);
+    heights.forEach((height, from) => {
+      if (height === LINE) return;
+      const places: number[] = [];
+      for (let dy = -700; dy <= 700; dy++) {
+        const { index } = dragInOrder(slots, from, dy);
+        if (index !== places[places.length - 1]) places.push(index);
+      }
+      // Each one once, in order: further never lands nearer.
+      assert.deepEqual(places, heights.map((_, at) => at), `${heights} from ${from}`);
+    });
+  }
+});
+
+test('a dragged button stops at the ends, and a slip leaves it where it is', () => {
+  const slots = slotsOf(BAR);
+  // Capture screenshots is taller than Editor, and Website as tall as SEO.
+  assert.deepEqual(dragInOrder(slots, 1, -700), { dy: -53, index: 0 });
+  assert.deepEqual(dragInOrder(slots, 7, 700), { dy: 53, index: 8 });
+  // Store compliance, with the line 7 pixels under it, and Discover under that.
+  assert.deepEqual(dragInOrder(slots, 4, 19), { dy: 19, index: 4 });
+  assert.deepEqual(dragInOrder(slots, 4, 20), { dy: 20, index: 5 });
+  assert.deepEqual(dragInOrder(slots, 6, -19), { dy: -19, index: 6 });
+  assert.deepEqual(dragInOrder(slots, 6, -20), { dy: -20, index: 5 });
+  // Past the middle of the next button, not before it.
+  assert.equal(dragInOrder(slots, 0, 34).index, 0);
+  assert.equal(dragInOrder(slots, 0, 35).index, 1);
 });
 
 test('a stored layout is read as far as it makes sense', () => {

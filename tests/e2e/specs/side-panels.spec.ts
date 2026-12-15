@@ -7,7 +7,7 @@ import { waitForProject } from '../fixtures/db';
  * buttons (ActivityBar.tsx): the three stops a panel's edge is dragged
  * between, the tab a hidden panel leaves at the bar's edge, the arrow on the
  * bar that shows a hidden panel for a moment, and the order the buttons are
- * dragged into. The sums behind both are in
+ * dragged into, with a mouse or a finger. The sums behind both are in
  * tests/unit/workspaceLayout.test.ts.
  */
 
@@ -56,6 +56,81 @@ async function barOrder(page: Page): Promise<string[]> {
     .getByTestId('activity-bar')
     .locator('[data-bar-item]')
     .evaluateAll((items) => items.map((item) => item.getAttribute('data-bar-item') ?? ''));
+}
+
+/** The six dots on a bar button that say it can be dragged. */
+const dots = (page: Page, view: string) => page.locator(`[data-bar-item="${view}"] [data-bar-grip]`);
+type Point = { x: number; y: number };
+/** The middle of the dots. */
+async function dotsAt(page: Page, view: string): Promise<Point> {
+  const box = (await dots(page, view).locator('svg').boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+/**
+ * The buttons whose dots are out, from the top. Playwright calls a see-through
+ * element visible, so this goes by the opacity, and one still fading says how
+ * far it is.
+ */
+async function dotsOut(page: Page): Promise<string[]> {
+  return page
+    .getByTestId('activity-bar')
+    .locator('[data-bar-item]')
+    .evaluateAll((items) =>
+      items.flatMap((item) => {
+        const name = item.getAttribute('data-bar-item') ?? '';
+        let opacity = 1;
+        for (let at = item.querySelector('[data-bar-grip] svg'); at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+        return opacity === 0 ? [] : [opacity === 1 ? name : `${name} at ${opacity}`];
+      })
+    );
+}
+/** Waits until every button is in its place. A let-go one takes a moment to glide there. */
+const settled = (page: Page) => expect(page.locator('[data-bar-slot][style*="trans"]')).toHaveCount(0);
+/** The middle of a bar button's icon. */
+async function iconAt(page: Page, view: string): Promise<Point> {
+  const box = (await barButton(page, view).locator('svg').first().boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+/** The start of the last line of a bar button's name, which is under the dots. */
+async function nameAt(page: Page, view: string, name: string): Promise<Point> {
+  return barButton(page, view)
+    .getByText(name)
+    .evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const line = Array.from(range.getClientRects()).pop()!;
+      return { x: line.left + 2, y: line.top + line.height / 2 };
+    });
+}
+
+/**
+ * Fingers on the screen, sent to Chromium as touches and not to the page as
+ * events, so that the browser decides what is a tap and what scrolls, as it
+ * does on a touch screen. Every call says where each finger is.
+ */
+async function fingers(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      // About the size of a fingertip. Chromium looks that far around for what a press was meant for.
+      touchPoints: points.map(({ x, y }, id) => ({ x, y, id, radiusX: 16, radiusY: 16 })),
+    });
+  const press = (...points: Point[]) => send('touchStart', points);
+  const move = (...points: Point[]) => send('touchMove', points);
+  const lift = () => send('touchEnd', []);
+  const tap = async (at: Point) => {
+    await press(at);
+    await lift();
+  };
+  /** One finger, already down at `from`, on its way to `to`. */
+  const slide = async (from: Point, to: Point) => {
+    for (let step = 1; step <= 12; step++) {
+      await move({ x: from.x + ((to.x - from.x) * step) / 12, y: from.y + ((to.y - from.y) * step) / 12 });
+      await page.waitForTimeout(16);
+    }
+  };
+  return { press, move, lift, tap, slide };
 }
 
 test.describe('the side panel', () => {
@@ -406,6 +481,100 @@ test.describe("the bar's buttons", () => {
     await expect(barButton(page, 'growth')).toHaveAttribute('aria-current', 'page');
   });
 
+  test('dots come out on the button under the mouse and stay on the open view, and a mouse can drag and click them', async ({ app, page }) => {
+    await app.startBlankProject();
+    await waitForProject(page, () => true);
+    const bar = page.getByTestId('activity-bar');
+    const moves = await barOrder(page);
+    const away = () => page.mouse.move(700, 300);
+    await away();
+    await expect.poll(() => dotsOut(page)).toEqual(['editor']);
+    for (const button of moves) {
+      await barButton(page, button).hover();
+      await expect.poll(() => dotsOut(page)).toEqual(button === 'editor' ? ['editor'] : ['editor', button]);
+      await expect(dots(page, button)).toHaveAttribute('title', 'Drag to change the order');
+      await expect(barButton(page, button)).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+    }
+    // Account, Settings and About stay where they are.
+    await bar.getByRole('button', { name: 'Settings' }).hover();
+    await expect.poll(() => dotsOut(page)).toEqual(['editor']);
+    await expect(bar.locator('[data-bar-grip]')).toHaveCount(moves.length);
+    await expect(bar.locator('[aria-keyshortcuts]')).toHaveCount(moves.length);
+    // Nothing here can be selected, or a finger resting on the dots picks up a
+    // name. WebKit answers to this spelling only, so `select-none` would pass
+    // in Chromium and fail there.
+    await expect(bar).toHaveCSS('-webkit-user-select', 'none');
+
+    const from = await dotsAt(page, 'growth');
+    const to = (await barButton(page, 'capture').boundingBox())!;
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, to.y + 4, { steps: 12 });
+    // Out on the one in the air, wherever the mouse goes with it.
+    await page.mouse.move(700, to.y + 4);
+    await expect.poll(() => dotsOut(page)).toEqual(['editor', 'growth']);
+    await page.mouse.up();
+    await expect.poll(async () => (await barOrder(page)).slice(0, 3)).toEqual(['editor', 'growth', 'capture']);
+    await expect(barButton(page, 'editor')).toHaveAttribute('aria-current', 'page');
+    await settled(page);
+
+    const at = await dotsAt(page, 'growth');
+    await page.mouse.click(at.x, at.y);
+    await expect(barButton(page, 'growth')).toHaveAttribute('aria-current', 'page');
+    await away();
+    await expect.poll(() => dotsOut(page)).toEqual(['growth']);
+
+    // A system dialog can swallow the release, and the next press then drops the button.
+    const inTheAir = page.locator('[data-bar-slot][style*="translate"]');
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x, at.y + 20, { steps: 4 });
+    await expect(inTheAir).not.toHaveCount(0);
+    await barButton(page, 'editor').dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true });
+    await expect(inTheAir).toHaveCount(0);
+  });
+
+  test('a button can be dragged to both ends of the list', async ({ app, page }) => {
+    await app.startBlankProject();
+    await waitForProject(page, () => true);
+    const first = await barOrder(page);
+    const drag = async (view: string, y: number) => {
+      const at = await dotsAt(page, view);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x, y, { steps: 10 });
+      await page.mouse.up();
+    };
+    // Past a shorter one: the name of this one takes two lines, and Editor's one.
+    await drag('capture', 1);
+    await expect.poll(() => barOrder(page)).toEqual(['capture', ...first.filter((button) => button !== 'capture')]);
+    await settled(page);
+    // Past one just as tall.
+    const last = (await barButton(page, 'seo').boundingBox())!;
+    await drag('website', last.y + last.height + 60);
+    await expect.poll(async () => (await barOrder(page)).slice(-2)).toEqual(['seo', 'website']);
+  });
+
+  test('a drag right after another counts from where the buttons rest, not from where they still glide', async ({ app, page }) => {
+    await app.startBlankProject();
+    await waitForProject(page, () => true);
+    await page.evaluate(async () => {
+      const drag = (view: string, dy: number) => {
+        const slot = document.querySelector<HTMLElement>(`[data-bar-item="${view}"]`)!;
+        const { left, top } = slot.getBoundingClientRect();
+        const at = { clientX: left + 30, clientY: top + 20, pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true, bubbles: true, cancelable: true };
+        slot.dispatchEvent(new PointerEvent('pointerdown', at));
+        slot.dispatchEvent(new PointerEvent('pointerup', { ...at, clientY: at.clientY + dy }));
+      };
+      // Growth goes above Remove background, and is drawn near its old place for another moment.
+      drag('growth', -70);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Capture screenshots goes past the middle of where Growth is now.
+      drag('capture', 34);
+    });
+    await expect.poll(async () => (await barOrder(page)).slice(0, 4)).toEqual(['editor', 'growth', 'capture', 'cutout']);
+  });
+
   test('its menu and the keyboard move a button too, and put them all back', async ({ app, page }) => {
     await app.startBlankProject();
     const first = await barOrder(page);
@@ -435,5 +604,206 @@ test.describe("the bar's buttons", () => {
     await page.getByRole('menuitemradio', { name: 'Hidden' }).click();
     await expectSize(page, 'editor', 'hidden', 0);
     await expect(tab(page, 'editor')).toBeVisible();
+  });
+});
+
+test.describe("the bar's buttons under a finger", () => {
+  // Too short a window for the whole bar, so a finger on it has something to scroll.
+  test.use({ hasTouch: true, viewport: { width: 1180, height: 560 } });
+  test.beforeEach(async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright can send real touches to Chromium only');
+    await app.startBlankProject();
+    await waitForProject(page, () => true);
+  });
+
+  const scrolled = (page: Page) => page.getByTestId('activity-bar').evaluate((bar) => Math.round(bar.scrollTop));
+
+  /** Opens a view with a tap on its button, so that its dots are out. */
+  const open = async (page: Page, finger: Awaited<ReturnType<typeof fingers>>, view: string) => {
+    await settled(page);
+    await finger.tap(await iconAt(page, view));
+    await expect(barButton(page, view)).toHaveAttribute('aria-current', 'page');
+  };
+
+  test("the dots of the open view's button drag it, to both ends too, and the bar stays still", async ({ page }) => {
+    expect(await page.getByTestId('activity-bar').evaluate((bar) => bar.scrollHeight - bar.clientHeight)).toBeGreaterThan(40);
+    const finger = await fingers(page);
+    await open(page, finger, 'growth');
+    // Larger than they are for a mouse (12).
+    expect(Math.round((await dots(page, 'growth').locator('svg').boundingBox())!.height)).toBe(15);
+
+    const drag = async (view: string, y: number) => {
+      const from = await dotsAt(page, view);
+      await finger.press(from);
+      await finger.slide(from, { x: from.x, y });
+    };
+    const to = (await barButton(page, 'capture').boundingBox())!.y + 4;
+    await drag('growth', to);
+    // Under the finger, and not under the buttons it passes.
+    await expect.poll(async () => Math.abs((await dotsAt(page, 'growth')).y - to)).toBeLessThan(3);
+    await finger.lift();
+    await expect.poll(async () => (await barOrder(page)).slice(0, 5)).toEqual(['editor', 'growth', 'capture', 'cutout', 'compliance']);
+    await expect(barButton(page, 'growth')).toHaveAttribute('aria-current', 'page');
+
+    await open(page, finger, 'capture');
+    await drag('capture', 1);
+    await finger.lift();
+    await expect.poll(async () => (await barOrder(page)).slice(0, 3)).toEqual(['capture', 'editor', 'growth']);
+    await open(page, finger, 'website');
+    await drag('website', 550);
+    await finger.lift();
+    await expect.poll(async () => (await barOrder(page)).slice(-2)).toEqual(['seo', 'website']);
+    expect(await scrolled(page)).toBe(0);
+  });
+
+  test('anywhere else a finger scrolls the bar, or opens the menu when held', async ({ page }) => {
+    const first = await barOrder(page);
+    const menu = page.getByRole('menu');
+    const finger = await fingers(page);
+    await open(page, finger, 'cutout');
+    const icon = (await barButton(page, 'cutout').locator('svg').first().boundingBox())!;
+    const places = {
+      'the left edge of the icon of the open view': { x: icon.x + 1, y: icon.y + icon.height / 2 },
+      'its name, under the dots': await nameAt(page, 'cutout', 'Remove background'),
+      'where another button keeps its dots': await dotsAt(page, 'growth'),
+    };
+    for (const [place, at] of Object.entries(places)) {
+      await test.step(place, async () => {
+        await finger.press(at);
+        await finger.slide(at, { x: at.x, y: at.y - 110 });
+        await finger.lift();
+        await expect.poll(() => scrolled(page)).toBeGreaterThan(40);
+        await page.getByTestId('activity-bar').evaluate((bar) => bar.scrollTo(0, 0));
+        await expect.poll(() => scrolled(page)).toBe(0);
+
+        await finger.press(at);
+        await expect(menu).toBeVisible();
+        await finger.lift();
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      });
+    }
+    expect(await barOrder(page)).toEqual(first);
+    await expect(barButton(page, 'cutout')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a finger resting on the dots opens nothing, and neither a short drag nor a flick is a tap', async ({ page }) => {
+    const first = await barOrder(page);
+    const finger = await fingers(page);
+    await open(page, finger, 'growth');
+    const button = barButton(page, 'growth');
+    // The clicks that reach the button. The bar stops the others on their way down to it.
+    await button.evaluate((element) => {
+      element.dataset.clicks = '0';
+      element.addEventListener('click', () => (element.dataset.clicks = String(Number(element.dataset.clicks) + 1)));
+    });
+
+    // That finger is about to drag. Windows and Android also send a right
+    // click for it, and Chromium on a Mac doesn't.
+    const grip = await dotsAt(page, 'growth');
+    await finger.press(grip);
+    await page.waitForTimeout(700);
+    const swallowed = await dots(page, 'growth').evaluate(
+      (element, at) => !element.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.x, clientY: at.y, bubbles: true, cancelable: true })),
+      grip
+    );
+    expect(swallowed).toBe(true);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    // Dragged a little and let go. iOS takes a drag that short for a tap as
+    // well, and sends the click after the finger has lifted.
+    await button.evaluate((element) => {
+      const click = () => {
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        element.dataset.lateClick = 'sent';
+      };
+      window.addEventListener('pointerup', () => window.setTimeout(click, 40), { once: true });
+    });
+    await finger.slide(grip, { x: grip.x, y: grip.y + 18 });
+    await finger.lift();
+    await expect(button).toHaveAttribute('data-late-click', 'sent');
+    await expect(button).toHaveAttribute('data-clicks', '0');
+    expect(await barOrder(page)).toEqual(first);
+
+    // A flick can be over before iOS reports that it moved, which Chromium
+    // can't be asked to do: a press, a release further on, and the click.
+    const flick = (by: number) =>
+      dots(page, 'growth').evaluate((element, dy) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const at = { clientX: left + width / 2, clientY: top + height / 2, pointerId: 99, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true };
+        element.dispatchEvent(new PointerEvent('pointerdown', at));
+        element.dispatchEvent(new PointerEvent('pointerup', { ...at, clientY: at.clientY + dy }));
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      }, by);
+    await flick(16);
+    await expect(button).toHaveAttribute('data-clicks', '0');
+    expect(await barOrder(page)).toEqual(first);
+    await flick(-70);
+    await expect.poll(async () => (await barOrder(page)).slice(0, 4)).toEqual(['editor', 'capture', 'growth', 'cutout']);
+    await expect(button).toHaveAttribute('data-clicks', '0');
+    await settled(page);
+
+    // A tap slips a little.
+    const now = await dotsAt(page, 'growth');
+    await finger.press(now);
+    await finger.move({ x: now.x, y: now.y + 6 });
+    await finger.lift();
+    await expect(button).toHaveAttribute('data-clicks', '1');
+    expect((await barOrder(page)).slice(0, 4)).toEqual(['editor', 'capture', 'growth', 'cutout']);
+
+    // The menu key opens the menu with no press before it, so a finger that has left the dots must not hold it back.
+    await page.waitForTimeout(500);
+    await button.dispatchEvent('contextmenu', { clientX: now.x, clientY: now.y });
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('the keyboard works at once after a menu that a held finger opened', async ({ page }) => {
+    const menu = page.getByRole('menu');
+    const finger = await fingers(page);
+    const button = barButton(page, 'growth');
+    const hold = async () => {
+      await finger.press(await iconAt(page, 'growth'));
+      await expect(menu).toBeVisible();
+    };
+    await hold();
+    // With that finger still down, iOS would select the nearest text and put
+    // its Copy bar over the menu, so the page has none to select meanwhile.
+    await expect(page.locator('html')).toHaveCSS('-webkit-user-select', 'none');
+    await finger.lift();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator('html')).toHaveCSS('-webkit-user-select', 'auto');
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-current', 'page');
+
+    // A screen reader can click with no press before it, and the hold no longer swallows that either.
+    await barButton(page, 'editor').click();
+    await hold();
+    await finger.lift();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await button.dispatchEvent('click', { detail: 1 });
+    await expect(button).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a second finger on the bar leaves the drag alone', async ({ page }) => {
+    const finger = await fingers(page);
+    await open(page, finger, 'growth');
+    const from = await dotsAt(page, 'growth');
+    const to = { x: from.x, y: (await barButton(page, 'capture').boundingBox())!.y + 4 };
+    const thumb = await iconAt(page, 'compliance');
+    const halfway = { x: from.x, y: (from.y + to.y) / 2 };
+    await finger.press(from);
+    await finger.slide(from, halfway);
+    await finger.press(halfway, thumb);
+    for (let step = 1; step <= 8; step++) await finger.move({ x: to.x, y: halfway.y + ((to.y - halfway.y) * step) / 8 }, thumb);
+    await finger.lift();
+    await expect.poll(async () => (await barOrder(page)).slice(0, 3)).toEqual(['editor', 'growth', 'capture']);
+    // Nothing is left in the air.
+    await expect(page.locator('[data-bar-slot][style*="translate"]')).toHaveCount(0);
+    await expect(page.getByRole('menu')).toHaveCount(0);
   });
 });

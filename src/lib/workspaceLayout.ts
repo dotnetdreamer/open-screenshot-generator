@@ -134,6 +134,33 @@ export function moveInOrder(order: readonly string[], id: string, index: number)
   return rest;
 }
 
+/**
+ * A button let go this near to where it was picked up stays there. The line
+ * between the buttons is only 7 pixels from the one beside it, and a hand
+ * slips further than that.
+ */
+const STAYS_PX = 20;
+
+/**
+ * A button of the bar dragged `dy` pixels: how far it really goes, as it stops
+ * at both ends of the list, and the place it would take if let go there. It has
+ * passed another one once its leading edge is over the middle of that one. Its
+ * own middle would not do: stopped at the end of the list, a tall button's
+ * middle never reaches that of a short one there, and nothing could take the
+ * short one's place.
+ */
+export function dragInOrder(slots: ReadonlyArray<{ top: number; height: number }>, index: number, dy: number): { dy: number; index: number } {
+  const { top, height } = slots[index];
+  const last = slots[slots.length - 1];
+  const moved = Math.max(slots[0].top - top, Math.min(last.top + last.height - top - height, dy));
+  if (Math.abs(moved) < STAYS_PX) return { dy: moved, index };
+  const passed = slots.filter((slot, at) => {
+    const middle = slot.top + slot.height / 2;
+    return moved > 0 ? at > index && middle < top + height + moved : at < index && middle > top + moved;
+  }).length;
+  return { dy: moved, index: moved > 0 ? index + passed : index - passed };
+}
+
 /** Whether an order is the default one, so it can be stored as null. */
 export function isDefaultBarOrder(order: readonly string[]): boolean {
   return order.length === DEFAULT_BAR_ORDER.length && order.every((id, index) => id === DEFAULT_BAR_ORDER[index]);
