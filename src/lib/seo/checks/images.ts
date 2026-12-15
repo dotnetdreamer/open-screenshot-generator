@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/images.ts at 2b79138de036.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/images.ts at ebcd27810b39.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Which pictures on a page are content, which are decorative and which belong
@@ -437,8 +437,10 @@ export function controlHasOwnLabel(control: HtmlElement, targetImg: HtmlElement 
   for (const node of strings(control)) {
     if (!pyStrip(node.value)) continue;
     const parent = node.parent;
-    if (parent && (isHiddenFromAt(parent, control) || isNestedNameBoundary(parent, control))) continue;
-    return true;
+    // The return stays inside an if. Next 15.2's Turbopack takes a loop whose
+    // body always ends in a return for the end of the function, and leaves the
+    // imports used after it undefined.
+    if (!parent || (!isHiddenFromAt(parent, control) && !isNestedNameBoundary(parent, control))) return true;
   }
   for (const other of findAll(control, 'img').slice(0, 20)) {
     if (other === targetImg) continue;

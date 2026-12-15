@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/llms.ts at 2b79138de036.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/llms.ts at ebcd27810b39.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // llms.txt the way Lighthouse 13.8 judges it (scripts/agentic_check.py,

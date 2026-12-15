@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/dotnetdreamer/claude-seo",
-  "commit": "2b79138de0369ee94f395cd1b06c0e1b9f596582",
+  "commit": "ebcd27810b3948223d92694c3d9d12cadd15ee5f",
   "files": {
     "osg/checks/aiAccess.ts": "11cd93e73d99327ab10ff45d1d4d25f436942424",
     "osg/checks/codecs.ts": "3616f67c949cbfbcb4956266ed8c3b535339012a",
@@ -9,7 +9,7 @@
     "osg/checks/entities.ts": "d4cdbcdc04268d6333cf0a0796d340eb2477074d",
     "osg/checks/gzip.ts": "2edf2aca070a833796c48924c60b00f3fa818572",
     "osg/checks/html.ts": "66ff364d7993fcc54ebad37c2c3bfaae0d90ae7a",
-    "osg/checks/images.ts": "857f2b9edf9fbe6d5dcd078ba55da778ac20cc32",
+    "osg/checks/images.ts": "2197f55325bb84093d3a3de52d2a627c2a840c1d",
     "osg/checks/index.ts": "45b1d8472ae5eb9d30a206ee280881f08158e041",
     "osg/checks/libxml.ts": "e9620ac90fdc0fb986f4456e650768162adc5c12",
     "osg/checks/llms.ts": "ea6c4e338bd02337136eb892262b66ea1a022d70",

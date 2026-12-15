@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/pyUnicode.ts at 2b79138de036.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/pyUnicode.ts at ebcd27810b39.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Python's character tables, written by osg/tests/make_pyunicode.py: do not edit,

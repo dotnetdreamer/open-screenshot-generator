@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/codecs.ts at 2b79138de036.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/codecs.ts at ebcd27810b39.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Python's codecs by name, written by osg/tests/make_codecs.py: do not edit,

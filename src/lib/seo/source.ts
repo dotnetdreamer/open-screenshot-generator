@@ -50,7 +50,7 @@ export const DEFAULT_MANIFEST: KnowledgeManifest = {
   updates: 'data/google-updates.json',
   jobs: {
     'fix-plan': {
-      maxCharacters: 60000,
+      maxCharacters: 80000,
       files: [
         'skills/seo/references/quality-gates.md',
         'skills/seo-technical/SKILL.md',
@@ -72,7 +72,7 @@ export const DEFAULT_MANIFEST: KnowledgeManifest = {
       ],
     },
     ask: {
-      maxCharacters: 60000,
+      maxCharacters: 80000,
       files: ['skills/seo/references/quality-gates.md', 'skills/seo-technical/SKILL.md', 'skills/seo-geo/SKILL.md', 'skills/seo/references/cwv-thresholds.md'],
     },
   },

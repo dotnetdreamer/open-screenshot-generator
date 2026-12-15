@@ -1,4 +1,4 @@
-// Copied from github.com/dotnetdreamer/claude-seo osg/checks/contentQuality.ts at 2b79138de036.
+// Copied from github.com/dotnetdreamer/claude-seo osg/checks/contentQuality.ts at ebcd27810b39.
 // Change it there and run npm run sync:seo-checks. Edits here are lost on the next sync.
 
 // Signs of filler and machine-made copy (scripts/content_quality.py): the
