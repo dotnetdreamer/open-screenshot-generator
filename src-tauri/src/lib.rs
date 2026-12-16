@@ -36,6 +36,16 @@ pub fn run() {
     // The template pictures the build leaves out come from the web editor the
     // first time the page asks for one, and are kept (web_files.rs).
     web_files::wrap(&mut context);
+    // macOS 26 tints the title bar with the page's background and picks black
+    // or white title text to match. A backgroundColor breaks the pair: on the
+    // window it holds the bar at the system's own color (near black in dark
+    // mode), and on the web view its light grey makes the title black. With
+    // none, both follow the theme chosen in Settings. `main` stays hidden until
+    // the page has painted (splash.rs), so no empty window shows without it.
+    #[cfg(target_os = "macos")]
+    for window in &mut context.config_mut().app.windows {
+        window.background_color = None;
+    }
 
     // Before Tauri resolves any path or opens the webview profile: the bundle
     // identifier changed with the rename to Open Screenshot Generator, and

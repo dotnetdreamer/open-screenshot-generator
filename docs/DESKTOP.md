@@ -1469,7 +1469,14 @@ Rules for anyone touching this:
   layer, but WebView2 composites its own layer on top and that layer is black
   until first paint. (Confirmed: `PrintWindow` captures the teal window layer
   while a screen capture of the same window shows black.) It is still worth
-  setting for macOS and Linux, and for resize/expose.
+  setting there for resize/expose.
+- **macOS and Linux run without a `backgroundColor`.** `lib.rs` removes it from
+  the config on macOS and clears it in `setup` on Linux. macOS 26 tints the
+  title bar with the page's background and matches the title text to it, so the
+  bar follows the theme in Settings; with a light grey `backgroundColor` in dark
+  mode the bar stays near black and the title turns black too. The same goes for
+  windows opened from the page (tabs, panels): don't give them one. On Linux the
+  color sits behind the GTK menu bar, whose labels a dark theme draws near white.
 - **Do not use `requestAnimationFrame` to detect readiness.** A hidden window
   produces no compositor frames, so rAF never fires and the splash would hang
   until the fallback. Timers and promises still run (Chromium throttles
@@ -1487,7 +1494,7 @@ Rules for anyone touching this:
 - The splash window is opaque and square-cornered on purpose: transparent
   windows need `macos-private-api` and a compositor on Linux, and degrade to
   black corners without one.
-- Keep `main`'s `backgroundColor` in sync with `--background` in
+- Keep `main`'s `backgroundColor` (Windows) in sync with `--background` in
   `src/app/globals.css`.
 
 ## Linux AppImage and WebKitGTK
