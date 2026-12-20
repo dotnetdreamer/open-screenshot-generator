@@ -232,6 +232,9 @@ pub fn run() {
             // The editor window's own Destroyed hook usually gets there first;
             // this covers quitting the app outright (Cmd+Q on macOS).
             tauri::RunEvent::Exit => {
+                // A quit closes no window, so the editor's size and place are
+                // written here or not at all.
+                panels::save_window_state(app);
                 claude_code::kill_all(app);
                 codex::kill_all(app);
                 // Recordings stop, and the status bars Capture tidied come back.
