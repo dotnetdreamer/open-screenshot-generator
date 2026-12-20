@@ -53,7 +53,10 @@ export function artboardTimeline(
         hasMotion = true;
         const duration = el.durationSeconds ?? 0;
         const start = el.trimStart ?? 0;
-        const stop = el.trimEnd ?? duration;
+        // A trim end past the end of the clip stops at the clip, as the
+        // canvas and the export do, so a trim with nothing of the clip in it
+        // gives the board no length.
+        const stop = Math.min(el.trimEnd ?? duration, duration || Infinity);
         end = Math.max(end, Math.max(0, stop - start));
       }
     } else if (el.type === 'audio') {
@@ -81,7 +84,7 @@ export function artboardTimeline(
     const el = copy.element;
     if ((el.type === 'video' || el.type === 'video-device') && (el.mediaId || el.videoSrc)) {
       hasMotion = true;
-      const stop = el.trimEnd ?? el.durationSeconds ?? 0;
+      const stop = Math.min(el.trimEnd ?? el.durationSeconds ?? 0, el.durationSeconds || Infinity);
       end = Math.max(end, Math.max(0, stop - (el.trimStart ?? 0)));
     } else if (el.type === 'gesture') {
       hasMotion = true;

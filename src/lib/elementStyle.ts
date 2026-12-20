@@ -15,6 +15,7 @@
 import type React from 'react';
 import type { ArtboardElement, LinearGradient, TextFillGradient } from '@/types/artboard';
 import { hash32 } from '@/lib/i18n/hash';
+import { parseCssColor } from '@/lib/graphics/color';
 
 /** CSS for the element's shared shadow/blur/opacity, or {} when it has none. */
 export function elementVisualStyle(element: ArtboardElement): React.CSSProperties {
@@ -50,17 +51,38 @@ export function linearGradientCss(gradient?: LinearGradient | null): string | un
   return `linear-gradient(${angle}deg, ${color1}, ${color2})`;
 }
 
+/** The box a text gradient belongs to, and how far past each side of it the painted one reaches, all in px. */
+export interface GradientBox {
+  width: number;
+  height: number;
+  past: number;
+}
+
 /**
  * `linear-gradient(...)` for a text fill, with its `via` colours between the
  * two ends, or undefined when the gradient is unset or incomplete. A `via`
  * entry that is not a non-empty string is skipped rather than failing the
  * whole fill.
+ *
+ * With `box` the gradient is painted on a wider box than it belongs to. Its
+ * line grows with that box, so the colours get stops that keep each of them
+ * where it is on the narrower one.
  */
-export function textGradientCss(gradient?: TextFillGradient | null): string | undefined {
+export function textGradientCss(gradient?: TextFillGradient | null, box?: GradientBox): string | undefined {
   if (!linearGradientCss(gradient)) return undefined;
   const { color1, color2, angle, via } = gradient as TextFillGradient;
   const middle = Array.isArray(via) ? via.filter((c) => typeof c === 'string' && c.trim() !== '') : [];
-  return `linear-gradient(${angle}deg, ${[color1, ...middle, color2].join(', ')})`;
+  const colors = [color1, ...middle, color2];
+  const across = Math.abs(Math.sin((angle * Math.PI) / 180));
+  const before = box ? box.past * across : 0;
+  // A gradient that runs straight down is the same on a wider box.
+  if (!box || before < 0.01) return `linear-gradient(${angle}deg, ${colors.join(', ')})`;
+  const line = box.width * across + box.height * Math.abs(Math.cos((angle * Math.PI) / 180));
+  const stops = colors.map((color, index) => {
+    const at = (before + (index / (colors.length - 1)) * line) / (line + 2 * before);
+    return `${color} ${Math.round(at * 1e5) / 1e3}%`;
+  });
+  return `linear-gradient(${angle}deg, ${stops.join(', ')})`;
 }
 
 /**
@@ -132,6 +154,27 @@ export function parseCssColorChannels(color: string): { r: number; g: number; b:
     return { r, g, b };
   }
   return null;
+}
+
+/**
+ * The colour a shape's fill is painted in, at the shape's fill opacity.
+ * ShapeElement paints it, and the art check reads it (creative/legible.ts),
+ * so the check judges a card by what shows. The fill opacity fades the colour
+ * as it is written, its own alpha included, so the clear end of a gradient
+ * stays clear, and at 0 none of the fill shows. Any way of writing a colour
+ * parseCssColor reads counts: hex, rgb() with commas or spaces and an alpha
+ * after a slash, hsl(), names. A colour it can't read, such as oklch(), is
+ * painted as written. So is every colour with no fill opacity, or one of 1.
+ */
+export function shapeFillColor(color: string, fillOpacity: number | undefined): string {
+  if (typeof fillOpacity !== 'number' || !Number.isFinite(fillOpacity) || fillOpacity >= 1) return color;
+  const read = parseCssColor(color);
+  if (!read) return color;
+  const [r, g, b] = [read.r, read.g, read.b].map((channel) => Math.round(channel));
+  // Four places are finer than a page can tell apart, and keep 0.85 from
+  // being written 0.8500000000000001.
+  const alpha = Math.round(read.a * Math.max(0, fillOpacity) * 10000) / 10000;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /**

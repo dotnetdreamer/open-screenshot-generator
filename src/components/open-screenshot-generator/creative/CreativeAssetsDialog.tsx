@@ -50,8 +50,8 @@ interface CreativeAssetsDialogProps {
  * Every card is a real artboard built from the project's own look (see
  * lib/creative/layouts.ts), so what is picked here is exactly what lands on
  * the canvas, translations included. The shade over each card is what an
- * iPhone cuts off (measured, see specs.ts): a strip down each side of a header
- * and the bottom of search art. The designs are sized for the part in between.
+ * iPhone cuts off (measured, see specs.ts): a strip down each side of a header,
+ * some of every side of a universal image, and nothing of search art.
  */
 export function CreativeAssetsDialog({ isOpen, onOpenChange, artboards, projectName, onAdd }: CreativeAssetsDialogProps) {
   const [mode, setMode] = useState<Mode>('pair');

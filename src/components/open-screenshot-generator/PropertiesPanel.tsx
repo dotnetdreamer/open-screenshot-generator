@@ -1542,7 +1542,8 @@ export function PropertiesPanel({
       // Initialize shape-specific states
       setCustomPoints(shapeElement.customPoints || 5);
       setInnerRadius(shapeElement.innerRadius || 0);
-      setFillOpacity(shapeElement.fillOpacity || 1);
+      // 0 is a clear fill, so only a shape with none set shows 100%.
+      setFillOpacity(shapeElement.fillOpacity ?? 1);
       
       // Initialize corner radius states
       setBorderRadiusType(shapeElement.borderRadiusType || 'uniform');

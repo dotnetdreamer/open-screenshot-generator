@@ -21,6 +21,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { db } from '@/database';
+import { facesDeclared } from '@/lib/fontsSettled';
 import { ALL_FONTS } from './fontService';
 
 /** What the file input accepts, and what browsers can actually render. */
@@ -207,6 +208,7 @@ async function registerFont(row: CustomFontRow): Promise<void> {
 
   registry.set(meta.id, meta);
   rebuildStyleElement();
+  facesDeclared(meta.family);
   publish();
 
   // Warm the face declared by the stylesheet (the one above was only a probe),

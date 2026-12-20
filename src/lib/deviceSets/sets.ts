@@ -34,6 +34,8 @@ import { isScreenshotBoard } from '@/lib/creative/specs';
 import { appleDeviceKind } from '@/lib/publish/storeTargets';
 import { isStoreVideoBoard, storeRecording } from '@/lib/storePreview/posterFrame';
 import { withLanguageMedia, withoutLanguageMedia } from '@/lib/i18n/project';
+import { getLocalization } from '@/lib/i18n/localization';
+import { DEFAULT_BASE_LOCALE } from '@/lib/i18n/locales';
 import { deviceSetTarget, type DeviceSetTarget } from './targets';
 import { applyPlan, isSwappableDevice, planBoard, type BoardPlan, type DeviceLayout, type TextMeasure } from './layout';
 
@@ -230,7 +232,7 @@ export function boardOnDevice(
     if (el.type !== 'device') return el;
     const screen = screens[el.id];
     if (!screen) return el;
-    const own = (locale && screen.localized?.[locale]) || screen;
+    const own = ownShot(screen, base, locale) ?? screen;
     changed = true;
     return {
       ...el,
@@ -242,6 +244,21 @@ export function boardOnDevice(
     } as DeviceFrameElementProps;
   });
   return changed ? { ...placed, elements } : placed;
+}
+
+/**
+ * A language's own screenshot for a frame on a device, else undefined, where
+ * the frame shows the main one. The base language shows the main one, as it
+ * shows the layers themselves, and so does a language the project doesn't
+ * have (projectArtboards). A screenshot kept for either, as one a copy brought
+ * into a project before its languages were set, would otherwise show in the
+ * export, which names the base language, and not in the preview.
+ */
+function ownShot(screen: DeviceSetScreen, board: ArtboardState, locale: string | null): DeviceSetShot | undefined {
+  const localization = locale ? getLocalization([board]) : undefined;
+  if (!locale || !localization || locale === (localization.baseLocale || DEFAULT_BASE_LOCALE)) return undefined;
+  if (!(localization.locales ?? []).some((entry) => entry?.code === locale)) return undefined;
+  return screen.localized?.[locale];
 }
 
 /** Plans kept between calls, so a set of languages lays each artboard out once. */

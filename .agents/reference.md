@@ -417,7 +417,7 @@ Every element-shaped tool shares `ELEMENT_PROP_SCHEMA` (flat `x`, `y`, `width`, 
 - **`upload_recording` is not `upload_asset`.** `saveImageAsset` probes bytes with an `<img>` and refuses a video, and its `asset:<id>` refs are expanded to data URLs when the element is built, which would inline tens of megabytes into the project row. Recordings stay blobs in the `media` table and elements hold only `mediaId`. Request bodies are capped at 32 MiB by the Rust transport, so anything large has to arrive as an http(s) URL the app fetches rather than as base64.
 - **There is no video export tool.** `abs_mcp_write_png` forces a `.png` extension, so an MP4 needs a new Rust command and a rebuild; `export_png` on a preview board gives the poster still, which is what App Store Connect wants anyway.
 - **Two locale vocabularies, and they resolve against different lists.** `add_locales` / `set_base_locale` go through `resolveCatalogLocale` (every language the app knows, since the one being added is by definition not in the project yet); every other language tool goes through `matchLocale` (the project's own list). Using the wrong one either invents a locale with no override map or refuses a language that does exist. Both accept a name, a bare language, or the store locale, and both refuse an ambiguous bare `pt`.
-- **`set_locale_override` detaches as it writes.** `content` / `screenshotSrc` / `imageSrc` / `mediaId` are always per language, but everything else (`position`, `fontFamily`, `fontSize`, `color`, ...) is SHARED until its name is in the override's `detached` array. Writing a value without adding the flag stores data that projection ignores, which reads as "the tool did nothing".
+- **`set_locale_override` detaches as it writes.** `content` / `screenshotSrc` / `imageSrc` / `mediaId` are always per language, but everything else (`position`, `fontFamily`, `fontSize`, `color`, ...) is SHARED until its name is in the override's `detached` array. Writing a value without adding the flag stores data that projection ignores, which reads as "the tool did nothing". The `sourceHash` stamp moves only when the write touches what it is about (`overrideSourceKey`), so a new size or face for an old translated name leaves it behind. Such a write leaves `origin` as it was too, so a machine translation given a size of its own is still refreshed by "Update translations"; only a write of what the stamp is about marks it `manual`.
 - **The base language is locked once a project has export languages**, in the tool exactly as in the manager dialog: every override is hashed against a base string, so re-basing would silently re-point all of them. `add_locales` takes `baseLocale` for the one moment it is still a choice.
 - `translate_locales` with no engine configured is an `isError` result that tells the model to write the strings itself through `set_localized_texts`, not a silent zero. An MCP client IS a translator, and its copy beats the machine engine's; the engine is there for a first draft and for `only: 'stale'` refreshes.
 - Everything `set_localized_texts` writes is marked `origin: 'manual'`, like a string typed into the table, so a later "Update translations" cannot overwrite it.
@@ -788,7 +788,7 @@ A `ProjectBundle` is the project row plus **both** kinds of binary it only refer
 - `Noto Sans Urdu` and `Jameel Noori Nastaleeq` were removed from `GOOGLE_FONTS`. Both 400 on `css2` and never loaded. `Noto Nastaliq Urdu` is the one real Urdu family. A user project that stored one of the removed names shows the placeholder in its Select trigger; it never rendered in that face anyway.
 - `Noto Sans` (the `multilingual` entry) serves latin, latin-ext, cyrillic(-ext), greek(-ext), devanagari, vietnamese, but **no** Bengali, Thai, Hebrew, or CJK. Those scripts now have real families of their own (`Noto Sans Hebrew` / `Thai` / `Devanagari` / `Bengali`, and `Noto Sans JP` / `SC` / `TC` / `KR` plus `Noto Serif JP`), and `fontLanguageMatcher` points at them. Cost: the preload stylesheet is ~307KB over the wire instead of ~10KB, almost all of it CJK, which Google slices into ~120 unicode-range faces per weight. It is kept eager on purpose, see the export note below.
 - RTL is partial. [TextElement.tsx](../src/components/open-screenshot-generator/elements/TextElement.tsx) sets `dir="auto"` on both the rendered div and the inline textarea and maps `textAlign` through logical `start`/`end`, so Arabic and Hebrew align to the correct edge and LTR output is byte-identical to before. The **composition** is not mirrored: nothing flips element positions across the board.
-- Text overflow after translation is silent. `TextElement` fills the fixed pixel box sized by its [DraggableElement.tsx](../src/components/open-screenshot-generator/elements/DraggableElement.tsx) wrapper (`width`/`height` 100%) with `overflow: 'hidden'`, `wordBreak: 'break-word'` and `fontSize / 0.3`. Longer target strings just clip. `handleTranslateProject` writes `content` straight into the elements and does **not** call `fitTextBox` ([textFit.ts](../src/lib/textFit.ts)) the way the panel and the inline editor do, so a translation run has no autofit or reflow pass.
+- Text overflow after an in-place translation is silent. `TextElement` fills the fixed pixel box sized by its [DraggableElement.tsx](../src/components/open-screenshot-generator/elements/DraggableElement.tsx) wrapper (`width`/`height` 100%) with `wordBreak: 'break-word'` and `fontSize / 0.3`, and cuts off what runs past its top or bottom ([textLean.ts](../src/lib/textLean.ts)). Its sides stay open for letters that lean out, and italic type also carries clear text shadows as far out as a letter leans (`leanShadows`): WebKit leaves a slant it makes up for a face with no italic out of where it counts the letters, so a drop shadow's filter or the artboard's clip cut the end of the line off straight. Longer target strings just clip. `handleTranslateProject` writes `content` straight into the elements and does **not** call `fitTextBox` ([textFit.ts](../src/lib/textFit.ts)) the way the panel and the inline editor do, so a translation run has no autofit or reflow pass. A language of the locale overlay is fitted instead: `resolveLocaleFontSize` ([project.ts](../src/lib/i18n/project.ts)) draws its text at the largest size, down to `MIN_RATIO` of the base copy's, at which its lines fit the box and no word is broken in the middle (`breaksAWord`), unless the language's `autoFit` is off.
 - `fontFamily` is applied bare (`fontFamily: element.fontFamily`) with no CSS fallback stack, so an unloaded family drops straight to the browser default serif.
 - Export vs font timing: PNG export uses `toPng` from `html-to-image` with no `fontEmbedCSS` or `skipFonts`. `captureArtboardDataUrl` **does** await `document.fonts.ready` now, which is what makes a non-Latin locale export safe; without it a language in another script rasterized the fallback face with no error at all. Artboard fonts also require network, including in the desktop build, since none of them is bundled locally (only `next/font`'s Geist is self-hosted).
 - Rate limit is real: the dialog advertises 20 requests / 5000 chars per minute, and the loop issues one request per text element. "Translate all artboards" on a normal project exceeds it, which is why the checkbox defaults to off.
@@ -1755,7 +1755,44 @@ opacity, English at none). A face or size the canvas picked from a base value
 that did not change stays picked rather than frozen. A language with nothing of
 its own for the element, or one the source never had, follows the target's
 base, words and look, like any untranslated element. Projects with no languages
-set up are left alone.
+set up are left alone. Between projects with the same base language the overrides
+carry over as they are, except that a face or size the canvas picked for a
+language is pinned where the target's settings for that language would pick
+another (`keptPicks`): one project may set Japanese in Arial while the other
+lets the app pick. A mark saying a language's words are up to date
+(`sourceHash`) crosses only where it still holds (`sourceMark`): words up to date
+with the old base, or that were the old base, are up to date with the new base
+when its words were up to date with the old one too, or are the same. Words that
+were behind stay behind, so Update translations still finds them, and words up
+to date with an old base that the new base was behind become behind. With no
+mark on either, nothing gets one. A language that keeps a frame of another shape
+than the new base's, an iPhone where the new base shows an iPad, keeps the
+picture or recording it showed with what describes it (`keptMedia`), marked as a
+copy of what it was made from: its `sourceHash` is the hash of the picture
+itself, the way words shown untranslated are marked, so header and search art
+ranks it with the base language's pictures, not as the language's own, also
+after a copy back and there again. Where the new base shows the same picture or
+recording a language showed from the old one, the language keeps all it showed
+it with, its trim and its sound included, and goes on showing the base's. Where
+the new base shows another, what describes it, a clip's size and length, is the
+new base's, unless the language set something about the media itself, such as
+the end of a trim or the volume: then it keeps the clip it trimmed or heard, in
+a phone or a video layer of its own, with the whole trim and the sound it had,
+never a trim of another clip (`SET_FOR_MEDIA`). The old base keeps all of its
+media, the file a clip plays from included. The old base language's own
+pictures and recordings get no such mark, even where the new base shows the
+same one, so Rebuild picks its screens in the order it did when it was the
+base. The screenshots an artboard has for other devices in Every device
+(`deviceSets`) are rewritten in the new base the same way (`rebaseDeviceSets`):
+each frame's main screenshot is the one the new base showed, the old base keeps
+the one it showed as its own, and only the languages the target has keep theirs,
+so a target with no languages keeps none. The base language, and a language the
+project doesn't have, show the main one (`ownShot` in
+[sets.ts](../src/lib/deviceSets/sets.ts)), so the preview and the export show
+the same one in every language. The layers of an App Store header or search design keep the part each one
+is in their ids, under a new seed (`copiedLayerIds` in
+[designIds.ts](../src/lib/creative/designIds.ts)), here and when an artboard is
+duplicated, so Rebuild design reads a copy the way it reads the original.
 
 Three ways in:
 
@@ -1790,7 +1827,10 @@ What it holds is a transfer (`pickElements`), and `handlePasteElement` lands it
 with `placeElements`, so a paste behaves like Copy to tab: fresh ids, groups
 kept together (a layer copied without the rest of its group arrives as a layer
 of its own), translations carried into the target's languages and rewritten in
-its base language. The keyboard pastes 20px down and right of the originals on
+its base language. A pasted copy of a header or search design's name is the
+user's layer, stamped `copyOfName`, which every later copy of it carries, so
+Rebuild design takes it for the name wherever it is moved and whatever it is
+called. The keyboard pastes 20px down and right of the originals on
 the artboard they came from (`offset`) and in the same place relative to the
 edges of any other; the canvas menu centres the set on the point clicked (`at`).
 Both are about where the layers are drawn in the language on screen

@@ -20,6 +20,7 @@ import {
 } from '@/lib/spanArtboards';
 import { POP_PEAK_SCALE, animationStateAt, slideDistanceFor } from '@/lib/video/animation';
 import { drawsTheSame } from '@/lib/projectCanvas';
+import { forgetInk } from '@/lib/creative/ink';
 import type {
   ArtboardElement,
   ArtboardState,
@@ -27,6 +28,7 @@ import type {
   ElementAnimationPreset,
   ImageElementProps,
   ShapeElementProps,
+  TextElementProps,
 } from '@/types/artboard';
 
 function board(id: string, elements: ArtboardElement[] = [], width = 1290, height = 2796): ArtboardState {
@@ -342,6 +344,299 @@ test('a shadow and a blur add up, since the blur spreads the shadow too', () => 
   const both = rect('r', 0, 100, { shadow: { x: 10, y: 0, blur: 10, color: '#000000' }, blur: 10 });
   const alone = rect('r', 0, 100, { shadow: { x: 10, y: 0, blur: 10, color: '#000000' } });
   assert.equal(paintRect(both, 0).right - paintRect(alone, 0).right, 30);
+});
+
+test('a letter that leans out past its text box reaches the next artboard', () => {
+  const text = (fontSize: number, extra: Partial<TextElementProps> = {}): TextElementProps => ({
+    id: 't',
+    type: 'text',
+    position: { x: 900, y: 800 },
+    size: { width: 360, height: 200 },
+    rotation: 0,
+    scale: 1,
+    content: 'click',
+    fontSize,
+    fontFamily: 'Outfit',
+    fontStyle: 'italic',
+    color: '#ffffff',
+    spanArtboards: true,
+    ...extra,
+  });
+  // The box ends at 1260, thirty short of the edge. A slanted "k" at 160 px
+  // can paint up to 80 past it, and one at 50 px only up to 25.
+  assert.equal(spillFor(computeSpill([board('a', [text(48)]), board('b')]), 'b').front.length, 1);
+  assert.equal(computeSpill([board('a', [text(15)]), board('b')]).size, 0);
+  // Upright letters keep to their lines, and a letter gets out at the sides only.
+  assert.equal(computeSpill([board('a', [text(48, { fontStyle: undefined })]), board('b')]).size, 0);
+  // The reported case: "Hi" in Arial fading in, in a box that ends 50 short of
+  // the edge, made the empty artboard next to it a video of its own.
+  const hi = text(48, {
+    content: 'Hi',
+    fontFamily: 'Arial',
+    fontStyle: undefined,
+    position: { x: 80, y: 200 },
+    size: { width: 1160, height: 250 },
+    animation: { enter: 'fade', enterDuration: 0.5 },
+  });
+  assert.equal(computeSpill([board('a', [hi]), board('b')]).size, 0);
+  const above = text(48, { position: { x: 500, y: 0 } });
+  assert.equal(paintRect(above, 0).top, 0);
+  assert.equal(paintRect(above, 0).right, 500 + 360 + 80);
+});
+
+test('a letter leans out only where a line comes up to a side of its box', () => {
+  const hi = (extra: Partial<TextElementProps> = {}): TextElementProps => ({
+    id: 'hi',
+    type: 'text',
+    position: { x: 80, y: 200 },
+    size: { width: 1160, height: 250 },
+    rotation: 0,
+    scale: 1,
+    content: 'Hi',
+    fontSize: 48,
+    fontFamily: 'Arial',
+    fontStyle: 'italic',
+    color: '#ffffff',
+    spanArtboards: true,
+    animation: { enter: 'fade', enterDuration: 0.5 },
+    ...extra,
+  });
+  const reaches = (text: TextElementProps) => computeSpill([board('a', [text]), board('b')]).size > 0;
+  // The reported case: italic "Hi" at the start of a box that ends 50 short
+  // of the edge made the empty artboard beside it a video of its own.
+  assert.equal(reaches(hi()), false);
+  assert.equal(paintRect(hi(), 0).left, 0);
+  // At the end of the box, or across all of it, the last letter can lean onto the next artboard.
+  assert.equal(reaches(hi({ textAlign: 'right' })), true);
+  assert.equal(reaches(hi({ textAlign: 'justify', content: 'Every line of this one runs the whole width of its box' })), true);
+  assert.equal(reaches(hi({ textAlign: 'center' })), false);
+  // Without a page to draw on, a letter can lean out as far as any does: a box
+  // that starts 40 into the second artboard leans back onto the first, unless
+  // its line is in the middle. On a page the letters are drawn to tell.
+  const after = (text: TextElementProps) => computeSpill([board('b'), board('a', [text])]).size > 0;
+  assert.equal(after(hi({ position: { x: 40, y: 200 } })), true);
+  assert.equal(after(hi({ position: { x: 40, y: 200 }, textAlign: 'center' })), false);
+  // Arabic and Hebrew start at the right of the box and end at the left.
+  assert.equal(reaches(hi({ content: 'مرحبا' })), true);
+  assert.equal(reaches(hi({ content: 'שלום', textAlign: 'right' })), false);
+  // A box drawn twice its size leans out twice as far: 80 + 1120 + 160 is past 1290.
+  assert.equal(reaches(hi({ size: { width: 560, height: 125 }, scale: 2, textAlign: 'right' })), true);
+});
+
+/**
+ * A canvas that draws each letter half an em wide, with ink that goes past
+ * that by these many ems before it and after it, as a slanted face does.
+ */
+const INK: Record<string, { before: number; after: number }> = { H: { before: 0, after: 0.06 }, i: { before: 0, after: 0.1 }, j: { before: 0.4, after: 0 } };
+const sheet = () => {
+  const canvas = { width: 300, height: 150 };
+  let drawn: { left: number; right: number; y: number } | null = null;
+  const ctx = {
+    canvas,
+    font: '',
+    letterSpacing: '0px',
+    fillStyle: '',
+    measureText(word: string) {
+      const px = Number(/(\d+)px/.exec(ctx.font)![1]);
+      const width = [...word].length * (px / 2);
+      return {
+        width,
+        actualBoundingBoxLeft: 0,
+        actualBoundingBoxRight: width,
+        actualBoundingBoxAscent: 0.7 * px,
+        actualBoundingBoxDescent: 0.2 * px,
+        fontBoundingBoxAscent: 0.9 * px,
+        fontBoundingBoxDescent: 0.25 * px,
+      };
+    },
+    fillText(word: string, x: number, y: number) {
+      const px = Number(/(\d+)px/.exec(ctx.font)![1]);
+      const letters = [...word];
+      const first = INK[letters[0]] ?? { before: 0, after: 0 };
+      const last = INK[letters[letters.length - 1]] ?? { before: 0, after: 0 };
+      drawn = { left: x - first.before * px, right: x + ctx.measureText(word).width + last.after * px, y };
+    },
+    getImageData(_x: number, _y: number, width: number, height: number) {
+      const data = new Uint8ClampedArray(width * height * 4);
+      if (drawn) for (let x = Math.max(0, Math.floor(drawn.left)); x < Math.min(width, Math.ceil(drawn.right)); x++) data[(Math.floor(drawn.y - 10) * width + x) * 4 + 3] = 255;
+      return { data };
+    },
+  };
+  return ctx;
+};
+
+test('on a page, a letter reaches the artboard beside it only where its ink does', () => {
+  const page = globalThis as { document?: unknown };
+  // A box of text measured on the page has no height here, so the type fit falls back to its estimate.
+  page.document = {
+    createElement: (tag: string) => (tag === 'canvas' ? { getContext: () => sheet() } : { style: {}, setAttribute: () => {} }),
+    getElementById: () => null,
+    body: { appendChild: () => {} },
+  };
+  try {
+    const hi = (extra: Partial<TextElementProps> = {}): TextElementProps => ({
+      id: 'hi',
+      type: 'text',
+      position: { x: 50, y: 200 },
+      size: { width: 1160, height: 250 },
+      rotation: 0,
+      scale: 1,
+      content: 'Hi',
+      fontSize: 48,
+      fontFamily: 'Arial',
+      fontStyle: 'italic',
+      color: '#ffffff',
+      spanArtboards: true,
+      animation: { enter: 'fade', enterDuration: 0.5 },
+      ...extra,
+    });
+    const after = (text: TextElementProps) => computeSpill([board('b'), board('a', [text])]).size > 0;
+    // The reported case: "Hi" 50 into the second artboard. Its "H" leans away
+    // from the side it starts at, so nothing of it is on the first artboard,
+    // which made a video of its own.
+    assert.equal(after(hi()), false);
+    assert.equal(paintRect(hi(), 0).left, 50);
+    // A "j" hooks back 0.4 em, 64 px at this size: past 40, not past 80.
+    assert.equal(after(hi({ content: 'jam', position: { x: 40, y: 200 } })), true);
+    assert.equal(after(hi({ content: 'jam', position: { x: 80, y: 200 } })), false);
+    // Where nothing says where the box breaks its lines, any word can start one.
+    assert.equal(after(hi({ content: 'Hi jam', position: { x: 40, y: 200 } })), true);
+    // At the end of a line the "i" goes 0.1 em, 16 px, past it.
+    const beside = (text: TextElementProps) => computeSpill([board('a', [text]), board('b')]).size > 0;
+    assert.equal(beside(hi({ textAlign: 'right', position: { x: 1290 - 1160 - 10, y: 200 } })), true);
+    assert.equal(beside(hi({ textAlign: 'right', position: { x: 1290 - 1160 - 50, y: 200 } })), false);
+  } finally {
+    delete page.document;
+    forgetInk();
+  }
+});
+
+test('on a page that sets the lines, only the letters at their two ends can reach the artboard beside it', () => {
+  // A page that sets each letter half an em wide, breaks a line at a space
+  // when the next word would not fit, and at a line break. Each letter's line
+  // and where it starts across it.
+  const setting = (content: string, width: number, em: number) => {
+    const lineAt: number[] = [];
+    const xAt: number[] = [];
+    let line = 0;
+    let used = 0;
+    for (const piece of content.matchAll(/\n|[^\S\n]+|\S+/g)) {
+      if (piece[0] === '\n') {
+        lineAt[piece.index!] = line;
+        line++;
+        used = 0;
+        continue;
+      }
+      const wide = (piece[0].length * em) / 2;
+      if (/\S/.test(piece[0]) && used > 0 && used + wide > width) {
+        line++;
+        used = 0;
+      }
+      for (let at = 0; at < piece[0].length; at++) {
+        lineAt[piece.index! + at] = line;
+        xAt[piece.index! + at] = used + (at * em) / 2;
+      }
+      used += wide;
+    }
+    return { lineAt, xAt };
+  };
+  const div = () => {
+    const node = {
+      style: {} as Record<string, string>,
+      setAttribute: () => {},
+      firstChild: null as { data: string } | null,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    };
+    Object.defineProperty(node, 'textContent', {
+      set: (data: string) => (node.firstChild = data ? { data } : null),
+      get: () => node.firstChild?.data ?? '',
+    });
+    return node;
+  };
+  const em = (node: { style: Record<string, string> }) => parseFloat(node.style.fontSize);
+  let probe: ReturnType<typeof div> | null = null;
+  const page = globalThis as { document?: unknown; getComputedStyle?: unknown };
+  page.document = {
+    createElement: (tag: string) => (tag === 'canvas' ? { getContext: () => sheet() } : (probe = div())),
+    getElementById: () => probe,
+    body: { appendChild: () => {} },
+    createRange: () => {
+      let from = 0;
+      let to = 0;
+      // As the Mac's WebKit gives them: a range that starts right after a line
+      // break has an empty box at the end of the line before, too.
+      const boxes = () => {
+        const content = probe!.firstChild!.data;
+        const { lineAt, xAt } = setting(content, parseFloat(probe!.style.width), em(probe!));
+        const tall = em(probe!) * Number(probe!.style.lineHeight);
+        const left = xAt[from];
+        const right = xAt[to - 1] + em(probe!) / 2;
+        const drawn = { top: lineAt[from] * tall, left, right, width: right - left };
+        if (content[from - 1] !== '\n') return [drawn];
+        const end = xAt[from - 2] + em(probe!) / 2;
+        return [{ top: lineAt[from - 1] * tall, left: end, right: end, width: 0 }, drawn];
+      };
+      return {
+        setStart: (_node: unknown, at: number) => (from = at),
+        setEnd: (_node: unknown, at: number) => (to = at),
+        getClientRects: boxes,
+        getBoundingClientRect: () => {
+          const all = boxes();
+          const left = Math.min(...all.map((box) => box.left));
+          const right = Math.max(...all.map((box) => box.right));
+          return { top: Math.min(...all.map((box) => box.top)), left, right, width: right - left };
+        },
+      };
+    },
+  };
+  page.getComputedStyle = (node: { style: Record<string, string> }) => ({ lineHeight: `${em(node) * Number(node.style.lineHeight)}px` });
+  try {
+    const title = (content: string, width = 1160): TextElementProps => ({
+      id: 'title',
+      type: 'text',
+      position: { x: 40, y: 200 },
+      size: { width, height: 250 },
+      rotation: 0,
+      scale: 1,
+      content,
+      fontSize: 48,
+      fontFamily: 'Arial',
+      fontStyle: 'italic',
+      color: '#ffffff',
+      spanArtboards: true,
+      animation: { enter: 'fade', enterDuration: 0.5 },
+    });
+    const after = (text: TextElementProps) => computeSpill([board('b'), board('a', [text])]).size > 0;
+    // The reported case: "Find joy" on one line, 40 into the second artboard.
+    // The "j" hooks back 0.4 em, 64 px at this size, but over the space before
+    // it, so nothing of the line is on the first artboard.
+    assert.equal(after(title('Find joy')), false);
+    // At the start of the line it is past the side of the box.
+    assert.equal(after(title('joy Find')), true);
+    // And so it is where the box sets "joy" on a line of its own.
+    assert.equal(after(title('Find joy', 400)), true);
+    // Centred, each line starts where the centring puts it. "Find your" all
+    // but fills a box 740 wide and starts 10 in, but "joy" under it starts 250
+    // in, far from where its hook could reach out.
+    const centred = (content: string, width: number): TextElementProps => ({ ...title(content, width), textAlign: 'center' });
+    assert.equal(after(centred('Find your\njoy', 740)), false);
+    // A "j" at the start of the long line is 10 from the side, and reaches out.
+    assert.equal(after(centred('join your\nFind', 740)), true);
+    // Set from the left, "joy" starts at the side.
+    assert.equal(after(title('Find your\njoy', 740)), true);
+    // A space typed before it sets it in by half an em, 80, past where its hook reaches.
+    assert.equal(after(title('Find your\n joy', 740)), false);
+    // Centred, the space counts in the line's width, so the letters stand
+    // half of it further in: 90 in, where they would stand 50 in without it
+    // and the hook would reach 14 out, past a box 10 from the side.
+    const nearSide = (content: string): TextElementProps => ({ ...centred(content, 340), position: { x: 10, y: 200 } });
+    assert.equal(after(nearSide('jam')), true);
+    assert.equal(after(nearSide(' jam')), false);
+  } finally {
+    delete page.document;
+    delete page.getComputedStyle;
+    forgetInk();
+  }
 });
 
 test('a slide that carries the element over the edge reaches the next artboard', () => {

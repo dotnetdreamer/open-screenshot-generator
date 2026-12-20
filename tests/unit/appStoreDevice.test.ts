@@ -11,6 +11,7 @@ import {
   coverCrop,
   deviceOuterSize,
   headerBox,
+  headerClearance,
   heroView,
   lockupIconSize,
   mediaPlatformOf,
@@ -111,6 +112,18 @@ test('the header box and the part of the art it shows', () => {
   assert.equal(tenth(crop.width), 3234.4);
   assert.equal(crop.y, 0);
   assert.equal(tenth(crop.x), 302.8);
+});
+
+test('where a header is clear of the strip above it and of the side bar, on every screen at once', () => {
+  const clear = (creativeAsset: 'header' | 'universal', size: Size) => {
+    const { top, right } = headerClearance({ creativeAsset, size });
+    return [Math.round(top), Math.round(right)];
+  };
+  // The strip takes most of a header on an iPad held sideways, and most of a
+  // universal image on an iPhone. The bar reaches furthest in on the outer
+  // screen of an iPhone Duo held upright.
+  assert.deepEqual(clear('header', HEADER), [500, 3163]);
+  assert.deepEqual(clear('universal', { width: 5244, height: 2950 }), [851, 3716]);
 });
 
 test('the lockup icon and where the page starts under the buttons', () => {

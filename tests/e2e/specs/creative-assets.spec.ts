@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { BrowserContext, Download, Page } from '@playwright/test';
+import type { BrowserContext, Download, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 import type { TauriHarness } from '../fixtures/tauri';
 import { put, waitForProject } from '../fixtures/db';
 import { centreOf, expectBoardSize, fingerDragTile } from '../helpers/canvas';
 import type { Editor } from '../helpers/editor';
+import { pixels } from '../helpers/pixels';
 
 /**
  * App Store header and search art, new in iOS 27 (src/lib/creative).
@@ -163,11 +164,34 @@ function firstDesignSearchBoard(): Record<string, unknown> {
         size: { width: 500, height: 1060 },
         rotation: 0,
         scale: 1,
-        screenshotSrc: '/data/projects/fg-screens/fg-cards-dark.png',
+        screenshotSrc: '/data/projects/darzi-screen-hero.png',
         screenshotObjectFit: 'cover',
       },
     ],
   };
+}
+
+/**
+ * The same art in another face, with `copy` on the layers it names and the
+ * other text layers gone. Without a headline the screen goes too, which leaves
+ * the name over its line.
+ */
+function oldArtIn(fontFamily: string, copy: Record<string, string>): Record<string, unknown> {
+  const board = firstDesignSearchBoard();
+  const elements = (board.elements as { id: string }[]).flatMap((layer) => {
+    const part = layer.id.split('-').pop()!;
+    if (part === 'phone') return copy.headline ? [layer] : [];
+    return copy[part] ? [{ ...layer, fontFamily, content: copy[part] }] : [];
+  });
+  return { ...board, elements };
+}
+
+/** Press Rebuild design on the only piece of art there is, and wait until the check passes. */
+async function rebuildFromChip(page: Page): Promise<void> {
+  const chip = page.getByTitle(/^App Store check for /);
+  await chip.click();
+  await page.getByRole('button', { name: 'Rebuild design', exact: true }).click();
+  await expect(chip).toContainText('Ready');
 }
 
 /** What the page drew for each text layer of the generated designs. */
@@ -197,24 +221,50 @@ function drawnText(app: Editor): Promise<{ text: string; lines: number; overflow
 const NOTO_SANS_FILE = path.resolve('node_modules/next/dist/compiled/@vercel/og/noto-sans-v27-latin-regular.ttf');
 
 /**
- * One built-in family whose font file is kept from the page until `release`.
- * It is Noto Sans drawn a quarter oversize, so copy fitted in the fallback is
- * too wide for its box once the real face arrives. The stylesheet that
- * declares it is answered here as well, because the suite runs offline.
+ * Noto Sans with its letters low in the line, the way a script face such as
+ * Pacifico has them: the tail of a "g" hangs a third of an em under a line set
+ * tight. Safari has no CSS for this, so the numbers are changed in the file.
  */
-async function holdFace(context: BrowserContext, family: string): Promise<{ release: () => void }> {
+function lowSetNoto(): Buffer {
+  const file = Buffer.from(readFileSync(NOTO_SANS_FILE));
+  const table = (tag: string): number => {
+    for (let at = 12; at < 12 + file.readUInt16BE(4) * 16; at += 16) {
+      if (file.toString('latin1', at, at + 4) === tag) return file.readUInt32BE(at + 8);
+    }
+    throw new Error(`${NOTO_SANS_FILE} has no ${tag} table`);
+  };
+  const ascent = Math.round(file.readUInt16BE(table('head') + 18) * 1.3);
+  // The three places a browser can take a line's ascent and descent from.
+  for (const at of [table('hhea') + 4, table('OS/2') + 68, table('OS/2') + 74]) {
+    file.writeInt16BE(ascent, at);
+    file.writeInt16BE(0, at + 2);
+  }
+  return file;
+}
+
+/**
+ * One built-in family, with the stylesheet that declares it, because the suite
+ * runs offline. It is Noto Sans drawn a quarter oversize, so copy fitted in the
+ * fallback is too wide for its box once the real face arrives. With `held` the
+ * font file or the stylesheet is kept from the page until `release`.
+ */
+async function serveFace(
+  context: BrowserContext,
+  family: string,
+  { file = readFileSync(NOTO_SANS_FILE), held }: { file?: Buffer; held?: 'file' | 'stylesheet' } = {}
+): Promise<{ release: () => void }> {
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
   const cors = { 'access-control-allow-origin': '*' };
-  const file = readFileSync(NOTO_SANS_FILE);
   await context.route('https://fonts.gstatic.com/**', async (route) => {
-    await released;
+    if (held === 'file') await released;
     await route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'font/ttf' }, body: file });
   });
-  await context.route('https://fonts.googleapis.com/**', (route) =>
-    route.fulfill({
+  await context.route('https://fonts.googleapis.com/**', async (route) => {
+    if (held === 'stylesheet') await released;
+    await route.fulfill({
       status: 200,
       headers: { ...cors, 'content-type': 'text/css' },
       body: ['400', '700']
@@ -223,9 +273,85 @@ async function holdFace(context: BrowserContext, family: string): Promise<{ rele
             `@font-face { font-family: '${family}'; font-style: normal; font-weight: ${weight}; size-adjust: 125%; src: url(https://fonts.gstatic.com/e2e/late-${weight}.ttf) format('truetype'); }`
         )
         .join('\n'),
-    })
-  );
+    });
+  });
   return { release };
+}
+
+/** Show the project in one of its languages, by the name the menu gives it. */
+async function showLanguage(page: Page, name: RegExp, code: string): Promise<void> {
+  await page.locator('button[title^="Showing "]').first().click();
+  await page.getByRole('menuitemcheckbox', { name }).click();
+  await expect(page.locator('[data-canvas-locale]').first()).toHaveAttribute('data-canvas-locale', code);
+}
+
+/**
+ * How much of its letters a text box cuts off at the top and the bottom, as a
+ * share of the size of the type: the rows of pixels around it that get the
+ * colour of the text only once the box lets everything through.
+ */
+async function shareCut(page: Page, text: Locator): Promise<number> {
+  await text.scrollIntoViewIfNeeded();
+  const box = (await text.boundingBox())!;
+  const { glyph, colour, right } = await text.evaluate((node) => {
+    const layer = node as HTMLElement;
+    const { fontSize, color } = getComputedStyle(layer);
+    let canvas = layer.parentElement!;
+    while (canvas.parentElement && !/auto|scroll/.test(getComputedStyle(canvas).overflowY)) canvas = canvas.parentElement;
+    return {
+      glyph: (parseFloat(fontSize) * layer.getBoundingClientRect().height) / layer.offsetHeight,
+      colour: color.match(/\d+/g)!.slice(0, 3).map(Number),
+      // Clear of the canvas's scroll bar, which comes and goes over the last letters.
+      right: canvas.getBoundingClientRect().right - 20,
+    };
+  });
+  const top = Math.max(0, Math.floor(box.y - glyph));
+  const left = Math.max(0, Math.floor(box.x));
+  const clip = {
+    x: left,
+    y: top,
+    width: Math.floor(Math.min(right, box.x + box.width)) - left,
+    height: Math.min(page.viewportSize()!.height, Math.ceil(box.y + box.height + glyph)) - top,
+  };
+  const shown = await page.screenshot({ clip });
+  await text.evaluate((node) => (node as HTMLElement).style.setProperty('overflow', 'visible', 'important'));
+  const whole = await page.screenshot({ clip });
+  await text.evaluate((node) => (node as HTMLElement).style.removeProperty('overflow'));
+  const rows = await page.evaluate(
+    async ({ pngs, colour }) => {
+      const [a, b] = await Promise.all(
+        pngs.map(async (png) => {
+          const picture = new Image();
+          picture.src = `data:image/png;base64,${png}`;
+          await picture.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = picture.naturalWidth;
+          canvas.height = picture.naturalHeight;
+          const context = canvas.getContext('2d')!;
+          context.drawImage(picture, 0, 0);
+          return context.getImageData(0, 0, canvas.width, canvas.height);
+        })
+      );
+      const inked = ({ data }: ImageData, at: number) => colour.every((channel, i) => Math.abs(data[at + i] - channel) < 50);
+      const cut = new Set<number>();
+      for (let at = 0; at < b.data.length; at += 4) if (inked(b, at) && !inked(a, at)) cut.add(Math.floor(at / 4 / b.width));
+      return cut.size;
+    },
+    { pngs: [shown, whole].map((png) => png.toString('base64')), colour }
+  );
+  return (rows * clip.height) / shown.readUInt32BE(20) / glyph;
+}
+
+/** The store check passes, and the page shows each of these texts with nothing cut off it. */
+async function expectWholeLetters(app: Editor, page: Page, where: string, copy: string[]): Promise<void> {
+  await expect(page.getByTitle(/^App Store check for /), where).toContainText('Ready');
+  const layers = await drawnText(app);
+  expect(layers.map(({ text }) => text.replace(/\s/g, '')).sort(), where).toEqual(copy.map((text) => text.replace(/\s/g, '')).sort());
+  for (const layer of layers) expect(layer.overflow, `${where}: ${layer.text}`).toBeLessThanOrEqual(1.01);
+  for (const text of await app.artboards.locator('[data-element-id^="cr-"] [data-text-body]').all()) {
+    // A tenth of an em off a tail is a flat end at most. In these tests they hang half an em out of their lines.
+    expect(await shareCut(page, text), `${where}: ${await text.innerText()}`).toBeLessThanOrEqual(0.1);
+  }
 }
 
 function collectDownloads(page: Page): Download[] {
@@ -343,6 +469,140 @@ test.describe('App Store header and search art', () => {
     expect(search.shown.width / search.shown.height).toBeCloseTo(1.5, 1);
   });
 
+  // A Mac's own screen has two pixels to a point, many other screens one. The
+  // dialog draws the phone smaller than its points, so either can leave the
+  // edges of the header between two pixels.
+  for (const density of [1, 2]) {
+    test.describe(`with ${density} pixel${density === 1 ? '' : 's'} to a point`, () => {
+      test.use({ deviceScaleFactor: density });
+
+      test('the strip above a header is the top of the art upside down, with no line where the two meet', async ({ app, page }) => {
+        // A white artboard with one dark picture over all of it. The white shows
+        // wherever the two don't meet. One red mark is a little under the top
+        // edge, one starts right under the 60 points that the strip is made of,
+        // and one starts 6 points above them and runs on past them.
+        const block = (id: string, y: number, height: number, x: number, width: number, colour: string) => ({
+          id,
+          type: 'shape',
+          name: id,
+          shapeType: 'rectangle',
+          position: { x, y },
+          size: { width, height },
+          rotation: 0,
+          scale: 1,
+          fillColor: colour,
+          strokeColor: colour,
+          strokeWidth: 0,
+        });
+        const header = {
+          id: 'creative_plain_header',
+          name: 'Product page header',
+          size: { width: 3840, height: 1646 },
+          backgroundColor: '#FFFFFF',
+          zoom: 1,
+          position: { x: 50, y: 50 },
+          creativeAsset: 'header',
+          elements: [
+            block('ground', 0, 1646, 0, 3840, '#14202A'),
+            block('mark', 200, 130, 2400, 400, '#E02020'),
+            block('below', 500, 300, 900, 400, '#E02020'),
+            block('across', 444, 356, 2900, 300, '#E02020'),
+          ],
+        };
+        await openStoredProject(app, page, 'creative_strip', 'Mommy Mornings', [header, screenshotBoard('Arial')]);
+        await app.chooseFromMenu(app.previewButton, /Store listing/i);
+        const dialog = app.previewDialog;
+        const art = dialog.locator('[data-creative-crop="header"]');
+        const width = page.viewportSize()!.width;
+
+        /**
+         * The red of every row of pixels from `from` to `to` points under the
+         * header's top edge, a share of the way across it, and how far under
+         * that edge a row starts, in points.
+         */
+        const redsAt = async (share: number, from: number, to: number, points = 393) => {
+          const box = (await art.boundingBox())!;
+          const perPoint = box.width / points;
+          const top = Math.floor(box.y + from * perPoint);
+          const height = Math.round(box.y + to * perPoint) - top;
+          const png = await page.screenshot({ clip: { x: Math.round(box.x + box.width * share), y: top, width: 2, height } });
+          const length = png.readUInt32BE(20);
+          const rows = Array.from({ length }, (_, y): [number, number] => [0, y]);
+          const reds = (await pixels(page, png, rows)).map(([red]) => red);
+          return { reds, under: (row: number) => (top + (row * height) / length - box.y) / perPoint };
+        };
+
+        for (const [device, points, share] of [
+          ['iPhone', 393, 0.35],
+          ['iPad', 1024, 0.2],
+        ] as const) {
+          await dialog.getByRole('button', { name: device, exact: true }).click();
+          // The phone is scaled to the window, so each height puts the edges of
+          // the header on another part of a pixel.
+          for (const height of [1000, 920, 860, 800, 760, 711, 700]) {
+            await page.setViewportSize({ width, height });
+            let before = '';
+            await expect
+              .poll(async () => {
+                const last = before;
+                before = JSON.stringify(await art.boundingBox());
+                return before === last;
+              })
+              .toBe(true);
+            // Beside the island and between the buttons, where only the art
+            // shows. The strip lies up to ten points over the header.
+            const { reds } = await redsAt(share, -8, 14, points);
+            expect(Math.max(...reds), `the rows on an ${device} in a window ${height} high`).toBeLessThanOrEqual(28);
+            // The top of the screen, 60 points above the header, from the frame
+            // down. Antialiasing mixes the page's white into the screen's edge.
+            const { reds: top } = await redsAt(share, -62, -52, points);
+            expect(Math.max(...top), `the top of the screen on an ${device} in a window ${height} high`).toBeLessThanOrEqual(30);
+          }
+        }
+
+        // The mark's middle is 265 pixels down the art, so on an iPhone it shows
+        // 32 points under the top edge and, upside down, about as far above it.
+        await page.setViewportSize({ width, height: 1000 });
+        await dialog.getByRole('button', { name: 'iPhone', exact: true }).click();
+        const across = (n: number) => (n - 303) / 3234;
+        await expect
+          .poll(async () => {
+            const { reds } = await redsAt(across(2600), -40, 40);
+            const row = (point: number) => reds[Math.round(((40 + point) / 80) * reds.length)];
+            return [row(-30) > 150, row(0) < 60, row(32) > 150];
+          })
+          .toEqual([true, true, true]);
+        for (const height of [1000, 800]) {
+          await page.setViewportSize({ width, height });
+          // The lower mark is on the header, and no part of it in the strip,
+          // whose top end is the top of the screen.
+          await expect
+            .poll(async () => {
+              const { reds } = await redsAt(across(1100), -59, 80);
+              return [Math.max(...reds.slice(0, Math.round((reds.length * 50) / 139))) < 60, reds[reds.length - 1] > 150];
+            })
+            .toEqual([true, true]);
+          // The strip is the top 60 points of the art, so of the mark that
+          // starts 54 points down, it shows the top 6 points of the screen, as
+          // Apple's does. Where it meets the header the strip is a few pixels
+          // off, and drawn stretched a mark's edge is softer.
+          await expect
+            .poll(
+              async () => {
+                const { reds, under } = await redsAt(across(3050), -60, -30);
+                const last = reds.reduce((found, red, row) => (red > 110 ? row : found), -1);
+                const deep = under(last + 1) + 60;
+                const pixels = ((await art.boundingBox())!.width / 393) * density;
+                return Math.abs(deep - (60 - (444 * 393) / 3234)) < 0.6 + 2 / pixels ? 'about 6' : deep.toFixed(1);
+              },
+              { message: `points of the screen that show the mark that runs past the strip, in a window ${height} high` }
+            )
+            .toBe('about 6');
+        }
+      });
+    });
+  }
+
   test('a listing with no art says what iOS 27 adds, and the way in opens the dialog', async ({ app, page }) => {
     await app.startBlankProject();
     await app.chooseFromMenu(app.previewButton, /Store listing/i);
@@ -435,9 +695,16 @@ test.describe('App Store header and search art', () => {
     }
 
     // The app's own check, which measures each text layer against its box.
+    // The project has no screenshot, so the screen design shows the example
+    // one, and that is all the check has to say.
     const chips = page.getByTitle(/^App Store check for /);
     await expect(chips).toHaveCount(designs.length);
-    await expect(chips.filter({ hasText: 'Ready' })).toHaveCount(designs.length);
+    await expect(chips.filter({ hasText: 'Ready' })).toHaveCount(designs.length - 1);
+    const example = chips.filter({ hasText: '1 to check' });
+    await example.click();
+    await expect(page.getByText('A phone shows no screenshot of your app', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('A phone shows no screenshot of your app', { exact: true })).toBeHidden();
 
     // And the page itself: no layer draws lines taller than the box that clips
     // them, and the name never breaks inside a word.
@@ -453,7 +720,7 @@ test.describe('App Store header and search art', () => {
     page,
     context,
   }) => {
-    const face = await holdFace(context, 'Late Wide');
+    const face = await serveFace(context, 'Late Wide', { held: 'file' });
     await openHeadlineProject(app, page, 'Late Wide');
     await app.ensurePaletteOpen();
     await app.paletteTab('Header').click();
@@ -518,13 +785,198 @@ test.describe('App Store header and search art', () => {
     await expect(app.board(0).locator('[data-element-id="cr-old1s-search-name"]')).toHaveCount(1);
   });
 
+  // The reported case: a copy of a layer of the design, pasted and sent behind
+  // it, then the artboard duplicated and its copy laid out again. The copy's
+  // layers lost the ids that say which part of the design each is, so its
+  // design was read off their names, and the pasted one was taken for its
+  // headline.
+  test('a duplicated design is laid out again as the design, and a layer the user pasted on it stays where it is', async ({
+    app,
+    page,
+  }) => {
+    const art = firstDesignSearchBoard();
+    const layers = art.elements as Record<string, unknown>[];
+    const pasted = { ...layers.find((layer) => layer.name === 'Headline'), id: 'el_pasted_1', content: 'Always in sync', position: { x: 300, y: 300 } };
+    await openStoredProject(app, page, 'creative_copied', 'Mommy Mornings', [{ ...art, elements: [pasted, ...layers] }, screenshotBoard('Arial')]);
+    await expect(app.artboards).toHaveCount(2);
+
+    // The board's toolbar names its buttons in tooltips only (canvas.spec.ts).
+    // A board with nothing that moves has no play button, so Duplicate is second.
+    const duplicate = page.locator('div.absolute.-top-9').nth(0).getByRole('button').nth(1);
+    await duplicate.hover();
+    await expect(page.getByRole('tooltip', { name: 'Duplicate Artboard' })).toBeVisible();
+    await duplicate.click();
+    await expect(app.artboards).toHaveCount(3);
+
+    const chip = page.getByTitle('App Store check for the search results').nth(1);
+    await chip.click();
+    await page.getByRole('button', { name: 'Rebuild design', exact: true }).click();
+    // What is left to check is the pasted layer, which is outside the safe area.
+    await expect(chip).toContainText('1 to check');
+    await expect(app.board(1).getByText('Always in sync', { exact: true })).toBeVisible();
+
+    type Saved = {
+      id: string;
+      creativeAsset?: string;
+      elements: { id: string; name?: string; content?: string; fontSize?: number; position: { x: number; y: number } }[];
+    };
+    await waitForProject(page, (project) => {
+      const boards = project.projectData as Saved[];
+      const copy = boards?.find((board) => board.creativeAsset === 'search' && board.id !== 'artboard_old1s_search');
+      if (!copy) return false;
+      const [first] = copy.elements;
+      const headline = copy.elements.find((el) => /^cr-.+-search-headline$/.test(el.id));
+      // Laid out again, as a layer of its own: sized for an iPhone, and no
+      // name over it any more.
+      const rebuilt =
+        !!headline &&
+        headline.id !== 'cr-old1s-search-headline' &&
+        (headline.fontSize ?? 0) > 60 &&
+        !copy.elements.some((el) => el.name === 'App name');
+      // The pasted layer is still behind the design, where it was, saying what
+      // it said, and the design's headline still says its words.
+      return (
+        rebuilt &&
+        first?.content === 'Always in sync' &&
+        first.position.x === 300 &&
+        first.position.y === 300 &&
+        copy.elements.filter((el) => el.content === 'Always in sync').length === 1 &&
+        /Plan your day\s*your own way/.test(headline.content ?? '')
+      );
+    });
+  });
+
+  // The reported case: the name pasted, renamed in Layers and moved up, off
+  // where the design sets it, the design's own deleted, then the artboard
+  // duplicated. Rebuild added the design's name back under the copy.
+  test('a pasted copy of the name, renamed and moved off where the name was, keeps the name out through a duplicate and Rebuild', async ({
+    app,
+    page,
+  }) => {
+    await app.startBlankProject();
+    await app.ensurePaletteOpen();
+    await app.paletteTab('Header').click();
+    const tab = page.getByRole('tabpanel', { name: 'Header' });
+    await tab.getByLabel('App name').fill('Somnia');
+    await tab.getByRole('button', { name: 'Add the Name and screen header', exact: true }).click();
+    await expect(app.artboards).toHaveCount(2);
+
+    const original = app.board(0).locator('[data-element-id^="cr-"]').filter({ hasText: 'Somnia' });
+    await original.click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.keyboard.press('ControlOrMeta+v');
+    const copy = app.board(0).locator('[data-element-id^="el_"]').filter({ hasText: 'Somnia' });
+    await expect(copy).toHaveCount(1);
+    const copyId = (await copy.getAttribute('data-element-id'))!;
+    // The paste is selected: up and clear of where the design sets the name.
+    for (let step = 0; step < 45; step++) await page.keyboard.press('Shift+ArrowUp');
+    await page.locator(`[data-drop-anchor="${copyId}"]`).getByRole('button').first().dblclick();
+    await page.getByLabel('Rename layer').fill('Custom title');
+    await page.keyboard.press('Enter');
+    await original.click();
+    await page.keyboard.press('Delete');
+    await expect(original).toHaveCount(0);
+
+    const duplicate = page.locator('div.absolute.-top-9').nth(0).getByRole('button').nth(1);
+    await duplicate.hover();
+    await expect(page.getByRole('tooltip', { name: 'Duplicate Artboard' })).toBeVisible();
+    await duplicate.click();
+    await expect(app.artboards).toHaveCount(3);
+    const rebuild = page.getByRole('button', { name: 'Rebuild design', exact: true });
+    for (const at of [0, 1]) {
+      await page.getByTitle('App Store check for the product page header').nth(at).click();
+      await rebuild.click();
+      // One check open at a time: the first is closed before the second opens.
+      await page.keyboard.press('Escape');
+      await expect(rebuild).toHaveCount(0);
+    }
+
+    type Saved = { creativeAsset?: string; elements: { id: string; type: string; name?: string; content?: string; copyOfName?: boolean }[] };
+    await waitForProject(page, (project) => {
+      const headers = (project.projectData as Saved[] | undefined)?.filter((board) => board.creativeAsset === 'header') ?? [];
+      return (
+        headers.length === 2 &&
+        headers.every((board) => {
+          const names = board.elements.filter((el) => el.type === 'text' && el.content === 'Somnia');
+          return (
+            names.length === 1 &&
+            names[0].name === 'Custom title' &&
+            names[0].copyOfName === true &&
+            !board.elements.some((el) => /-header-name$/.test(el.id))
+          );
+        })
+      );
+    });
+    for (const at of [0, 1]) await expect(app.board(at).getByText('Somnia', { exact: true })).toHaveCount(1);
+  });
+
+  // The check works a colour out the way the page draws it, oklch() included,
+  // and says so where it can't, rather than taking the type to be fine.
+  test('the check reads the ground in any colour the page draws, and says when it cannot', async ({ app, page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __OSG_HEADLESS: boolean }).__OSG_HEADLESS = true;
+    });
+    const header = {
+      id: 'artboard_colour_header',
+      name: 'Product page header',
+      creativeAsset: 'header',
+      size: { width: 3840, height: 1646 },
+      position: { x: 50, y: 50 },
+      zoom: 1,
+      // Near white, as #F4F5F7 is.
+      backgroundColor: 'oklch(0.97 0 0)',
+      elements: [
+        {
+          id: 'colour_name',
+          type: 'text',
+          name: 'App name',
+          position: { x: 1400, y: 700 },
+          size: { width: 1000, height: 300 },
+          rotation: 0,
+          scale: 1,
+          content: 'Daily Notes',
+          fontSize: 30,
+          color: '#F4F5F7',
+          fontFamily: 'Arial',
+          fontWeight: '700',
+          textAlign: 'center',
+          lineHeight: 1.2,
+        },
+      ],
+    };
+    await openStoredProject(app, page, 'creative_colours', 'Colour Check', [header, screenshotBoard('Arial')]);
+    const chip = page.getByTitle('App Store check for the product page header');
+    await expect(chip).toContainText('1 to check');
+    await chip.click();
+    await expect(page.getByText('Hard to read on this background', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    const ground = (args: Record<string, unknown>) =>
+      page.evaluate(async (args) => {
+        const osg = (window as unknown as { __osg: { mcp: (message: unknown) => Promise<unknown> } }).__osg;
+        await osg.mcp({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'set_background', arguments: { artboardId: 'artboard_colour_header', ...args } },
+        });
+      }, args);
+    await ground({ backgroundColor: 'oklch(0.3 0.1 270)' });
+    await expect(chip).toContainText('Ready');
+    // A gradient from a variable the art doesn't have.
+    await ground({ gradient: { color1: 'var(--brand)', color2: '#000000', angle: 90 } });
+    await expect(chip).toContainText('1 to check');
+    await chip.click();
+    await expect(page.getByText("Colours can't be checked", { exact: true })).toBeVisible();
+  });
+
   test('a design that went in before a slow font arrived is fitted again when the font does', async ({
     app,
     page,
     context,
   }) => {
     test.setTimeout(120_000);
-    const face = await holdFace(context, 'Late Wide');
+    const face = await serveFace(context, 'Late Wide', { held: 'file' });
     await openHeadlineProject(app, page, 'Late Wide');
     await app.ensurePaletteOpen();
     await app.paletteTab('Header').click();
@@ -550,6 +1002,87 @@ test.describe('App Store header and search art', () => {
     const [drawn] = (await drawnText(app)).filter((layer) => layer.text === 'MOMMY MORNINGS');
     expect(drawn.overflow).toBeLessThanOrEqual(1.01);
     expect(drawn.lines).toBeLessThanOrEqual(2);
+  });
+
+  test('a design that went in before the list of fonts arrived is fitted again when it does', async ({ app, page, context }) => {
+    test.setTimeout(120_000);
+    // Until the stylesheet is in, the page has no rule for the family and calls
+    // it ready. Both engines did, and the design kept its fallback size.
+    const list = await serveFace(context, 'Poppins', { held: 'stylesheet' });
+    await openHeadlineProject(app, page, 'Poppins');
+    await app.ensurePaletteOpen();
+    await app.paletteTab('Header').click();
+    const tab = page.getByRole('tabpanel', { name: 'Header' });
+    await tab.getByLabel('App name').fill('MOMMY MORNINGS');
+    await tab.getByRole('button', { name: 'Add the Wordmark universal image', exact: true }).click();
+    await expect(app.artboards).toHaveCount(2, { timeout: 15_000 });
+    const name = app.board(0).locator('[data-element-id$="-universal-name"] [data-text-body]');
+    const glyph = () => name.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    const fallbackFit = await glyph();
+
+    list.release();
+    await expect.poll(glyph, { timeout: 15_000 }).toBeLessThan(fallbackFit);
+    await expect(page.getByTitle('App Store check for the universal')).toContainText('Ready');
+    const [drawn] = (await drawnText(app)).filter((layer) => layer.text === 'MOMMY MORNINGS');
+    expect(drawn.overflow).toBeLessThanOrEqual(1.01);
+    expect(drawn.lines).toBeLessThanOrEqual(2);
+  });
+
+  // Both start from art of the first designs and rebuild it: the Header tab
+  // draws eight designs live, which is a lot of memory to add to the pictures.
+  test('a design shows its letters whole in every language, in a face whose tails hang low', async ({ app, page, context }) => {
+    test.setTimeout(180_000);
+    await serveFace(context, 'Pacifico', { file: lowSetNoto() });
+    // The English headline has no tails. The German one has a first word far too
+    // long for a size that suits the English, and the Italian one is as big as
+    // the English, with tails on its last line.
+    const words: Record<string, Record<string, string>> = {
+      en: { headline: 'Calm at home in ten minutes', subhead: 'Gentle yoga for busy days' },
+      'de-DE': { headline: 'Entspannungsübungen für jeden Tag', subhead: 'Sanftes Yoga für volle Tage' },
+      it: { headline: 'Calma a casa ogni giorno', subhead: 'Yoga dolce per giorni pieni' },
+      ja: { headline: '毎日10分、おうちでゆっくり整えよう', subhead: '忙しい日のためのやさしいヨガ' },
+    };
+    const translated = Object.keys(words).slice(1);
+    const art = oldArtIn('Pacifico', words.en);
+    const localized = Object.fromEntries(
+      translated.map((code) => [
+        code,
+        Object.fromEntries(Object.entries(words[code]).map(([part, content]) => [`cr-old1s-search-${part}`, { content, origin: 'manual' }])),
+      ])
+    );
+    const localization = { baseLocale: 'en-US', locales: translated.map((code) => ({ code })) };
+    await openStoredProject(app, page, 'creative_languages', 'Yoga Gym', [
+      { ...art, localization, localized },
+      { ...screenshotBoard('Pacifico'), localization },
+    ]);
+    await rebuildFromChip(page);
+    for (const [code, name] of [['en'], ['de-DE', /Deutsch/], ['it', /Italiano/], ['ja', /日本語/]] as const) {
+      if (name) await showLanguage(page, name, code);
+      await expectWholeLetters(app, page, code, Object.values(words[code]));
+    }
+  });
+
+  test('an app name shows its letters whole, in a face whose tails hang low', async ({ app, page, context }) => {
+    await serveFace(context, 'Pacifico', { file: lowSetNoto() });
+    const art = oldArtIn('Pacifico', { name: 'Yoga Gym', subhead: 'Gentle yoga for busy days' });
+    await openStoredProject(app, page, 'creative_name', 'Yoga Gym', [art, screenshotBoard('Pacifico')]);
+    await rebuildFromChip(page);
+    await expectWholeLetters(app, page, 'the name', ['Yoga Gym', 'Gentle yoga for busy days']);
+  });
+
+  test('a name whose tails hang low keeps the line under it, which gets a second row for the room they take', async ({
+    app,
+    page,
+    context,
+  }) => {
+    await serveFace(context, 'Pacifico', { file: lowSetNoto() });
+    await openStoredProject(app, page, 'creative_name_line', 'Yoga Gym', [screenshotBoard('Pacifico')]);
+    await app.ensurePaletteOpen();
+    await app.paletteTab('Header').click();
+    const tab = page.getByRole('tabpanel', { name: 'Header' });
+    await tab.getByRole('button', { name: 'Add the Wordmark search result', exact: true }).click();
+    await expect(app.artboards).toHaveCount(2);
+    await expectWholeLetters(app, page, 'the search result', ['Yoga Gym', 'Calm mornings for the whole family']);
   });
 
   test('a design dragged from the Header tab onto an artboard lands right after it', async ({ app, page }) => {

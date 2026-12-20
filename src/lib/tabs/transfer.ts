@@ -26,15 +26,28 @@
 import type {
   ArtboardElement,
   ArtboardState,
+  BoardDeviceSet,
+  DeviceFrameElementProps,
+  DeviceSetShot,
   ElementLocaleOverride,
   LocaleEntry,
   Point,
   Size,
   TextElementProps,
 } from '@/types/artboard';
+import { copiedLayerIds, newDesignSeed, PART } from '@/lib/creative/designIds';
+import { sameScreenShape } from '@/lib/deviceRegistry';
 import { unionBounds } from '@/lib/elementGeometry';
-import { dropElementOverrides, getLocalization, getProjectLocales, isOverrideEmpty } from '@/lib/i18n/localization';
-import { acceptsKey, ALWAYS_LOCAL_KEYS, isDetachableKey, MEDIA_DETAILS, resolveElementForLocale } from '@/lib/i18n/project';
+import { hash32 } from '@/lib/i18n/hash';
+import {
+  dropElementOverrides,
+  getLocalization,
+  getProjectLocales,
+  isOverrideEmpty,
+  overrideSourceKey,
+  overrideSourceValue,
+} from '@/lib/i18n/localization';
+import { acceptsKey, ALWAYS_LOCAL_KEYS, isDetachableKey, MEDIA_DETAILS, resolveElementForLocale, withLanguageMedia } from '@/lib/i18n/project';
 import { DEFAULT_BASE_LOCALE } from '@/lib/i18n/locales';
 import { sameContent } from '@/lib/projectCanvas';
 
@@ -160,20 +173,20 @@ const DERIVED_KEYS = new Set(['fontFamily', 'fontSize']);
  * What one language needs on top of `base` to draw `view`: its own words and
  * pictures, and every other property it draws differently, pulled apart for
  * it. `own` is what the language said for itself; absent, it is the old base
- * language, whose words are all its own.
+ * language, whose words are all its own. `entry` is the language's settings
+ * in the project the elements go to, which decide the face it picks there.
  */
 function overrideAgainst(
   base: ArtboardElement,
   view: ArtboardElement,
-  element: ArtboardElement,
-  own: ElementLocaleOverride | undefined
+  own: ElementLocaleOverride | undefined,
+  entry: LocaleEntry | undefined
 ): ElementLocaleOverride {
   const override: ElementLocaleOverride = {};
   const values = override as unknown as Record<string, unknown>;
   const viewValues = view as unknown as Record<string, unknown>;
   const baseValues = base as unknown as Record<string, unknown>;
   const ownValues = own as unknown as Record<string, unknown> | undefined;
-  const sourceValues = element as unknown as Record<string, unknown>;
 
   for (const key of ALWAYS_LOCAL_KEYS) {
     if (!acceptsKey(base, key)) continue;
@@ -185,15 +198,33 @@ function overrideAgainst(
     values[key] = value ?? '';
   }
 
-  for (const key of new Set([...Object.keys(viewValues), ...Object.keys(baseValues)])) {
+  // The face goes before the size it is fitted at, and both after what they are picked from.
+  const after = (key: string) => (key === 'fontFamily' ? 1 : key === 'fontSize' ? 2 : 0);
+  const keys = [...new Set([...Object.keys(viewValues), ...Object.keys(baseValues)])].sort((a, b) => after(a) - after(b));
+  // What describes a picture or a recording the language shows from the base,
+  // its size and length, describes the new base's now where the new base
+  // shows another one, unless the language set it itself, such as a trim.
+  // Held, it would describe media it no longer shows: an English clip's
+  // length on the German one. Where the new base shows the same one, the
+  // language keeps all it showed it with, its trim and its sound included.
+  const fromBase = new Set(
+    (Object.entries(MEDIA_DETAILS) as [keyof typeof MEDIA_DETAILS, readonly string[]][]).flatMap(([media, details]) =>
+      acceptsKey(base, media) && values[media] === undefined && mediaShown(view, media) !== mediaShown(base, media) ? details : []
+    )
+  );
+  for (const key of keys) {
     if (!isDetachableKey(key)) continue;
+    if (fromBase.has(key) && !own?.detached?.includes(key)) continue;
     // What the language pulled apart itself stays its own, even where it now
     // matches the base.
     if (!own?.detached?.includes(key)) {
-      if (sameValue(viewValues[key], baseValues[key])) continue;
-      // Picked by the canvas from a base value that has not changed: the
-      // target picks the same face and size from it, and goes on picking.
-      if (DERIVED_KEYS.has(key) && sameValue(baseValues[key], sourceValues[key])) continue;
+      if (DERIVED_KEYS.has(key)) {
+        // Picked by the canvas, so left to the target where it picks the same
+        // face and size, and goes on picking. Words that are the base's keep the
+        // base face, and the base words change with the base language.
+        const drawn = resolveElementForLocale(base, override, entry) as unknown as Record<string, unknown>;
+        if (sameValue(drawn[key], viewValues[key])) continue;
+      } else if (sameValue(viewValues[key], baseValues[key])) continue;
     }
     (override.detached ??= []).push(key);
     // A property it had no value for is stored as null, unset, so it keeps
@@ -229,28 +260,45 @@ function overrideAgainst(
  * words and look, the way any untranslated element of that project does. So
  * does a language the source never had.
  *
- * Two things cannot cross: a hidden-in-this-language flag on the language that
- * becomes the base (a base element has no such flag, so it shows), and the
- * staleness marks, which compared against a base text that is not the base any
- * more. Same base language, or a project with none set up: nothing changes.
+ * A hidden-in-this-language flag on the language that becomes the base cannot
+ * cross: a base element has no such flag, so it shows. A mark saying words are
+ * up to date crosses only where it still holds (sourceMark). A project with no
+ * languages set up: nothing changes. The same base language: nothing changes
+ * but where the target's settings for a language would pick another face or
+ * size for it (keptPicks).
  */
 export function rebaseLanguages(
   elements: ArtboardElement[],
   localized: LocalizedMap,
   source: { baseLocale?: string; locales?: readonly LocaleEntry[] },
-  target: { baseLocale?: string; locales: ReadonlySet<string> }
+  target: { baseLocale?: string; locales: ReadonlySet<string>; entries?: readonly LocaleEntry[] }
 ): { elements: ArtboardElement[]; localized: LocalizedMap } {
   const from = source.baseLocale;
   const to = target.baseLocale;
+  const entryOf = (code: string) => source.locales?.find((entry) => entry.code === code);
+  // What a language picks is up to the project it is in: the source's
+  // settings say how it looked, the target's how it will look. A language
+  // with no settings there has the ones every language starts with.
+  const targetEntryOf = (code: string): LocaleEntry => target.entries?.find((entry) => entry.code === code) ?? { code };
   if (!from || !to || from === to) {
     const kept: LocalizedMap = {};
     for (const [locale, overrides] of Object.entries(localized)) {
-      if (target.locales.has(locale)) kept[locale] = overrides;
+      if (!target.locales.has(locale)) continue;
+      // Without the source's settings there is nothing to tell how it looked.
+      if (!from || !to || !source.locales) {
+        kept[locale] = overrides;
+        continue;
+      }
+      kept[locale] = Object.fromEntries(
+        Object.entries(overrides).map(([id, own]) => {
+          const element = elements.find((one) => one.id === id);
+          return [id, element ? keptPicks(element, own, entryOf(locale), targetEntryOf(locale)) : own];
+        })
+      );
     }
     return { elements, localized: kept };
   }
 
-  const entryOf = (code: string) => source.locales?.find((entry) => entry.code === code);
   const out: LocalizedMap = {};
   const rebased = elements.map((element) => {
     const asBase = localized[to]?.[element.id];
@@ -263,18 +311,175 @@ export function rebaseLanguages(
       const own = locale === from ? undefined : localized[locale]?.[element.id];
       if (locale !== from && isOverrideEmpty(own)) continue;
       const view = own ? resolveElementForLocale(element, own, entryOf(locale)) : element;
-      const override = overrideAgainst(base, view, element, own);
+      const against = overrideAgainst(base, view, own, targetEntryOf(locale));
+      const override = keptMedia(base, view, against, own);
       if (own?.hidden) override.hidden = true;
       if (isOverrideEmpty(override)) continue;
       // The source's base text was written by a person, so "Update
       // translations" must never replace it with a machine's.
       if (locale === from) override.origin = 'manual';
       else if (own?.origin) override.origin = own.origin;
+      // A picture or a recording a language shows as a copy of the base it
+      // was made from is marked one, the way words shown untranslated are, so
+      // it never counts as the language's own (screensOn): one kept here from
+      // the old base (keptMedia), and one marked a copy already, as that one
+      // is when it is copied on again.
+      const key = overrideSourceKey(base, override);
+      const value = key ? (override as unknown as Record<string, unknown>)[key] : undefined;
+      const ownMedia = key === 'screenshotSrc' || key === 'imageSrc' || key === 'mediaId';
+      const had = key ? (own as unknown as Record<string, unknown> | undefined)?.[key] : undefined;
+      const copied =
+        ownMedia &&
+        typeof value === 'string' &&
+        locale !== from &&
+        (override !== against || (had === value && own?.sourceHash === hash32(value)));
+      let mark = copied ? hash32(value as string) : sourceMark(element, base, override, own, asBase);
+      // The old base's own picture or recording is its own, even where the new
+      // base shows the same one, so it never gets the mark of a copy: Rebuild
+      // picks its screens in the order it did when it was the base.
+      if (locale === from && ownMedia && typeof value === 'string' && mark === hash32(value)) mark = undefined;
+      if (mark) override.sourceHash = mark;
       (out[locale] ??= {})[element.id] = override;
     }
     return base;
   });
   return { elements: rebased, localized: out };
+}
+
+/**
+ * The picture or the recording an element shows: its screenshot, or its
+ * stored recording, else the file a clip with none plays from (videoSrc).
+ * Undefined for none.
+ */
+function mediaShown(el: ArtboardElement, media: keyof typeof MEDIA_DETAILS): string | undefined {
+  const values = el as unknown as Record<string, unknown>;
+  if (media === 'screenshotSrc') return typeof values.screenshotSrc === 'string' && values.screenshotSrc ? values.screenshotSrc : undefined;
+  if (typeof values.mediaId === 'string' && values.mediaId) return `media:${values.mediaId}`;
+  return typeof values.videoSrc === 'string' && values.videoSrc ? `file:${values.videoSrc}` : undefined;
+}
+
+/**
+ * What a language can set about the picture or the recording it shows that
+ * holds it to that one: what describes it, such as a trim, and for a
+ * recording how loud it plays. A volume set for one clip is how that clip is
+ * heard, so a language that set one keeps its clip, and its sound with it,
+ * where the new base shows another.
+ */
+const SET_FOR_MEDIA: Readonly<Record<keyof typeof MEDIA_DETAILS, readonly string[]>> = {
+  screenshotSrc: MEDIA_DETAILS.screenshotSrc,
+  mediaId: [...MEDIA_DETAILS.mediaId, 'volume'],
+};
+
+/**
+ * A screen a language keeps a frame of its own for, that the new base's
+ * picture or recording would not fit, keeps the one it showed in it, and what
+ * describes it: an iPhone in a language whose new base shows an iPad keeps
+ * its iPhone screenshot, or its iPhone recording with that clip's length. So
+ * does a language that set something about the media itself, such as the end
+ * of a recording's trim, where the new base shows another picture or
+ * recording, in a phone or in a video layer of its own: it keeps the clip it
+ * trimmed with the whole trim it showed, never a trim of another clip, and
+ * one it set the volume of with its sound as it was heard (SET_FOR_MEDIA). So
+ * does the old base, all of whose media is its own, the file a clip plays
+ * from included. A language with media of its own has it already.
+ */
+function keptMedia(
+  base: ArtboardElement,
+  view: ArtboardElement,
+  override: ElementLocaleOverride,
+  own: ElementLocaleOverride | undefined
+): ElementLocaleOverride {
+  if (base.type !== view.type) return override;
+  type Frame = Pick<DeviceFrameElementProps, 'deviceType' | 'customFrameSrc'>;
+  const framed = base.type === 'device' || base.type === 'video-device';
+  const otherShape = framed && !sameScreenShape(view as Frame, base as Frame);
+  const values = view as unknown as Record<string, unknown>;
+  let kept = override;
+  for (const media of Object.keys(MEDIA_DETAILS) as (keyof typeof MEDIA_DETAILS)[]) {
+    if (!acceptsKey(base, media) || (override as unknown as Record<string, unknown>)[media] !== undefined) continue;
+    // Without an override of its own, the language was the old base.
+    const setItself = !own || SET_FOR_MEDIA[media].some((key) => own.detached?.includes(key));
+    const another = mediaShown(view, media) !== mediaShown(base, media);
+    if (!otherShape && !(setItself && another)) continue;
+    kept = withLanguageMedia(kept, media, (values[media] as string | undefined) ?? '', values);
+  }
+  return kept;
+}
+
+/**
+ * The mark saying a language's words are up to date, for words moving onto a
+ * new base language. Words that were up to date with the old base, or were
+ * the old base, are up to date with the new one when its words were up to
+ * date with the old base too, or are the same. Words that were behind stay
+ * behind, so Update translations still picks them up, and words up to date
+ * with an old base that the new one was behind become behind. Where nothing
+ * says what the words or the new base were made from, they get no mark.
+ *
+ * A mark that is the hash of the words themselves says they are a copy of
+ * the base they were made from, which Rebuild reads as the app's name shown
+ * untranslated, to follow the name when it changes. Words that are not the
+ * new base's words are no copy of it, so words behind get a mark that is
+ * neither theirs nor the new base's.
+ */
+function sourceMark(
+  element: ArtboardElement,
+  base: ArtboardElement,
+  override: ElementLocaleOverride,
+  own: ElementLocaleOverride | undefined,
+  asBase: ElementLocaleOverride | undefined
+): string | undefined {
+  const was = overrideSourceValue(element, override);
+  const now = overrideSourceValue(base, override);
+  if (was === undefined || now === undefined) return undefined;
+  const upToDate = (ov: ElementLocaleOverride | undefined) => !!ov?.sourceHash && ov.sourceHash === hash32(was);
+  const mark = (() => {
+    // Without an override of its own, the language was the old base.
+    if ((!own || upToDate(own)) && (now === was || upToDate(asBase))) return hash32(now);
+    if (own && !upToDate(own)) return own.sourceHash;
+    // Made from the old base, which the new base says was not what it was made from.
+    return asBase?.sourceHash ? hash32(was) : undefined;
+  })();
+  const words = overrideSourceKey(base, override) === 'content' ? override.content : undefined;
+  if (mark && words !== undefined && words !== now && mark === hash32(words)) return behindMark(words, now);
+  return mark;
+}
+
+/** A mark saying `words` are behind `base` that is the hash of neither. */
+function behindMark(words: string, base: string): string {
+  for (let salt = 0; ; salt++) {
+    const mark = hash32(`${words}\u0000${base}\u0000${salt}`);
+    if (mark !== hash32(words) && mark !== hash32(base)) return mark;
+  }
+}
+
+/**
+ * A language's override for an element moving to a project with the same base
+ * language, with the face and size the canvas picked for the language there
+ * kept wherever this project's settings for it would pick others. A project
+ * that sets Japanese in Arial and one that lets the app pick its face draw
+ * the same words differently.
+ */
+function keptPicks(
+  element: ArtboardElement,
+  own: ElementLocaleOverride,
+  from: LocaleEntry | undefined,
+  to: LocaleEntry
+): ElementLocaleOverride {
+  if (element.type !== 'text' || isOverrideEmpty(own)) return own;
+  const drawn = resolveElementForLocale(element, own, from) as unknown as Record<string, unknown>;
+  let next = own;
+  // The face first, since the size is fitted in it.
+  for (const key of DERIVED_KEYS) {
+    if (next.detached?.includes(key)) continue;
+    const there = resolveElementForLocale(element, next, to) as unknown as Record<string, unknown>;
+    if (sameValue(drawn[key], there[key])) continue;
+    next = {
+      ...next,
+      detached: [...(next.detached ?? []), key],
+      [key]: drawn[key] === undefined ? null : copyOf(drawn[key]),
+    } as ElementLocaleOverride;
+  }
+  return next;
 }
 
 /** A face text is drawn in, and what is drawn in it. */
@@ -383,7 +588,8 @@ export function placeElements(
     transfer.elements,
     transfer.localized,
     { baseLocale: transfer.baseLocale, locales: transfer.locales },
-    { baseLocale: options.baseLocale, locales: options.locales }
+    // Every board carries its project's language settings.
+    { baseLocale: options.baseLocale, locales: options.locales, entries: getLocalization([board])?.locales }
   );
   // Measured where the set is drawn in the language on screen: a box of its
   // own there, and without the layers that language hides.
@@ -422,13 +628,16 @@ export function placeElements(
     const id = newId();
     ids.set(element.id, id);
     const position = { x: element.position.x + shiftX, y: element.position.y + shiftY };
+    // A copy of a design's name is the user's, and Rebuild knows it for a
+    // name wherever it goes and whatever it is called (copyOfName).
+    const lineage = PART.exec(element.id)?.[2] === 'name' ? { copyOfName: true } : {};
     if (element.groupId && (members.get(element.groupId) ?? 0) < 2) {
       // Not a group of one. The keys are dropped rather than set to undefined,
       // which Dexie would store as keys all the same.
       const { groupId: _ungrouped, groupName: _unnamed, ...loose } = element;
-      return { ...loose, id, position } as ArtboardElement;
+      return { ...loose, ...lineage, id, position } as ArtboardElement;
     }
-    const copy = { ...element, id, position };
+    const copy = { ...element, ...lineage, id, position };
     if (element.groupId) {
       let group = groups.get(element.groupId);
       if (!group) {
@@ -491,6 +700,50 @@ export function remapDeviceSets(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/**
+ * A board's screenshots for other devices, rewritten in another base
+ * language the way rebaseLanguages rewrites its layers. Each screen's main
+ * screenshot is the one the new base language showed, and the old base
+ * language keeps the one it showed as its own, all of whose pictures are its
+ * own there too: also where the new base shows the same one, which the new
+ * base can change later. A language with none of its own shows the main one,
+ * now the new base's, as an untranslated layer does. Between projects with
+ * the same base language, or where either has none set, the main screenshot
+ * stays. Only the languages the target has keep theirs, as only their
+ * translations come along: a target with no languages keeps none, and one
+ * kept for a language added later would show there, and in the export of the
+ * base language set later, where nothing else of that language does.
+ */
+export function rebaseDeviceSets(
+  sets: ArtboardState['deviceSets'],
+  from: string | undefined,
+  to: string | undefined,
+  locales: ReadonlySet<string>
+): ArtboardState['deviceSets'] {
+  if (!sets) return sets;
+  const rebased = !!from && !!to && from !== to;
+  const out: NonNullable<ArtboardState['deviceSets']> = {};
+  for (const [format, set] of Object.entries(sets) as Array<[keyof NonNullable<ArtboardState['deviceSets']>, NonNullable<ArtboardState['deviceSets']>[keyof NonNullable<ArtboardState['deviceSets']>]]>) {
+    if (!set?.screens) {
+      if (set) out[format] = set;
+      continue;
+    }
+    const screens: NonNullable<BoardDeviceSet['screens']> = {};
+    for (const [elementId, screen] of Object.entries(set.screens)) {
+      if (!screen) continue;
+      const { localized: own = {}, ...was } = screen;
+      const main: DeviceSetShot = (rebased && own[to!]) || was;
+      const localized: Record<string, DeviceSetShot> = {};
+      for (const [code, shot] of Object.entries(own)) if (code !== to && locales.has(code)) localized[code] = shot;
+      // The old base language showed the old main screenshot.
+      if (rebased && locales.has(from!)) localized[from!] = was;
+      screens[elementId] = Object.keys(localized).length > 0 ? { ...main, localized } : { ...main };
+    }
+    out[format] = { ...set, screens };
+  }
+  return out;
+}
+
 /** The devices a project exports, as its first board that says has them. */
 function projectSetFormatsOf(boards: readonly ArtboardState[]): ArtboardState['deviceSetFormats'] {
   const holder = boards.find((board) => Array.isArray(board.deviceSetFormats));
@@ -499,13 +752,16 @@ function projectSetFormatsOf(boards: readonly ArtboardState[]): ArtboardState['d
 
 /**
  * A whole artboard arriving in another project, as a copy with ids of its own.
+ * A header or search design's layers stay the parts they are, under a seed of
+ * their own (copiedLayerIds), so Rebuild there knows them from the user's.
  *
  * Three things about the board belong to the project it lands in rather than
  * to the board:
  *
  *   - `localization`, the project's language list, mirrored onto every board.
- *     The arriving board takes the target's, its elements are rewritten in the
- *     target's base language (rebaseLanguages), and only the translations for
+ *     The arriving board takes the target's, its elements and its screenshots
+ *     for other devices are rewritten in the target's base language
+ *     (rebaseLanguages, rebaseDeviceSets), and only the translations for
  *     languages the target has come along.
  *   - a SHARED background picture. `all` and `span` are sticky by design
  *     (normalizeBackgroundImage puts every board without a picture onto the
@@ -516,7 +772,7 @@ function projectSetFormatsOf(boards: readonly ArtboardState[]): ArtboardState['d
 export function placeArtboard(
   boards: readonly ArtboardState[],
   source: ArtboardState,
-  options: { index?: number; newId?: () => string; newBoardId?: () => string }
+  options: { index?: number; newId?: () => string; newBoardId?: () => string; newSeed?: () => string }
 ): { boards: ArtboardState[]; boardId: string } {
   const newId = options.newId ?? defaultId;
   const boardId = options.newBoardId?.() ?? `artboard_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -527,13 +783,18 @@ export function placeArtboard(
     copy.elements,
     (copy.localized ?? {}) as LocalizedMap,
     { baseLocale: baseLocaleOf([source]), locales: getProjectLocales([copy]) },
-    { baseLocale: baseLocaleOf(boards), locales }
+    { baseLocale: baseLocaleOf(boards), locales, entries: localization?.locales }
   );
 
   const ids = new Map<string, string>();
   const groups = new Map<string, string>();
+  const copied = copiedLayerIds(
+    languages.elements.map((element) => element.id),
+    () => newId(),
+    options.newSeed?.() ?? newDesignSeed()
+  );
   copy.elements = languages.elements.map((element) => {
-    const id = newId();
+    const id = copied.get(element.id)!;
     ids.set(element.id, id);
     const next = { ...element, id };
     if (element.groupId) {
@@ -564,8 +825,9 @@ export function placeArtboard(
     localization,
     backgroundImageApply: copy.backgroundImage ? 'board' : copy.backgroundImageApply,
     backgroundImageSlice: undefined,
-    // The screenshots added for other devices follow their frames' new ids.
-    deviceSets: remapDeviceSets(copy.deviceSets, ids),
+    // The screenshots added for other devices follow their frames' new ids,
+    // and the target's base language (rebaseDeviceSets).
+    deviceSets: rebaseDeviceSets(remapDeviceSets(copy.deviceSets, ids), baseLocaleOf([source]), baseLocaleOf(boards), locales),
     // Which devices the project exports is the target project's choice.
     deviceSetFormats: projectSetFormatsOf(boards),
   };

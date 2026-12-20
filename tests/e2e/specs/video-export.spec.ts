@@ -93,8 +93,12 @@ const SWATCHES: Swatch[] = [
   },
 ];
 
-/** One App Preview board holding the swatches, one second long. */
-function seedProject(name = 'Video Frames', background: string | Record<string, unknown> = '#FFFFFF') {
+/** One App Preview board, one second long, holding the swatches or the layers given. */
+function seedProject(
+  name = 'Video Frames',
+  background: string | Record<string, unknown> = '#FFFFFF',
+  elements: Array<{ id: string } & Record<string, unknown>> = swatchLayers()
+) {
   return {
     id: `proj_${name.toLowerCase().replace(/\W+/g, '_')}`,
     name,
@@ -109,20 +113,24 @@ function seedProject(name = 'Video Frames', background: string | Record<string, 
         zoom: 1,
         position: { x: 50, y: 50 },
         previewDurationSeconds: 1,
-        elements: SWATCHES.map((swatch) => ({
-          id: swatch.id,
-          type: 'shape',
-          shapeType: 'rectangle',
-          name: swatch.id,
-          rotation: 0,
-          scale: 1,
-          strokeColor: '#000000',
-          strokeWidth: 0,
-          ...swatch.props,
-        })),
+        elements,
       },
     ],
   };
+}
+
+function swatchLayers() {
+  return SWATCHES.map((swatch) => ({
+    id: swatch.id,
+    type: 'shape',
+    shapeType: 'rectangle',
+    name: swatch.id,
+    rotation: 0,
+    scale: 1,
+    strokeColor: '#000000',
+    strokeWidth: 0,
+    ...swatch.props,
+  }));
 }
 
 interface FramePixels {
@@ -183,9 +191,13 @@ function expectColour(actual: Rgb, expected: Rgb, what: string): void {
   expect(off, `${what}: got rgb(${actual.join(', ')}), wanted rgb(${expected.join(', ')})`).toBeLessThanOrEqual(6);
 }
 
-/** Opens the seeded project, exports its styled video and returns its frames in order. */
-async function exportFrames(page: Page, project: ReturnType<typeof seedProject>): Promise<FramePixels[]> {
-  await recordFramePixels(page, [...SWATCHES.map((swatch) => swatch.at), BACKGROUND_POINT, MIDDLE_POINT]);
+/** Opens the seeded project, exports its styled video and returns its frames in order, read at `points`. */
+async function exportFrames(
+  page: Page,
+  project: ReturnType<typeof seedProject>,
+  points = [...SWATCHES.map((swatch) => swatch.at), BACKGROUND_POINT, MIDDLE_POINT]
+): Promise<FramePixels[]> {
+  await recordFramePixels(page, points);
 
   const editor = new Editor(page);
   await editor.goto();
@@ -200,8 +212,8 @@ async function exportFrames(page: Page, project: ReturnType<typeof seedProject>)
   await editor.goto('/');
   await editor.startDialog.getByText(project.name, { exact: true }).click();
   await expect(editor.startDialog).toBeHidden();
-  for (const swatch of SWATCHES) {
-    await expect(editor.board(0).locator(`[data-element-id="${swatch.id}"]`)).toBeVisible();
+  for (const { id } of project.projectData[0].elements) {
+    await expect(editor.board(0).locator(`[data-element-id="${id}"]`)).toBeVisible();
   }
 
   await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
@@ -316,6 +328,287 @@ test.describe('App Preview video export', () => {
       expectColour(last.pixels[index], swatch.rgb, swatch.route);
     }
     expectColour(last.pixels[SWATCHES.length], WHITE, 'the background');
+  });
+
+  // text-edges.spec.ts has the same letters on the canvas, in the preview and in the PNG.
+  test('a letter that leans out past the side of its text box is whole in the frame', async ({ page }) => {
+    test.setTimeout(180_000);
+    const box = { x: 100, y: 300, width: 600, height: 440 };
+    const beside: Array<{ x: number; y: number }> = [];
+    for (let y = box.y; y < box.y + box.height; y += 4) {
+      for (let x = box.x + box.width + 5; x < box.x + box.width + 45; x += 4) beside.push({ x, y });
+    }
+    const ordered = await exportFrames(
+      page,
+      seedProject('Leaning Letters', '#FFFFFF', [
+        {
+          id: 'leaning',
+          type: 'text',
+          name: 'leaning',
+          position: { x: box.x, y: box.y },
+          size: { width: box.width, height: box.height },
+          rotation: 0,
+          scale: 1,
+          content: 'fill',
+          fontSize: 120,
+          fontFamily: 'Arial',
+          fontStyle: 'italic',
+          fontWeight: '700',
+          color: '#DC2626',
+          textAlign: 'right',
+          lineHeight: 1.1,
+          animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.2 },
+        },
+      ]),
+      beside
+    );
+    const inked = (frame: FramePixels) => frame.pixels.filter(([r, g, b]) => Math.min(r, g, b) < 120).length;
+    // The line has not faded in at 0s, so what the last frame holds there is the letter.
+    expect(inked(ordered[0])).toBe(0);
+    expect(inked(ordered[ordered.length - 1]), 'the last letter is cut off at the side of its box').toBeGreaterThan(0);
+  });
+
+  // Upright letters can hook out of their line too: the "j" of Georgia back
+  // past its start, the "f" of Times on past its end. Each layer goes into the
+  // video as a picture of its own, and one as big as the box cut them off.
+  test('upright letters that hook out past the side of their text box are whole in the frame', async ({ page }) => {
+    test.setTimeout(180_000);
+    const box = { x: 150, width: 580, height: 320 };
+    const words = [
+      { id: 'hook_join', content: 'join', fontFamily: 'Georgia', fontWeight: '700', textAlign: 'left', y: 200 },
+      { id: 'hook_off', content: 'off', fontFamily: 'Times New Roman', fontWeight: '400', textAlign: 'right', y: 640 },
+      { id: 'hook_jump', content: 'jump', fontFamily: 'Arial', fontWeight: '400', textAlign: 'left', y: 1080 },
+    ];
+    // A strip 1 to 30 px out from the side each line comes up to.
+    const strips = words.map((word) => {
+      const points: Array<{ x: number; y: number }> = [];
+      for (let y = word.y; y < word.y + box.height; y += 4) {
+        for (let out = 1; out <= 30; out += 3) points.push({ x: word.textAlign === 'left' ? box.x - out : box.x + box.width + out, y });
+      }
+      return points;
+    });
+    const ordered = await exportFrames(
+      page,
+      seedProject(
+        'Hooked Letters',
+        '#FFFFFF',
+        words.map(({ y, ...word }) => ({
+          ...word,
+          type: 'text',
+          name: word.id,
+          position: { x: box.x, y },
+          size: { width: box.width, height: box.height },
+          rotation: 0,
+          scale: 1,
+          fontSize: 60,
+          color: '#111827',
+          lineHeight: 1.2,
+          animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.2 },
+        }))
+      ),
+      strips.flat()
+    );
+    // The faces here have those hooks, as a canvas measures them at the size the layers draw them (60 / 0.3).
+    const hooks = await page.evaluate((words) => {
+      const pen = document.createElement('canvas').getContext('2d')!;
+      return words.map((word) => {
+        pen.font = `${word.fontWeight} 200px "${word.fontFamily}"`;
+        const ink = pen.measureText(word.content);
+        return word.textAlign === 'left' ? ink.actualBoundingBoxLeft : ink.actualBoundingBoxRight - ink.width;
+      });
+    }, words);
+    let from = 0;
+    for (const [index, word] of words.entries()) {
+      const points = strips[index].length;
+      const inked = (frame: FramePixels) => frame.pixels.slice(from, from + points).filter(([r, g, b]) => Math.max(r, g, b) < 160).length;
+      expect(hooks[index], `${word.fontFamily} has no letter that hooks out of "${word.content}" here`).toBeGreaterThan(4);
+      expect(inked(ordered[0]), `${word.content} before it fades in`).toBe(0);
+      expect(inked(ordered[ordered.length - 1]), `${word.fontFamily} "${word.content}" is cut off at the side of its box`).toBeGreaterThan(0);
+      from += points;
+    }
+  });
+
+  // The reported cases: italic "Hi" fading in, set to continue across
+  // artboards, at the start of a box that ends 50 short of the edge of its
+  // artboard and starts 50 in from the other. A letter could lean out as far
+  // as half an em, so the empty artboards beside it made videos of their own,
+  // of nothing but their background. The letters are drawn to see how far
+  // they go: the "H" leans away from the start of its line, and the line ends
+  // far from the edge.
+  /** Exports every artboard of `project` as a video and says how many files that wrote. */
+  async function videosOf(
+    page: Page,
+    tauri: { files: () => Promise<unknown[]> },
+    isDesktop: boolean,
+    project: ReturnType<typeof seedProject>,
+    layerId: string
+  ): Promise<number> {
+    const downloads: Download[] = [];
+    page.on('download', (download) => downloads.push(download));
+    const editor = new Editor(page);
+    await editor.goto();
+    test.skip(
+      !(await page.evaluate(() => typeof VideoEncoder === 'function')),
+      'This engine has no WebCodecs encoder, so it cannot export a video at all.'
+    );
+    await expect(editor.startDialog).toBeVisible();
+    await waitForProjectStore(page);
+    await put(page, 'projects', project);
+
+    await editor.goto('/');
+    await editor.startDialog.getByText(project.name, { exact: true }).click();
+    await expect(editor.startDialog).toBeHidden();
+    const layer = editor.board(1).locator(`[data-element-id="${layerId}"]`);
+    await expect(layer).toBeVisible();
+    // The export menu goes by the selected artboard, and the empty one is first.
+    await layer.click();
+
+    await editor.chooseFromMenu(editor.exportButton, /App preview video/i);
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Export App Preview Video' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Export Styled Video' }).click();
+    await expect(page.getByText(/^Videos? exported$/).first()).toBeVisible({ timeout: 180_000 });
+    return isDesktop ? (await tauri.files()).length : downloads.length;
+  }
+
+  test('italic text at the start of its box makes no video of the empty artboard beside it', async ({ page, tauri, isDesktop }) => {
+    test.setTimeout(240_000);
+    const project = seedProject('Leaning Hi', '#FFFFFF', [
+      {
+        id: 'lean_hi',
+        type: 'text',
+        name: 'Hi',
+        position: { x: 50, y: 300 },
+        size: { width: BOARD.width - 100, height: 250 },
+        rotation: 0,
+        scale: 1,
+        content: 'Hi',
+        fontSize: 48,
+        fontFamily: 'Arial',
+        fontStyle: 'italic',
+        fontWeight: '400',
+        color: '#111827',
+        textAlign: 'left',
+        lineHeight: 1.2,
+        spanArtboards: true,
+        animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.5 },
+      },
+    ]);
+    const [hi] = project.projectData;
+    project.projectData = [
+      { ...hi, id: 'artboard_video_before', name: 'Before', elements: [] },
+      { ...hi, position: { x: 986, y: 50 } },
+      { ...hi, id: 'artboard_video_after', name: 'After', position: { x: 1922, y: 50 }, elements: [] },
+    ];
+    expect(await videosOf(page, tauri, isDesktop, project, 'lean_hi'), 'videos written').toBe(1);
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible();
+  });
+
+  // The reported case: "Find joy" in Arial italic, 12 in from the empty
+  // artboard before it. The "j" hooks back past the start of its word, which
+  // is in the middle of the line, so nothing of the line is on that artboard.
+  test('a letter that hooks back in the middle of a line makes no video of the empty artboard before it', async ({ page, tauri, isDesktop }) => {
+    test.setTimeout(240_000);
+    const project = seedProject('Find Joy', '#FFFFFF', [
+      {
+        id: 'find_joy',
+        type: 'text',
+        name: 'Title',
+        position: { x: 12, y: 200 },
+        size: { width: 1160, height: 250 },
+        rotation: 0,
+        scale: 1,
+        content: 'Find joy',
+        fontSize: 62,
+        fontFamily: 'Arial',
+        fontStyle: 'italic',
+        fontWeight: '400',
+        color: '#111827',
+        textAlign: 'left',
+        lineHeight: 1.2,
+        spanArtboards: true,
+        animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.5 },
+      },
+    ]);
+    const [title] = project.projectData;
+    const size = { width: 1290, height: 2796 };
+    project.projectData = [
+      { ...title, id: 'artboard_video_empty', name: 'Empty', size, elements: [] },
+      { ...title, size, position: { x: 1390, y: 50 } },
+    ];
+    expect(await videosOf(page, tauri, isDesktop, project, 'find_joy'), 'videos written').toBe(1);
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible();
+  });
+
+  // The same title centred on two lines. "Find your" is the wide line, and
+  // "joy" sits in the middle of the box on its own, so its "j" hooks back
+  // nowhere near the start of the box.
+  test('a centred line of its own that hooks back makes no video of the empty artboard before it', async ({ page, tauri, isDesktop }) => {
+    test.setTimeout(240_000);
+    const project = seedProject('Find Your Joy', '#16A34A', [
+      {
+        id: 'find_your_joy',
+        type: 'text',
+        name: 'Title',
+        position: { x: 12, y: 200 },
+        size: { width: 886, height: 550 },
+        rotation: 0,
+        scale: 1,
+        content: 'Find your\njoy',
+        fontSize: 62,
+        fontFamily: 'Arial',
+        fontStyle: 'italic',
+        fontWeight: '400',
+        color: '#111827',
+        textAlign: 'center',
+        lineHeight: 1.2,
+        spanArtboards: true,
+        animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.5 },
+      },
+    ]);
+    const [title] = project.projectData;
+    const size = { width: 1290, height: 2796 };
+    project.projectData = [
+      { ...title, id: 'artboard_video_empty', name: 'Empty', size, elements: [] },
+      { ...title, size, position: { x: 1390, y: 50 } },
+    ];
+    expect(await videosOf(page, tauri, isDesktop, project, 'find_your_joy'), 'videos written').toBe(1);
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible();
+  });
+
+  // Set from the left, with a space before "joy": the space moves the "j" in
+  // from the start of the box, so its hook stays clear of the artboard before.
+  test('a line that starts with a space makes no video of the empty artboard before it', async ({ page, tauri, isDesktop }) => {
+    test.setTimeout(240_000);
+    const project = seedProject('Find Your Spaced Joy', '#16A34A', [
+      {
+        id: 'spaced_joy',
+        type: 'text',
+        name: 'Title',
+        position: { x: 12, y: 200 },
+        size: { width: 886, height: 550 },
+        rotation: 0,
+        scale: 1,
+        content: 'Find your\n joy',
+        fontSize: 62,
+        fontFamily: 'Arial',
+        fontStyle: 'italic',
+        fontWeight: '400',
+        color: '#111827',
+        textAlign: 'left',
+        lineHeight: 1.2,
+        spanArtboards: true,
+        animation: { enter: 'fade', enterDelay: 0, enterDuration: 0.5 },
+      },
+    ]);
+    const [title] = project.projectData;
+    const size = { width: 1290, height: 2796 };
+    project.projectData = [
+      { ...title, id: 'artboard_video_empty', name: 'Empty', size, elements: [] },
+      { ...title, size, position: { x: 1390, y: 50 } },
+    ];
+    expect(await videosOf(page, tauri, isDesktop, project, 'spaced_joy'), 'videos written').toBe(1);
+    await expect(page.getByText('Video exported', { exact: true }).first()).toBeVisible();
   });
 
   test('a see-through background comes out over white, as the PNG export and the editor show it', async ({ page }) => {

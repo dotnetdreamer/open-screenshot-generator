@@ -240,6 +240,107 @@ test('taking back a recording a language never had keeps the trim and sound it s
   assert.deepEqual(clipOf(shown(back.artboards, 'fr-FR')), ['media_en', 1080, 2400, 30, 2, 9, true]);
 });
 
+test("a language's own trim of the base recording gives way where a new recording leaves nothing of it to play", async () => {
+  const { artboardTimeline } = await import('@/lib/video/timeline');
+  const { analyzeArtboardForVideo } = await import('@/lib/video/videoExport');
+  // English replaces its 30 second clip with a 15 second one, the way an
+  // upload does: the new clip starts with no trim.
+  const upload = { mediaId: 'media_en2', naturalVideoWidth: 886, naturalVideoHeight: 1920, durationSeconds: 15, trimStart: undefined, trimEnd: undefined };
+  const swap = (boards: ArtboardState[]) => keepLanguageMediaDetails(boards, editBase(boards, upload));
+  const frenchFor = (props: Record<string, unknown>) => {
+    const own = applyLocaleOverride(design(CLIP), { elementId: 'clip', locale: 'fr-FR', props });
+    assert.ok(!('error' in own));
+    return own.artboards;
+  };
+  const length = async (boards: ArtboardState[]) => {
+    const view = projectArtboards(boards, 'fr-FR')[0];
+    return [artboardTimeline(view).contentEndSeconds, (await analyzeArtboardForVideo(view)).contentEndSeconds];
+  };
+
+  // French plays the last 15 seconds of the English clip: none of the new
+  // clip is in that, so French plays the new clip whole, as English does.
+  const last = swap(frenchFor({ trimStart: 15, trimEnd: 30 }));
+  assert.deepEqual(clipOf(shown(last, 'fr-FR')), ['media_en2', 886, 1920, 15, undefined, undefined, true]);
+  assert.equal(last[0].localized?.['fr-FR']?.clip, undefined);
+  assert.deepEqual(await length(last), [15, 15]);
+
+  // Only the trim goes: the sound French set for itself stays.
+  const late = swap(frenchFor({ trimStart: 20, trimEnd: 28, keepAudio: false }));
+  assert.deepEqual(clipOf(shown(late, 'fr-FR')), ['media_en2', 886, 1920, 15, undefined, undefined, false]);
+
+  // A trim with some of the new clip in it stays. It plays to the end of the
+  // clip, so the preview is as long as the 10 seconds that play.
+  const part = swap(frenchFor({ trimStart: 5, trimEnd: 20 }));
+  assert.deepEqual(clipOf(shown(part, 'fr-FR')), ['media_en2', 886, 1920, 15, 5, 20, true]);
+  assert.deepEqual(await length(part), [10, 10]);
+
+  // English trimming the clip it has, with no new recording, leaves French's trim alone.
+  const own = frenchFor({ trimStart: 15, trimEnd: 30 });
+  const shortened = keepLanguageMediaDetails(own, editBase(own, { trimEnd: 12 }));
+  assert.deepEqual(clipOf(shown(shortened, 'fr-FR')), ['media_en', 1080, 2400, 30, 15, 30, true]);
+});
+
+test("a language's own end of the base recording holds where English moves its other end past it", async () => {
+  const { artboardTimeline } = await import('@/lib/video/timeline');
+  const { analyzeArtboardForVideo } = await import('@/lib/video/videoExport');
+  // The reported case: one 30 second clip, French playing it to 15 seconds,
+  // and English then starting it at 15. French plays what it played, on a
+  // Video layer and in a Recording Mockup alike, from where English started
+  // it before: the start of the clip, or 2 seconds in.
+  const video = {
+    id: 'clip',
+    type: 'video',
+    position: { x: 0, y: 0 },
+    size: { width: 886, height: 1920 },
+    rotation: 0,
+    scale: 1,
+    objectFit: 'cover',
+    borderRadius: 0,
+    mediaId: 'media_en',
+    naturalVideoWidth: 886,
+    naturalVideoHeight: 1920,
+    durationSeconds: 30,
+  } as ArtboardElement;
+  const whole = { ...CLIP, trimStart: undefined, trimEnd: undefined } as VideoDeviceElementProps;
+  const plays = async (boards: ArtboardState[], locale: string | null) => {
+    const view = projectArtboards(boards, locale)[0];
+    const clip = view.elements[0] as VideoDeviceElementProps;
+    return [clip.mediaId, clip.trimStart, clip.trimEnd, artboardTimeline(view).contentEndSeconds, (await analyzeArtboardForVideo(view)).contentEndSeconds];
+  };
+  const frenchFor = (element: ArtboardElement, props: Record<string, unknown>) => {
+    const own = applyLocaleOverride(design(element), { elementId: 'clip', locale: 'fr-FR', props });
+    assert.ok(!('error' in own));
+    return own.artboards;
+  };
+  for (const [label, element, start] of [
+    ['a Video layer', video, undefined],
+    ['a Recording Mockup', whole, undefined],
+    ['a Recording Mockup trimmed in English', CLIP, 2],
+  ] as const) {
+    const ended = frenchFor(element, { trimEnd: 15 });
+    const started = keepLanguageMediaDetails(ended, editBase(ended, { trimStart: 15 }));
+    assert.deepEqual(await plays(started, 'fr-FR'), ['media_en', start, 15, 15 - (start ?? 0), 15 - (start ?? 0)], label);
+    assert.equal((await plays(started, null))[1], 15, `${label}: English starts at 15`);
+
+    // The other way round: French starts at 20, and English ends at 12.
+    const late = frenchFor(element, { trimStart: 20 });
+    const cut = keepLanguageMediaDetails(late, editBase(late, { trimEnd: 12 }));
+    const end = element === CLIP ? 9 : undefined;
+    // With English's old end of 9 French played nothing already, and it gives
+    // its start up for the trim English has now.
+    assert.deepEqual(
+      await plays(cut, 'fr-FR'),
+      end === undefined ? ['media_en', 20, undefined, 10, 10] : ['media_en', 2, 12, 10, 10],
+      `${label}: French starts at 20`,
+    );
+
+    // An end of English's that leaves French some of the clip to play is
+    // French's too.
+    const moved = keepLanguageMediaDetails(ended, editBase(ended, { trimStart: 10 }));
+    assert.deepEqual(await plays(moved, 'fr-FR'), ['media_en', 10, 15, 5, 5], `${label}: English starts at 10`);
+  }
+});
+
 test("a recording uploaded in one language for all languages leaves the base clip's source alone", () => {
   // A clip the design tools put in by path, as a demo clip is.
   const demo = { ...CLIP, mediaId: undefined, videoSrc: '/data/demo.mp4' } as unknown as VideoDeviceElementProps;

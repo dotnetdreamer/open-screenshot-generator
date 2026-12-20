@@ -1748,12 +1748,19 @@ test("another language's screenshot waits for the main language's, and goes with
   const main = withScreen({}, 'phone', null, { ...shot, screenshotSrc: 'asset:asset_en' });
   const both = withScreen(main, 'phone', 'de-DE', shot);
   assert.equal(both.screens?.phone.localized?.['de-DE'].screenshotSrc, 'asset:asset_de');
-  const source = withBoardSet([headlineAndPhone()], 'b1', 'ipad-pro-13', () => both)[0];
+  // German shows its own screenshot where it is one of the project's
+  // languages. French, which the project doesn't have, shows the main one, as
+  // it shows the main language's layers (projectArtboards).
+  const english = { baseLocale: 'en-US', locales: [{ code: 'de-DE' }] };
+  const source = withBoardSet([{ ...headlineAndPhone(), localization: english }], 'b1', 'ipad-pro-13', () => both)[0];
   const plan = planFor(source, 'ipad-pro-13', { measure: fakeMeasure })!;
-  const de = boardOnDevice(source, plan, source, 'ipad-pro-13', 'de-DE', fakeMeasure);
-  const fr = boardOnDevice(source, plan, source, 'ipad-pro-13', 'fr-FR', fakeMeasure);
-  assert.equal((placed(de, 'phone') as DeviceFrameElementProps).screenshotSrc, 'asset:asset_de');
-  assert.equal((placed(fr, 'phone') as DeviceFrameElementProps).screenshotSrc, 'asset:asset_en');
+  const shown = (on: ArtboardState, locale: string) =>
+    (placed(boardOnDevice(on, plan, on, 'ipad-pro-13', locale, fakeMeasure), 'phone') as DeviceFrameElementProps).screenshotSrc;
+  assert.equal(shown(source, 'de-DE'), 'asset:asset_de');
+  assert.equal(shown(source, 'fr-FR'), 'asset:asset_en');
+  // In a project with no languages, every language shows the main one.
+  const { localization: _none, ...bare } = source;
+  assert.equal(shown(bare as ArtboardState, 'de-DE'), 'asset:asset_en');
   const removed = withScreen(both, 'phone', null, null);
   assert.equal(removed.screens?.phone, undefined);
 });
@@ -1890,6 +1897,115 @@ test('a duplicated or moved artboard keeps device screenshots and template boxes
   assert.deepEqual(Object.keys(moved?.['ipad-pro-13']?.screens ?? {}), ['moved-phone']);
   assert.deepEqual(moved?.mac?.templateLayout, { 'moved-phone': boxes.phone });
   assert.equal(remapDeviceSets(source.deviceSets, new Map())?.['ipad-pro-13']?.screens, undefined);
+});
+
+test("an artboard copied into a project with another main language shows each language's device screenshot in the preview and the export alike", async () => {
+  const { deviceSetView } = await import('@/components/open-screenshot-generator/devices/useDeviceSets');
+  const { placeArtboard } = await import('@/lib/tabs/transfer');
+  const format = 'ipad-pro-13' as const;
+  const shot = (name: string) => ({ screenshotSrc: `asset:${name}`, naturalScreenshotWidth: 2064, naturalScreenshotHeight: 2752 });
+  // An English design with an iPad screenshot for English and one for German.
+  const english = { baseLocale: 'en-US', locales: [{ code: 'de-DE' }, { code: 'ja' }] };
+  const german = { baseLocale: 'de-DE', locales: [{ code: 'en-US' }, { code: 'ja' }] };
+  const [source] = withBoardSet([{ ...headlineAndPhone(), localization: english }], 'b1', format, (set) =>
+    withScreen(withScreen(set, 'phone', null, shot('en')), 'phone', 'de-DE', shot('de'))
+  );
+  const into = (localization: typeof english, from: ArtboardState) => {
+    const target: ArtboardState = { ...board([], IPHONE, 'target'), localization, deviceSetFormats: [format] };
+    const { boards, boardId } = placeArtboard([target], from, {});
+    return boards.find((b) => b.id === boardId)!;
+  };
+  // The iPad screenshot each language shows in Every device, and the one its export writes.
+  const ipadIn = (copy: ArtboardState) =>
+    Object.fromEntries(
+      ['en-US', 'de-DE', 'ja'].map((code) => {
+        const locale = copy.localization?.baseLocale === code ? null : code;
+        const shown = projectArtboards([copy], locale);
+        const frame = (b: ArtboardState) => (b.elements.find((el) => el.type === 'device') as DeviceFrameElementProps).screenshotSrc;
+        const preview = frame(deviceSetView([copy], shown, deviceSetTarget(format)!, false, locale).every[0]);
+        const written = frame(boardsOnDevice([copy], shown, format, code, { measure: fakeMeasure })[0]);
+        return [code, `${preview} ${written}`];
+      })
+    );
+  const before = { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:de asset:de', 'ja': 'asset:en asset:en' };
+  assert.deepEqual(ipadIn(source), before);
+
+  // In a German project each language shows what it showed. Japanese had
+  // nothing of its own, so it follows the main language there, as its other
+  // untranslated layers do.
+  const copy = into(german, source);
+  assert.deepEqual(ipadIn(copy), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:de asset:de', 'ja': 'asset:de asset:de' });
+  // A new screenshot for the main language there, German, changes German only.
+  const frameId = copy.elements.find((el) => el.type === 'device')!.id;
+  const [replaced] = withBoardSet([copy], copy.id, format, (set) => withScreen(set, frameId, null, shot('de-new')));
+  assert.deepEqual(ipadIn(replaced), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:de-new asset:de-new', 'ja': 'asset:de-new asset:de-new' });
+
+  // Copied back into an English project, it is as it was.
+  assert.deepEqual(ipadIn(into(english, copy)), before);
+  // Between projects with the same main language nothing moves.
+  assert.deepEqual(Object.values(into(english, source).deviceSets?.[format]?.screens ?? {}), Object.values(source.deviceSets?.[format]?.screens ?? {}));
+});
+
+test("each language's device screenshot is the same in the preview and the export after a copy into a tab with no languages, or of English's alone", async () => {
+  const { deviceSetView } = await import('@/components/open-screenshot-generator/devices/useDeviceSets');
+  const { placeArtboard } = await import('@/lib/tabs/transfer');
+  const { normalizeLocalization, setLocalization } = await import('@/lib/i18n/localization');
+  const format = 'ipad-pro-13' as const;
+  const shot = (name: string) => ({ screenshotSrc: `asset:${name}`, naturalScreenshotWidth: 2064, naturalScreenshotHeight: 2752 });
+  const english = { baseLocale: 'en-US', locales: [{ code: 'de-DE' }, { code: 'ja' }] };
+  const german = { baseLocale: 'de-DE', locales: [{ code: 'en-US' }, { code: 'ja' }] };
+  const into = (localization: typeof english | undefined, from: ArtboardState) => {
+    const target: ArtboardState = { ...board([], IPHONE, 'target'), ...(localization ? { localization } : {}), deviceSetFormats: [format] };
+    const { boards, boardId } = placeArtboard([target], from, {});
+    return { boards, copy: boards.find((b) => b.id === boardId)! };
+  };
+  // The iPad screenshot each language shows in Every device, and the one its export writes.
+  const ipadIn = (copy: ArtboardState) =>
+    Object.fromEntries(
+      ['en-US', 'de-DE', 'ja'].map((code) => {
+        const locale = copy.localization?.baseLocale === code ? null : code;
+        const shown = projectArtboards([copy], locale);
+        const frame = (b: ArtboardState) => (b.elements.find((el) => el.type === 'device') as DeviceFrameElementProps).screenshotSrc;
+        const preview = frame(deviceSetView([copy], shown, deviceSetTarget(format)!, false, locale).every[0]);
+        const written = frame(boardsOnDevice([copy], shown, format, code, { measure: fakeMeasure })[0]);
+        return [code, `${preview} ${written}`];
+      })
+    );
+  const replace = (copy: ArtboardState, name: string) => {
+    const frameId = copy.elements.find((el) => el.type === 'device')!.id;
+    return withBoardSet([copy], copy.id, format, (set) => withScreen(set, frameId, null, shot(name)))[0];
+  };
+
+  // The reported case: an English design with an iPad screenshot for English
+  // and one for German, copied into a tab with no languages, which then gets
+  // German as its main language and English as another. The tab had one
+  // screenshot, so every language shows it, and a new one for German shows
+  // in its preview and its export alike.
+  const [both] = withBoardSet([{ ...headlineAndPhone(), localization: english }], 'b1', format, (set) =>
+    withScreen(withScreen(set, 'phone', null, shot('en')), 'phone', 'de-DE', shot('de'))
+  );
+  const bare = into(undefined, both);
+  const languages = normalizeLocalization(setLocalization(bare.boards, german)).find((b) => b.id === bare.copy.id)!;
+  assert.deepEqual(ipadIn(languages), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:en asset:en', 'ja': 'asset:en asset:en' });
+  assert.deepEqual(ipadIn(replace(languages, 'de-new')), {
+    'en-US': 'asset:de-new asset:de-new',
+    'de-DE': 'asset:de-new asset:de-new',
+    'ja': 'asset:de-new asset:de-new',
+  });
+
+  // An English design with an iPad screenshot for English alone, copied into
+  // a German project: English keeps it when German gets one of its own.
+  const [alone] = withBoardSet([{ ...headlineAndPhone(), localization: english }], 'b1', format, (set) => withScreen(set, 'phone', null, shot('en')));
+  const { copy } = into(german, alone);
+  assert.deepEqual(ipadIn(copy), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:en asset:en', 'ja': 'asset:en asset:en' });
+  assert.deepEqual(ipadIn(replace(copy, 'de')), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:de asset:de', 'ja': 'asset:de asset:de' });
+
+  // A screenshot kept under the main language's own code, as older projects
+  // can have, is not the one Every device shows for it, so the export
+  // doesn't write it either.
+  const stale = { ...both, localization: german };
+  assert.equal(stale.deviceSets?.[format]?.screens?.phone?.localized?.['de-DE']?.screenshotSrc, 'asset:de');
+  assert.deepEqual(ipadIn(stale), { 'en-US': 'asset:en asset:en', 'de-DE': 'asset:en asset:en', 'ja': 'asset:en asset:en' });
 });
 
 test('a screenshot added for a device turns the frame into that device whatever its shape', async () => {

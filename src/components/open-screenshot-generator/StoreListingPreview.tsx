@@ -1344,6 +1344,7 @@ export function StoreListingPreview({
                   closerLook={closerLook}
                   renderShot={renderShot}
                   screenRef={screenRef}
+                  zoom={scale}
                 />
               </Still3DContext.Provider>
             </SpillContext.Provider>

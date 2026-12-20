@@ -98,9 +98,10 @@ test.describe('text properties', () => {
     const body = textBody(app);
     const before = await elementPosition(element);
 
-    // The rendered box has overflow: hidden, so without fitTextBox the added
-    // lines would simply vanish. fitTextBox splits the growth above and below
-    // so a headline does not walk down the artboard every time it gains a line.
+    // The rendered box cuts off what goes over its top or under its bottom, so
+    // without fitTextBox the added lines would simply vanish. fitTextBox splits
+    // the growth above and below so a headline does not walk down the artboard
+    // every time it gains a line.
     await app.textContentInput.fill('One\nTwo\nThree');
     await app.textContentInput.blur();
     await expect(body).toHaveText('One\nTwo\nThree');
@@ -203,6 +204,19 @@ test.describe('shape properties', () => {
     // as an element opacity, so a stroke stays solid over a see-through fill.
     await fillOpacityInput(app).fill('0.5');
     await expectComputed(fill, 'background-color', 'rgba(0, 255, 0, 0.5)');
+  });
+
+  test('a fill opacity of 0 clears the fill, and the panel stays at 0%', async ({ app }) => {
+    await addBasic(app, 'Rectangle', 'basic:rectangle');
+    const fill = shapeFill(app);
+    await expectComputed(fill, 'background-color', 'rgb(95, 158, 160)');
+
+    // The panel reads the shape again after every edit. A 0 read as no value
+    // at all put the slider back at 100% and painted the fill solid.
+    await fillOpacityInput(app).fill('0');
+    await expectComputed(fill, 'background-color', 'rgba(95, 158, 160, 0)');
+    await expect(fillOpacityInput(app)).toHaveValue('0');
+    await expect(app.page.locator('#fillOpacity + div')).toHaveText('0%');
   });
 
   test('the corner radius slider rounds the rectangle', async ({ app }) => {

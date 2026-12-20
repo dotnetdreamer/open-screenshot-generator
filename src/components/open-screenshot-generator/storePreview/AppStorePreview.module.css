@@ -21,7 +21,7 @@
   background: #1c1c1c;
 }
 
-/* Lies over the screen's outer pixel, which antialiasing leaves pale against the frame. */
+/* Lies over the screen's outer pixel of the display (AppStorePreview's `pixel`), which antialiasing leaves pale against the frame. */
 .aperture {
   position: absolute;
   z-index: 9;
@@ -636,11 +636,24 @@
   overflow: hidden;
 }
 
+/* The strip over a header. Flipped, so its top is the edge that lies over the header. Hero says what its pixels are for. */
 .heroFlip {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
   transform: scaleY(-1);
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--clear), black var(--solid));
+  mask-image: linear-gradient(to bottom, transparent var(--clear), black var(--solid));
+  pointer-events: none;
+}
+
+.heroFlipArt {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
 }
 
 .heroMaterial {

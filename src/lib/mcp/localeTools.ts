@@ -25,6 +25,7 @@ import {
   localeCompletion,
   localizableTextElements,
   normalizeLocalization,
+  overrideSourceKey,
   overrideSourceValue,
   overrideStateFor,
   seedBaseLocale,
@@ -783,12 +784,21 @@ export function applyLocaleOverride(
 
   const empty = isOverrideEmpty(next);
   if (!empty) {
-    next.origin = 'manual';
     // Hashed through the same helper unprojectArtboards uses, so the staleness
-    // check can never disagree with the writer about what it tracked.
-    const source = overrideSourceValue(element, next);
-    if (source === undefined) delete next.sourceHash;
-    else next.sourceHash = hash32(source);
+    // check can never disagree with the writer about what it tracked. As
+    // there, only words or a picture written now are the agent's and are
+    // measured against the base as it reads now: a new size or face leaves
+    // who wrote the words and their mark alone, so a machine translation is
+    // still refreshed by Update translations, and words made from an older
+    // base still say so.
+    const subject = overrideSourceKey(element, next);
+    const rewritten = !subject || subject !== overrideSourceKey(element, current ?? {}) || applied.includes(subject);
+    if (rewritten || !next.origin) next.origin = 'manual';
+    if (rewritten) {
+      const source = overrideSourceValue(element, next);
+      if (source === undefined) delete next.sourceHash;
+      else next.sourceHash = hash32(source);
+    }
   }
 
   const stored = empty ? undefined : next;

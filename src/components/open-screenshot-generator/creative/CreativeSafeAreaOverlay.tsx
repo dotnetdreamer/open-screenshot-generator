@@ -13,12 +13,11 @@ const IPHONE = '#38bdf8';
  *
  * The green box is Apple's art safe area, the part every device shows. The
  * blue outline is what an iPhone shows, which is far more: a header's full
- * height and most of its width, and search art from its top down to the
- * bottom of the card. Past the blue outline the board is shaded heavily,
- * because an iPhone cuts that part off. Between the two it is shaded lightly:
- * an iPhone shows it, and some other device does not. On header art two dashed
- * circles mark the back and share buttons iOS floats over the top corners of
- * what the iPhone shows.
+ * height and most of its width, and all of the search art. Past the blue
+ * outline the board is shaded heavily, because an iPhone cuts that part off.
+ * Between the two it is shaded lightly: an iPhone shows it, and some other
+ * device does not. On header art two dashed circles mark the back and share
+ * buttons iOS floats over the top corners of what the iPhone shows.
  *
  * A sibling of the `.artboard` node like the collab marks, never a child, so
  * the exporter never sees it, and drawn in artboard pixels with the strokes

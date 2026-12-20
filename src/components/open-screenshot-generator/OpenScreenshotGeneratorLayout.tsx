@@ -232,11 +232,13 @@ import {
   boardFacesPending,
   buildCreativeBoard,
   CREATIVE_LOOKS,
+  lineLeftOut,
   lookFacesPending,
   readProjectLook,
   rebuildCreativeBoard,
   suggestedAppName,
 } from '@/lib/creative/layouts';
+import { copiedLayerIds, newDesignSeed } from '@/lib/creative/designIds';
 import type { CreativeLookChoice } from '@/lib/creative/paletteDrag';
 import { CreativeAssetsDialog } from './creative/CreativeAssetsDialog';
 import { CreativeBoardActionsContext } from './creative/CreativeBoardBadge';
@@ -5428,10 +5430,12 @@ export function OpenScreenshotGeneratorLayout() {
   // kept here with its layers as they went in, and fitted again when the face
   // arrives, as long as nobody has changed it by then.
   const fallbackFitsRef = useRef(new Map<string, { layers: string; since: number }>());
+  /** A board's layers and its translations of them, which are broken into lines for it too. */
+  const layersAsFitted = (board: ArtboardState) => JSON.stringify([board.elements, board.localized ?? null]);
   const noteFallbackFits = (boards: ArtboardState[]) => {
     const waiting = fallbackFitsRef.current;
     for (const board of boards) {
-      if (boardFacesMissing(board)) waiting.set(board.id, { layers: JSON.stringify(board.elements), since: Date.now() });
+      if (boardFacesMissing(board)) waiting.set(board.id, { layers: layersAsFitted(board), since: Date.now() });
     }
     // A face seen for the first time counts as on its way until the page has
     // answered for it, which takes a moment even when it was there all along.
@@ -5461,12 +5465,14 @@ export function OpenScreenshotGeneratorLayout() {
       anchorIndex >= 0
         ? [...artboards.slice(0, anchorIndex + 1), ...boards, ...artboards.slice(anchorIndex + 1)]
         : [...boards, ...artboards];
+    const stamped = normalizeLocalization(next);
     const landed = handleArtboardsUpdate(
-      normalizeLocalization(next),
+      stamped,
       namedChange('Add App Store header and search', 'artboard', boards.map((board) => board.name).join(', '))
     );
     if (!landed) return;
-    noteFallbackFits(boards);
+    const added = new Set(boards.map((board) => board.id));
+    noteFallbackFits(stamped.filter((board) => added.has(board.id)));
     setIsCreativeDialogOpen(false);
     setActiveArtboardId(boards[0].id);
     setSelectedElementIdOnActiveArtboard(null);
@@ -5595,7 +5601,9 @@ export function OpenScreenshotGeneratorLayout() {
     setSelectedElementIdOnActiveArtboard(null);
     toast({
       title: `${board.name} rebuilt`,
-      description: 'Your words and screens are set out again to fill an iPhone. Undo brings the old layout back.',
+      description: lineLeftOut(board, rebuilt)
+        ? 'The second line of text had no room at a size you can read on a phone, so it was left out. Undo brings it back.'
+        : 'Your words and screens are set out again to fill an iPhone. Undo brings the old layout back.',
     });
   };
   const rebuildCreativeBoardRef = useRef(handleRebuildCreativeBoard);
@@ -5743,7 +5751,7 @@ export function OpenScreenshotGeneratorLayout() {
         if (Date.now() - since > 10 * 60_000) settled.push(boardId);
         continue;
       }
-      if (JSON.stringify(board.elements) !== layers) {
+      if (layersAsFitted(board) !== layers) {
         settled.push(boardId);
         continue;
       }
@@ -5753,7 +5761,7 @@ export function OpenScreenshotGeneratorLayout() {
         seed: boardId,
         appName: suggestedAppName(projectNameRef.current),
       });
-      if (!refit || JSON.stringify(refit.elements) === layers) continue;
+      if (!refit || layersAsFitted(refit) === layers) continue;
       next = next.map((ab) => (ab.id === boardId ? refit : ab));
       refitted.push(board.name);
     }
@@ -5788,10 +5796,17 @@ export function OpenScreenshotGeneratorLayout() {
     // in the same millisecond cannot collide. Keeping the source's ids made
     // handleUpdateElementById patch both boards at once, and every findElement
     // in the file resolves first-match; with overrides keyed by element id it
-    // would also point one language's translation at two elements.
+    // would also point one language's translation at two elements. A header
+    // or search design's layers stay the parts they are, under a seed of
+    // their own, so Rebuild on the copy knows them from the user's.
     const idMap: Record<string, string> = {};
-    cloned.elements = cloned.elements.map((el, index) => {
-      const id = `el_${stamp}_${index}_${Math.random().toString(36).slice(2, 7)}`;
+    const ids = copiedLayerIds(
+      cloned.elements.map((el) => el.id),
+      (index) => `el_${stamp}_${index}_${Math.random().toString(36).slice(2, 7)}`,
+      newDesignSeed()
+    );
+    cloned.elements = cloned.elements.map((el) => {
+      const id = ids.get(el.id)!;
       idMap[el.id] = id;
       return { ...el, id } as ArtboardElement;
     });
@@ -12810,14 +12825,20 @@ const generateRandomProjectName = (): string => {
       if (!source) return null;
       const stamp = Date.now();
       const idMap: Record<string, string> = {};
+      // Fresh element ids: the copy has to be independently addressable, or
+      // update_element would hit whichever board came first. A design's layers
+      // keep the parts they are (copiedLayerIds).
+      const ids = copiedLayerIds(
+        source.elements.map((el) => el.id),
+        (i) => `el_${stamp}_${i}_${Math.random().toString(36).slice(2, 7)}`,
+        newDesignSeed()
+      );
       const cloned: ArtboardState = {
         ...JSON.parse(JSON.stringify(source)),
         id: `artboard_${stamp}`,
         name: name?.trim() || `${source.name} copy`,
-        // Fresh element ids: the copy has to be independently addressable, or
-        // update_element would hit whichever board came first.
-        elements: source.elements.map((el, i) => {
-          const id = `el_${stamp}_${i}_${Math.random().toString(36).slice(2, 7)}`;
+        elements: source.elements.map((el) => {
+          const id = ids.get(el.id)!;
           idMap[el.id] = id;
           return { ...JSON.parse(JSON.stringify(el)), id };
         }),

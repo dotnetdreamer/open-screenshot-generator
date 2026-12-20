@@ -460,8 +460,9 @@ function Starters({
         onAdd(buildLogoIcon(look, logo, { seed }));
         return;
       }
-      // The letters are placed by measuring them, so the face comes first.
-      const pending = lookFacesPending(look);
+      // The letters are placed by measuring them, so the face comes first. An
+      // icon has no translations to wait for.
+      const pending = lookFacesPending({ ...look, locales: [] });
       if (pending) await pending;
       onAdd(buildStarterIcon(picked, look, { appName, seed, nudge: inkNudge }));
     } finally {

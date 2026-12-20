@@ -32,7 +32,7 @@ export interface DeviceDescriptor {
   // frame is one rounded slab. DeviceFrameElement draws the body with it, and
   // the swap code keeps a rim or a case drawn round the frame concentric with
   // the next frame's corner. A MacBook and an iMac are a lid on a base and a
-  // slab on a stand and have none, like a watch and a custom frame.
+  // slab on a stand and have none, like a custom frame.
   bodyRadiusFactor?: number;
   // Screen area geometry; undefined for 'custom' (user-uploaded frame).
   // DeviceFrameElement renders the screen from this, and the swap engine uses
@@ -122,9 +122,10 @@ export const DEVICE_REGISTRY: Record<DeviceType, DeviceDescriptor> = {
   // phones so converting an iPad project to a phone format is never a dead end.
   'ipad-pro-13': { id: 'ipad-pro-13', label: 'iPad Pro 13-inch', platform: 'ios', category: 'tablet', nativeAspect: 2064 / 2752, bodyRadiusFactor: 0.05, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.2, right: 3.2, bottom: 3.2, left: 3.2 }, radiusFactor: 0.032 } },
   'ipad-11': { id: 'ipad-11', label: 'iPad 11-inch', platform: 'ios', category: 'tablet', nativeAspect: 1668 / 2420, bodyRadiusFactor: 0.055, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.6, right: 3.6, bottom: 3.6, left: 3.6 }, radiusFactor: 0.036 } },
-  // Apple Watch (Series 10 46mm proportions). No counterpart: platform swaps
-  // leave watch mockups as-is, like the generic tablet/desktop.
-  'apple-watch': { id: 'apple-watch', label: 'Apple Watch', platform: 'ios', category: 'watch', nativeAspect: 39 / 46, screen: { paddingPercent: { top: 10, right: 10, bottom: 10, left: 10 }, radiusFactor: 0.28 } },
+  // Apple Watch (Series 10 46mm proportions). Its body's corner is the
+  // screen's, 10% further out. No counterpart: platform swaps leave watch
+  // mockups as-is, like the generic tablet/desktop.
+  'apple-watch': { id: 'apple-watch', label: 'Apple Watch', platform: 'ios', category: 'watch', nativeAspect: 39 / 46, bodyRadiusFactor: 0.38, screen: { paddingPercent: { top: 10, right: 10, bottom: 10, left: 10 }, radiusFactor: 0.28 } },
   'android-bar': { id: 'android-bar', label: 'Android (Bar)', platform: 'android', category: 'phone', nativeAspect: 1080 / 2340, bodyRadiusFactor: 0.025, counterpart: { ios: 'iphone' }, screen: { paddingPercent: { top: 6, right: 3, bottom: 3, left: 3 }, radiusFactor: 0.02 } },
   'android-notch': { id: 'android-notch', label: 'Android (Notch)', platform: 'android', category: 'phone', nativeAspect: 1080 / 2340, bodyRadiusFactor: 0.025, counterpart: { ios: 'iphone-14' }, screen: { paddingPercent: { top: 3, right: 3, bottom: 3, left: 3 }, radiusFactor: 0.02 } },
   'android-punch-hole': { id: 'android-punch-hole', label: 'Android (Punch Hole)', platform: 'android', category: 'phone', nativeAspect: 1080 / 2400, bodyRadiusFactor: 0.025, counterpart: { ios: 'iphone-15' }, screen: { paddingPercent: { top: 3, right: 3, bottom: 3, left: 3 }, radiusFactor: 0.02 } },
@@ -148,6 +149,24 @@ export const DEVICE_REGISTRY: Record<DeviceType, DeviceDescriptor> = {
 
 export function getDeviceDescriptor(id: DeviceType): DeviceDescriptor {
   return DEVICE_REGISTRY[id] ?? DEVICE_REGISTRY.custom;
+}
+
+/**
+ * True when a screenshot shown in one frame fits the other the same way: the
+ * same device, or one of the same kind and shape. An iPad's screenshot in a
+ * phone would be cut off at both sides.
+ */
+export function sameScreenShape(
+  one: Pick<DeviceFrameElementProps, 'deviceType' | 'customFrameSrc'>,
+  other: Pick<DeviceFrameElementProps, 'deviceType' | 'customFrameSrc'>
+): boolean {
+  if (one.deviceType === 'custom' || other.deviceType === 'custom') {
+    return one.deviceType === other.deviceType && one.customFrameSrc === other.customFrameSrc;
+  }
+  if (one.deviceType === other.deviceType) return true;
+  const a = getDeviceDescriptor(one.deviceType);
+  const b = getDeviceDescriptor(other.deviceType);
+  return a.category === b.category && Math.abs(a.nativeAspect / b.nativeAspect - 1) < 0.02;
 }
 
 /**

@@ -36,6 +36,7 @@ import { audioClipRange } from './audio';
 import { decodeRecordingAudio, loadRecordingBlob } from './recordingAudio';
 import { normalizeAacDescription } from './mp4Audio';
 import { computeSpill, NO_SPILL, paintLayers, paintOverspill, spillFor, type BoardSpill } from '@/lib/spanArtboards';
+import { letterRoom } from '@/lib/textLean';
 
 export interface VideoExportSettings {
   fps: number; // 30 or 60
@@ -107,7 +108,8 @@ export async function analyzeArtboardForVideo(
       let duration = el.durationSeconds ?? 0;
       if (!duration && el.mediaId) duration = (await getMediaAsset(el.mediaId))?.duration ?? 0;
       const start = el.trimStart ?? 0;
-      const stop = el.trimEnd ?? duration;
+      // A trim end past the end of the clip stops at the clip, as the export does (loadVideoSource).
+      const stop = Math.min(el.trimEnd ?? duration, duration || Infinity);
       end = Math.max(end, Math.max(0, stop - start));
     } else if (el.type === 'video-device' && (el.mediaId || el.videoSrc)) {
       if (own) hasVideo = true;
@@ -115,7 +117,7 @@ export async function analyzeArtboardForVideo(
       const duration =
         el.durationSeconds ?? (el.mediaId ? (await getMediaAsset(el.mediaId))?.duration ?? 0 : 0);
       const start = el.trimStart ?? 0;
-      const stop = el.trimEnd ?? duration;
+      const stop = Math.min(el.trimEnd ?? duration, duration || Infinity);
       end = Math.max(end, Math.max(0, stop - start));
     } else if (el.type === 'gesture') {
       if (own) hasMotion = true;
@@ -465,12 +467,12 @@ async function captureSprite(
   if (!node) return null;
   const boxW = el.size.width * (el.scale || 1);
   const boxH = el.size.height * (el.scale || 1);
-  // A drop shadow or a blur paints OUTSIDE the element box, so capturing at
-  // exactly the box size would chop the shadow off and end a glow in a hard
-  // edge. Grow the canvas by the overspill and shift the node into the middle
-  // of it; the compositor draws the sprite back at the negative offset. Zero
-  // for every element without those props, so existing projects rasterize
-  // exactly as before.
+  // A drop shadow, a blur or a letter that leans paints OUTSIDE the element
+  // box, so capturing at exactly the box size would chop the shadow off and
+  // end a glow in a hard edge. Grow the canvas by the overspill and shift the
+  // node into the middle of it; the compositor draws the sprite back at the
+  // negative offset. It is a whole number, so the pixels land where they would
+  // without it, and zero for every element that stays inside its box.
   const pad = spriteOverspill(el);
   // Repositioning goes through the capture's `style` option, applied to the
   // CLONE. The live node used to be moved to the pad origin with its transform
@@ -519,11 +521,13 @@ async function captureSprite(
 /**
  * How far past its own box an element paints, in artboard px: its shadow,
  * blur and text outline, composed the way elementStyle.ts and textOutline.ts
- * compose them. The same reach decides which artboards draw a copy of an
- * element continuing across an edge, so a sprite and a seam never disagree
- * about where a shadow's tail ends.
+ * compose them, and for text the room any letter can need past its line
+ * (letterRoom). The room is generous and only makes the picture bigger: which
+ * artboards draw a copy of an element continuing across an edge, and so get
+ * a video of their own, is paintRect's to decide.
  */
-const spriteOverspill = paintOverspill;
+const spriteOverspill = (el: ArtboardElement) =>
+  paintOverspill(el) + (el.type === 'text' ? Math.ceil(letterRoom(el) * (el.scale || 1)) : 0);
 
 /**
  * Notch / island / punch-hole alone on transparency. The recording must sit

@@ -21,10 +21,10 @@ import type {
   LocaleEntry,
   TextElementProps,
 } from '@/types/artboard';
-import { measureTextHeight } from '@/lib/textFit';
+import { breaksAWord, measureTextHeight } from '@/lib/textFit';
 import { getRecommendedFontForLanguage } from '@/lib/fontLanguageMatcher';
 import { DEFAULT_BASE_LOCALE, getLocaleDef } from './locales';
-import { getLocalization, overrideSourceValue } from './localization';
+import { getLocalization, overrideSourceKey, overrideSourceValue } from './localization';
 import { hash32 } from './hash';
 
 /**
@@ -226,7 +226,15 @@ export function withoutLanguageField(
  * one only by inheritance, so an English replacement changed the size each
  * such French screenshot was described with. Media stored in a language holds
  * its details from the start (unprojectElement); this keeps those written
- * before that, or without them. Returns `next` itself when nothing needed keeping.
+ * before that, or without them. A language that shows the base's recording
+ * with a trim of its own never loses all of it to a change of the base's
+ * (trimKept): where the base moves the other end of the same recording past
+ * the language's, as a start of 15 seconds against a Japanese end of 15, the
+ * language keeps that end where it had it, and where a new recording leaves
+ * nothing of its trim to play, such as the last 15 seconds of a 30 second
+ * clip replaced by a 15 second one, it gives its trim up and plays the new
+ * clip as the base does. A trim that still has some of the clip in it stays.
+ * Returns `next` itself when nothing needed keeping.
  */
 export function keepLanguageMediaDetails(previous: ArtboardState[], next: ArtboardState[]): ArtboardState[] {
   const before = new Map(previous.map((board) => [board.id, board]));
@@ -243,10 +251,20 @@ export function keepLanguageMediaDetails(previous: ArtboardState[], next: Artboa
       for (const [media, details] of Object.entries(MEDIA_DETAILS) as ['screenshotSrc' | 'mediaId', readonly string[]][]) {
         if (!acceptsKey(el, media)) continue;
         const moved = details.filter((key) => !sameValue(was[key], now[key]));
-        if (moved.length === 0) continue;
+        // Another recording: the file it plays from, or the clip it shows.
+        const replaced = media === 'mediaId' && (!sameValue(was.mediaId, now.mediaId) || !sameValue(was.videoSrc, now.videoSrc));
+        if (moved.length === 0 && !replaced) continue;
         for (const [locale, overrides] of Object.entries(localized)) {
           const ov = overrides?.[el.id];
-          if (!ov || (ov as unknown as Record<string, unknown>)[media] === undefined) continue;
+          if (!ov) continue;
+          if ((ov as unknown as Record<string, unknown>)[media] === undefined) {
+            const trimmed = media === 'mediaId' ? trimKept(was, now, ov, replaced) : null;
+            if (!trimmed) continue;
+            const { [el.id]: _gone, ...others } = overrides ?? {};
+            localized = { ...localized, [locale]: trimmed.ov ? { ...others, [el.id]: trimmed.ov } : others };
+            changed = true;
+            continue;
+          }
           const keep = moved.filter((key) => !isDetached(ov, key));
           if (keep.length === 0) continue;
           const kept = { ...ov, detached: [...(ov.detached ?? []), ...keep] } as ElementLocaleOverride;
@@ -261,8 +279,56 @@ export function keepLanguageMediaDetails(previous: ArtboardState[], next: Artboa
   return changed ? result : next;
 }
 
+/**
+ * A language's own trim of the base's recording, kept playing through a
+ * change of the base's from `was` to `now`. Where the base moved an end the
+ * language takes from it past the language's own end on the same recording,
+ * the language keeps that end where it had it, so it plays what it played:
+ * `ov` with those ends held. Where that leaves nothing either, as on a new
+ * recording or one now too short for the trim, the trim is given up: `ov`
+ * without it, undefined where nothing else of the language's is left. Null
+ * where the language trims none of its own, where its trim still has some of
+ * the recording in it, or where the recording's length isn't known.
+ */
+function trimKept(
+  was: Record<string, unknown>,
+  now: Record<string, unknown>,
+  ov: ElementLocaleOverride,
+  replaced: boolean
+): { ov: ElementLocaleOverride | undefined } | null {
+  const length = typeof now.durationSeconds === 'number' && now.durationSeconds > 0 ? now.durationSeconds : null;
+  const keys = (['trimStart', 'trimEnd'] as const).filter((key) => isDetached(ov, key));
+  if (length === null || keys.length === 0) return null;
+  const values = ov as unknown as Record<string, unknown>;
+  // Whether the language has some of the recording to play with the base's
+  // ends as `base` has them.
+  const plays = (base: Record<string, unknown>) => {
+    const at = (key: 'trimStart' | 'trimEnd') => {
+      const value = keys.includes(key) ? values[key] : base[key];
+      return typeof value === 'number' ? value : undefined;
+    };
+    return Math.min(at('trimEnd') ?? length, length) > (at('trimStart') ?? 0);
+  };
+  if (plays(now)) return null;
+  if (!replaced && plays(was)) {
+    // The same recording: the ends the base moved stay where the language
+    // had them. Null is an end it had none of, which plays from the start or
+    // to the end (resolveElementForLocale).
+    const held = { ...ov, detached: [...(ov.detached ?? [])] } as ElementLocaleOverride;
+    for (const key of ['trimStart', 'trimEnd'] as const) {
+      if (keys.includes(key) || sameValue(was[key], now[key])) continue;
+      held.detached!.push(key);
+      (held as unknown as Record<string, unknown>)[key] = was[key] ?? null;
+    }
+    return { ov: held };
+  }
+  let next: ElementLocaleOverride | undefined = ov;
+  for (const key of keys) next = attachProperty(next, key);
+  return { ov: next };
+}
+
 /** How far a translation may shrink before we give up and say it is too long. */
-const MIN_RATIO = 0.6;
+export const MIN_RATIO = 0.6;
 
 function devError(message: string, detail?: unknown): void {
   if (process.env.NODE_ENV !== 'production') {
@@ -326,6 +392,17 @@ function autoFamilyFor(entry: LocaleEntry | undefined): string | undefined {
   return getRecommendedFontForLanguage(def?.translateCode || entry.code);
 }
 
+/**
+ * True for words a language shares with the base copy, such as an app name.
+ * They are drawn the same too: the base face has every letter of them, and a
+ * wordmark in another face is no longer that wordmark. Han characters are the
+ * exception, because Japanese and Chinese draw the same one differently.
+ */
+function sameWords(words: string | undefined, base: string | undefined): boolean {
+  const flat = (text: string | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
+  return flat(words) === flat(base) && !/\p{Script=Han}/u.test(flat(words));
+}
+
 // --- derived font size -------------------------------------------------------
 
 const fontSizeCache = new Map<string, number>();
@@ -365,13 +442,16 @@ if (typeof document !== 'undefined' && document.fonts?.ready) {
 
 /**
  * Largest fontSize at or below the element's own that lets `content` fit the
- * EXISTING box. DERIVED, never stored, so a later change to the base size or
- * the box recomputes automatically and no language can be left behind at a
- * stale size.
+ * EXISTING box: all of its lines in the height, and no word broken in the
+ * middle. A language can have words far longer than the base copy's, and going
+ * by height alone put the French "commence" on two lines, as "commenc" and
+ * "e". DERIVED, never stored, so a later change to the base size or the box
+ * recomputes automatically and no language can be left behind at a stale size.
  *
  * Returns the base size when it already fits, when nothing down to MIN_RATIO
- * does (the translation table flags that row "too long"), and in any context
- * without a DOM. This runs during render, so it degrades rather than throws.
+ * does, and in any context without a DOM. A word too wide even at MIN_RATIO is
+ * broken at any size, so then only the height counts. This runs during render,
+ * so it degrades rather than throws.
  */
 export function resolveLocaleFontSize(el: TextElementProps, content: string): number {
   const base = el.fontSize;
@@ -384,15 +464,18 @@ export function resolveLocaleFontSize(el: TextElementProps, content: string): nu
 
   let result = base;
   try {
+    let wholeWords = true;
     const fits = (size: number): boolean => {
-      const needed = measureTextHeight({ ...el, fontSize: size }, content);
+      const at = { ...el, fontSize: size };
+      const needed = measureTextHeight(at, content);
       // 0 means "could not measure", which must read as "leave it alone".
       // 1px of slack, matching fitTextBox: sub-pixel rounding resizes nothing.
-      return needed === 0 || needed <= el.size.height + 1;
+      return needed === 0 || (needed <= el.size.height + 1 && !(wholeWords && breaksAWord(at, content)));
     };
     if (!fits(base)) {
       let lo = base * MIN_RATIO;
-      if (fits(lo)) {
+      wholeWords = !breaksAWord({ ...el, fontSize: lo }, content);
+      if (!fits(base) && fits(lo)) {
         let hi = base;
         // Bisection rather than a step-down loop: eight layouts instead of
         // twenty, and this can run for every text element on a language switch.
@@ -477,7 +560,8 @@ export function resolveElementForLocale(
   // this myself", so they stand down.
   if (!isDetached(ov, 'fontFamily')) {
     const family = autoFamilyFor(entry);
-    if (family && family !== (next as TextElementProps).fontFamily) assign('fontFamily', family);
+    const { fontFamily, content } = next as TextElementProps;
+    if (family && family !== fontFamily && !sameWords(content, el.content)) assign('fontFamily', family);
   }
 
   if (fit && entry?.autoFit !== false && !isDetached(ov, 'fontSize')) {
@@ -564,6 +648,7 @@ function unprojectElement(
 
   let override = current;
   let overrideChanged = false;
+  const written = new Set<string>();
   const setOverrideKey = (key: string, value: unknown) => {
     // `!override` matters as well as `!overrideChanged`: the empty-override
     // sweep below can null it out, and autoDetach writes keys after that.
@@ -574,6 +659,7 @@ function unprojectElement(
     const record = override as unknown as Record<string, unknown>;
     if (value === undefined) delete record[key];
     else record[key] = value;
+    written.add(key);
   };
 
   // 1. The always-local keys: text and media, which ARE the language.
@@ -602,14 +688,13 @@ function unprojectElement(
   // 2. Whatever this element has pulled apart in this language, whatever type
   //    it is. Anything NOT in this list is shared, so an edit to it falls
   //    through to the base loop below and reaches every language. That is the
-  //    line that keeps "change the design once" true.
+  //    line that keeps "change the design once" true. Pulling a property apart
+  //    keeps the value it showed (detachProperty), so a value that differs
+  //    from it here was picked, even one the language would pick by itself.
   for (const key of current?.detached || []) {
     if (!isDetachableKey(key)) continue;
     const raw = viewRecord[key];
     if (sameValue(raw, projRecord[key])) continue;
-    // The auto-substituted family is derived, so a value landing exactly on it
-    // is the matcher working, not a choice worth freezing.
-    if (key === 'fontFamily' && raw === autoFamilyFor(entry)) continue;
     setOverrideKey(key, raw);
   }
 
@@ -636,12 +721,19 @@ function unprojectElement(
   }
 
   if (overrideChanged && override) {
-    // A person made this edit, so nothing may refresh it without an explicit
-    // opt-in, and it is measured against the base value as it reads right now.
-    override.origin = 'manual';
-    const source = overrideSourceValue(baseEl, override);
-    if (source === undefined) delete override.sourceHash;
-    else override.sourceHash = hash32(source);
+    // Words or a picture a person wrote now are theirs, so nothing may refresh
+    // them without an explicit opt-in, and they are measured against the base
+    // as it reads right now. A new size, or a new face for words of their own,
+    // leaves both alone: words a machine wrote stay the machine's, for Update
+    // translations to refresh, and words made from an older base still say so.
+    const subject = overrideSourceKey(baseEl, override);
+    const rewritten = !subject || subject !== overrideSourceKey(baseEl, current ?? {}) || written.has(subject);
+    if (rewritten || !override.origin) override.origin = 'manual';
+    if (rewritten) {
+      const source = overrideSourceValue(baseEl, override);
+      if (source === undefined) delete override.sourceHash;
+      else override.sourceHash = hash32(source);
+    }
     if (isEmptyOverride(override)) override = undefined;
   }
 

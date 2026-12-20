@@ -28,7 +28,7 @@
  *     does not bear out.
  */
 
-import type { ArtboardState, CreativeAssetKind, Size } from '@/types/artboard';
+import type { ArtboardState, CreativeAssetKind, DeviceFrameElementProps, Size } from '@/types/artboard';
 import { boardFileToken } from '@/lib/fileNames';
 import { ICON_SIZE, isIconBoard } from '@/lib/appIcon/specs';
 
@@ -153,6 +153,37 @@ export function screenshotBoards<T extends Pick<ArtboardState, 'creativeAsset' |
 
 export function creativeBoards<T extends Pick<ArtboardState, 'creativeAsset'>>(boards: T[]): T[] {
   return boards.filter(isCreativeBoard);
+}
+
+/**
+ * Screen art that ships with the feature graphic templates. A design puts it in
+ * a phone when the project has no screen of its own, and it is not the app.
+ */
+export const EXAMPLE_SCREENS = {
+  light: '/data/projects/fg-screens/fg-cards-light.png',
+  dark: '/data/projects/fg-screens/fg-cards-dark.png',
+} as const;
+
+/** The folder of those and of the other stock screens the templates share. None of them is anyone's app. */
+const STOCK_SCREENS = '/data/projects/fg-screens/';
+
+type Screen = Pick<DeviceFrameElementProps, 'screenshotSrc' | 'naturalScreenshotWidth' | 'naturalScreenshotHeight'>;
+
+/**
+ * What a phone shows: no picture, a stock screen, or one that can be the app.
+ * A picture a few pixels across is none. A template keeps one of those as a
+ * solid colour, with the screen drawn in layers over it.
+ */
+export function screenOf(device: Screen): 'none' | 'stock' | 'own' {
+  const src = device.screenshotSrc?.trim();
+  const tiny = (side: number | undefined) => side !== undefined && side < 16;
+  if (!src || tiny(device.naturalScreenshotWidth) || tiny(device.naturalScreenshotHeight)) return 'none';
+  return src.includes(STOCK_SCREENS) ? 'stock' : 'own';
+}
+
+/** True for a phone that shows no screenshot of the app: no picture, or a stock screen. */
+export function showsNoScreenshot(device: Screen): boolean {
+  return screenOf(device) !== 'own';
 }
 
 /**

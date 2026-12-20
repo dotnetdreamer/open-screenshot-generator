@@ -8,9 +8,10 @@
  * platforms or stores, no claims Apple cannot verify, and short text. Three more
  * come from the placement itself: keep text inside the art safe area, out from
  * under the back and share buttons iOS floats over a header, and big enough to
- * read at the size an iPhone shows it. Two more are the canvas's own: every
- * line has to fit inside its text box, and screens that all sit inside the
- * safe area make a design that looks small on a phone.
+ * read at the size an iPhone shows it. The rest are about what comes out on a
+ * phone: every line has to fit inside its text box and stand out from the
+ * ground, small screens that all sit inside the safe area make a design that
+ * looks small, and a screen that is mostly cut off shows nothing of the app.
  *
  * Text is matched with patterns, so this is a lint and not a verdict: it can
  * miss a price written out in words, and "sale" in an app about garage sales
@@ -24,22 +25,27 @@
  * on every render.
  */
 
-import type { ArtboardElement, ArtboardState, TextElementProps } from '@/types/artboard';
+import type { ArtboardState, TextElementProps } from '@/types/artboard';
 import { projectArtboards } from '@/lib/i18n/project';
 import { getBaseLocale, getProjectLocales, localizableTextElements } from '@/lib/i18n/localization';
 import { localeName } from '@/lib/i18n/locales';
 import { onFontsSettled } from '@/lib/fontsSettled';
+import { isDevice3dStyle } from '@/lib/devicePerspective';
 import { measureTextHeight } from '@/lib/textFit';
-import { estimatedHeight } from './typeFit';
+import { boundsOf, sharedArea } from './bounds';
+import { behindWords, colorsUnknown, hardToRead } from './legible';
+import { estimatedHeight, tailsOf } from './typeFit';
 import {
   acceptsSize,
   creativeSpec,
   iphoneAreaFor,
+  iphoneCropFor,
   iphoneHeaderButtonsFor,
   iphonePointsPerPixel,
   isCreativeAssetKind,
   MIN_READABLE_POINTS,
   safeAreaFor,
+  showsNoScreenshot,
   type PixelRect,
 } from './specs';
 
@@ -94,7 +100,7 @@ const TEXT_RULES: TextRule[] = [
     id: 'apple-recognition',
     level: 'error',
     title: 'No Apple recognitions',
-    pattern: /editors?['’]?\s*choice|\bapp of the day\b|\bgame of the day\b|\bapple design award|\bapps we love\b|\bfeatured (?:by apple|on the app store|in the app store)/iu,
+    pattern: /editors?['’]?\s*choice|\b(?:app|game) of the (?:day|week|month|year)\b|\bapple design award|\bapps we love\b|\bfeatured (?:by apple|on the app store|in the app store)/iu,
   },
   {
     id: 'other-platform',
@@ -116,7 +122,7 @@ const TEXT_RULES: TextRule[] = [
     level: 'warning',
     title: 'A claim Apple cannot verify',
     pattern:
-      /#\s?1\b|\bno\.?\s?1\b|\bnumber one\b|\bthe best\b|\bbest (?:app|game|tool|way)\b|\bawards?\b|\baward[- ]winning\b|\btop[- ]rated\b|\bmost popular\b|\bworld['’]?s (?:best|first|leading|most)\b|\b\d+(?:[.,]\d+)?\s?(?:k|m|million|thousand)?\+?\s+(?:users|downloads|people|players|reviews)\b|\b[1-5](?:[.,]\d)?\s?(?:★|stars?\b)|\bas seen (?:in|on)\b|\bfeatured in\b|\bforbes\b|\bnew york times\b|\btechcrunch\b|\bthe verge\b|\bwall street journal\b|\bwired\b/iu,
+      /#\s?1\b|\bno\.?\s?1\b|\bnumber one\b|\bthe best\b|\bbest (?:app|game|tool|way)\b|\bawards?\b|\baward[- ]winning\b|\bfinalist\b|\btop[- ]rated\b|\bmost popular\b|\bworld['’]?s (?:best|first|leading|most)\b|\b\d+(?:[.,]\d+)?\s?(?:k|m|million|thousand)?\+?\s+(?:users|downloads|people|players|reviews)\b|\d\s?(?:k|m|million|thousand|\+|,\d{3})\+?\s+(?:app (?:store )?)?(?:installs|ratings|customers|investors|makers|creators|members|fans|teams|families|students|athletes|artists)\b|\b(?:thousands|millions|billions) of (?:users|downloads|people|players|customers|investors|fans|families|students)\b|\bratings? (?:on|in)\b|\b[1-5](?:[.,]\d)?\s?(?:★|stars?\b)|\bas seen (?:in|on)\b|\bfeatured (?:in|by)\b|\bforbes\b|\bnew york times\b|\btechcrunch\b|\bthe verge\b|\bwall street journal\b|\bwired\b/iu,
   },
 ];
 
@@ -165,28 +171,6 @@ function within(inner: PixelRect, outer: PixelRect): boolean {
     inner.x + inner.width <= outer.x + outer.width + slack &&
     inner.y + inner.height <= outer.y + outer.height + slack
   );
-}
-
-/**
- * The rectangle a layer's box covers on the board once it is turned. The
- * canvas turns an element about its centre, so a box that sits inside the safe
- * area flat can reach outside it at 30 degrees.
- */
-export function boundsOf(layer: Pick<ArtboardElement, 'position' | 'size' | 'scale' | 'rotation'>): PixelRect {
-  const scale = layer.scale || 1;
-  const width = layer.size.width * scale;
-  const height = layer.size.height * scale;
-  const turn = ((layer.rotation || 0) * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(turn));
-  const sin = Math.abs(Math.sin(turn));
-  const turnedWidth = width * cos + height * sin;
-  const turnedHeight = width * sin + height * cos;
-  return {
-    x: layer.position.x + (width - turnedWidth) / 2,
-    y: layer.position.y + (height - turnedHeight) / 2,
-    width: turnedWidth,
-    height: turnedHeight,
-  };
 }
 
 const neededHeights = new Map<string, number>();
@@ -249,8 +233,9 @@ function checkProjected(board: ArtboardState, locale: string | null, baseLocale:
   const iphone = iphoneAreaFor(board);
   const buttons = iphoneHeaderButtonsFor(board);
   const pointsPerPixel = iphonePointsPerPixel(board);
+  // A layer switched off in the Layers panel is drawn nowhere.
   const texts = board.elements.filter(
-    (el): el is TextElementProps => el.type === 'text' && !!el.content && el.content.trim().length > 0
+    (el): el is TextElementProps => el.type === 'text' && !el.hidden && !!el.content && el.content.trim().length > 0
   );
 
   for (const text of texts) {
@@ -291,10 +276,15 @@ function checkProjected(board: ArtboardState, locale: string | null, baseLocale:
       });
     }
 
-    // TextElement clips at its box, so lines past it never show anywhere. A
-    // fifth of a line is let through: that much is the gap between lines.
+    // TextElement clips at the top and the bottom of its box, so lines past it
+    // never show anywhere. A fifth of a line is let through: that much is the
+    // gap between lines. So is a tail that loses less than a fifteenth of an
+    // em, which is a stroke's thickness and shows as a flat end at most.
+    const glyph = text.fontSize / 0.3;
     const shown = text.size.height * (text.scale || 1);
-    if (neededHeight(text) > shown + Math.max(2, (text.fontSize / 0.3) * 0.2)) {
+    const needed = neededHeight(text);
+    const tailsCut = (needed - shown) / 2 + tailsOf(text);
+    if (needed > shown + Math.max(2, glyph * 0.2) || tailsCut > Math.max(2, glyph / 15)) {
       issues.push({
         key: `clipped:${text.id}`,
         level: 'warning',
@@ -317,6 +307,34 @@ function checkProjected(board: ArtboardState, locale: string | null, baseLocale:
       });
     }
 
+    // Against what the letters lie on, rather than all of the box: the
+    // ground, and a card or a ring under them, through its hole too. What a
+    // picture under the text looks like, only a page could tell, so a line
+    // on one is hard to read only where more of it surely can't be read than
+    // could go either way (hardToRead). A faint picture, or one behind a
+    // see-through card, still shows mostly what is over it or under it, so
+    // white type on a white ground over a picture at 5% is lost all the same
+    // (colorsBehindWords). A colour that can't be read here is said so,
+    // rather than taken to be fine.
+    const { colors: behind, unseen } = behindWords(board, text);
+    if (behind && hardToRead(text, behind, unseen)) {
+      issues.push({
+        key: `faint:${text.id}`,
+        level: 'warning',
+        title: 'Hard to read on this background',
+        detail: `${quoted} is almost the same colour as the background`,
+        elementId: text.id,
+      });
+    } else if (behind && colorsUnknown(text, behind)) {
+      issues.push({
+        key: `colour:${text.id}`,
+        level: 'warning',
+        title: "Colours can't be checked",
+        detail: `${quoted} or the background behind it uses a colour this check can't read. Make sure it stands out`,
+        elementId: text.id,
+      });
+    }
+
     if (pointsPerPixel) {
       const points = (text.fontSize / 0.3) * pointsPerPixel;
       if (points < MIN_READABLE_POINTS - 1) {
@@ -331,16 +349,16 @@ function checkProjected(board: ArtboardState, locale: string | null, baseLocale:
     }
   }
 
-  // A design whose screens all sit inside the safe area leaves the rest of
-  // what an iPhone shows bare, which is how the first designs of this editor
-  // came out (issue #46). The newer ones stand their screens beside the safe
-  // area, or under it on a universal image, so they never match this.
-  const screens = board.elements.filter((el) => el.type === 'device' || el.type === 'video-device').map(boundsOf);
-  if (safe && screens.length > 0) {
+  // A design drawn to fit the safe area leaves the rest of what an iPhone
+  // shows bare, which is how the first designs of this editor came out (issue
+  // #46). A screen between the safe area's sides is fine when it is big.
+  const screens = board.elements.filter((el) => (el.type === 'device' || el.type === 'video-device') && !el.hidden).map(boundsOf);
+  if (safe && iphone && screens.length > 0) {
     const slack = 2;
     const across = screens.every((box) => box.x >= safe.x - slack && box.x + box.width <= safe.x + safe.width + slack);
     const startsInside = screens.some((box) => box.y >= safe.y - slack && box.y < safe.y + safe.height);
-    if (across && startsInside) {
+    const small = screens.every((box) => sharedArea(box, iphone) < (iphone.width * iphone.height) / 10);
+    if (across && startsInside && small) {
       issues.push({
         key: 'screens',
         level: 'warning',
@@ -353,11 +371,75 @@ function checkProjected(board: ArtboardState, locale: string | null, baseLocale:
     }
   }
 
+  // A screen that only looks in at the edge of the art says nothing about the
+  // app. One is enough: the others in a row may run off the sides. A small
+  // part of a very big screen can still fill the art.
+  const cut = screens.length > 0 && spec.placements.find((placement) => {
+    const crop = iphoneCropFor(board, placement)!;
+    return screens.every((box) => {
+      const onShow = sharedArea(box, crop);
+      return onShow < (box.width * box.height) / 3 && onShow < (crop.width * crop.height) / 10;
+    });
+  });
+  if (cut) {
+    issues.push({
+      key: 'cut',
+      level: 'warning',
+      title: screens.length === 1 ? 'Screen mostly cut off' : 'Screens mostly cut off',
+      detail: `An iPhone shows only a small part of ${screens.length === 1 ? 'it' : 'them'} in ${cut === 'header' ? 'the header' : 'search results'}`,
+    });
+  }
+
+  // A design puts an example screen in a phone when the project has none of
+  // its own, and that is not the app.
+  const bare = board.elements.filter((el) => el.type === 'device' && !el.hidden && showsNoScreenshot(el));
+  if (bare.length > 0) {
+    issues.push({
+      key: 'example',
+      level: 'warning',
+      title: bare.length === 1 ? 'A phone shows no screenshot of your app' : `${bare.length} phones show no screenshot of your app`,
+      detail: bare.length === 1 ? 'Put a screenshot of your app in it' : 'Put screenshots of your app in them',
+      elementId: bare[0].id,
+    });
+  }
+
+  // A screenshot moved all the way out of its screen leaves the phone black.
+  // A 3D phone draws all of its picture, wherever it is moved.
+  const blank = board.elements.filter((el) => {
+    if (el.type !== 'device' || el.hidden || showsNoScreenshot(el) || isDevice3dStyle(el.styleType) || !el.screenshotRect) return false;
+    const { left, top, width, height } = el.screenshotRect;
+    return !(left < 100 && left + width > 0 && top < 100 && top + height > 0);
+  });
+  if (blank.length > 0) {
+    issues.push({
+      key: 'offscreen',
+      level: 'warning',
+      title: blank.length === 1 ? 'A phone shows none of its screenshot' : `${blank.length} phones show none of their screenshots`,
+      detail: 'The screenshot is moved out of the screen. Set Screenshot Left and Top back toward 0%',
+      elementId: blank[0].id,
+    });
+  }
+
+  // A language can switch off every line of a design, and a design laid out
+  // again can drop the one line a language had left, as a Wordmark has no
+  // place for a tagline. The art then shows its background and nothing else.
+  const shows = board.elements.some(
+    (el) => !el.hidden && (el.type === 'device' || el.type === 'video-device' || el.type === 'image' || el.type === 'video')
+  );
+  if (texts.length === 0 && !shows) {
+    issues.push({
+      key: 'empty',
+      level: 'warning',
+      title: 'Only the background shows',
+      detail: 'No words or screens are left in this language. Switch a text layer back on or add a screen',
+    });
+  }
+
   // A language that has nothing of its own for a text layer shows the base
   // language's words.
   if (locale && locale !== baseLocale) {
     const own = board.localized?.[locale] ?? {};
-    const missing = localizableTextElements(board).filter((el) => !own[el.id]?.content?.trim());
+    const missing = localizableTextElements(board).filter((el) => !el.hidden && !own[el.id]?.content?.trim());
     if (missing.length > 0) {
       issues.push({
         key: `untranslated:${locale}`,

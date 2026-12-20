@@ -10,14 +10,14 @@
 //     `document.fonts.ready` then settles at once, so a listener that measures
 //     again on it starts the next round itself. Tried on a blank project, that
 //     came to more than 200 rounds in 8 seconds.
-//   - `document.fonts.check` says a face is there about three seconds into a
-//     load that is still going, which is when the page gives up waiting and
-//     draws the fallback.
+//   - `document.fonts.check` says a face is there while it is still loading.
 //
 // What works in both engines is asking for the face by name:
 // `document.fonts.load` settles when that face has arrived. So the probe in
 // textFit.ts names each face it measures in (watchFace), this file asks for
 // it once, and what it keeps is its own record of which of those have arrived.
+// The one thing that settles too soon is a family the page has no rule for yet,
+// so whoever puts rules on the page says so (facesDeclared).
 
 type FaceName = { fontFamily?: string; fontWeight?: string; fontStyle?: string };
 
@@ -56,10 +56,13 @@ export function onFontsSettled(listener: () => void): () => void {
   };
 }
 
-/** The CSS font shorthand that asks the page for a face. `family` is already quoted for CSS. */
-export function faceSpec(face: FaceName, family: string): string {
+/**
+ * The CSS font shorthand that asks the page for a face. `family` is already
+ * quoted for CSS. The size means nothing to the page, and a canvas draws at it.
+ */
+export function faceSpec(face: FaceName, family: string, px = 16): string {
   const style = face.fontStyle === 'italic' || face.fontStyle === 'oblique' ? `${face.fontStyle} ` : '';
-  return `${style}${face.fontWeight || '400'} 16px ${family || 'Arial'}`;
+  return `${style}${face.fontWeight || '400'} ${px}px ${family || 'Arial'}`;
 }
 
 /**
@@ -74,48 +77,80 @@ function scriptsOf(text: string): string {
   return [...blocks].sort((a, b) => a - b).join(',');
 }
 
-/** Every face asked for, by shorthand and then by script: true once the page has answered. */
-const asked = new Map<string, Map<string, boolean>>();
+/** A face that was asked for: with what text, whether the page has answered, and what settles when it does. */
+interface Asked {
+  text: string;
+  arrived: boolean;
+  answer: Promise<void>;
+}
 
-/**
- * A face the page already had answers in the same breath. One that answers
- * later than this was on its way, whatever `check` said when it was asked for.
- */
-const SAME_BREATH_MS = 250;
+/** Every face asked for, by shorthand and then by script. */
+const asked = new Map<string, Map<string, Asked>>();
+
+/** Ask the page for a face. The listeners are told when it arrives, unless the page had it at once. */
+function ask(spec: string, text: string): Asked {
+  let atOnce = true;
+  const face: Asked = {
+    text,
+    arrived: false,
+    answer: document.fonts.load(spec, text).then(
+      () => {
+        face.arrived = true;
+        if (!atOnce) tell();
+      },
+      () => {
+        // A face that failed stays in its fallback, which is what was measured,
+        // and a shorthand the page cannot read has nothing to wait for.
+        face.arrived = true;
+      }
+    ),
+  };
+  // A face that is there, or that the page has no rule for, is answered before
+  // anything queued after the question. One that is loading never is.
+  queueMicrotask(() => {
+    atOnce = false;
+  });
+  return face;
+}
 
 /**
  * Note that `text` is being measured in this face, and ask the page for the
  * face if nobody has. When it was not there yet, the listeners are told once
  * it arrives. `spec` is the face as a CSS font shorthand (faceSpec).
+ *
+ * Returns null once the page has answered, else a promise that settles when it
+ * does. It goes by that answer and not by `check`, which is wrong twice: WebKit
+ * says yes to a face that is still loading, and Chromium says yes to any family
+ * this computer has too, while the page still draws its own.
  */
-export function watchFace(spec: string, text: string): void {
-  if (typeof document === 'undefined' || !document.fonts?.load) return;
+export function watchFace(spec: string, text: string): Promise<void> | null {
+  if (typeof document === 'undefined' || !document.fonts?.load) return null;
   const scripts = scriptsOf(text);
   let byScript = asked.get(spec);
   if (!byScript) asked.set(spec, (byScript = new Map()));
-  if (byScript.has(scripts)) return;
-  const answers = byScript;
-  const fonts = document.fonts;
-  let had = false;
-  try {
-    had = fonts.check(spec, text);
-  } catch {
-    // A weight or family the shorthand cannot say. Nothing to wait for.
-    answers.set(scripts, true);
-    return;
+  const known = byScript.get(scripts);
+  if (known) return known.arrived ? null : known.answer;
+  const face = ask(spec, text);
+  byScript.set(scripts, face);
+  return face.answer;
+}
+
+/**
+ * Say that @font-face rules have come onto the page: the built-in families'
+ * stylesheet, or the one for an imported `family`. A page with no rule for a
+ * family calls it ready, since there is nothing of it to load, so every face of
+ * it that was asked for is asked for again, and counts as on its way until the
+ * page answers. Art waiting to be fitted in one of them goes on waiting. The
+ * listeners measure again now, and once more when a face arrives.
+ */
+export function facesDeclared(family?: string): void {
+  const named = family && `"${family.toLowerCase()}"`;
+  const stale = [...asked].filter(([spec]) => !named || spec.toLowerCase().includes(named));
+  if (stale.length === 0) return;
+  for (const [spec, byScript] of stale) {
+    for (const [scripts, { text }] of byScript) byScript.set(scripts, ask(spec, text));
   }
-  answers.set(scripts, false);
-  const since = performance.now();
-  fonts.load(spec, text).then(
-    () => {
-      answers.set(scripts, true);
-      if (!had || performance.now() - since > SAME_BREATH_MS) tell();
-    },
-    () => {
-      // A face that failed stays in its fallback, which is what was measured.
-      answers.set(scripts, true);
-    }
-  );
+  tell();
 }
 
 /**
@@ -126,6 +161,6 @@ export function watchFace(spec: string, text: string): void {
 export function faceOnItsWay(spec: string): boolean {
   const byScript = asked.get(spec);
   if (!byScript) return false;
-  for (const arrived of byScript.values()) if (!arrived) return true;
+  for (const { arrived } of byScript.values()) if (!arrived) return true;
   return false;
 }

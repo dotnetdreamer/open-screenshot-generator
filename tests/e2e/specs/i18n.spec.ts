@@ -168,6 +168,111 @@ test.describe('viewing a language', () => {
   });
 });
 
+test.describe('the size of a translation', () => {
+  test('it is drawn smaller until its lines fit and no word is broken in the middle', async ({ app, page }) => {
+    // 100 px type in boxes 996 px wide and 396 high, which is room for three lines.
+    const copy = {
+      short: ['Relax', 'Entspannen'],
+      // 1.1 times as wide as the box, so on two lines at full size, broken after "Entspannungsübung".
+      word: ['Relax today', 'Entspannungsübungen'],
+      lines: ['Relax', 'Atmen\nDehnen\nRuhen\nSchlafen'],
+      // Too wide even at the smallest size a translation is drawn at, and too tall at full size.
+      endless: ['Relax', 'Einmal\nDonaudampfschifffahrtsgesellschaftskapitän\nsein'],
+    };
+    const layers = Object.entries(copy);
+    const localization = { baseLocale: 'en-US', locales: [{ code: GERMAN }] };
+    await expect(app.startDialog).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              new Promise<boolean>((resolve) => {
+                const open = indexedDB.open('ProjectDatabase');
+                open.onerror = () => resolve(false);
+                open.onsuccess = () => {
+                  const has = open.result.objectStoreNames.contains('projects');
+                  open.result.close();
+                  resolve(has);
+                };
+              })
+          ),
+        { timeout: 30_000 }
+      )
+      .toBe(true);
+    await put(page, 'projects', {
+      id: 'proj_translation_size',
+      name: 'Translation size',
+      timestamp: new Date('2026-12-17T10:00:00.000Z'),
+      projectData: [
+        {
+          id: 'ab_size',
+          name: 'Sizes',
+          position: { x: 50, y: 50 },
+          size: { width: 1206, height: 2622 },
+          backgroundColor: '#ffffff',
+          zoom: 1,
+          localization,
+          elements: layers.map(([id, [english]], index) => ({
+            id,
+            type: 'text',
+            name: id,
+            position: { x: 100, y: 100 + index * 500 },
+            size: { width: 1000, height: 400 },
+            rotation: 0,
+            scale: 1,
+            content: english,
+            fontSize: 30,
+            color: '#111111',
+            fontFamily: 'Arial',
+            fontWeight: '700',
+            textAlign: 'left',
+            lineHeight: 1.2,
+          })),
+          localized: { [GERMAN]: Object.fromEntries(layers.map(([id, [, german]]) => [id, { content: german, origin: 'manual' }])) },
+        },
+      ],
+    });
+    await app.goto('/?projectId=proj_translation_size');
+    await expect(app.board(0).locator('[data-element-id="word"]')).toContainText('Relax today', { timeout: 30_000 });
+    await openLanguageMenu(page);
+    await page.getByRole('menuitemcheckbox', { name: /Deutsch/ }).click();
+    await expect(app.board(0).locator('[data-element-id="word"]')).toContainText('Entspannungsübungen');
+
+    /** The size of a layer's type, the lines it takes, and how many of those its longest word is on. */
+    const drawn = (id: string) =>
+      app
+        .board(0)
+        .locator(`[data-element-id="${id}"] [data-text-body]`)
+        .evaluate((node) => {
+          const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
+          const copy = text.textContent!;
+          const linesOf = (words: string) => {
+            const range = document.createRange();
+            range.setStart(text, copy.indexOf(words));
+            range.setEnd(text, copy.indexOf(words) + words.length);
+            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+          };
+          const longest = copy.split(/\s+/).sort((a, b) => b.length - a.length)[0];
+          return { size: parseFloat(getComputedStyle(node).fontSize), lines: linesOf(copy), word: linesOf(longest) };
+        });
+    expect(await drawn('short')).toEqual({ size: 100, lines: 1, word: 1 });
+    const word = await drawn('word');
+    expect(word.word, 'the word is broken in the middle').toBe(1);
+    expect(word.size).toBeLessThan(100);
+    expect(word.size, 'as big as the box allows').toBeGreaterThan(85);
+    const lines = await drawn('lines');
+    expect(lines.lines).toBe(4);
+    expect(lines.size).toBeGreaterThan(75);
+    expect(lines.size * 1.2 * 4).toBeLessThanOrEqual(397);
+    // Broken at any size, so only its lines count.
+    const endless = await drawn('endless');
+    expect(endless.word).toBeGreaterThan(1);
+    expect(endless.size).toBeGreaterThan(62);
+    expect(endless.size * 1.2 * endless.lines, 'no line is cut off').toBeLessThanOrEqual(397);
+  });
+});
+
 test.describe('the translations table', () => {
   test('a hand typed translation reaches the canvas and the database', async ({ app, page }) => {
     await openTemplateProject(app);

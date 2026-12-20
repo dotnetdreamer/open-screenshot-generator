@@ -3,8 +3,8 @@ import type React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import type { TextElementProps as TextElementType } from '@/types/artboard';
 import { fitTextBox } from '@/lib/textFit';
+import { gradientTextStyle, leanShadows, textClip } from '@/lib/textLean';
 import { textOutlineStyle } from '@/lib/textOutline';
-import { textGradientCss } from '@/lib/elementStyle';
 import { cssFontFamily } from '@/services/fontService';
 import { QUICK_EDIT_EVENT } from './DraggableElement';
 
@@ -185,22 +185,20 @@ export function TextElement({ element, onUpdate, isSelected, artboardZoom }: Tex
   // reaches out past the element by the outline's width while the text inside
   // keeps the same place to wrap and centre in. Text without an outline gets
   // nothing here.
-  // A gradient shows through the letters (background-clip: text). The outline
-  // is left off with one, because its text shadows would cover the gradient.
+  // A gradient shows through the letters, and its box reaches out to the sides
+  // the same way (textLean.ts). The outline is left off with one, because its
+  // text shadows would cover the gradient.
   // While the box is being edited the text takes its solid colour instead:
   // transparent letters would hide the caret and the selected run.
-  const gradientFill = textGradientCss(element.fillGradient);
-  const glyphOutline = gradientFill ? {} : textOutlineStyle(element, BOX_PADDING_PX);
-  const fillStyle: React.CSSProperties =
-    gradientFill && !isEditing
-      ? {
-          backgroundImage: gradientFill,
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-          WebkitTextFillColor: 'transparent',
-        }
-      : { color: element.color };
+  // Italic type gets shadows nobody sees, so WebKit paints all of a slanted
+  // letter at the end of a line (leanShadows).
+  const gradientFill = gradientTextStyle(element, BOX_PADDING_PX);
+  const outline = gradientFill ? {} : textOutlineStyle(element, BOX_PADDING_PX);
+  const lean = leanShadows(element);
+  const glyphOutline: React.CSSProperties = lean
+    ? { ...outline, textShadow: outline.textShadow ? `${outline.textShadow}, ${lean}` : lean }
+    : outline;
+  const fillStyle: React.CSSProperties = gradientFill && !isEditing ? gradientFill : { color: element.color };
 
   return (
     <div
@@ -235,7 +233,6 @@ export function TextElement({ element, onUpdate, isSelected, artboardZoom }: Tex
         justifyContent: logicalJustify, // Map text-align to justify-content
         fontFamily: cssFontFamily(element.fontFamily),
         fontSize: `${element.fontSize / displayScaleFactor}px`,
-        ...fillStyle,
         lineHeight: lineHeightValue,
         letterSpacing: trackedSpacing,
         fontWeight: element.fontWeight || 'normal',
@@ -243,7 +240,7 @@ export function TextElement({ element, onUpdate, isSelected, artboardZoom }: Tex
         textDecoration: element.textDecoration || 'none',
         textAlign: logicalAlign,
         whiteSpace: 'pre-wrap', // Allows line breaks and preserves spaces
-        overflow: 'hidden',
+        ...textClip(isEditing),
         wordBreak: 'break-word',
         // An I-beam once the caret is actually in the box. Otherwise inherit
         // DraggableElement's cursor (grab when selected) rather than painting
@@ -256,6 +253,7 @@ export function TextElement({ element, onUpdate, isSelected, artboardZoom }: Tex
         outline: 'none',
         padding: `${BOX_PADDING_PX}px`,
         boxSizing: 'border-box',
+        ...fillStyle,
         ...glyphOutline,
       }}
       title={isEditing ? undefined : isSelected ? 'Click to edit text' : element.content}

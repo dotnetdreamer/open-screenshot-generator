@@ -1,3 +1,4 @@
+import { facesDeclared } from '@/lib/fontsSettled';
 import { GoogleFont } from '@/types/fonts';
 
 /**
@@ -252,6 +253,7 @@ function declareGoogleFaces(style: HTMLStyleElement, href: string): Promise<void
     })
     .finally(() => {
       googleFacesPending = false;
+      facesDeclared();
     });
   return googleFacesDeclared;
 }

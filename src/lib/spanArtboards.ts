@@ -18,12 +18,19 @@
 // continues onto it or off it, and its width never moves a screenshot's place
 // in the strip (stripBoards).
 
-import type { ArtboardElement, ArtboardState, ElementAnimation, Point, Size } from '@/types/artboard';
+import type { ArtboardElement, ArtboardState, ElementAnimation, Point, Size, TextElementProps } from '@/types/artboard';
 import { isScreenshotBoard, screenshotBoards } from '@/lib/creative/specs';
+import { inkPastLines, inkPastSides } from '@/lib/creative/ink';
+import { faceOf, readsRightToLeft, takenWidth } from '@/lib/creative/typeFit';
+import { linesOf } from '@/lib/textFit';
+import { textLeanReach } from '@/lib/textLean';
 import { textOutlineReach } from '@/lib/textOutline';
 import { POP_PEAK_SCALE, slideDistanceFor } from '@/lib/video/animation';
 import { devicePerspectiveTransform, isDevice3dStyle } from '@/lib/devicePerspective';
 import { drawsTheSame, sameContent } from '@/lib/projectCanvas';
+
+/** Matches TextElement: type renders at fontSize / 0.3. */
+const DISPLAY_SCALE_FACTOR = 0.3;
 
 /** A change to the two span settings of the selected elements; absent keys stay as they are. */
 export interface SpanChange {
@@ -259,11 +266,67 @@ function animationReach(animation: ElementAnimation | undefined, slideDistance: 
 }
 
 /**
+ * How far past the left and the right of its box a text layer's letters
+ * lean, in the box's own px. A letter leans out only where a line comes up to
+ * a side, so a short title at the start of a wide box reaches out at that
+ * side alone. Left is where a line starts and right where it ends, which in
+ * Arabic or Hebrew are the other way round.
+ *
+ * On a page the lines are set as the page sets them, each where its alignment
+ * puts it, and drawn to see how far their letters really go, so an "H" that
+ * leans away from the side it starts at reaches nothing, and nor does the "j"
+ * of "Find joy", whose hook falls in the line, or of a "joy" centred on a
+ * line of its own. Without a page it is as far as any letter leans.
+ */
+function leanPastSides(text: TextElementProps): { left: number; right: number } {
+  const lean = textLeanReach(text);
+  if (lean === 0) return { left: 0, right: 0 };
+  const box = text.size.width;
+  const taken = text.textAlign === 'justify' ? box : Math.min(box, takenWidth(text));
+  const toRight = (text.textAlign === 'right') !== readsRightToLeft(text.content ?? '');
+  const start = text.textAlign === 'center' ? (box - taken) / 2 : toRight ? box - taken : 0;
+  const past = (left: number, right: number) => ({
+    left: Math.max(0, left - start),
+    right: Math.max(0, start + taken + right - box),
+  });
+  const most = past(lean, lean);
+  if (most.left === 0 && most.right === 0) return most;
+  const glyph = text.fontSize / DISPLAY_SCALE_FACTOR;
+  const lines = linesOf(text, text.content ?? '');
+  if (!lines) {
+    const ink = inkPastSides(text.content ?? '', faceOf(text));
+    return ink ? past(Math.ceil(ink.left * glyph), Math.ceil(ink.right * glyph)) : most;
+  }
+  const inks = inkPastLines(
+    lines.map((line) => line.text),
+    faceOf(text)
+  );
+  if (!inks) return most;
+  // Each line starts where the alignment puts it, a short one in the middle
+  // of a centred box far from either side, and spaces typed before its first
+  // letter push it in. Trailing spaces hang past the end, so a line aligned
+  // right ends at its last letter. In right-to-left text the spaces before a
+  // line stand on its right, where the probe does not show them.
+  const indents = !readsRightToLeft(text.content ?? '');
+  const reach = { left: 0, right: 0 };
+  lines.forEach((line, index) => {
+    const justified = text.textAlign === 'justify' && index < lines.length - 1;
+    const indent = indents && !justified ? line.indent : 0;
+    const width = justified ? box : Math.min(box, line.width);
+    const set = Math.min(box, indent + width);
+    const from = text.textAlign === 'center' ? (box - set) / 2 + (set - width) : toRight ? box - width : set - width;
+    reach.left = Math.max(reach.left, Math.ceil(inks[index].left * glyph) - from);
+    reach.right = Math.max(reach.right, from + width + Math.ceil(inks[index].right * glyph) - box);
+  });
+  return reach;
+}
+
+/**
  * Everything an element can paint, in its own artboard's px: its box, wherever
  * its artwork's own transform pushes past the box, its shadow, blur and
- * outline, the rotation it carries, and the farthest its animation moves or
- * grows it. `slideDistance` is the travel of a slide on the element's own
- * artboard (slideDistanceFor its height).
+ * outline, letters that lean out at its sides, the rotation it carries, and
+ * the farthest its animation moves or grows it. `slideDistance` is the travel
+ * of a slide on the element's own artboard (slideDistanceFor its height).
  */
 export function paintRect(element: ArtboardElement, slideDistance: number): PaintRect {
   const scale = element.scale || 1;
@@ -279,10 +342,12 @@ export function paintRect(element: ArtboardElement, slideDistance: number): Pain
   if (!artwork) return EVERYWHERE;
 
   const pad = paintOverspill(element);
+  // A text box cuts off its top and bottom, so a letter gets out at the sides only.
+  const lean = element.type === 'text' ? leanPastSides(element) : { left: 0, right: 0 };
   const padded = {
-    left: artwork.left - pad,
+    left: artwork.left - pad - lean.left * scale,
     top: artwork.top - pad,
-    right: artwork.right + pad,
+    right: artwork.right + pad + lean.right * scale,
     bottom: artwork.bottom + pad,
   };
   // The box turns about its centre and takes its artwork and effects along.

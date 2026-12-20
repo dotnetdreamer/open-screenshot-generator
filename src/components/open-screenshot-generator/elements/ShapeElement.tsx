@@ -1,6 +1,7 @@
 "use client";
 import type React from 'react';
 import type { ShapeElementProps as ShapeElementType } from '@/types/artboard';
+import { shapeFillColor } from '@/lib/elementStyle';
 
 interface ShapeElementProps {
   element: ShapeElementType;
@@ -14,33 +15,9 @@ export function ShapeElement({ element }: ShapeElementProps) {
   const scaledHeight = size.height * scale;
   
   // Apply fillOpacity to a colour (the shape's own alpha channel, separate
-  // from element.opacity, which fades the layer including its stroke).
-  const withFillOpacity = (color: string) => {
-    if (!element.fillOpacity || element.fillOpacity === 1) {
-      return color;
-    }
-
-    // Convert hex color to rgba if needed
-    if (color.startsWith('#')) {
-      const hex = color.replace('#', '');
-      const r = parseInt(hex.substr(0, 2), 16);
-      const g = parseInt(hex.substr(2, 2), 16);
-      const b = parseInt(hex.substr(4, 2), 16);
-      return `rgba(${r}, ${g}, ${b}, ${element.fillOpacity})`;
-    }
-
-    // If already in rgba format, replace the alpha value
-    if (color.startsWith('rgba')) {
-      return color.replace(/[\d\.]+\)$/g, `${element.fillOpacity})`);
-    }
-
-    // If in rgb format, convert to rgba
-    if (color.startsWith('rgb')) {
-      return color.replace('rgb', 'rgba').replace(')', `, ${element.fillOpacity})`);
-    }
-
-    return color;
-  };
+  // from element.opacity, which fades the layer including its stroke). The
+  // art check reads the same colour (shapeFillColor), so it judges what shows.
+  const withFillOpacity = (color: string) => shapeFillColor(color, element.fillOpacity);
 
   const fillColorWithOpacity = withFillOpacity(fillColor);
 

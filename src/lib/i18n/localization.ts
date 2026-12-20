@@ -242,13 +242,23 @@ export function overrideSourceValue(
   baseEl: ArtboardElement,
   override: ElementLocaleOverride
 ): string | undefined {
-  if (override.content !== undefined && baseEl.type === 'text') return baseEl.content;
-  if (override.screenshotSrc !== undefined && baseEl.type === 'device') return baseEl.screenshotSrc;
-  if (override.imageSrc !== undefined && baseEl.type === 'image') return baseEl.imageSrc;
-  if (override.mediaId !== undefined && (baseEl.type === 'video' || baseEl.type === 'video-device')) {
-    return baseEl.mediaId;
-  }
-  if (override.fontFamily !== undefined && baseEl.type === 'text') return baseEl.fontFamily;
+  const key = overrideSourceKey(baseEl, override);
+  return key ? ((baseEl as unknown as Record<string, unknown>)[key] as string | undefined) : undefined;
+}
+
+/**
+ * Which of a language's own values its sourceHash is about: its words, its
+ * picture or recording, or else a face that is all it has.
+ */
+export function overrideSourceKey(
+  baseEl: ArtboardElement,
+  override: ElementLocaleOverride
+): 'content' | 'screenshotSrc' | 'imageSrc' | 'mediaId' | 'fontFamily' | undefined {
+  if (override.content !== undefined && baseEl.type === 'text') return 'content';
+  if (override.screenshotSrc !== undefined && baseEl.type === 'device') return 'screenshotSrc';
+  if (override.imageSrc !== undefined && baseEl.type === 'image') return 'imageSrc';
+  if (override.mediaId !== undefined && (baseEl.type === 'video' || baseEl.type === 'video-device')) return 'mediaId';
+  if (override.fontFamily !== undefined && baseEl.type === 'text') return 'fontFamily';
   return undefined;
 }
 

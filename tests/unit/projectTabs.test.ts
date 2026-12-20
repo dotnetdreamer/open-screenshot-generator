@@ -707,6 +707,7 @@ test('a stored stack resumes on the document read, or steps back into it', () =>
 // ------------------------------------------------ transfer, base languages
 
 import { rebaseLanguages } from '@/lib/tabs/transfer';
+import { hash32 } from '@/lib/i18n/hash';
 import { resolveElementForLocale } from '@/lib/i18n/project';
 import type { ElementLocaleOverride } from '@/types/artboard';
 
@@ -752,9 +753,49 @@ test('layers moving into a project with another base language keep every transla
   assert.deepEqual(placedIds, ['n1']);
   const element = placed.elements[0] as unknown as { content: string };
   assert.equal(element.content, 'Hallo', "the German is the target's base text now");
-  assert.deepEqual(placed.localized?.['en-US']?.n1, { content: 'Hello', origin: 'manual' }, 'and the English an override');
-  assert.deepEqual(placed.localized?.['fr-FR']?.n1, { content: 'Bonjour', origin: 'auto' }, 'stale marks do not cross');
+  // The German was made from older English than this, so the English it is
+  // now the base for says it needs a look, and the French made from older
+  // English still says so too, for Update translations to pick up. The
+  // English mark is not the hash of its own words, which would say they are a
+  // copy of the base, the app's name shown untranslated, for Rebuild to
+  // replace with the German.
+  const { sourceHash: mark, ...englishWords } = placed.localized!['en-US']!.n1!;
+  assert.deepEqual(englishWords, { content: 'Hello', origin: 'manual' }, 'and the English an override');
+  assert.ok(mark && mark !== hash32('Hello') && mark !== hash32('Hallo'), `the English is behind and no copy: ${mark}`);
+  assert.deepEqual(placed.localized?.['fr-FR']?.n1, { content: 'Bonjour', origin: 'auto', sourceHash: 'abc' }, 'a stale mark stays stale');
   assert.equal(placed.localized?.ja, undefined, 'a language the source never had falls back to the base');
+});
+
+test('a mark saying words are up to date crosses to another base language only where it still holds', () => {
+  const element = words('t', 'Hello');
+  const target = { baseLocale: 'de-DE', locales: new Set(['en-US', 'fr-FR']) };
+  const marks = (localized: Record<string, Record<string, ElementLocaleOverride>>) => {
+    const out = rebaseLanguages([element], localized, { baseLocale: 'en-US' }, target).localized;
+    return [out['en-US']?.t?.sourceHash, out['fr-FR']?.t?.sourceHash];
+  };
+  const french = (sourceHash: string) => ({ t: { content: 'Bonjour', sourceHash } });
+  // German and French were both made from this English, so both are up to
+  // date with German as the base, and so is the English.
+  const current = { t: { content: 'Hallo', sourceHash: hash32('Hello') } };
+  assert.deepEqual(marks({ 'de-DE': current, 'fr-FR': french(hash32('Hello')) }), [hash32('Hallo'), hash32('Hallo')]);
+  // German made from older English may say something else than the English
+  // and the French made from the English now, so both need a look. The
+  // French was made from this English, and says so. The English words are
+  // this English, so their mark is no hash of them (see above).
+  const behind = { t: { content: 'Hallo', sourceHash: hash32('Hi') } };
+  const [englishMark, frenchMark] = marks({ 'de-DE': behind, 'fr-FR': french(hash32('Hello')) });
+  assert.ok(englishMark && ![hash32('Hello'), hash32('Hallo')].includes(englishMark), `English: ${englishMark}`);
+  assert.equal(frenchMark, hash32('Hello'));
+  // French that was behind stays behind, whatever the German says.
+  assert.deepEqual(marks({ 'de-DE': current, 'fr-FR': french(hash32('Hi')) }), [hash32('Hallo'), hash32('Hi')]);
+  assert.deepEqual(marks({ 'de-DE': behind, 'fr-FR': french(hash32('Hi')) }), [englishMark, hash32('Hi')]);
+  // French with no mark says nothing about where it came from, and gets none.
+  assert.deepEqual(marks({ 'de-DE': current, 'fr-FR': { t: { content: 'Bonjour' } } }), [hash32('Hallo'), undefined]);
+  // German with no words of its own shows the English ones, so French keeps
+  // its mark, up to date or behind.
+  const face = { t: { fontFamily: 'Arial', detached: ['fontFamily'] } };
+  assert.deepEqual(marks({ 'de-DE': face, 'fr-FR': french(hash32('Hello')) }), [hash32('Hello'), hash32('Hello')]);
+  assert.deepEqual(marks({ 'de-DE': face, 'fr-FR': french(hash32('Hi')) }), [hash32('Hello'), hash32('Hi')]);
 });
 
 test('a language with its own box keeps it when it becomes the base, and the old base gets the shared one', () => {
@@ -911,6 +952,90 @@ test('the face the canvas picked for the new base language is kept, and others k
   assert.equal(drawnIn(intoGerman.elements[0], ja, 'ja').fontFamily, picked);
 });
 
+test('a language with the same words as the old base keeps its face in a project with another base', () => {
+  // The reported case: "Daily Notes" in Pacifico, the same words in Japanese,
+  // so drawn in Pacifico there too, and "Tagesnotizen" in German. In a German
+  // project the Japanese words are no longer the base's, and Japanese went to
+  // the face the canvas picks for it.
+  const element = words('t', 'Daily Notes', { fontFamily: 'Pacifico' });
+  const localized = {
+    ja: { t: { content: 'Daily Notes', origin: 'manual' as const } },
+    'de-DE': { t: { content: 'Tagesnotizen', origin: 'manual' as const } },
+  };
+  assert.equal(drawnIn(element, localized.ja.t, 'ja').fontFamily, 'Pacifico');
+  const source = { baseLocale: 'en-US', locales: [{ code: 'ja' }, { code: 'de-DE' }] };
+  const out = rebaseLanguages([element], localized, source, { baseLocale: 'de-DE', locales: new Set(['ja']) });
+  assert.equal((out.elements[0] as unknown as { content: string }).content, 'Tagesnotizen');
+  const japanese = drawnIn(out.elements[0], out.localized.ja.t, 'ja');
+  assert.deepEqual([japanese.content, japanese.fontFamily], ['Daily Notes', 'Pacifico']);
+});
+
+test('a language keeps its face in a project that picks faces for it another way', () => {
+  // The reported case: "日記" from an English project, drawn in the face the
+  // canvas picks for Japanese, into a German one where Japanese has that
+  // switched off. It came out in Arial there.
+  const element = words('t', 'Daily Notes', { fontFamily: 'Arial' });
+  const localized = {
+    ja: { t: { content: '日記', origin: 'manual' as const } },
+    'de-DE': { t: { content: 'Tagebuch', origin: 'manual' as const } },
+  };
+  const picked = drawnIn(element, localized.ja.t, 'ja').fontFamily;
+  assert.notEqual(picked, 'Arial', 'the canvas has a Japanese face to pick');
+  const japaneseIn = (from: LocaleEntry, to: LocaleEntry) => {
+    const source = { baseLocale: 'en-US', locales: [from, { code: 'de-DE' }] };
+    const out = rebaseLanguages([element], localized, source, { baseLocale: 'de-DE', locales: new Set(['ja']), entries: [to] });
+    const before = resolveElementForLocale(element, localized.ja.t, from) as unknown as Record<string, unknown>;
+    const after = resolveElementForLocale(out.elements[0], out.localized.ja?.t, to) as unknown as Record<string, unknown>;
+    return [before.fontFamily, after.content, after.fontFamily];
+  };
+  assert.deepEqual(japaneseIn({ code: 'ja' }, { code: 'ja', autoFont: false }), [picked, '日記', picked]);
+  assert.deepEqual(japaneseIn({ code: 'ja' }, { code: 'ja' }), [picked, '日記', picked]);
+  // And the other way round: Arial where picking was off, still Arial where it is on.
+  assert.deepEqual(japaneseIn({ code: 'ja', autoFont: false }, { code: 'ja' }), ['Arial', '日記', 'Arial']);
+
+  // A layer and a whole artboard go by the settings of the project they land in.
+  const from: ArtboardState = {
+    ...board('en'),
+    localization: { baseLocale: 'en-US', locales: [{ code: 'ja' }, { code: 'de-DE' }] },
+    elements: [element],
+    localized,
+  };
+  const into: ProjectLocalization = { baseLocale: 'de-DE', locales: [{ code: 'ja', autoFont: false }, { code: 'en-US' }] };
+  const target: ArtboardState = { ...board('de'), localization: into };
+  const { board: placed } = placeElements(target, pickElements(from, ['t'])!, {
+    locales: new Set(['ja', 'en-US']),
+    baseLocale: 'de-DE',
+    newId: () => 'n1',
+  });
+  const layer = resolveElementForLocale(placed.elements[0], placed.localized?.ja?.n1, into.locales[0]);
+  assert.equal((layer as unknown as { fontFamily: string }).fontFamily, picked);
+  const { boards } = placeArtboard([target], from, { newId: () => 'e1', newBoardId: () => 'moved' });
+  const moved = boards[1];
+  const drawn = resolveElementForLocale(moved.elements[0], moved.localized?.ja?.e1, into.locales[0]);
+  assert.equal((drawn as unknown as { fontFamily: string }).fontFamily, picked);
+
+  // Between two projects with the same base language, the same: the reported
+  // case was English into English, with Japanese picked another way.
+  const sameBase = (from: LocaleEntry, to: LocaleEntry) => {
+    const source = { baseLocale: 'en-US', locales: [from, { code: 'de-DE' }] };
+    const out = rebaseLanguages([element], localized, source, { baseLocale: 'en-US', locales: new Set(['ja', 'de-DE']), entries: [to] });
+    const after = resolveElementForLocale(out.elements[0], out.localized.ja?.t, to) as unknown as Record<string, unknown>;
+    return [after.content, after.fontFamily, out.localized['de-DE']?.t];
+  };
+  assert.deepEqual(sameBase({ code: 'ja' }, { code: 'ja', autoFont: false }), ['日記', picked, localized['de-DE'].t]);
+  assert.deepEqual(sameBase({ code: 'ja', autoFont: false }, { code: 'ja' }), ['日記', 'Arial', localized['de-DE'].t]);
+  // Picked the same way in both, nothing is pinned: the language goes on picking.
+  const alike = rebaseLanguages([element], localized, { baseLocale: 'en-US', locales: [{ code: 'ja' }] }, { baseLocale: 'en-US', locales: new Set(['ja']), entries: [{ code: 'ja' }] });
+  assert.deepEqual(alike.localized.ja?.t, localized.ja.t);
+  const english: ArtboardState = { ...target, localization: { baseLocale: 'en-US', locales: [{ code: 'ja', autoFont: false }, { code: 'de-DE' }] } };
+  const { board: placedHere } = placeElements(english, pickElements(from, ['t'])!, { locales: new Set(['ja', 'de-DE']), baseLocale: 'en-US', newId: () => 'n2' });
+  const here = resolveElementForLocale(placedHere.elements[0], placedHere.localized?.ja?.n2, { code: 'ja', autoFont: false });
+  assert.equal((here as unknown as { fontFamily: string }).fontFamily, picked);
+  const { boards: intoEnglish } = placeArtboard([english], from, { newId: () => 'e2', newBoardId: () => 'moved2' });
+  const there = resolveElementForLocale(intoEnglish[1].elements[0], intoEnglish[1].localized?.ja?.e2, { code: 'ja', autoFont: false });
+  assert.equal((there as unknown as { fontFamily: string }).fontFamily, picked);
+});
+
 // ------------------------------------------------------------ faces to load
 
 import { textFacesOf } from '@/lib/tabs/transfer';
@@ -940,7 +1065,7 @@ test('the faces layers are measured in are theirs and the ones their languages d
 });
 
 import { pickWithFacesIn, type TextFace } from '@/lib/tabs/transfer';
-import type { LocaleEntry } from '@/types/artboard';
+import type { LocaleEntry, ProjectLocalization } from '@/types/artboard';
 
 test("layers are picked again until the faces they need are in, a language's own face included", async () => {
   const element = words('t', 'Hello', { fontFamily: 'Lobster' });

@@ -104,6 +104,8 @@ export interface AppStorePreviewProps {
   renderShot: (shot: ListingShot, box: ShotBox) => React.ReactNode;
   /** The screen. Screenshots scroll in and out of view inside it. */
   screenRef?: React.Ref<HTMLDivElement>;
+  /** How much smaller than its own points the dialog draws the phone. */
+  zoom?: number;
 }
 
 const px = (value: number) => `${value}px`;
@@ -177,14 +179,6 @@ export function AppStorePlayButton({ playing = false, onPlay }: { playing?: bool
 }
 
 type TabId = (typeof TABS)[number]['id'];
-
-/** Whether the browser mirrors a box itself. Firefox does not, so the header's top strip is drawn a second time there. */
-function useBoxReflect(): boolean {
-  const [supported] = useState(
-    () => typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('-webkit-box-reflect', 'above 0')
-  );
-  return supported;
-}
 
 /**
  * Whether the browser tracks the screen's font by its size, as Chrome and
@@ -372,46 +366,71 @@ function CreativeArt({
  * The header. On iPhone and iPad it starts under a strip of its own top edge,
  * mirrored and blurred, which is how App Store Connect fills the space behind
  * the status bar and the buttons. iPhone Duo starts it at the top of the screen.
+ *
+ * App Store Connect has the browser mirror it, with -webkit-box-reflect. Here
+ * the top of the art is drawn a second time, flipped, because WebKit, which
+ * the Mac app runs in, leaves the reflection out when the box it belongs to
+ * clips. The strip lies a few pixels over the header and fades out there. The
+ * dialog scales the phone down, so where the two meet is hardly ever a whole
+ * pixel, and side by side they let a pale line through.
  */
 function Hero({
   layout,
   header,
   insetTop,
-  reflect,
+  pixel,
 }: {
   layout: AppStoreLayout;
   header: ArtboardState;
   insetTop: number;
-  reflect: boolean;
+  pixel: number;
 }) {
   const { box, crop } = heroView(layout, header);
   const scale = box.width / crop.width;
-  const mirrored = box.mirror > 0;
-  // Without box-reflect the strip draws the art again, with only the layers that reach its top.
   const edge = useMemo(
-    () => (mirrored && !reflect ? headerTopEdge(header, crop, box.mirror / scale).board : null),
+    () => (box.mirror > 0 ? headerTopEdge(header, crop, box.mirror / scale).board : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [header, mirrored, reflect, crop.x, crop.y, crop.width, crop.height, box.mirror, scale]
+    [header, crop.x, crop.y, crop.width, crop.height, box.mirror, scale]
   );
+  // Counted from the strip's end over the header, in pixels (as AppStorePreview
+  // rounds them): two with nothing in them, one for the soft edge of the art,
+  // one to fade in over, and one that covers the soft edge of the header. The
+  // empty ones are for WebKit, which leaves a little of whatever is in the row
+  // where a mask's own box ends.
+  const [empty, clear, solid, seam] = [2, 3, 4, 5].map((count) => count * pixel);
+  const strip = box.mirror + seam;
+  // Stretched from where it starts, the art still ends where Apple's does, and
+  // nothing from further down the art shows along the top of the screen.
+  const stretch = (strip - empty) / box.mirror;
   return (
-    <div className={styles.hero} style={{ marginTop: -insetTop }}>
-      {mirrored &&
-        (edge ? (
-          <div className={styles.heroFlip} style={{ height: box.mirror }}>
-            <div style={{ position: 'absolute', left: -crop.x * scale, top: -crop.y * scale }}>
-              <StaticArtboard artboard={edge} scale={scale} />
-            </div>
-          </div>
-        ) : (
-          <div style={{ height: box.mirror }} />
-        ))}
-      <div
-        className={styles.heroFrame}
-        style={{ height: box.height, ...(mirrored && reflect ? { WebkitBoxReflect: 'above 0', willChange: 'transform' } : null) }}
-      >
+    <div className={styles.hero} style={{ marginTop: -insetTop, paddingTop: box.mirror }}>
+      <div className={styles.heroFrame} style={{ height: box.height }}>
         <CreativeArt board={header} placement="header" width={box.width} height={box.height} />
       </div>
-      {mirrored && <div className={styles.heroMaterial} />}
+      {edge && (
+        <>
+          <div
+            className={styles.heroFlip}
+            style={{ height: strip, '--clear': px(clear), '--solid': px(solid) } as React.CSSProperties}
+            aria-hidden
+          >
+            <div className={styles.heroFlipArt} style={{ top: empty }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: -crop.x * scale,
+                  top: -crop.y * scale,
+                  transform: `scaleY(${stretch})`,
+                  transformOrigin: `0 ${px(crop.y * scale)}`,
+                }}
+              >
+                <StaticArtboard artboard={edge} scale={scale} />
+              </div>
+            </div>
+          </div>
+          <div className={styles.heroMaterial} />
+        </>
+      )}
     </div>
   );
 }
@@ -764,7 +783,7 @@ function ProductPage({
   media,
   closerLook,
   renderShot,
-  reflect,
+  pixel,
 }: {
   layout: AppStoreLayout;
   listing: AppStoreListingText;
@@ -773,7 +792,7 @@ function ProductPage({
   media: ListingMedia;
   closerLook: ListingShot[];
   renderShot: AppStorePreviewProps['renderShot'];
-  reflect: boolean;
+  pixel: number;
 }) {
   const chrome = productChrome(layout);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -797,7 +816,7 @@ function ProductPage({
       <div className={cn(styles.tint, scrolled && (duo || layout.compact) && styles.on)} />
       <div className={cn(styles.backdrop, !duo && layout.width >= 727 && styles.backdropFaded, scrolled && styles.on)} />
       <div ref={contentRef} className={styles.content} style={{ paddingTop: chrome.contentInsetTop, paddingBottom: 60 }} onScroll={onScroll}>
-        {header && <Hero layout={layout} header={header} insetTop={chrome.contentInsetTop} reflect={reflect} />}
+        {header && <Hero layout={layout} header={header} insetTop={chrome.contentInsetTop} pixel={pixel} />}
         <Lockup layout={layout} listing={listing} icon={icon} sentinelRef={sentinelRef} />
         <KpiRow developer={listing.developer} />
         <MediaSection layout={layout} media={media} renderShot={renderShot} />
@@ -1134,10 +1153,14 @@ export function AppStorePreview({
   closerLook = NO_SHOTS,
   renderShot,
   screenRef,
+  zoom = 1,
 }: AppStorePreviewProps) {
   const layout = useMemo(() => appStoreLayout(view), [view]);
   const frame = deviceFrame(layout);
-  const reflect = useBoxReflect();
+  // A pixel of the display in points, rounded up to whole pixels of the phone
+  // before the dialog scales it down. WebKit moves the edges of boxes onto
+  // those, so an edge put a whole number of them in stays where it was put.
+  const pixel = Math.ceil(1 / zoom - 1e-6) / (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
   const ownScreen = useRef<HTMLDivElement>(null);
   const tracked = useSizeTracking(ownScreen);
   const setScreen = useCallback(
@@ -1181,7 +1204,7 @@ export function AppStorePreview({
           media={media}
           closerLook={closerLook}
           renderShot={renderShot}
-          reflect={reflect}
+          pixel={pixel}
         />
       ) : (
         <SearchPage key={key} layout={layout} listing={listing} icon={icon} search={search} media={searchMedia} renderShot={renderShot} />
@@ -1194,7 +1217,7 @@ export function AppStorePreview({
       {screen}
       <div
         className={styles.aperture}
-        style={{ inset: frame.bezel + 1, borderRadius: corners(frame.screenRadii.map((radius) => Math.max(0, radius - 1))) }}
+        style={{ inset: frame.bezel + pixel, borderRadius: corners(frame.screenRadii.map((radius) => Math.max(0, radius - pixel))) }}
       />
       {frame.camera && (
         <div

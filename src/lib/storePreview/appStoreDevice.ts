@@ -259,6 +259,36 @@ export function heroView(layout: AppStoreLayout, board: Pick<ArtboardState, 'cre
   return { box, crop: placementView(board, 'header', box) };
 }
 
+/** Every way the preview shows a product page. */
+const PAGE_VIEWS: readonly AppStoreView[] = [
+  { device: 'iphone', screen: 'outer', orientation: 'portrait' },
+  { device: 'duo', screen: 'outer', orientation: 'portrait' },
+  { device: 'duo', screen: 'outer', orientation: 'landscape' },
+  { device: 'duo', screen: 'inner', orientation: 'portrait' },
+  { device: 'duo', screen: 'inner', orientation: 'landscape' },
+  { device: 'ipad', screen: 'outer', orientation: 'portrait' },
+  { device: 'ipad', screen: 'outer', orientation: 'landscape' },
+];
+
+/**
+ * Where a header is clear of the page around it on every screen. What lies
+ * above `top` shows upside down in the strip over the header on some device,
+ * and what lies right of `right` is behind the side bar of an iPhone Duo.
+ * Both in the artboard's pixels.
+ */
+export function headerClearance(board: Pick<ArtboardState, 'creativeAsset' | 'size'>): { top: number; right: number } {
+  let top = 0;
+  let right = board.size.width;
+  for (const view of PAGE_VIEWS) {
+    const layout = appStoreLayout(view);
+    const { box, crop } = heroView(layout, board);
+    const pixels = crop.width / box.width;
+    if (box.mirror > 0) top = Math.max(top, crop.y + box.mirror * pixels);
+    if (layout.sideBar) right = Math.min(right, crop.x + crop.width - layout.sideBar.clearance * pixels);
+  }
+  return { top, right };
+}
+
 // --- screenshots on the product page --------------------------------------------
 
 /** The platforms a listing has screenshots for. */

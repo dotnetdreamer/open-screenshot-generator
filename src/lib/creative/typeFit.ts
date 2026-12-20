@@ -15,9 +15,11 @@
  */
 
 import type { TextElementProps } from '@/types/artboard';
-import { faceOnItsWay, faceSpec, onFontsSettled } from '@/lib/fontsSettled';
-import { measureTextHeight } from '@/lib/textFit';
-import { cssFontFamily } from '@/services/fontService';
+import { faceOnItsWay, faceSpec, onFontsSettled, watchFace } from '@/lib/fontsSettled';
+import { breaksAWord, measureTextHeight } from '@/lib/textFit';
+import { cssFontFamily, GOOGLE_FONTS, whenBuiltInFacesDeclared } from '@/services/fontService';
+import { forgetInk, inkReach, lineWidth } from './ink';
+import { breaksAnywhere, onOneLine, waysToBreak } from './lineBreaks';
 
 /** Matches TextElement: text renders at fontSize / 0.3 px. */
 const DISPLAY_SCALE_FACTOR = 0.3;
@@ -73,6 +75,8 @@ function advance(char: string): number {
   if (char === ' ' || char === '\u00a0') return 0.28;
   const code = char.codePointAt(0) ?? 0;
   if (isWide(code)) return 1;
+  // The vowels of Thai and Arabic that sit over or under a letter.
+  if (code >= 0x300 && /\p{Mn}/u.test(char)) return 0;
   if (".,:;!'|/\\ijl".includes(char)) return 0.3;
   if ('ftrI()[]{}-*`'.includes(char)) return 0.38;
   if ('mw'.includes(char)) return 0.88;
@@ -186,38 +190,37 @@ export function estimatedHeight(
   const glyph = text.fontSize / DISPLAY_SCALE_FACTOR;
   const width = text.size.width * (text.scale || 1);
   if (!(width > BOX_PADDING) || !(glyph > 0)) return 0;
-  const lineHeight = text.lineHeight || 1.2;
-  const face: Face = {
+  const face = faceOf(text);
+  return linesHeight(estimatedSetting(text.content, glyph, width, face).lines, glyph, face.lineHeight);
+}
+
+/** The width of the longest line typed in `content`, in ems. */
+export function longestLine(content: string, face: Face): number {
+  return Math.max(...content.split('\n').map((line) => lineWidth(line, face) ?? roughWidth(line, face)));
+}
+
+/** The face a text layer is set in, read back from what it stores. */
+export function faceOf(
+  text: Pick<TextElementProps, 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing'>
+): Face {
+  return {
     fontFamily: text.fontFamily,
     fontWeight: text.fontWeight ?? '400',
     fontStyle: text.fontStyle,
-    lineHeight,
+    lineHeight: text.lineHeight || 1.2,
     // Stored in the units of fontSize, so their ratio is the tracking in ems.
     tracking: (text.letterSpacing ?? 0) / text.fontSize,
   };
-  return linesHeight(estimatedSetting(text.content, glyph, width, face).lines, glyph, lineHeight);
 }
 
-/** The word of `content` that sets widest, by rough width. Null when every piece is one character. */
-function widestWord(content: string, face: Face): string | null {
-  let best: string | null = null;
-  let widest = 0;
-  for (const typed of content.split('\n')) {
-    for (const piece of pieces(typed)) {
-      if (piece.length < 2) continue;
-      const wide = roughWidth(piece, face);
-      if (wide > widest) {
-        widest = wide;
-        best = piece;
-      }
-    }
-  }
-  return best;
+/** The pieces of copy that a line is never broken inside, wherever a box wraps it. */
+export function unbreakable(content: string): string[] {
+  return content.split('\n').flatMap(pieces).filter((piece) => piece !== ' ');
 }
 
 // --- measured ------------------------------------------------------------------
 
-const probed = new Map<string, number>();
+const probed = new Map<string, Setting>();
 
 // Measured against a fallback face, a line breaks somewhere else. Forget every
 // measurement once a font arrives. This listener is added when the module
@@ -225,9 +228,9 @@ const probed = new Map<string, number>();
 // measures again.
 onFontsSettled(() => probed.clear());
 
-/** The lines the canvas sets `content` in, or 0 where there is no page to measure in. */
-function probedLines(content: string, fontSize: number, width: number, face: Face): number {
-  if (typeof document === 'undefined') return 0;
+/** How the canvas sets `content`, or null where there is no page to measure in. */
+function probedSetting(content: string, fontSize: number, width: number, face: Face): Setting | null {
+  if (typeof document === 'undefined') return null;
   const key = [
     content,
     face.fontFamily,
@@ -239,7 +242,7 @@ function probedLines(content: string, fontSize: number, width: number, face: Fac
     width,
   ].join('\u0000');
   const known = probed.get(key);
-  if (known !== undefined) return known;
+  if (known) return known;
   const probe: Pick<
     TextElementProps,
     'size' | 'scale' | 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing'
@@ -254,70 +257,185 @@ function probedLines(content: string, fontSize: number, width: number, face: Fac
     letterSpacing: storedTracking(fontSize, face.tracking),
   };
   const height = measureTextHeight(probe, content);
-  const line = (fontSize / DISPLAY_SCALE_FACTOR) * face.lineHeight;
-  const lines = height > 0 ? Math.max(1, Math.round((height - BOX_PADDING) / line)) : 0;
+  if (!(height > 0)) return null;
+  const lines = Math.max(1, Math.round((height - BOX_PADDING) / ((fontSize / DISPLAY_SCALE_FACTOR) * face.lineHeight)));
+  // Copy that runs to no more lines than were typed has every word on one.
+  const setting = { lines, broken: lines > content.split('\n').length && breaksAWord(probe, content) };
   // A design is rebuilt on every keystroke in the name field, and each is a new key.
   if (probed.size > 4000) probed.clear();
-  probed.set(key, lines);
-  return lines;
+  probed.set(key, setting);
+  return setting;
 }
 
 /**
- * How `content` sets at `glyph` px in a box `width` wide. Both are rounded the
- * way a text element stores them, so what is measured is what gets drawn.
+ * How far a text layer's letters go out over its first line or under its last
+ * one, whichever is more, in board pixels. The box cuts them off there unless
+ * it is that much taller at both ends.
+ */
+export function tailsOf(
+  text: Pick<TextElementProps, 'content' | 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing'>
+): number {
+  return (inkReach(text.content, faceOf(text)).tall * text.fontSize) / DISPLAY_SCALE_FACTOR;
+}
+
+/** How a text layer `width` wide sets `content`, its type `fontSize` as a text element stores it. */
+function settingIn(content: string, fontSize: number, width: number, face: Face): Setting {
+  const setting = probedSetting(content, fontSize, width, face);
+  if (setting) return setting;
+  // The tracking as it is stored too, so the store check counts the same lines.
+  const stored = { ...face, tracking: storedTracking(fontSize, face.tracking) / fontSize };
+  return estimatedSetting(content, fontSize / DISPLAY_SCALE_FACTOR, width, stored);
+}
+
+/** The room copy needs past the two ends of its lines for letters that lean out, in artboard px. */
+function leanOf(content: string, glyph: number, face: Face): number {
+  // Centred copy has half of what is left over at each end of a line.
+  return 2 * Math.max(0, inkReach(content, face).wide * glyph - BOX_PADDING / 2);
+}
+
+/**
+ * How `content` sets at `glyph` px in a box `width` wide, with every letter
+ * inside it. Both are rounded the way a text element stores them, so what is
+ * measured is what gets drawn. The box is rounded before the lean is taken off
+ * it, so that a column and the layer that was built in it, which is a whole
+ * number wide, measure the same.
  */
 function settingAt(content: string, glyph: number, width: number, face: Face): Setting {
-  const fontSize = storedFontSize(glyph);
-  const boxWidth = Math.round(width);
-  const lines = probedLines(content, fontSize, boxWidth, face);
-  if (lines === 0) return estimatedSetting(content, fontSize / DISPLAY_SCALE_FACTOR, boxWidth, face);
-  // The canvas breaks a word only when it is too wide for a line of its own,
-  // and the copy then runs to more lines than were typed.
-  let broken = false;
-  if (lines > content.split('\n').length) {
-    const word = widestWord(content, face);
-    broken = word !== null && probedLines(word, fontSize, boxWidth, face) > 1;
+  return settingIn(content, storedFontSize(glyph), Math.round(width) - Math.ceil(leanOf(content, glyph, face)), face);
+}
+
+/** How many lines a box this wide sets copy in. */
+export function linesIn(content: string, glyph: number, width: number, face: Face): number {
+  return settingAt(content, glyph, width, face).lines;
+}
+
+/**
+ * Copy broken anew where it reads best, into the lines a box this wide sets it
+ * in at this size. A box wraps copy as late as it can, and that leaves the
+ * last word or two on a line of their own.
+ *
+ * `most` is how many lines the box has. A translation that needs more is
+ * shrunk to the box when it is drawn, and the shorter its longest line, the
+ * less it has to shrink.
+ */
+export function evenLines(content: string, glyph: number, width: number, face: Face, most: number): string {
+  const line = onOneLine(content);
+  if (breaksAnywhere(content)) return line;
+  const set = settingAt(line, glyph, width, face);
+  const lines = Math.min(set.lines, most);
+  if (set.broken || lines < 2) return line;
+  const ways = waysToBreak(content, lines, (one) => roughWidth(one, face));
+  if (ways.length === 0) return line;
+  const narrowest = ways.reduce((a, b) => (b.longest < a.longest ? b : a));
+  if (set.lines > most) return narrowest.content;
+  // Those widths are rough, so the ways that read best are tried in the box.
+  const fits = [...ways.slice(0, 3), narrowest].find((way) => settingAt(way.content, glyph, width, face).lines === lines);
+  return fits?.content ?? line;
+}
+
+/** What says how a text layer's copy sets: its words, its box and its type. */
+type SetText = Pick<
+  TextElementProps,
+  'content' | 'size' | 'fontSize' | 'fontFamily' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing'
+>;
+
+/**
+ * How much of its box a text layer's copy takes across: the narrowest box that
+ * sets it in the lines it has now, the room its letters need at the ends, and
+ * a tenth of an em more, because another browser can set the same line a hair
+ * wider.
+ */
+export function takenWidth(text: SetText): number {
+  const { width } = text.size;
+  const glyph = text.fontSize / DISPLAY_SCALE_FACTOR;
+  const face = faceOf(text);
+  const now = settingIn(text.content, text.fontSize, width, face);
+  if (now.broken) return width;
+  let tooNarrow = 0;
+  let enough = width;
+  while (enough - tooNarrow > width * 0.001) {
+    const middle = (tooNarrow + enough) / 2;
+    const set = settingIn(text.content, text.fontSize, middle, face);
+    if (set.broken || set.lines > now.lines) tooNarrow = middle;
+    else enough = middle;
   }
-  return { lines, broken };
+  return Math.min(width, enough + leanOf(text.content, glyph, face) + glyph * 0.1);
+}
+
+/** True when copy reads from right to left, which dir="auto" decides by its first letter. */
+export function readsRightToLeft(content: string): boolean {
+  const first = /\p{L}/u.exec(content)?.[0];
+  return !!first && /[\u{0590}-\u{08FF}\u{FB1D}-\u{FDFF}\u{FE70}-\u{FEFF}]/u.test(first);
+}
+
+/**
+ * The part of a text layer's box its words are drawn in, in the box's own px:
+ * across, as much as its lines take (takenWidth), at the side its alignment
+ * sets them, the side a line starts at unless it is centred or set to end;
+ * down, its lines in the middle of the box, which cuts off any that go past
+ * it (TextElement). The rest of the box is empty.
+ */
+export function wordsArea(text: SetText & Pick<TextElementProps, 'textAlign'>): { x: number; y: number; width: number; height: number } {
+  const { width, height } = text.size;
+  const face = faceOf(text);
+  const across = Math.min(width, takenWidth(text));
+  const { lines } = settingIn(text.content, text.fontSize, width, face);
+  const down = Math.min(height, linesHeight(lines, text.fontSize / DISPLAY_SCALE_FACTOR, face.lineHeight));
+  const atEnd = (text.textAlign === 'right') !== readsRightToLeft(text.content);
+  const x = text.textAlign === 'center' ? (width - across) / 2 : atEnd ? width - across : 0;
+  return { x, y: (height - down) / 2, width: across, height: down };
+}
+
+/** True when a text layer's box shows all of its copy with no word broken over two lines. */
+export function showsWhole(text: SetText): boolean {
+  const face = faceOf(text);
+  const { lines, broken } = settingIn(text.content, text.fontSize, text.size.width, face);
+  // Two pixels over is what a browser's own rounding comes to.
+  return !broken && linesHeight(lines, text.fontSize / DISPLAY_SCALE_FACTOR, face.lineHeight) <= text.size.height + 2;
 }
 
 // --- faces on their way ----------------------------------------------------------
 
+type NamedFace = Pick<Face, 'fontFamily' | 'fontWeight' | 'fontStyle'>;
+
+/** A face, and the words it has to be there for: a family comes in one file per script. */
+export interface WantedFace {
+  face: NamedFace;
+  text: string;
+}
+
 /** The CSS font shorthand that asks the page for a face. */
-function fontSpec(face: Pick<Face, 'fontFamily' | 'fontWeight' | 'fontStyle'>): string {
+function fontSpec(face: NamedFace): string {
   return faceSpec(face, cssFontFamily(face.fontFamily));
 }
 
-/** Faces that failed or timed out once. Offline they never arrive, and the fallback is what the canvas draws. */
-const gaveUp = new Set<string>();
+/** The built-in families the Google Fonts stylesheet declares (preloadGoogleFonts). */
+const FROM_STYLESHEET = new Set(GOOGLE_FONTS.map((font) => font.family));
 
-/** The shorthand of each of `faces` the page has not loaded for `text`. Empty where there is no page to ask. */
-function missingSpecs(faces: Pick<Face, 'fontFamily' | 'fontWeight' | 'fontStyle'>[], text: string): string[] {
-  if (typeof document === 'undefined' || !document.fonts?.check) return [];
-  const fonts = document.fonts;
-  return [...new Set(faces.map(fontSpec))].filter((spec) => {
-    try {
-      return !fonts.check(spec, text);
-    } catch {
-      // A weight or family the shorthand cannot say. Nothing to wait for.
-      return false;
-    }
-  });
+/**
+ * Null unless one of `families` comes from a stylesheet that is still on its
+ * way, else what settles once it is in. Until then the page has no rule for the
+ * family, and calls it ready.
+ */
+function stylesheetPending(families: string[]): Promise<void> | null {
+  return families.some((family) => FROM_STYLESHEET.has(family)) ? whenBuiltInFacesDeclared() : null;
 }
+
+/** Faces that timed out once. Offline they never arrive, and the fallback is what the canvas draws. */
+const gaveUp = new Set<string>();
 
 /**
  * True while one of `faces` has been measured in and has not arrived, so the
- * measurement was taken in its fallback. It goes by the faces the probe has
- * asked for (fontsSettled.ts) and not by `document.fonts.check`, which WebKit
- * answers wrongly three seconds into a load.
+ * measurement was taken in its fallback.
  */
-export function facesOnTheirWay(faces: Pick<Face, 'fontFamily' | 'fontWeight' | 'fontStyle'>[]): boolean {
+export function facesOnTheirWay(faces: NamedFace[]): boolean {
+  if (stylesheetPending(faces.map((face) => face.fontFamily))) return true;
   return faces.some((face) => faceOnItsWay(fontSpec(face)));
 }
 
 /**
- * Null when the page already has `faces` for `text`, else a promise that
- * settles once it does.
+ * Null when the page already has every face that is `wanted`, else a promise
+ * that settles once it does.
  *
  * Type measured before its face arrives is measured in the fallback, and the
  * real face then wraps it somewhere else. So a design that is going into the
@@ -325,34 +443,26 @@ export function facesOnTheirWay(faces: Pick<Face, 'fontFamily' | 'fontWeight' | 
  * happened, because a design fitted in the fallback is better than none, and a
  * face that failed once is not waited for again.
  */
-export function facesPending(
-  faces: Pick<Face, 'fontFamily' | 'fontWeight' | 'fontStyle'>[],
-  text: string,
-  timeoutMs = 3000
-): Promise<void> | null {
-  if (typeof document === 'undefined' || !document.fonts?.load) return null;
-  const fonts = document.fonts;
-  const specs = missingSpecs(faces, text).filter((spec) => !gaveUp.has(spec));
-  if (specs.length === 0) return null;
-  const loads = Promise.all(
-    specs.map((spec) =>
-      fonts.load(spec, text).then(
-        () => undefined,
-        () => {
-          gaveUp.add(spec);
-        }
-      )
-    )
-  );
+export function facesPending(wanted: WantedFace[], timeoutMs = 3000): Promise<void> | null {
+  const faces = wanted
+    .map(({ face, text }) => ({ family: face.fontFamily, spec: fontSpec(face), text }))
+    .filter(({ spec }) => !gaveUp.has(spec));
+  const ask = () => faces.flatMap(({ spec, text }) => watchFace(spec, text) ?? []);
+  const stylesheet = stylesheetPending(faces.map(({ family }) => family));
+  if (!stylesheet && ask().length === 0) return null;
+  const arrived = Promise.resolve(stylesheet).then(() => Promise.all(ask()));
   const timeout = new Promise<void>((resolve) => {
     setTimeout(() => {
-      for (const spec of missingSpecs(faces, text)) gaveUp.add(spec);
+      for (const { family, spec } of faces) if (stylesheetPending([family]) || faceOnItsWay(spec)) gaveUp.add(spec);
       resolve();
     }, timeoutMs);
   });
-  // The promise can settle before the page reports the load, so the
-  // measurements taken in the fallback are dropped here as well.
-  return Promise.race([loads, timeout]).then(() => probed.clear());
+  // The promise can settle before the listeners are told, so the measurements
+  // taken in the fallback are dropped here as well.
+  return Promise.race([arrived, timeout]).then(() => {
+    probed.clear();
+    forgetInk();
+  });
 }
 
 // --- fitting -------------------------------------------------------------------
@@ -362,6 +472,16 @@ export interface GlyphFit {
   glyph: number;
   lines: number;
   fits: boolean;
+  /** The height its lines take, as a multiple of the glyph. */
+  ems: number;
+  /** How far its tails and accents go out over the first line or under the last one, whichever is more, in artboard px. */
+  tails: number;
+}
+
+/** A piece of copy and the face it is set in. */
+export interface SetCopy {
+  content: string;
+  face: Face;
 }
 
 /** The height `lines` of type take in a text box, its padding included. */
@@ -371,21 +491,24 @@ export function linesHeight(lines: number, glyph: number, lineHeight: number): n
 
 /**
  * The largest glyph, in artboard px, at which `content` sets whole in the box:
- * in `maxLines` lines at most, inside its height, with no word broken. Never
+ * in `maxLines` lines at most, inside its height, with no word broken. The
+ * tails of its letters may go out of that height, as far as `room`. Never
  * below `min`. When not even `min` fits, `fits` is false and the size and the
  * lines are those at `min`, for the caller to drop the copy or try it another
  * way.
  *
- * `content` can be several strings that share one box, such as a headline in
- * two languages. The size is then the largest at which every one of them
- * fits, and `lines` the most any of them takes.
+ * `others` are the same copy in other languages, each in the face it is drawn
+ * in there. They share the box, so the size is then the largest at which every
+ * one of them fits, and the lines and the heights are the most any of them
+ * takes.
  */
 export function fitGlyph(
-  content: string | string[],
-  box: { width: number; height: number },
-  opts: { max: number; min: number; maxLines: number; face: Face }
+  content: string,
+  box: { width: number; height: number; room?: number },
+  opts: { max: number; min: number; maxLines: number; face: Face; others?: SetCopy[] }
 ): GlyphFit {
-  const contents = Array.isArray(content) ? content : [content];
+  const copies = [{ content, face: opts.face }, ...(opts.others ?? [])];
+  const room = Math.max(box.room ?? 0, box.height);
   // The sizes a text element can store, largest first, 5% apart, ending on
   // the smallest allowed. That one is rounded up so it never stores below it.
   // The small amount taken off first keeps a float that is a hair over a
@@ -398,31 +521,37 @@ export function fitGlyph(
   }
   sizes.push(smallest);
 
-  const at = (glyph: number) => {
+  const at = (glyph: number): GlyphFit => {
     let lines = 0;
-    let ok = true;
-    for (const one of contents) {
-      const set = settingAt(one, glyph, box.width, opts.face);
+    let ems = 0;
+    let whole = 0;
+    let fits = true;
+    for (const { content: one, face } of copies) {
+      const set = settingAt(one, glyph, box.width, face);
       // A line break the writer typed is a line whatever the size, so the
       // limit can never be below the number of them.
       const maxLines = Math.max(opts.maxLines, one.split('\n').length);
-      if (set.broken || set.lines > maxLines || linesHeight(set.lines, glyph, opts.face.lineHeight) > box.height) {
-        ok = false;
-      }
+      const height = linesHeight(set.lines, glyph, face.lineHeight);
+      const reach = inkReach(one, face).tall;
+      if (set.broken || set.lines > maxLines || height > box.height || height + 2 * reach * glyph > room) fits = false;
+      // One that does not fit settles it, but the smallest size is measured out.
+      if (!fits && glyph > smallest) break;
       lines = Math.max(lines, set.lines);
+      ems = Math.max(ems, set.lines * face.lineHeight);
+      whole = Math.max(whole, set.lines * face.lineHeight + 2 * reach);
     }
-    return { lines, ok };
+    return { glyph, lines, fits, ems, tails: ((whole - ems) / 2) * glyph };
   };
   // Smaller type never takes more lines, so the largest size that fits is
   // found by halving, in a handful of measurements.
   let low = 0;
   let high = sizes.length - 1;
   const last = at(sizes[high]);
-  if (!last.ok) return { glyph: sizes[high], lines: last.lines, fits: false };
+  if (!last.fits) return last;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (at(sizes[middle]).ok) high = middle;
+    if (at(sizes[middle]).fits) high = middle;
     else low = middle + 1;
   }
-  return { glyph: sizes[low], lines: at(sizes[low]).lines, fits: true };
+  return at(sizes[low]);
 }

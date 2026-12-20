@@ -110,6 +110,14 @@ export interface BaseElement {
   // library item that made it. Absent on template and hand-built elements.
   libraryId?: string;
   /**
+   * True on a copy the user pasted of a header or search design's name, and
+   * on every copy of that copy. Rebuild takes it for the user's own name in
+   * place of the design's, wherever it is moved and whatever it is called,
+   * so it adds no name of its own beside it (rebuildCreativeBoard). Stamped
+   * by placeElements.
+   */
+  copyOfName?: boolean;
+  /**
    * What happens to the part of the element that crosses the left or right
    * edge of its artboard.
    *
