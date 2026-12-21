@@ -7,6 +7,7 @@ import type { DeviceType, Device3DPose, Device3DFrameColor } from '@/types/artbo
 import { loadDrawnPicture } from '@/lib/templatePictures';
 import { DEVICE_3D_POSE_ANGLES } from '@/lib/device3dPoseAngles';
 import { bezelOf, cornerRadiusOf, displayRadiiOf, flatFaceOf, measuredModelFor } from '@/lib/device3dModels';
+import { onReadOnlyBoard, PREVIEW_LEAST_RATIO, readOnlyRatio, screenScale, watchBoardCrop } from './boardCrop';
 
 interface Device3DRendererProps {
   deviceType: DeviceType;
@@ -15,6 +16,12 @@ interface Device3DRendererProps {
   objectFit?: 'contain' | 'cover' | 'fill';
   pose?: Device3DPose;
   frameColor?: Device3DFrameColor;
+  /**
+   * Draw only the part of the box its artboard shows (boardCrop.ts). Off for
+   * an element that moves in a video (an enter or exit animation), where the
+   * rest of it comes into view.
+   */
+  clipToBoard?: boolean;
 }
 
 type NotchKind = 'island' | 'notch' | 'punch' | 'none';
@@ -304,11 +311,26 @@ function makeDeckTexture(bodyColor: number): THREE.CanvasTexture {
  * perspective as the body. Camera distance is proportional to the device, which
  * keeps the 3D depth identical no matter how large the element is drawn.
  */
-export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 'cover', pose = 'classic', frameColor = 'titanium' }: Device3DRendererProps) {
+export function Device3DRenderer({
+  deviceType,
+  side,
+  screenshotSrc,
+  objectFit = 'cover',
+  pose = 'classic',
+  frameColor = 'titanium',
+  clipToBoard = false,
+}: Device3DRendererProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   // Bumped when the browser restores an evicted WebGL context; re-runs the
   // effect below so the whole renderer/scene is rebuilt from scratch.
   const [rebuildTick, setRebuildTick] = useState(0);
+  // Read by the scene without rebuilding it; a change draws it again.
+  const clipRef = useRef(clipToBoard);
+  clipRef.current = clipToBoard;
+  const redrawRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    redrawRef.current?.();
+  }, [clipToBoard]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -336,9 +358,19 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
       console.warn(`Device3DRenderer: ${liveInstances.size} live WebGL contexts. Browsers cap around 16 and silently evict the oldest, which blanks that device until its context is restored.`);
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // A read-only board (Every device, Preview) is never captured, so a device
+    // on one draws only the pixels it shows (boardCrop.ts).
+    const readOnly = onReadOnlyBoard(mount);
+    // drawPart sizes the buffer in device pixels itself, so three.js's own
+    // ratio stays at 1 (DeviceStudioRenderer's setCanvasBox says why).
+    renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const canvas = renderer.domElement;
+    // The canvas covers the part of the box drawn, which drawPart sets. Until
+    // then it covers all of it.
+    canvas.style.position = 'absolute';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     canvas.style.display = 'block';
@@ -877,26 +909,66 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
 
     let lastAspect = 0;
     let lastPixelRatio = 0;
-    let lastW = 0;
-    let lastH = 0;
+    // What the canvas holds: the box, the part of it drawn and the buffer's size.
+    let drawnKey = '';
+    // An export is drawing the device at 2x; the watch below waits for it.
+    let exporting = false;
+    // The part of the box drawn at rest, and a watch that draws again when a
+    // move shows a part that wasn't drawn.
+    const boardCrop = watchBoardCrop(mount, {
+      enabled: () => clipRef.current,
+      idle: () => !disposed && !exporting,
+      redraw: () => applySize(),
+    });
     // The artboard scales elements with CSS transforms (zoom / display scale
     // factor), which don't change clientWidth. Derive the true on-screen scale
     // so the canvas backing store matches what the user actually sees.
     const effectivePixelRatio = () => {
-      const rect = mount.getBoundingClientRect();
-      const cssScale = mount.clientWidth > 0 ? rect.width / mount.clientWidth : 1;
       // Target ~2× the pixels actually shown on screen. Browser canvas
       // downscaling is plain bilinear (averages only 4 texels), so a backing
       // store much larger than 2× the displayed size starts skipping pixels and
       // re-introduces jaggies — bigger is NOT smoother. The floor of 1 keeps the
       // bitmap at least layout-sized because PNG export draws the canvas at its
       // layout size regardless of the current zoom. This also bounds memory to
-      // roughly what is visible on screen.
-      const target = cssScale * (window.devicePixelRatio || 1) * 2;
+      // roughly what is visible on screen. A read-only board is never
+      // exported: it goes down to a quarter, within a budget for the part it
+      // draws.
+      const target = screenScale(mount) * (window.devicePixelRatio || 1) * 2;
       // Cap by the live instance count so 8+ devices can't each claim a 3x
       // buffer; the 800ms scale watch re-reads this, so existing devices adopt
       // a changed cap on their next poll.
-      return Math.min(Math.max(target, 1), pixelRatioCap());
+      const ratio = Math.min(Math.max(target, readOnly ? PREVIEW_LEAST_RATIO : 1), pixelRatioCap());
+      if (!readOnly) return ratio;
+      const part = boardCrop.drawn;
+      return readOnlyRatio(ratio, part ? part.width * part.height : mount.clientWidth * mount.clientHeight);
+    };
+
+    /**
+     * Sizes the canvas to the part of the cw x ch box to draw (all of it, or
+     * what its artboard shows) and frames the camera on that part. The camera
+     * keeps the whole box's framing and setViewOffset narrows it to the part,
+     * so the device lands where it would if all of it were drawn. The buffer is
+     * the part times the ratio, rounded once, and is only made again when that
+     * size changes. Returns the ratio it drew at.
+     */
+    const drawPart = (cw: number, ch: number, ratio?: number) => {
+      const part = boardCrop.next(cw, ch) ?? { left: 0, top: 0, width: cw, height: ch };
+      const pr = ratio ?? effectivePixelRatio();
+      const bw = Math.max(1, Math.round(part.width * pr));
+      const bh = Math.max(1, Math.round(part.height * pr));
+      const key = [cw, ch, part.left, part.top, part.width, part.height, bw, bh].join(' ');
+      if (key === drawnKey) return pr;
+      drawnKey = key;
+      const { style } = canvas;
+      style.left = `${(100 * part.left) / cw}%`;
+      style.top = `${(100 * part.top) / ch}%`;
+      style.width = `${(100 * part.width) / cw}%`;
+      style.height = `${(100 * part.height) / ch}%`;
+      if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
+      layoutCamera(cw, ch);
+      if (part.width === cw && part.height === ch) camera.clearViewOffset();
+      else camera.setViewOffset(cw, ch, part.left, part.top, part.width, part.height);
+      return pr;
     };
 
     // The expensive path: reallocating the drawing buffer and re-extruding the
@@ -905,15 +977,7 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
       const cw = mount.clientWidth;
       const ch = mount.clientHeight;
       if (cw < 2 || ch < 2) return;
-      const pr = effectivePixelRatio();
-      if (pr !== lastPixelRatio || cw !== lastW || ch !== lastH) {
-        lastPixelRatio = pr;
-        lastW = cw;
-        lastH = ch;
-        renderer.setPixelRatio(pr);
-        renderer.setSize(cw, ch, false);
-        layoutCamera(cw, ch);
-      }
+      lastPixelRatio = drawPart(cw, ch);
       const aspect = ch / cw;
       // Rebuild geometry only when the element's proportions actually change.
       if (Math.abs(aspect - lastAspect) > 0.005) {
@@ -953,23 +1017,30 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     // which exposes specular aliasing on the metal rail that the on-screen
     // downscale normally averages away. While an export is in flight, render at
     // 2x layout pixels so the capture gets the same ~2x supersampling the
-    // on-screen path targets, then restore the regular buffer.
+    // on-screen path targets, then restore the regular buffer. lastPixelRatio
+    // keeps the on-screen ratio, so the scale watch leaves the 2x alone. A
+    // read-only board is never captured, so it keeps the pixels it shows.
     const handleExportPhase = (e: Event) => {
+      if (readOnly) return;
       const phase = (e as CustomEvent).detail?.phase;
       const cw = mount.clientWidth;
       const ch = mount.clientHeight;
       if (phase === 'begin') {
         if (cw < 2 || ch < 2) return;
-        renderer.setPixelRatio(Math.max(2, lastPixelRatio));
-        renderer.setSize(cw, ch, false);
-        layoutCamera(cw, ch);
+        exporting = true;
+        drawPart(cw, ch, Math.max(2, lastPixelRatio));
         render();
       } else {
-        lastPixelRatio = 0; // force applySize to rebuild the on-screen buffer
+        exporting = false;
         applySize();
       }
     };
     window.addEventListener('artboard:export', handleExportPhase);
+    // A change of clipToBoard draws the device again, unless an export is
+    // drawing it.
+    redrawRef.current = () => {
+      if (!exporting) applySize();
+    };
 
     // Through loadDrawnPicture, so a capture waits for this screen and a
     // template picture that failed is asked for again (templatePictures.ts).
@@ -996,6 +1067,8 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('artboard:export', handleExportPhase);
+      redrawRef.current = null;
+      boardCrop.dispose();
       window.clearInterval(scaleWatch);
       window.clearTimeout(resizeTimer);
       resizeObserver.disconnect();
@@ -1017,5 +1090,5 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     };
   }, [deviceType, side, screenshotSrc, objectFit, pose, frameColor, rebuildTick]);
 
-  return <div ref={mountRef} style={{ width: '100%', height: '100%', pointerEvents: 'none' }} />;
+  return <div ref={mountRef} style={{ position: 'relative', width: '100%', height: '100%', pointerEvents: 'none' }} />;
 }

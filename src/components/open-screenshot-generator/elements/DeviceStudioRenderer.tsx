@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Device3DLight, Device3DOrientation, DeviceType } from '@/types/artboard';
 import { loadDrawnPicture } from '@/lib/templatePictures';
+import { onReadOnlyBoard, PREVIEW_LEAST_RATIO, readOnlyRatio, screenScale, watchBoardCrop } from './boardCrop';
 import {
   STUDIO_CAMERA_LIFT,
   clampLens,
@@ -75,6 +76,12 @@ interface DeviceStudioRendererProps {
   across?: boolean;
   /** The element drawn, so live gestures on it (device3dStudioLive) reach this canvas. */
   liveKey?: string;
+  /**
+   * Draw only the part of the box its artboard shows (boardCrop.ts). Off for
+   * an element that moves in a video (an enter or exit animation), whose
+   * other parts come into view as it does.
+   */
+  clipToBoard?: boolean;
 }
 
 // Live studio renderers, for the same pixel budget the posed renderer keeps:
@@ -1526,12 +1533,13 @@ export function DeviceStudioRenderer({
   opening,
   across = false,
   liveKey,
+  clipToBoard = false,
 }: DeviceStudioRendererProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [rebuildTick, setRebuildTick] = useState(0);
   // The committed values, read by the scene without rebuilding it.
-  const propsRef = useRef({ orientation, lens, frameColor, backColor, accentColor, light, glare, opening, across });
-  propsRef.current = { orientation, lens, frameColor, backColor, accentColor, light, glare, opening, across };
+  const propsRef = useRef({ orientation, lens, frameColor, backColor, accentColor, light, glare, opening, across, clipToBoard });
+  propsRef.current = { orientation, lens, frameColor, backColor, accentColor, light, glare, opening, across, clipToBoard };
   const refreshRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -1551,7 +1559,12 @@ export function DeviceStudioRenderer({
     mount.setAttribute('data-renderer', 'ready');
     const instanceId = Symbol('device-studio');
     liveInstances.add(instanceId);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // A read-only board (Every device, Preview) is never captured, so a device
+    // on one draws only the pixels it shows (boardCrop.ts).
+    const readOnly = onReadOnlyBoard(mount);
+    // setCanvasBox sizes the buffer in device pixels itself, so three.js's
+    // own ratio stays at 1.
+    renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral keeps the finish's hue and saturation, which is the point of a
     // product shot. The screenshot opts out entirely (toneMapped false).
@@ -1704,33 +1717,53 @@ export function DeviceStudioRenderer({
     let lastPixelRatio = 0;
     let lastW = 0;
     let lastH = 0;
+    // The part of the box drawn at rest, and a watch that draws again when a
+    // move shows a part that wasn't drawn. Moves wait out a gesture of its own.
+    const boardCrop = watchBoardCrop(mount, {
+      enabled: () => propsRef.current.clipToBoard,
+      idle: () => !disposed && !live && !ending,
+      redraw: () => refresh(),
+    });
     const effectivePixelRatio = (allowBelowOne = false) => {
-      const rect = mount.getBoundingClientRect();
-      const cssScale = mount.clientWidth > 0 ? rect.width / mount.clientWidth : 1;
       // ~2x the pixels on screen, like the posed renderer. The floor of 1 keeps
       // a resting canvas at least layout-sized for PNG export; a live gesture
       // is never exported, so it can drop below to stay smooth when zoomed out.
-      const target = cssScale * (window.devicePixelRatio || 1) * 2;
-      return Math.min(Math.max(target, allowBelowOne ? 0.5 : 1), pixelRatioCap());
+      // A read-only board is never exported at all: it goes down to a quarter,
+      // within a budget for the part it draws.
+      const target = screenScale(mount) * (window.devicePixelRatio || 1) * 2;
+      const ratio = Math.min(Math.max(target, readOnly ? PREVIEW_LEAST_RATIO : allowBelowOne ? 0.5 : 1), pixelRatioCap());
+      if (!readOnly) return ratio;
+      const part = boardCrop.drawn;
+      return readOnlyRatio(ratio, part ? part.width * part.height : mount.clientWidth * mount.clientHeight);
     };
 
     /**
-     * Where the canvas sits over the mount. At rest it fills the mount in CSS
-     * percentages, so a handle drag stretches it until the buffer catches up;
-     * during a gesture it is the square round the device.
+     * Where the canvas sits over the mount. At rest it covers the part drawn
+     * (all of the mount, or what its artboard shows) in CSS percentages of the
+     * mount, so a handle drag stretches it until the buffer catches up; during
+     * a gesture it is the square round the device, in pixels.
+     *
+     * The buffer is w x h times the ratio, rounded once to device pixels.
+     * Handed the ratio, three.js floors the canvas but rounds the viewport;
+     * where the two differ the picture is drawn a pixel bigger than the canvas
+     * holds. In the Mac app, at a ratio of about 1.2, Roamo's board 2 got a
+     * 1574 column canvas for a 1575 column viewport, and its phone came out
+     * stretched, 0.9 of a pixel too far right at its right side in the
+     * export. Rounded once, canvas and viewport are the same size, so the
+     * frustum fills exactly the CSS box at any ratio.
      */
-    const setCanvasBox = (left: number, top: number, w: number, h: number, pr: number, fill = false) => {
-      canvas.style.left = fill ? '0' : `${left}px`;
-      canvas.style.top = fill ? '0' : `${top}px`;
-      canvas.style.width = fill ? '100%' : `${w}px`;
-      canvas.style.height = fill ? '100%' : `${h}px`;
-      const bw = Math.max(1, Math.round(w));
-      const bh = Math.max(1, Math.round(h));
+    const setCanvasBox = (left: number, top: number, w: number, h: number, pr: number, within?: { cw: number; ch: number }) => {
+      const { style } = canvas;
+      style.left = within ? `${(100 * left) / within.cw}%` : `${left}px`;
+      style.top = within ? `${(100 * top) / within.ch}%` : `${top}px`;
+      style.width = within ? `${(100 * w) / within.cw}%` : `${w}px`;
+      style.height = within ? `${(100 * h) / within.ch}%` : `${h}px`;
+      const bw = Math.max(1, Math.round(w * pr));
+      const bh = Math.max(1, Math.round(h * pr));
       if (pr !== lastPixelRatio || bw !== lastW || bh !== lastH) {
         lastPixelRatio = pr;
         lastW = bw;
         lastH = bh;
-        renderer.setPixelRatio(pr);
         renderer.setSize(bw, bh, false);
       }
     };
@@ -1778,11 +1811,22 @@ export function DeviceStudioRenderer({
         setCanvasBox(originX - side / 2, originY - side / 2, side, side, forcePixelRatio ?? effectivePixelRatio(true));
         aimCamera(state.lens, state.posture, -half, half, -half, half);
       } else {
-        setCanvasBox(0, 0, cw, ch, forcePixelRatio ?? effectivePixelRatio(), true);
+        const part = boardCrop.next(cw, ch) ?? { left: 0, top: 0, width: cw, height: ch };
+        setCanvasBox(part.left, part.top, part.width, part.height, forcePixelRatio ?? effectivePixelRatio(), { cw, ch });
+        // The whole box spans centerU ± cw/2 and centerV ± ch/2 frame units
+        // (v up); the frustum covers the part drawn, so it lands where that
+        // part of a whole drawing would.
         const frame = studioFrame(model, state.orientation, state.lens, cw, ch, state.posture);
-        const hw = cw / (2 * frame.scale);
-        const hh = ch / (2 * frame.scale);
-        aimCamera(state.lens, state.posture, frame.centerU - hw, frame.centerU + hw, frame.centerV - hh, frame.centerV + hh);
+        const u0 = frame.centerU - cw / (2 * frame.scale);
+        const v0 = frame.centerV + ch / (2 * frame.scale);
+        aimCamera(
+          state.lens,
+          state.posture,
+          u0 + part.left / frame.scale,
+          u0 + (part.left + part.width) / frame.scale,
+          v0 - (part.top + part.height) / frame.scale,
+          v0 - part.top / frame.scale
+        );
       }
       // setSize wipes the drawing buffer, so a frame is presented before
       // returning: an export can snapshot the canvas at any moment.
@@ -1870,8 +1914,10 @@ export function DeviceStudioRenderer({
     }, 800);
 
     // PNG and video export draw this canvas 1:1, so render supersampled while
-    // one is in flight, the same contract the posed renderer keeps.
+    // one is in flight, the same contract the posed renderer keeps. A
+    // read-only board is never captured, so it keeps the pixels it shows.
     const handleExportPhase = (e: Event) => {
+      if (readOnly) return;
       const phase = (e as CustomEvent).detail?.phase;
       if (phase === 'begin') {
         live = null;
@@ -1912,6 +1958,7 @@ export function DeviceStudioRenderer({
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('artboard:export', handleExportPhase);
+      boardCrop.dispose();
       window.clearInterval(scaleWatch);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(endTimer);
@@ -1949,6 +1996,7 @@ export function DeviceStudioRenderer({
     glare,
     opening,
     across,
+    clipToBoard,
   ]);
 
   return <div ref={mountRef} style={{ position: 'relative', width: '100%', height: '100%', pointerEvents: 'none' }} />;

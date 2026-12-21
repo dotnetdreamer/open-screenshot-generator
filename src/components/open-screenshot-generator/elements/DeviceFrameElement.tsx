@@ -372,6 +372,9 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
               opening={element.fold3d}
               across={element.hinge3d === 'across'}
               liveKey={element.id}
+              // Only the part its artboard shows is drawn, unless it moves in
+              // a video, where the rest of it comes into view.
+              clipToBoard={!element.animation?.enter && !element.animation?.exit}
             />
           ) : (
             <Device3DRenderer
@@ -381,6 +384,7 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
               objectFit={element.screenshotObjectFit || 'cover'}
               pose={isStudio ? 'front' : element.pose3d}
               frameColor={element.frameColor3d}
+              clipToBoard={!element.animation?.enter && !element.animation?.exit}
             />
           )}
         </Still3D>
