@@ -152,6 +152,46 @@ export interface ArtboardRef {
   commitSelectionDrag: (dx: number, dy: number, leaderId: string) => void;
 }
 
+/**
+ * A board's toolbar or name, kept sharp at any canvas zoom. Both sit in the
+ * zoomed layer the boards are in, which WebKit (the Mac app and Safari) draws
+ * at 100% and then stretches by the zoom. This box is a layer of its own
+ * (will-change), shrunk by the zoom so that the board layer's scale brings it
+ * back to 1:1 on screen. Inside it, CSS zoom lays the content out at the
+ * zoomed size, so it is drawn at the size it is shown at. The box stays where
+ * its content is in the board's markup, which keeps the page order, and with
+ * it the Tab order, board by board. WebKit does not zoom a gap or a corner
+ * radius written in rem inside CSS zoom, so globals.css gives the ones used in
+ * here in px.
+ */
+function SharpAtZoom({
+  boardId,
+  zoom,
+  width,
+  className,
+  children,
+}: {
+  boardId: string;
+  zoom: number;
+  /** The board's width on the canvas at 100%: the box the content is laid out against. */
+  width: number;
+  /** Where the box sits in the board's wrapper, as positioning classes. */
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-artboard-chrome={boardId}
+      className={cn('absolute left-0 z-10', className)}
+      style={{ transform: `scale(${1 / zoom})`, transformOrigin: 'top left', willChange: 'transform' }}
+    >
+      <div className="relative" style={{ zoom, width: `${width}px` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({ 
   artboard, 
   onDropPaletteElement,
@@ -1156,21 +1196,23 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
 
   return (
     <div className="relative mt-4" suppressHydrationWarning>
-      <ArtboardToolbar
-        artboardId={artboard.id}
-        onAddNew={() => onAddNewArtboard()}
-        onDuplicate={onDuplicateArtboard}
-        onDelete={onDeleteArtboard}
-        onMove={onMoveArtboard}
-        onTranslate={onTranslateArtboard}
-        onExport={onExportArtboard}
-        onTogglePlayback={() => togglePlayback(artboard.id, timeline.duration)}
-        canPlay={timeline.hasMotion}
-        isPlaying={isPlaying}
-        canDelete={canDeleteArtboard}
-        canMoveLeft={canMoveArtboardLeft}
-        canMoveRight={canMoveArtboardRight}
-      />
+      <SharpAtZoom boardId={artboard.id} zoom={globalZoom} width={containerWidth} className="top-0">
+        <ArtboardToolbar
+          artboardId={artboard.id}
+          onAddNew={() => onAddNewArtboard()}
+          onDuplicate={onDuplicateArtboard}
+          onDelete={onDeleteArtboard}
+          onMove={onMoveArtboard}
+          onTranslate={onTranslateArtboard}
+          onExport={onExportArtboard}
+          onTogglePlayback={() => togglePlayback(artboard.id, timeline.duration)}
+          canPlay={timeline.hasMotion}
+          isPlaying={isPlaying}
+          canDelete={canDeleteArtboard}
+          canMoveLeft={canMoveArtboardLeft}
+          canMoveRight={canMoveArtboardRight}
+        />
+      </SharpAtZoom>
       <div
         className={cn(
           "relative rounded-sm transition-shadow duration-150",
@@ -1337,43 +1379,45 @@ export const Artboard = forwardRef<ArtboardRef, ArtboardProps>(({
       </div>
       
       {/* Artboard name label below the artboard on main canvas */}
-      <div className="absolute left-0 text-xs text-muted-foreground mt-1 flex items-center gap-1">
-        {isEditingName ? (
-          <Input
-            ref={nameInputRef}
-            value={editingName}
-            onChange={(e) => setEditingName(e.target.value)}
-            onBlur={handleNameSubmit}
-            onKeyDown={handleNameKeyDown}
-            className="w-full p-1 text-center text-sm"
-            placeholder="Artboard name"
-          />
-        ) : (
-          <>
-            <span 
-              className="cursor-pointer p-0.5 rounded hover:bg-accent transition-colors" 
-              onClick={handleDoubleClickName}
-              title="Click to rename artboard"
-            >
-              <EditIcon className="w-3 h-3 text-muted-foreground hover:text-primary transition-colors" />
-            </span>
-            <span
-              onDoubleClick={handleDoubleClickName}
-              className={cn(
-                "cursor-pointer text-center text-sm transition-colors",
-                isSelected
-                  ? "font-semibold text-primary"
-                  : "font-medium text-muted-foreground hover:text-primary"
-              )}
-              title="Double-click to rename artboard"
-            >
-              {artboard.name}
-            </span>
-            {artboard.creativeAsset && <CreativeBoardBadge board={artboard} locale={activeLocale} />}
-            {isIconBoard(artboard) && <AppIconBoardBadge board={artboard} />}
-          </>
-        )}
-      </div>
+      <SharpAtZoom boardId={artboard.id} zoom={globalZoom} width={containerWidth}>
+        <div className="absolute left-0 text-xs text-muted-foreground mt-1 flex items-center gap-1">
+          {isEditingName ? (
+            <Input
+              ref={nameInputRef}
+              value={editingName}
+              onChange={(e) => setEditingName(e.target.value)}
+              onBlur={handleNameSubmit}
+              onKeyDown={handleNameKeyDown}
+              className="w-full p-1 text-center text-sm"
+              placeholder="Artboard name"
+            />
+          ) : (
+            <>
+              <span
+                className="cursor-pointer p-0.5 rounded hover:bg-accent transition-colors"
+                onClick={handleDoubleClickName}
+                title="Click to rename artboard"
+              >
+                <EditIcon className="w-3 h-3 text-muted-foreground hover:text-primary transition-colors" />
+              </span>
+              <span
+                onDoubleClick={handleDoubleClickName}
+                className={cn(
+                  "cursor-pointer text-center text-sm transition-colors",
+                  isSelected
+                    ? "font-semibold text-primary"
+                    : "font-medium text-muted-foreground hover:text-primary"
+                )}
+                title="Double-click to rename artboard"
+              >
+                {artboard.name}
+              </span>
+              {artboard.creativeAsset && <CreativeBoardBadge board={artboard} locale={activeLocale} />}
+              {isIconBoard(artboard) && <AppIconBoardBadge board={artboard} />}
+            </>
+          )}
+        </div>
+      </SharpAtZoom>
     </div>
   );
 });

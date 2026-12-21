@@ -426,6 +426,41 @@ test.describe('canvas layout', () => {
       return boards?.length === 2 && boards.every((b) => b.size.width === 2064 && b.size.height === 2752);
     });
   });
+
+  test('Tab goes through the boards in order and never jumps back to an earlier board', async ({ app, page, browserName }) => {
+    await app.startBlankProject();
+    await app.ensurePaletteOpen();
+    await app.paletteTab('Devices').click();
+    await app.openPaletteCategory('Device Mockups');
+    await app.addElement('iPhone 17 Pro Max', 'device:iphone-17-pro-max');
+
+    // A second board: a copy of the first, with its own empty phone.
+    const duplicate = boardToolbar(page, 0).getByRole('button').nth(1);
+    await duplicate.hover();
+    await expect(page.getByRole('tooltip', { name: 'Duplicate Artboard' })).toBeVisible();
+    await duplicate.click();
+    await expect(app.artboards).toHaveCount(2);
+
+    // A selected empty phone shows Upload Screenshot, a button inside the
+    // board's artwork rather than in its toolbar.
+    await app.elementsOn(1).first().click();
+    const upload = app.board(1).getByRole('button', { name: 'Upload Screenshot', exact: true });
+    await expect(upload).toBeVisible();
+
+    // The page lists the canvas controls board by board: the first board's
+    // toolbar, artwork and name, then the second board's.
+    const { order } = await canvasFocusOrder(page);
+    expect(order).toContain(0);
+    expect(order).toContain(1);
+    expect(order, 'the board of each canvas control, in page order').toEqual([...order].sort((a, b) => a - b));
+
+    // Tab from the second board's artwork moves on, not back to the first
+    // board's toolbar. WebKit on a Mac tabs to buttons only with Option held.
+    await upload.focus();
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(upload).not.toBeFocused();
+    expect((await canvasFocusOrder(page)).focused, 'the board that has focus after Tab').not.toBe(0);
+  });
 });
 
 /**
@@ -434,6 +469,37 @@ test.describe('canvas layout', () => {
  */
 function boardToolbar(page: Page, index: number): Locator {
   return page.locator('div.absolute.-top-9').nth(index);
+}
+
+/**
+ * The board each control on the canvas belongs to, in page order (the order
+ * Tab visits them), and the board of the control that has focus. Boards sit
+ * left to right, so a control belongs to the board whose left and right edges
+ * its middle falls between: its toolbar above it, its artwork and its name
+ * below it. -1 is a control on the canvas over no board; null means focus is
+ * not on the canvas.
+ */
+async function canvasFocusOrder(page: Page): Promise<{ order: number[]; focused: number | null }> {
+  return canvasViewport(page).evaluate((canvas) => {
+    const boards = [...canvas.querySelectorAll('[data-artboard-dom-id]')].map((board) => board.getBoundingClientRect());
+    const boardOf = (el: Element): number => {
+      const box = el.getBoundingClientRect();
+      const middle = box.left + box.width / 2;
+      return boards.findIndex((board) => middle >= board.left && middle <= board.right);
+    };
+    const controls = [...canvas.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')].filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !(el as HTMLButtonElement).disabled &&
+        el.getClientRects().length > 0 &&
+        getComputedStyle(el).visibility !== 'hidden'
+    );
+    const active = document.activeElement;
+    return {
+      order: controls.map(boardOf),
+      focused: active && canvas.contains(active) ? boardOf(active) : null,
+    };
+  });
 }
 
 /** A hand-tool drag: the same pointer sequence a real grab produces. */

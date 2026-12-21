@@ -440,6 +440,20 @@ body {
   will-change: transform;
 }
 
+/* Each board's toolbar and name are laid out at the canvas zoom with CSS zoom
+   (see SharpAtZoom in Artboard.tsx). Inside zoom, WebKit (the Mac app and
+   Safari) scales a gap or a corner radius written in px but leaves one written
+   in rem at its 100% size, which squares off the toolbar and its tooltips and
+   crowds the name against its pencil as the zoom grows. These are the same
+   sizes in px. */
+[data-artboard-chrome] .rounded { border-radius: 4px; }
+[data-artboard-chrome] .rounded-sm { border-radius: 4px; }
+[data-artboard-chrome] .rounded-md { border-radius: 6px; }
+[data-artboard-chrome] .rounded-lg { border-radius: 8px; }
+[data-artboard-chrome] .gap-1 { gap: 4px; }
+[data-artboard-chrome] .gap-1\.5 { gap: 6px; }
+[data-artboard-chrome] .gap-2 { gap: 8px; }
+
 /* Improved spacing between properties panel and canvas content */
 .properties-panel-divider {
   height: 4px;
