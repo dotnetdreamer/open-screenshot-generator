@@ -525,6 +525,22 @@ body {
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.15));
 }
 
+/* WebKit alone, the Mac app and Safari: a read-only board (StaticArtboard,
+   marked [data-artboard-surface]: Every device, Preview, the store listing,
+   Quick start) gives its devices no layer of their own. WebKit keeps such a
+   layer at the screen's density times the device's full size, however small
+   the board shows, and painted what comes after a device under it, so a card
+   over a phone's screen showed behind the phone. With these layers, Every
+   device on Textferry took the Mac app's page from 1.2 GB to 5.4 GB in three
+   seconds; without them it stayed at 1.1 GB (21 Dec 2026). No device moves
+   on its own on these boards: the copy that carries layers to another tab
+   (carrySession.ts) moves as one piece. */
+@supports (font: -apple-system-body) {
+  [data-artboard-surface] .device-container {
+    will-change: auto !important;
+  }
+}
+
 /* WebKit alone, the Mac app and Safari: while the palette's edge moves
    (SidePanel.tsx), the artboards and devices give up their own layers. With
    them, some frames take over 100ms in a full project. Chromium is faster
