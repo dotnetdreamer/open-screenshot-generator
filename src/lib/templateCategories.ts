@@ -45,6 +45,9 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     previewFit: 'contain',
     gridClassName: 'grid-cols-1 lg:grid-cols-2',
     files: [
+      'hmmwise-tutor.json',
+      'bluffjam-trivia.json',
+      'tapveil-vpn.json',
       'gildpop-ai-art.json',
       'verbivy-language.json',
       'daisynap-screen-time.json',

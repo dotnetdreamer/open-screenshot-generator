@@ -126,6 +126,8 @@ Head and shoulders, all licensed 2026-11-25.
 | education-as405130341.png | 405130341 | African girl student with backpack and earphones, white background |
 | education-as436829852.png | 436829852 | Student kid boy wearing backpack holding books, white background |
 | education-as436941892.png | 436941892 | Student woman with backpack and laptop, white background |
+| education-as389030656.png | 389030656 | Two Children Sitting At Kitchen Counter Doing Homework Using Digital Tablet (licensed 2026-12-20; mirrored left to right, the table, papers and pencil case kept from the photo below the children's arms; the photo's whole left part kept, so the girl's back shows on wider boards, fading out at the photo's left edge; cut at the boy's far shoulder; 1600 px tall) |
+| education-as413999806.png | 413999806 | Little African-American schoolboy on color background (licensed 2026-12-20; cut at the waist, 1800 px tall) |
 
 ### Food & drink
 
@@ -640,3 +642,45 @@ in Plus Jakarta Sans and Pacifico (both SIL Open Font License). The app
 (Gildpop), the points, level, votes, player count, rating, prompt, prices,
 theme, names and wins are made up, and no board shows a real brand, shop or
 app.
+
+The glossy brain (object-brain-glossy) and the potion flask
+(object-potion-flask) are 3D models built in code for the Hmmwise template and
+rendered with three.js (MIT License); the code is in
+`.claude/skills/template-art/scripts/art3d/study.js`. The brain's folds and the
+flask's bubbles come from seeded noise, not from a scan or a photo. The Hmmwise
+demo screen (`public/data/projects/hmmwise-tutor-screen-chat.jpg`) is HTML
+written for this project and set in Inter Tight, with its icons drawn in the
+page, and the boards are set in Nunito and Inter Tight (both SIL Open Font
+License). The photos of the children are section 1 photos
+(education-as389030656 and education-as413999806). The app (Hmmwise), the
+riddle, the replies, the times and the lesson count are made up, and no screen
+or board shows a real brand, shop or app.
+
+The Tapveil demo screens (`public/data/projects/tapveil-vpn-screen-*.jpg`) are
+HTML written for this project and set in Inter Tight. Their icons, flags,
+shield and speed gauge are drawn in the page, and the streaming rows name kinds
+of show rather than real services. The boards are shapes and text set in
+Unbounded, Plus Jakarta Sans and Inter Tight (all SIL Open Font License), with
+no pictures but the screens. The app (Tapveil), the rating, the places, times
+and speeds are made up, and no screen or board shows a real brand, shop or app.
+
+The Bluffjam demo screens (`public/data/projects/bluffjam-trivia-screen-*.jpg`)
+are HTML written for this project and set in Fredoka and Lilita One; the
+characters, buttons, badges and the diamond floor are drawn in the page. The
+boards are shapes and text set in Fredoka and Lilita One (both SIL Open Font
+License): the stars, shields and category icons are shapes, with no pictures
+but the screens. The app (Bluffjam), the player count, names, scores,
+questions, answers and timers are made up, and no screen or board shows a real
+brand, shop or app.
+
+The white airliner (object-airliner-white) is the Jetpeek airliner from
+`.claude/skills/template-art/scripts/art3d/flight.js` in an all-white livery,
+climbing and seen from the side, with its fin swept further back and its tail
+cone running straight, rendered with three.js (MIT License) for the Roamo eSIM
+template's 2026-12-21 refresh. It is the same generic twin-engine jet drawn
+from our own measurements, with no airline's name or mark. The Roamo call
+screen (`public/data/projects/roamo-esim-screen-calls.jpg`) is HTML written for
+this project in `.claude/skills/template-art/scripts/screens/roamo.js`, set in
+Outfit (SIL Open Font License), with its call pills, arrows and icons drawn in
+the page. The caller's name is made up, and no screen or board shows a real
+carrier, brand, shop or app.

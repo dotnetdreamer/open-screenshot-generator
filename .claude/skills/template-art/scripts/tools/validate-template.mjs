@@ -1,9 +1,10 @@
 // Checks a template before it ships:
 //   ids are unique, every picture it points at exists, no layer lies wholly off its board,
 //   fonts are ones the editor knows, copy has no en or em dashes, every layer has a name,
-//   the preview is the slug's own JPEG, no <slug>-* picture in public/data/projects goes
-//   unused, and the template adds no PNG there. Text with digits that is not marked
-//   "(sample)" is listed for a second look.
+//   the preview is the slug's own JPEG (<slug>.jpg, or <slug>-v2.jpg and on after a redraw,
+//   with the earlier ones kept), no <slug>-* picture in public/data/projects goes unused,
+//   the template adds no PNG there, and no picture it uses that has shipped was changed in
+//   place. Text with digits that is not marked "(sample)" is listed for a second look.
 //   node validate-template.mjs <slug> [slug ...]
 import fs from 'fs';
 import path from 'path';
@@ -24,6 +25,32 @@ try {
 } catch {
   // no git or no origin/main: every PNG counts as new
 }
+
+// A picture that has shipped keeps its bytes: desktop builds and published CLIs download it by
+// name and refuse one whose SHA-256 is not the one they hold (AGENTS.md rule 89). Git's blob
+// ids stand in for the digests: the copy on disk against the copy on origin/main. Returns
+// undefined when the picture is not on origin/main (or there is no origin/main to ask).
+function changedSinceShipped(src) {
+  const rel = 'public' + src;
+  let was;
+  try {
+    was = execFileSync('git', ['rev-parse', '--verify', '--quiet', `origin/main:${rel}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+  if (!fs.existsSync(path.join(ROOT, rel))) return 'is gone';
+  const now = execFileSync('git', ['hash-object', '--', rel], { cwd: ROOT, encoding: 'utf8' }).trim();
+  return now === was ? null : 'changed in place';
+}
+
+// The template's own preview: <slug>.jpg, or <slug>-v2.jpg, -v3.jpg and on once a redraw
+// needed a new picture. Returns the version (1 for <slug>.jpg), or 0 when it is not its own.
+function previewVersion(slug, src) {
+  const esc = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^/data/projects/previews/${esc}(?:-v([2-9]|[1-9][0-9]+))?\\.jpg$`).exec(src || '');
+  return m ? Number(m[1] || 1) : 0;
+}
+const previewName = (slug, v) => `/data/projects/previews/${slug}${v > 1 ? '-v' + v : ''}.jpg`;
 
 let failed = false;
 for (const slug of process.argv.slice(2)) {
@@ -55,8 +82,17 @@ for (const slug of process.argv.slice(2)) {
     }
   }
   if (/[\u2013\u2014]/.test(t.name + t.description)) problems.push('en or em dash in the name or description');
-  if (t.previewImage !== `/data/projects/previews/${slug}.jpg`) problems.push(`previewImage should be /data/projects/previews/${slug}.jpg`);
-  if (!fs.existsSync(path.join(projects, 'previews', slug + '.jpg'))) notes.push('no previews/' + slug + '.jpg yet (gen-previews.js makes it)');
+  const version = previewVersion(slug, t.previewImage);
+  if (!version) problems.push(`previewImage should be /data/projects/previews/${slug}.jpg, or ${slug}-v2.jpg and on for a redrawn template`);
+  else if (!fs.existsSync(path.join(ROOT, 'public', t.previewImage))) notes.push(`no ${t.previewImage.replace('/data/projects/', '')} yet (gen-previews.js makes it)`);
+  // the previews before it stay, byte for byte, for the builds that still ask for them
+  for (let v = 1; v < version; v++) {
+    if (!fs.existsSync(path.join(ROOT, 'public', previewName(slug, v)))) problems.push(`${previewName(slug, v)} is gone: an earlier preview stays for the builds that still ask for it`);
+  }
+  for (const src of [...used, ...Array.from({ length: version }, (_, i) => previewName(slug, i + 1))]) {
+    const change = changedSinceShipped(src);
+    if (change) problems.push(`${src} has shipped and ${change}: put origin/main's copy back and save the new picture under a new name (AGENTS.md rule 89)`);
+  }
   for (const f of fs.readdirSync(projects)) {
     if (f.startsWith(slug + '-') && /\.(png|jpe?g|webp)$/i.test(f) && !used.has('/data/projects/' + f)) problems.push(`unused picture ${f}`);
   }

@@ -20,6 +20,7 @@
 //   phonenap, meadow  Daisynap's napping phone and its daisy meadow, see nap.js for their options
 //   ornateframe, modernframe, stilllife  Gildpop's picture frames and the still lifes its paintings are made from,
 //           see gallery.js for their options
+//   brain, flask  Hmmwise's glossy brain and potion flask, see study.js for their options
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -34,6 +35,7 @@ import { carrot, banana, drumstick, broccoli, egg, tomato, mushroom, peapod, ski
 import { peacehand, wandhand } from './hands.js';
 import { phonenap, meadow } from './nap.js';
 import { ornateframe, modernframe, stilllife } from './gallery.js';
+import { brain, flask } from './study.js';
 
 const deg = THREE.MathUtils.degToRad;
 const col = (hex) => new THREE.Color(hex);
@@ -495,6 +497,8 @@ const SCENES = {
   ornateframe,
   modernframe,
   stilllife,
+  brain,
+  flask,
   sunglasses: (p) => {
     const s = sunglassesGroup(p.frame || '#FF4F8B', true);
     s.rotation.set(deg(12), deg(-24), deg(-6));

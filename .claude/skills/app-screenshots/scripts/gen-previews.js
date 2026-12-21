@@ -3,7 +3,14 @@
  * a wide 3:1 phone-carousel strip per template (previewAspect '3 / 1',
  * previewFit 'contain') — the app-screenshot counterpart to the fg-* previews.
  * Replaces the placehold.co / empty previewImage with /data/projects/previews/<slug>.jpg,
- * a 1400 px wide JPEG (compose-preview.js says why that size).
+ * a 1400 px wide JPEG (compose-preview.js says why that size). A template that already
+ * points at a preview of its own keeps that name: <slug>.jpg, or <slug>-v2.jpg, -v3.jpg
+ * and on after a redraw.
+ *
+ * A preview on origin/main has shipped, and is never written over: desktop builds and
+ * published CLIs download it by name and refuse one whose SHA-256 is not the one they hold
+ * (AGENTS.md rule 89). Such a template is skipped; point its previewImage (in its generator,
+ * for a template-art template) at the next -v name and run again. The old picture stays.
  *
  * Pass A: open each template, export its artboards (clean, chrome-free PNGs).
  * Pass B: compose the strip on the template's own background, write the preview,
@@ -16,6 +23,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const puppeteer = require('puppeteer-core');
 const { launch, exportArtboards, sleep, clickTab, dismissTipsDialog, projectFontsLoaded, APP_URL } = require('./lib');
 const { renderOnPage, EDGE, CW, CH } = require('./compose-preview');
@@ -31,6 +39,9 @@ const MAX_SCREENS = 8;
 
 // The App Screenshots category, in gallery order.
 const SLUGS = [
+  'hmmwise-tutor',
+  'bluffjam-trivia',
+  'tapveil-vpn',
   'gildpop-ai-art',
   'verbivy-language',
   'daisynap-screen-time', 'kelpwell-glp1', 'orlume-portraits', 'larderbee-pantry', 'textferry-sms', 'jetpeek-flights', 'tickrow-tasks', 'stepjam-clubs', 'medlark-study', 'popsleeve-covers', 'pawdive-focus', 'kikzo-football', 'pollnest-surveys', 'tanzy-tan', 'strutly-steps', 'voxlark-voices', 'mellowtape-music',
@@ -86,6 +97,41 @@ const SLUG_TAB = {
   'pv-royal-shop': 'App Preview Videos', 'pv-forest-wellness': 'App Preview Videos',
 };
 
+// The template's own preview: <slug>.jpg, or <slug>-v2.jpg, -v3.jpg and on. Returns the
+// version (1 for <slug>.jpg), or 0 for anything else (placehold.co, empty, another name).
+function previewVersion(slug, rel) {
+  const esc = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^/data/projects/previews/${esc}(?:-v([2-9]|[1-9][0-9]+))?\\.jpg$`).exec(rel || '');
+  return m ? Number(m[1] || 1) : 0;
+}
+const previewName = (slug, v) => `/data/projects/previews/${slug}${v > 1 ? `-v${v}` : ''}.jpg`;
+
+/** Where this template's preview goes: the name it points at when that is its own, else <slug>.jpg. */
+function previewPath(slug) {
+  const { previewImage } = JSON.parse(fs.readFileSync(path.join(PROJ, `${slug}.json`), 'utf8'));
+  return previewVersion(slug, previewImage) ? previewImage : previewName(slug, 1);
+}
+
+// Whether origin/main has the picture, that is, whether it has shipped. Without git or an
+// origin/main to ask, nothing counts as shipped, and the run says so.
+const HAS_MAIN = (() => {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', 'origin/main'], { cwd: REPO, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+function shipped(rel) {
+  if (!HAS_MAIN) return false;
+  try {
+    execFileSync('git', ['cat-file', '-e', `origin/main:public${rel}`], { cwd: REPO, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function meta(slug) {
   const j = JSON.parse(fs.readFileSync(path.join(PROJ, `${slug}.json`), 'utf8'));
   const ab = j.projectData[0];
@@ -134,7 +180,16 @@ async function openTemplate(page, cardTitle, tab) {
   const args = process.argv.slice(2);
   const composeOnly = args.includes('--compose-only');
   const only = args.filter((a) => !a.startsWith('--'));
-  const list = only.length ? SLUGS.filter((s) => only.includes(s)) : SLUGS;
+  const wanted = only.length ? SLUGS.filter((s) => only.includes(s)) : SLUGS;
+  // Leave out, before exporting anything, every template whose preview has shipped.
+  if (!HAS_MAIN) console.log('No origin/main here, so no preview counts as shipped: check rule 89 by hand.');
+  const list = wanted.filter((slug) => {
+    const rel = previewPath(slug);
+    if (!shipped(rel)) return true;
+    const next = previewName(slug, previewVersion(slug, rel) + 1);
+    console.log(`SKIP ${slug}: ${path.basename(rel)} has shipped and is never written over (AGENTS.md rule 89). Point previewImage at ${next} and run again.`);
+    return false;
+  });
   fs.mkdirSync(PREVIEWS, { recursive: true });
   fs.mkdirSync(SRC, { recursive: true });
 
@@ -173,12 +228,12 @@ async function openTemplate(page, cardTitle, tab) {
     if (have < want) {
       console.log(`B SKIP ${slug} (${have} of ${want} screens exported)`); continue;
     }
-    const out = path.join(PREVIEWS, `${slug}.jpg`);
+    const rel = previewPath(slug);
+    const out = path.join(REPO, 'public', rel);
     const n = await renderOnPage(page, dir, bg, out, MAX_SCREENS, ratio);
     // rewrite previewImage (handles placehold.co and empty "")
     const file = path.join(PROJ, `${slug}.json`);
     let text = fs.readFileSync(file, 'utf8');
-    const rel = `/data/projects/previews/${slug}.jpg`;
     text = text.replace(/("previewImage":\s*)"[^"]*"/, `$1"${rel}"`);
     fs.writeFileSync(file, text);
     console.log(`B compose ${slug} -> ${path.basename(out)} (${n} screens), previewImage set`);

@@ -1808,7 +1808,12 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
 }
 
 /** Keep the template's composition, fitting a replacement frame or picture
- * inside its box. New layers without a box follow the scaled artboard. */
+ * inside its box. New layers without a box follow the scaled artboard. A layer
+ * that looks the same stretched (an unturned rectangle, a picture that covers
+ * its box) fills a box of another shape than its own: a colour band across the
+ * top of a phone board can then run across a Mac board, which is wider for its
+ * height. A box of its own shape scales it as before, corners, strokes and
+ * shadow too. */
 function layoutTemplate(board: ArtboardState, target: Size, boxes: NonNullable<BoardDeviceSet['templateLayout']>) {
   let patches: Map<string, ElementPatch> | undefined;
   for (const el of board.elements) {
@@ -1816,8 +1821,14 @@ function layoutTemplate(board: ArtboardState, target: Size, boxes: NonNullable<B
     if (!box || !hasCanvasBox(el) || ![box.x, box.y, box.width, box.height].every(Number.isFinite)) continue;
     const from = layoutBox(el);
     if (box.width <= 0 || box.height <= 0 || from.width <= 0 || from.height <= 0) continue;
-    const scale = Math.min(box.width / from.width, box.height / from.height);
     patches ??= layoutScaled(board, target);
+    const kx = box.width / from.width;
+    const ky = box.height / from.height;
+    if (stretchesCleanly(el) && Math.abs(kx - ky) > 0.005 * Math.max(kx, ky)) {
+      patches.set(el.id, stretchPatch(el, box));
+      continue;
+    }
+    const scale = Math.min(kx, ky);
     patches.set(el.id, uniformPatch(el, scale,
       { x: from.x + from.width / 2, y: from.y + from.height / 2 },
       { x: box.x + box.width / 2, y: box.y + box.height / 2 }

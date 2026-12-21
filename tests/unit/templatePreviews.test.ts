@@ -23,14 +23,25 @@ function jpegSize(bytes: Buffer): { width: number; height: number } | null {
   return null;
 }
 
-test('every template points at its own JPEG preview', () => {
+// A template's own preview is <slug>.jpg. A redrawn template whose preview had
+// shipped points at <slug>-v2.jpg, then -v3.jpg and on: desktop builds and
+// published CLIs download a preview by name and check its SHA-256, so the old
+// one is never written over (AGENTS.md rule 89; Roamo eSIM, 21 Dec 2026).
+test('every template points at its own JPEG preview, and its earlier ones stay', () => {
   const files = fs.readdirSync(projects).filter((name) => name.endsWith('.json'));
   assert.ok(files.length > 0, 'no templates found');
   for (const file of files) {
     const template = JSON.parse(fs.readFileSync(path.join(projects, file), 'utf8'));
     const slug = file.slice(0, -'.json'.length);
-    assert.equal(template.previewImage, `/data/projects/previews/${slug}.jpg`, file);
-    assert.ok(fs.existsSync(path.join(previews, `${slug}.jpg`)), `Missing preview for ${file}`);
+    const prefix = `/data/projects/previews/${slug}`;
+    const src = String(template.previewImage);
+    const version = src === `${prefix}.jpg` ? 1 : Number(/^-v([2-9]|[1-9]\d+)\.jpg$/.exec(src.slice(prefix.length))?.[1] ?? 0);
+    assert.ok(src.startsWith(prefix) && version > 0, `${file} points at ${src}`);
+    assert.ok(fs.existsSync(path.join(previews, path.basename(src))), `Missing preview for ${file}`);
+    for (let v = 1; v < version; v++) {
+      const older = v === 1 ? `${slug}.jpg` : `${slug}-v${v}.jpg`;
+      assert.ok(fs.existsSync(path.join(previews, older)), `${file}: ${older} is gone, and older builds still ask for it`);
+    }
   }
 });
 

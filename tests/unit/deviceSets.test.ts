@@ -283,6 +283,14 @@ async function bundledBoard(slug: string, n: number): Promise<ArtboardState> {
   return json.projectData[n - 1];
 }
 
+/** A template's artboard from before the template was redrawn, kept in
+ * tests/unit/fixtures/deviceSets for the test that was written against it. */
+async function fixtureBoard(name: string): Promise<ArtboardState> {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tests', 'unit', 'fixtures', 'deviceSets', `${name}.json`), 'utf8'));
+}
+
 /** The board with a screenshot of the device's own shape in every frame. */
 function withOwnShots(source: ArtboardState, format: DeviceFormat, size: { width: number; height: number }): ArtboardState {
   let sources = [source];
@@ -575,18 +583,19 @@ test('stickers scattered round a phone stay on the artboard when it becomes an i
   // moved as one piece by its middle, the tomato at its far left ran off the
   // artboard. Roamo's flags are grouped with the flight path drawn through
   // them, whose box covers them all; taken for a card, the UK flag ran off a
-  // Mac's artboard.
-  const cases: Array<[string, number, string, DeviceFormat, { width: number; height: number }]> = [
-    ['repwell-fitness', 3, 'rw-b3-tomato', 'mac', MAC_SHOT],
-    ['repwell-fitness', 3, 'rw-b3-tomato', 'ipad-pro-13', IPAD_SHOT],
-    ['roamo-esim', 2, 'rm-b2-flag-uk', 'mac', MAC_SHOT],
+  // Mac's artboard. Roamo was redrawn on 21 Dec 2026 without the flags, so
+  // the board as it was is kept as a fixture.
+  const cases: Array<[string, () => Promise<ArtboardState>, string, DeviceFormat, { width: number; height: number }]> = [
+    ['repwell-fitness b3', () => bundledBoard('repwell-fitness', 3), 'rw-b3-tomato', 'mac', MAC_SHOT],
+    ['repwell-fitness b3', () => bundledBoard('repwell-fitness', 3), 'rw-b3-tomato', 'ipad-pro-13', IPAD_SHOT],
+    ['first roamo-esim b2', () => fixtureBoard('roamo-esim-first-board-2'), 'rm-b2-flag-uk', 'mac', MAC_SHOT],
   ];
   const wrong: string[] = [];
-  for (const [slug, n, id, format, shot] of cases) {
-    const design = await bundledBoard(slug, n);
+  for (const [label, load, id, format, shot] of cases) {
+    const design = await load();
     const out = onDevice(withOwnShots(design, format, shot), format);
     const off = runsOff(boxOf(placed(out, id)), out.size.width, out.size.height);
-    if (off > 0) wrong.push(`${slug} b${n} ${format}: ${id} runs ${Math.round(off)} px off the artboard`);
+    if (off > 0) wrong.push(`${label} ${format}: ${id} runs ${Math.round(off)} px off the artboard`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -1708,6 +1717,31 @@ test('a template layout applies only to its device and returns after clearing a 
   const [reset] = withBoardSet(picked, source.id, 'mac', (set) => ({ ...set, layout: undefined }));
   assert.equal(planFor(reset, 'mac')?.layout, 'template');
   assert.deepEqual(boxOf(placed(onDevice(reset, 'mac'), 'phone')), { x: 1525, y: 200, width: 550, height: 1100 });
+});
+
+test('a template stretches a colour band to its box and keeps a turned one in shape', () => {
+  // A shade across the top of the phone board, and the same rectangle turned a
+  // little: the Mac's box for each is wider for its height than the rectangle.
+  const source = board([
+    rect('shade', 0, 0, 1206, 600),
+    rect('turned', 0, 1000, 1206, 600, { rotation: 5 }),
+    text('title', 'Daily wins', 353, 200, 500, 150, 24),
+    phone('phone', 403, 600, 400, 800),
+  ]);
+  const templateLayout = {
+    shade: { x: 0, y: 0, width: 2560, height: 366 },
+    turned: { x: 0, y: 700, width: 2560, height: 366 },
+    title: { x: 100, y: 600, width: 1000, height: 300 },
+    phone: { x: 1200, y: 200, width: 1200, height: 1100 },
+  };
+  const [withTemplate] = withBoardSet([source], source.id, 'mac', () => ({ templateLayout }));
+  const out = onDevice(withTemplate, 'mac');
+  // the plain rectangle fills its box, so it runs across the whole Mac board
+  assert.deepEqual(boxOf(placed(out, 'shade')), templateLayout.shade);
+  // a turned one would draw a different shape stretched: it is scaled evenly into the box
+  const turned = placed(out, 'turned');
+  assert.ok(Math.abs(turned.size.width * turned.scale - 1206 * (366 / 600)) < 1);
+  assert.ok(Math.abs(turned.size.height * turned.scale - 366) < 1);
 });
 
 test('a template centres the phone and its MacBook replacement in the same box', () => {

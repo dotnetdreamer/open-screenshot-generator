@@ -8,6 +8,9 @@ const path = require('path');
 const { launch, startBlankProject, sleep, exportArtboards, clickTab, dismissTipsDialog, waitForProjectFonts, APP_URL } = require('./lib');
 
 const TEMPLATES = [
+  { slug: 'hmmwise-tutor', card: 'Hmmwise Tutor', boards: 5 },
+  { slug: 'bluffjam-trivia', card: 'Bluffjam Trivia', boards: 5 },
+  { slug: 'tapveil-vpn', card: 'Tapveil VPN', boards: 5 },
   { slug: 'gildpop-ai-art', card: 'Gildpop AI Art', boards: 5 },
   { slug: 'verbivy-language', card: 'Verbivy Language Tutor', boards: 6 },
   { slug: 'daisynap-screen-time', card: 'Daisynap Screen Time', boards: 5 },
@@ -56,7 +59,7 @@ const TEMPLATES = [
   { slug: 'postie-cards', card: 'Postie Cards', boards: 5 },
   { slug: 'hummi-cash-gifts', card: 'Hummi Cash Gifts', boards: 5 },
   { slug: 'hoppi-screen-time', card: 'Hoppi Screen Time', boards: 6 },
-  { slug: 'roamo-esim', card: 'Roamo eSIM', boards: 6 },
+  { slug: 'roamo-esim', card: 'Roamo eSIM', boards: 5 },
   { slug: 'formpal-forms', card: 'Formpal Forms', boards: 6 },
   { slug: 'sunup-missions', card: 'Sunup Missions', boards: 6 },
   { slug: 'sunup-alarm', card: 'Sunup Alarm', boards: 6 },

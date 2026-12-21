@@ -1,0 +1,217 @@
+{
+  "id": "rm-board-2",
+  "name": "Around The World",
+  "position": {
+    "x": 0,
+    "y": 0
+  },
+  "size": {
+    "width": 1206,
+    "height": 2622
+  },
+  "backgroundColor": "#4AAEFD",
+  "backgroundType": "gradient",
+  "backgroundGradient": {
+    "color1": "#4AAEFD",
+    "color2": "#DCEEFF",
+    "angle": 180
+  },
+  "zoom": 1,
+  "elements": [
+    {
+      "id": "rm-b2-glow",
+      "type": "shape",
+      "name": "Light",
+      "position": {
+        "x": 200,
+        "y": -500
+      },
+      "size": {
+        "width": 800,
+        "height": 800
+      },
+      "rotation": 0,
+      "scale": 1,
+      "opacity": 0.35,
+      "blur": 120,
+      "shapeType": "circle",
+      "fillColor": "#FFFFFF",
+      "strokeColor": "transparent",
+      "strokeWidth": 0
+    },
+    {
+      "id": "rm-b2-globe",
+      "type": "image",
+      "name": "Globe",
+      "position": {
+        "x": 47,
+        "y": 242.72
+      },
+      "size": {
+        "width": 1286,
+        "height": 1260.28
+      },
+      "rotation": 0,
+      "scale": 1,
+      "spanArtboards": true,
+      "spanBehind": true,
+      "imageSrc": "/elements/images/objects/object-globe.png",
+      "objectFit": "contain"
+    },
+    {
+      "id": "rm-b2-phone",
+      "type": "device",
+      "name": "Phone",
+      "position": {
+        "x": -400,
+        "y": 596.36
+      },
+      "size": {
+        "width": 1200,
+        "height": 2607.27
+      },
+      "rotation": 0,
+      "scale": 1,
+      "matrix3d": "matrix3d(1.2572286, 0.0086818166, 0, 0.00010513031, 0.30065085, 1.0673001, 0, -0.00023582359, 0, 0, 1, 0, -45.81079, -28.200486, 0, 1)",
+      "spanArtboards": true,
+      "spanBehind": true,
+      "deviceType": "iphone-17-pro-max",
+      "styleType": "custom",
+      "frameColor": "#141416",
+      "screenshotSrc": "/data/projects/roamo-screen-account.png",
+      "naturalScreenshotWidth": 1320,
+      "naturalScreenshotHeight": 2868,
+      "screenshotObjectFit": "cover",
+      "screenshotRect": {
+        "left": 0,
+        "top": 0,
+        "width": 100,
+        "height": 100
+      }
+    },
+    {
+      "id": "rm-b2-trail",
+      "type": "shape",
+      "name": "Flight path",
+      "position": {
+        "x": 140,
+        "y": 300
+      },
+      "size": {
+        "width": 1300,
+        "height": 760
+      },
+      "rotation": 0,
+      "scale": 1,
+      "opacity": 0.9,
+      "spanArtboards": true,
+      "shapeType": "custom-svg",
+      "fillColor": "#C3F7A8",
+      "strokeColor": "transparent",
+      "strokeWidth": 0,
+      "customPath": "M40 700 C300 420 700 180 1260 60",
+      "specialProps": {
+        "viewBox": "0 0 1300 760",
+        "strokeOnly": true,
+        "baseStrokeWidth": 6
+      },
+      "groupId": "rm-b2-g-flags",
+      "groupName": "Flags"
+    },
+    {
+      "id": "rm-b2-plane",
+      "type": "image",
+      "name": "Plane",
+      "position": {
+        "x": 691,
+        "y": 820
+      },
+      "size": {
+        "width": 498,
+        "height": 350
+      },
+      "rotation": 0,
+      "scale": 1,
+      "imageSrc": "/elements/images/objects/object-toy-plane.png",
+      "objectFit": "contain",
+      "groupId": "rm-b2-g-flags",
+      "groupName": "Flags"
+    },
+    {
+      "id": "rm-b2-flag-us",
+      "type": "image",
+      "name": "Flag",
+      "position": {
+        "x": 22,
+        "y": 302
+      },
+      "size": {
+        "width": 265,
+        "height": 265
+      },
+      "rotation": 0,
+      "scale": 1,
+      "imageSrc": "/elements/images/stickers/sticker-flag-us.png",
+      "objectFit": "contain",
+      "groupId": "rm-b2-g-flags",
+      "groupName": "Flags"
+    },
+    {
+      "id": "rm-b2-flag-uk",
+      "type": "image",
+      "name": "Flag",
+      "position": {
+        "x": 286,
+        "y": 632
+      },
+      "size": {
+        "width": 425,
+        "height": 425
+      },
+      "rotation": 0,
+      "scale": 1,
+      "imageSrc": "/elements/images/stickers/sticker-flag-uk.png",
+      "objectFit": "contain",
+      "groupId": "rm-b2-g-flags",
+      "groupName": "Flags"
+    },
+    {
+      "id": "rm-b2-flag-ca",
+      "type": "image",
+      "name": "Flag",
+      "position": {
+        "x": 1024,
+        "y": 425
+      },
+      "size": {
+        "width": 310,
+        "height": 310
+      },
+      "rotation": 0,
+      "scale": 1,
+      "spanArtboards": true,
+      "imageSrc": "/elements/images/stickers/sticker-flag-ca.png",
+      "objectFit": "contain",
+      "groupId": "rm-b2-g-flags",
+      "groupName": "Flags"
+    },
+    {
+      "id": "rm-b2-wifi",
+      "type": "image",
+      "name": "Wifi",
+      "position": {
+        "x": 696.94,
+        "y": 1753.4
+      },
+      "size": {
+        "width": 1085,
+        "height": 671.1
+      },
+      "rotation": 30,
+      "scale": 1,
+      "spanArtboards": true,
+      "imageSrc": "/elements/images/objects/object-wifi.png",
+      "objectFit": "contain"
+    }
+  ]
+}

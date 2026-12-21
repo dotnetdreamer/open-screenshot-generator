@@ -170,6 +170,8 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'education-as405130341', label: 'Student with earphones', src: '/elements/images/education/education-as405130341.png', defaultSize: { width: 240, height: 430 } },
       { id: 'education-as436829852', label: 'School kid', src: '/elements/images/education/education-as436829852.png', defaultSize: { width: 256, height: 430 } },
       { id: 'education-as436941892', label: 'Student with laptop', src: '/elements/images/education/education-as436941892.png', defaultSize: { width: 219, height: 430 } },
+      { id: 'education-as389030656', label: 'Kids doing homework', src: '/elements/images/education/education-as389030656.png', defaultSize: { width: 430, height: 349 } },
+      { id: 'education-as413999806', label: 'Smiling boy with backpack', src: '/elements/images/education/education-as413999806.png', defaultSize: { width: 315, height: 430 } },
     ],
   },
   {
@@ -401,6 +403,7 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-medal-bronze', label: 'Bronze medal', src: '/elements/images/objects/object-medal-bronze.png', defaultSize: { width: 402, height: 430 } },
       { id: 'object-airliner-climb', label: 'Airliner climbing', src: '/elements/images/objects/object-airliner-climb.png', defaultSize: { width: 430, height: 238 } },
       { id: 'object-airliner-side', label: 'Airliner from the side', src: '/elements/images/objects/object-airliner-side.png', defaultSize: { width: 430, height: 178 } },
+      { id: 'object-airliner-white', label: 'White airliner climbing, side view', src: '/elements/images/objects/object-airliner-white.png', defaultSize: { width: 430, height: 122 } },
       { id: 'object-earth-night', label: 'Earth at night', src: '/elements/images/objects/object-earth-night.png', defaultSize: { width: 430, height: 300 } },
       { id: 'object-earth-night-dawn', label: 'Earth at night, dawn glow', src: '/elements/images/objects/object-earth-night-dawn.png', defaultSize: { width: 430, height: 301 } },
       { id: 'object-night-globe-routes', label: 'Night globe with flight paths', src: '/elements/images/objects/object-night-globe-routes.png', defaultSize: { width: 430, height: 426 } },
@@ -436,6 +439,8 @@ export const IMAGE_CATEGORIES: ImageCategory[] = [
       { id: 'object-flag-russia', label: 'Russia flag ball', src: '/elements/images/objects/object-flag-russia.png', defaultSize: { width: 430, height: 430 } },
       { id: 'object-flag-south-korea', label: 'South Korea flag ball', src: '/elements/images/objects/object-flag-south-korea.png', defaultSize: { width: 430, height: 430 } },
       { id: 'object-flag-spain', label: 'Spain flag ball', src: '/elements/images/objects/object-flag-spain.png', defaultSize: { width: 430, height: 430 } },
+      { id: 'object-brain-glossy', label: 'Glossy brain', src: '/elements/images/objects/object-brain-glossy.png', defaultSize: { width: 430, height: 358 } },
+      { id: 'object-potion-flask', label: 'Potion flask', src: '/elements/images/objects/object-potion-flask.png', defaultSize: { width: 325, height: 430 } },
     ],
   },
   {

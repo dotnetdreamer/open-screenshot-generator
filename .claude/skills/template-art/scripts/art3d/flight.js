@@ -1,6 +1,11 @@
 // Flight props for the Jetpeek template, modelled in code with three.js:
 //   airliner    a twin-engine airliner in a made-up livery: white with a navy tail and a sky blue
-//               line (turn=, pitch=, bank= in degrees; tail= and line= colours)
+//               line (turn=, pitch=, bank= in degrees; tail= and line= colours; finsweep= the
+//               fin's leading edge in degrees, finh= its height and fintip= its tip's chord, in
+//               the fuselage's tenths, for a fin swept further back like Roamo's; tailup= how far
+//               the tail cone rises to the top line, 1 as drawn and 0 straight back along the
+//               middle, with stabh= the tailplane's root height, finy= the fin's foot, finx= where
+//               its leading edge meets that foot and finchord= its chord there)
 //   earthnight  the night side of the Earth seen from orbit: the horizon's arc, made-up continents
 //               with city lights and wisps of cloud, and the blue glow of the air over the edge
 //               (roll= tilts the horizon, alt= height above the ground, down= how far the camera
@@ -29,6 +34,9 @@ function canvasTexture(w, h, draw) {
 // ---------------------------------------------------------------- fuselage
 const L = 10, R = 0.5;
 const NOSE = 1.75, TAIL = 3.4;
+// How far the tail cone rises toward the top line (1 as first drawn, 0 straight back along the
+// middle). airliner() sets it from its scene's tailup before it builds anything.
+let tailUp = 1;
 
 /** The fuselage at station x (0 at the tail's tip, L at the nose): its radius and how high its middle sits. */
 function station(x) {
@@ -43,7 +51,7 @@ function station(x) {
     r = R * (0.07 + 0.93 * (1 - Math.pow(1 - s, 1.75)));
     // the top runs on nearly level while the belly sweeps up to it
     const top = R - 0.2 * R * Math.pow(1 - s, 2.3);
-    yc = top - r;
+    yc = (top - r) * tailUp;
   }
   return { r, yc };
 }
@@ -365,7 +373,7 @@ function wingGeometry(side) {
   return loft(wingSections(st, 0.022));
 }
 
-function tailplaneGeometry(side) {
+function tailplaneGeometry(side, rootY = 0.2) {
   const st = [];
   const root = { z: 0.12, le: 1.72, chord: 1.02 }, tip = { z: 1.78, chord: 0.38 };
   const sweep = Math.tan(deg(32)), dihedral = Math.tan(deg(6));
@@ -373,7 +381,7 @@ function tailplaneGeometry(side) {
   for (let i = 0; i <= N; i++) {
     const z = lerp(root.z, tip.z, i / N);
     st.push({
-      at: new THREE.Vector3(root.le - (z - root.z) * sweep, 0.2 + (z - root.z) * dihedral, z * side),
+      at: new THREE.Vector3(root.le - (z - root.z) * sweep, rootY + (z - root.z) * dihedral, z * side),
       chord: lerp(root.chord, tip.chord, i / N),
       t: 0.1,
       up: new THREE.Vector3(0, 1, 0),
@@ -383,7 +391,8 @@ function tailplaneGeometry(side) {
 }
 
 const FIN = { y0: 0.25, h: 1.9, le: 2.45, chord: 1.62, tipChord: 0.66, sweep: 36 };
-function finGeometry() {
+// The fin's shape: the defaults, or a scene's finsweep, finh and fintip.
+function finGeometry(FIN) {
   const st = [];
   const N = 16;
   for (let i = 0; i <= N; i++) {
@@ -468,6 +477,7 @@ function engine(M) {
 
 // ---------------------------------------------------------------- the airliner
 export function airliner(p) {
+  tailUp = Number(p.tailup ?? 1);
   const o = {
     tail: hexOf(p.tail, '#0B2A6B'),
     tailTop: hexOf(p.tailtop, '#1D5BD8'),
@@ -503,7 +513,7 @@ export function airliner(p) {
   plane.add(new THREE.Mesh(fuselageGeometry(), paint));
   for (const side of [1, -1]) {
     plane.add(new THREE.Mesh(wingGeometry(side), M.wing));
-    plane.add(new THREE.Mesh(tailplaneGeometry(side), M.wing));
+    plane.add(new THREE.Mesh(tailplaneGeometry(side, Number(p.stabh ?? 0.2)), M.wing));
     // an engine under each wing, hung forward of it on a pylon
     const e = engine(M);
     e.position.set(6.62, -0.6, side * 1.62);
@@ -523,7 +533,15 @@ export function airliner(p) {
       plane.add(f);
     }
   }
-  plane.add(new THREE.Mesh(finGeometry(), M.fin));
+  plane.add(new THREE.Mesh(finGeometry({
+    ...FIN,
+    y0: Number(p.finy ?? FIN.y0),
+    le: Number(p.finx ?? FIN.le),
+    chord: Number(p.finchord ?? FIN.chord),
+    sweep: Number(p.finsweep ?? FIN.sweep),
+    h: Number(p.finh ?? FIN.h),
+    tipChord: Number(p.fintip ?? FIN.tipChord),
+  }), M.fin));
   // the fairing where the wing meets the belly
   const fairing = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), M.cowl);
   fairing.scale.set(1.75, 0.22, 0.47);

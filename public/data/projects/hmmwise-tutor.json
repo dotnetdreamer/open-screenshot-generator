@@ -1,0 +1,2966 @@
+{
+  "id": "template_hmmwise_tutor",
+  "name": "Hmmwise Tutor",
+  "description": "App Store & Play Store screenshots for an AI tutor, homework helper or learning app for kids. Bright blue boards with chunky rounded Nunito type and Inter Tight headlines, glossy subject bars, wavy badges, laurels and yellow scribbles. Five boards: a laurel badge and a two weight headline over a photo of two children doing homework, the boy's shoulder running on into the next board; a light board with a phone drawn as an outline holding the tutor's chat, its answer popping out as a big blue bubble, a dark number disc and a glossy brain with a typing bubble; a lesson count over four glossy subject bars, one tilted, with a potion flask; a three line headline among three wavy badges, the yellow one running on into the last board; and a smiling boy under a headline with an App Store card. The backgrounds (a colour or gradient on each board with faint line icons), the bars, badges, pills, bubbles, laurels, scribbles, the number disc, the app card and every word are shapes and text, so their colours and words change in the editor. The two photos, the brain and the flask are pictures from the Images library, and the screen in the phone is a picture: swap them for your own. The lesson counts, the answer and its number are samples, marked in their layer names.",
+  "previewImage": "/data/projects/previews/hmmwise-tutor.jpg",
+  "timestamp": "2026-12-20T00:00:00.000Z",
+  "projectData": [
+    {
+      "id": "hmmwise_1",
+      "name": "Grow by thinking",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#1B46C1",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "hw1_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 283,
+            "y": 108
+          },
+          "size": {
+            "width": 70,
+            "height": 136
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.4,
+          "groupId": "hw1_badge",
+          "groupName": "Badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M124.8 52.7L127 61.7L128.5 70.7L129.1 79.4L128.9 87.6L127.9 95.3L126.1 102L123.6 107.8L120.4 112.4L116.6 115.7L112.3 117.7L107.6 118.3L102.6 117.5L97.4 115.3L92.2 111.7L87.1 107L82.2 101L77.7 94.1L73.6 86.4L70.1 78L67.2 69.3L65 60.3L63.5 51.3L62.9 42.6L63.1 34.4L64.1 26.7L65.9 20L68.4 14.2L71.6 9.6L75.4 6.3L79.7 4.3L84.4 3.7L89.4 4.5L94.6 6.7L99.8 10.3L104.9 15L109.8 21L114.3 27.9L118.4 35.6L121.9 44ZM66.1 114.5L72.6 121.1L78.5 128L83.6 135L87.8 142.1L91 149L93.1 155.5L94.1 161.6L93.9 166.9L92.6 171.5L90.1 175.2L86.6 177.9L82.1 179.6L76.8 180.1L70.7 179.6L64 177.9L56.9 175.2L49.6 171.5L42.2 166.9L34.9 161.5L27.9 155.5L21.4 148.9L15.5 142L10.4 135L6.2 127.9L3 121L0.9 114.5L-0.1 108.4L0.1 103.1L1.4 98.5L3.9 94.8L7.4 92.1L11.9 90.4L17.2 89.9L23.3 90.4L30 92.1L37.1 94.8L44.4 98.5L51.8 103.1L59.1 108.5ZM114.3 205L121.5 211.5L128 218.5L133.7 225.6L138.5 232.8L142.2 239.9L144.8 246.7L146.1 253.1L146.1 258.8L144.9 263.8L142.5 267.9L138.9 271L134.2 273L128.6 273.9L122.1 273.7L114.9 272.4L107.3 270L99.4 266.6L91.3 262.2L83.4 256.9L75.7 251L68.5 244.5L62 237.5L56.3 230.4L51.5 223.2L47.8 216.1L45.2 209.3L43.9 202.9L43.9 197.2L45.1 192.2L47.5 188.1L51.1 185L55.8 183L61.4 182.1L67.9 182.3L75.1 183.6L82.7 186L90.6 189.4L98.7 193.8L106.6 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw1_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 825,
+            "y": 108
+          },
+          "size": {
+            "width": 70,
+            "height": 136
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.4,
+          "groupId": "hw1_badge",
+          "groupName": "Badge",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25.2 52.7L23 61.7L21.5 70.7L20.9 79.4L21.1 87.6L22.1 95.3L23.9 102L26.4 107.8L29.6 112.4L33.4 115.7L37.7 117.7L42.4 118.3L47.4 117.5L52.6 115.3L57.8 111.7L62.9 107L67.8 101L72.3 94.1L76.4 86.4L79.9 78L82.8 69.3L85 60.3L86.5 51.3L87.1 42.6L86.9 34.4L85.9 26.7L84.1 20L81.6 14.2L78.4 9.6L74.6 6.3L70.3 4.3L65.6 3.7L60.6 4.5L55.4 6.7L50.2 10.3L45.1 15L40.2 21L35.7 27.9L31.6 35.6L28.1 44ZM83.9 114.5L77.4 121.1L71.5 128L66.4 135L62.2 142.1L59 149L56.9 155.5L55.9 161.6L56.1 166.9L57.4 171.5L59.9 175.2L63.4 177.9L67.9 179.6L73.2 180.1L79.3 179.6L86 177.9L93.1 175.2L100.4 171.5L107.8 166.9L115.1 161.5L122.1 155.5L128.6 148.9L134.5 142L139.6 135L143.8 127.9L147 121L149.1 114.5L150.1 108.4L149.9 103.1L148.6 98.5L146.1 94.8L142.6 92.1L138.1 90.4L132.8 89.9L126.7 90.4L120 92.1L112.9 94.8L105.6 98.5L98.2 103.1L90.9 108.5ZM35.7 205L28.5 211.5L22 218.5L16.3 225.6L11.5 232.8L7.8 239.9L5.2 246.7L3.9 253.1L3.9 258.8L5.1 263.8L7.5 267.9L11.1 271L15.8 273L21.4 273.9L27.9 273.7L35.1 272.4L42.7 270L50.6 266.6L58.7 262.2L66.6 256.9L74.3 251L81.5 244.5L88 237.5L93.7 230.4L98.5 223.2L102.2 216.1L104.8 209.3L106.1 202.9L106.1 197.2L104.9 192.2L102.5 188.1L98.9 185L94.2 183L88.6 182.1L82.1 182.3L74.9 183.6L67.3 186L59.4 189.4L51.3 193.8L43.4 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw1_badge_text",
+          "type": "text",
+          "name": "Badge",
+          "position": {
+            "x": 373.8,
+            "y": 95.5
+          },
+          "size": {
+            "width": 434,
+            "height": 170
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw1_badge",
+          "groupName": "Badge",
+          "content": "A Patient AI\nStudy Buddy",
+          "fontSize": 19.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 0.9848,
+          "letterSpacing": -0.01
+        },
+        {
+          "id": "hw1_kicker",
+          "type": "text",
+          "name": "Kicker",
+          "position": {
+            "x": 328,
+            "y": 378.5
+          },
+          "size": {
+            "width": 531,
+            "height": 96
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw1_head",
+          "groupName": "Headline",
+          "content": "Help your kids",
+          "fontSize": 19.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.89
+        },
+        {
+          "id": "hw1_head_1",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 82.9,
+            "y": 423.5
+          },
+          "size": {
+            "width": 1022,
+            "height": 315
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw1_head",
+          "groupName": "Headline",
+          "content": "Grow by",
+          "fontSize": 63,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 3.94
+        },
+        {
+          "id": "hw1_head_2",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 44.3,
+            "y": 642
+          },
+          "size": {
+            "width": 1100,
+            "height": 318
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw1_head",
+          "groupName": "Headline",
+          "content": "thinking",
+          "fontSize": 63.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 3.68
+        },
+        {
+          "id": "hw1_scribble",
+          "type": "shape",
+          "name": "Scribble",
+          "position": {
+            "x": 196,
+            "y": 904
+          },
+          "size": {
+            "width": 680,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw1_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#F2B51C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 24,
+          "customPath": "M12 58Q160 36 300 22Q360 16 396 14Q418 14 410 30L374 76Q366 86 384 84Q520 64 668 42",
+          "specialProps": {
+            "viewBox": "0 0 680 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw1_photo",
+          "type": "image",
+          "name": "Kids doing homework",
+          "position": {
+            "x": -727.5,
+            "y": 998
+          },
+          "size": {
+            "width": 2008.5,
+            "height": 1628
+          },
+          "rotation": 0,
+          "scale": 1,
+          "spanArtboards": true,
+          "spanBehind": true,
+          "imageSrc": "/elements/images/education/education-as389030656.png",
+          "objectFit": "contain"
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1C48C3",
+        "color2": "#1742C2",
+        "angle": 180
+      },
+      "deviceSets": {
+        "mac": {
+          "templateLayout": {
+            "hw1_laurel_l": {
+              "x": 282.3,
+              "y": 313.2,
+              "width": 77,
+              "height": 149.6
+            },
+            "hw1_laurel_r": {
+              "x": 878.5,
+              "y": 313.2,
+              "width": 77,
+              "height": 149.6
+            },
+            "hw1_badge_text": {
+              "x": 382.18,
+              "y": 299.45,
+              "width": 477.4,
+              "height": 187
+            },
+            "hw1_kicker": {
+              "x": 331.8,
+              "y": 610.75,
+              "width": 584.1,
+              "height": 105.6
+            },
+            "hw1_head_1": {
+              "x": 62.19,
+              "y": 660.25,
+              "width": 1124.2,
+              "height": 346.5
+            },
+            "hw1_head_2": {
+              "x": 19.73,
+              "y": 900.6,
+              "width": 1210,
+              "height": 349.8
+            },
+            "hw1_scribble": {
+              "x": 186.6,
+              "y": 1188.8,
+              "width": 748,
+              "height": 110
+            },
+            "hw1_photo": {
+              "x": 1109.88,
+              "y": 382,
+              "width": 1506.38,
+              "height": 1221
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "hmmwise_2",
+      "name": "Solve it slowly",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F2F4F3",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "hw2_curve_l",
+          "type": "shape",
+          "name": "Background curve",
+          "position": {
+            "x": 0,
+            "y": 20
+          },
+          "size": {
+            "width": 240,
+            "height": 160
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 14,
+          "customPath": "M-10 150Q80 40 230 30",
+          "specialProps": {
+            "viewBox": "0 0 240 160",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw2_curve_r",
+          "type": "shape",
+          "name": "Background curve",
+          "position": {
+            "x": 966,
+            "y": 40
+          },
+          "size": {
+            "width": 240,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.7,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 14,
+          "customPath": "M10 20Q120 60 230 190",
+          "specialProps": {
+            "viewBox": "0 0 240 200",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw2_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 418,
+            "y": 143
+          },
+          "size": {
+            "width": 367,
+            "height": 86
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 18,
+            "color": "rgba(20,30,60,0.12)"
+          },
+          "groupId": "hw2_pill",
+          "groupName": "Pill",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 43
+        },
+        {
+          "id": "hw2_face",
+          "type": "shape",
+          "name": "Face",
+          "position": {
+            "x": 423,
+            "y": 146
+          },
+          "size": {
+            "width": 74,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_pill",
+          "groupName": "Pill",
+          "shapeType": "circle",
+          "fillColor": "#F6C33D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_smile",
+          "type": "shape",
+          "name": "Face smile",
+          "position": {
+            "x": 439.7,
+            "y": 166.4
+          },
+          "size": {
+            "width": 40.7,
+            "height": 33.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_pill",
+          "groupName": "Pill",
+          "shapeType": "custom-svg",
+          "fillColor": "#6B3E08",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.8100000000000005,
+          "customPath": "M32 26 L30 42 M66 24 L64 40 M20 56 Q50 84 80 54",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "hw2_text",
+          "type": "text",
+          "name": "Pill text",
+          "position": {
+            "x": 505.4,
+            "y": 153.5
+          },
+          "size": {
+            "width": 265,
+            "height": 57
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_pill",
+          "groupName": "Pill",
+          "content": "You think first!",
+          "fontSize": 11.4,
+          "color": "#2A2D33",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "hw2_head_text",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 113,
+            "y": 298.5
+          },
+          "size": {
+            "width": 977,
+            "height": 335
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_head",
+          "groupName": "Headline",
+          "content": "Solve it slowly\na step at a time",
+          "fontSize": 37.2,
+          "color": "#17181C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1.0484,
+          "letterSpacing": 0.66
+        },
+        {
+          "id": "hw2_arc",
+          "type": "shape",
+          "name": "Underline",
+          "position": {
+            "x": 350,
+            "y": 644
+          },
+          "size": {
+            "width": 500,
+            "height": 60
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_head",
+          "groupName": "Headline",
+          "shapeType": "custom-svg",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 26,
+          "customPath": "M14 46Q250 -4 486 46",
+          "specialProps": {
+            "viewBox": "0 0 500 60",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw2_device",
+          "type": "device",
+          "name": "Phone",
+          "position": {
+            "x": 80,
+            "y": 819
+          },
+          "size": {
+            "width": 1034,
+            "height": 2172
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "deviceType": "iphone-17-pro-max",
+          "screenshotSrc": "/data/projects/hmmwise-tutor-screen-chat.jpg",
+          "naturalScreenshotWidth": 1206,
+          "naturalScreenshotHeight": 2622,
+          "screenshotObjectFit": "cover",
+          "screenshotRect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "frameColor": "#C9CECC",
+          "frameStyle": "outline",
+          "notchColor": "transparent"
+        },
+        {
+          "id": "hw2_brain",
+          "type": "image",
+          "name": "Brain",
+          "position": {
+            "x": 359,
+            "y": 2128
+          },
+          "size": {
+            "width": 861,
+            "height": 718
+          },
+          "rotation": -18,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "imageSrc": "/elements/images/objects/object-brain-glossy.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "hw2_typing",
+          "type": "shape",
+          "name": "Typing bubble",
+          "position": {
+            "x": 652,
+            "y": 2172
+          },
+          "size": {
+            "width": 416,
+            "height": 188
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 30,
+            "color": "rgba(60,20,30,0.18)"
+          },
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 94
+        },
+        {
+          "id": "hw2_dot_1",
+          "type": "shape",
+          "name": "Typing dot",
+          "position": {
+            "x": 722,
+            "y": 2238
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "shapeType": "circle",
+          "fillColor": "#3B3E45",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_dot_2",
+          "type": "shape",
+          "name": "Typing dot",
+          "position": {
+            "x": 834,
+            "y": 2238
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "shapeType": "circle",
+          "fillColor": "#3B3E45",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_dot_3",
+          "type": "shape",
+          "name": "Typing dot",
+          "position": {
+            "x": 946,
+            "y": 2238
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "shapeType": "circle",
+          "fillColor": "#3B3E45",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_tail",
+          "type": "shape",
+          "name": "Typing bubble tail",
+          "position": {
+            "x": 964,
+            "y": 2392
+          },
+          "size": {
+            "width": 64,
+            "height": 64
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_phone",
+          "groupName": "Phone",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_answer_bubble",
+          "type": "shape",
+          "name": "Answer bubble",
+          "position": {
+            "x": 24,
+            "y": 1778
+          },
+          "size": {
+            "width": 950,
+            "height": 288
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 18,
+            "blur": 44,
+            "color": "rgba(25,45,140,0.28)"
+          },
+          "groupId": "hw2_answer",
+          "groupName": "Answer",
+          "shapeType": "rectangle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 46
+        },
+        {
+          "id": "hw2_answer_text",
+          "type": "text",
+          "name": "Answer (sample)",
+          "position": {
+            "x": 97,
+            "y": 1846
+          },
+          "size": {
+            "width": 860,
+            "height": 162
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_answer",
+          "groupName": "Answer",
+          "content": "That's it! 9 sheep are left. \"All but 9\" means\nevery sheep except 9 ran off. So the 9 that\nstayed put are still there.",
+          "fontSize": 11.1,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "600",
+          "textAlign": "left",
+          "lineHeight": 1.351,
+          "letterSpacing": 0.32
+        },
+        {
+          "id": "hw2_nine_glow",
+          "type": "shape",
+          "name": "Number shadow",
+          "position": {
+            "x": 826,
+            "y": 1496
+          },
+          "size": {
+            "width": 370,
+            "height": 370
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "blur": 30,
+          "groupId": "hw2_nine",
+          "groupName": "Answer number",
+          "shapeType": "circle",
+          "fillColor": "#0E0F12",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_nine_disc",
+          "type": "shape",
+          "name": "Number disc",
+          "position": {
+            "x": 849,
+            "y": 1505
+          },
+          "size": {
+            "width": 324,
+            "height": 324
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_nine",
+          "groupName": "Answer number",
+          "shapeType": "circle",
+          "fillColor": "#33353B",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_nine_core",
+          "type": "shape",
+          "name": "Number disc middle",
+          "position": {
+            "x": 869,
+            "y": 1525
+          },
+          "size": {
+            "width": 284,
+            "height": 284
+          },
+          "rotation": 0,
+          "scale": 1,
+          "blur": 7,
+          "groupId": "hw2_nine",
+          "groupName": "Answer number",
+          "shapeType": "circle",
+          "fillColor": "#0F1013",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw2_nine",
+          "type": "text",
+          "name": "Answer number (sample)",
+          "position": {
+            "x": 854.8,
+            "y": 1475
+          },
+          "size": {
+            "width": 337,
+            "height": 389
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw2_nine",
+          "groupName": "Answer number",
+          "content": "9",
+          "fontSize": 77.7,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "deviceSets": {
+        "ipad-pro-13": {
+          "templateLayout": {
+            "hw2_curve_l": {
+              "x": 0,
+              "y": 20.99,
+              "width": 251.9,
+              "height": 167.93
+            },
+            "hw2_curve_r": {
+              "x": 1812.1,
+              "y": 41.98,
+              "width": 251.9,
+              "height": 209.92
+            },
+            "hw2_pill": {
+              "x": 791.5,
+              "y": 150.09,
+              "width": 477.1,
+              "height": 111.8
+            },
+            "hw2_face": {
+              "x": 798,
+              "y": 153.99,
+              "width": 96.2,
+              "height": 96.2
+            },
+            "hw2_smile": {
+              "x": 819.71,
+              "y": 180.51,
+              "width": 52.91,
+              "height": 43.29
+            },
+            "hw2_text": {
+              "x": 905.12,
+              "y": 163.74,
+              "width": 344.5,
+              "height": 74.1
+            },
+            "hw2_head_text": {
+              "x": 395,
+              "y": 352.24,
+              "width": 1270.1,
+              "height": 435.5
+            },
+            "hw2_arc": {
+              "x": 703.1,
+              "y": 801.39,
+              "width": 650,
+              "height": 78
+            },
+            "hw2_device": {
+              "x": 535.68,
+              "y": 1000.09,
+              "width": 992.64,
+              "height": 2085.12
+            },
+            "hw2_brain": {
+              "x": 803.52,
+              "y": 2256.73,
+              "width": 826.56,
+              "height": 689.28
+            },
+            "hw2_typing": {
+              "x": 1084.8,
+              "y": 2298.97,
+              "width": 399.36,
+              "height": 180.48
+            },
+            "hw2_dot_1": {
+              "x": 1152,
+              "y": 2362.33,
+              "width": 61.44,
+              "height": 61.44
+            },
+            "hw2_dot_2": {
+              "x": 1259.52,
+              "y": 2362.33,
+              "width": 61.44,
+              "height": 61.44
+            },
+            "hw2_dot_3": {
+              "x": 1367.04,
+              "y": 2362.33,
+              "width": 61.44,
+              "height": 61.44
+            },
+            "hw2_tail": {
+              "x": 1384.32,
+              "y": 2510.17,
+              "width": 61.44,
+              "height": 61.44
+            },
+            "hw2_answer_bubble": {
+              "x": 481.92,
+              "y": 1920.73,
+              "width": 912,
+              "height": 276.48
+            },
+            "hw2_answer_text": {
+              "x": 552,
+              "y": 1986.01,
+              "width": 825.6,
+              "height": 155.52
+            },
+            "hw2_nine_glow": {
+              "x": 1251.84,
+              "y": 1650.01,
+              "width": 355.2,
+              "height": 355.2
+            },
+            "hw2_nine_disc": {
+              "x": 1273.92,
+              "y": 1658.65,
+              "width": 311.04,
+              "height": 311.04
+            },
+            "hw2_nine_core": {
+              "x": 1293.12,
+              "y": 1677.85,
+              "width": 272.64,
+              "height": 272.64
+            },
+            "hw2_nine": {
+              "x": 1279.49,
+              "y": 1629.85,
+              "width": 323.52,
+              "height": 373.44
+            }
+          }
+        },
+        "ipad-11": {
+          "templateLayout": {
+            "hw2_curve_l": {
+              "x": 0,
+              "y": 18.46,
+              "width": 221.51,
+              "height": 147.67
+            },
+            "hw2_curve_r": {
+              "x": 1446.49,
+              "y": 36.92,
+              "width": 221.51,
+              "height": 184.59
+            },
+            "hw2_pill": {
+              "x": 621.25,
+              "y": 131.98,
+              "width": 422.05,
+              "height": 98.9
+            },
+            "hw2_face": {
+              "x": 627,
+              "y": 135.43,
+              "width": 85.1,
+              "height": 85.1
+            },
+            "hw2_smile": {
+              "x": 646.21,
+              "y": 158.89,
+              "width": 46.81,
+              "height": 38.29
+            },
+            "hw2_text": {
+              "x": 721.76,
+              "y": 144.06,
+              "width": 304.75,
+              "height": 65.55
+            },
+            "hw2_head_text": {
+              "x": 270.5,
+              "y": 310.81,
+              "width": 1123.55,
+              "height": 385.25
+            },
+            "hw2_arc": {
+              "x": 543.05,
+              "y": 708.13,
+              "width": 575,
+              "height": 69
+            },
+            "hw2_device": {
+              "x": 394.55,
+              "y": 883.27,
+              "width": 878.9,
+              "height": 1846.2
+            },
+            "hw2_brain": {
+              "x": 631.7,
+              "y": 1995.92,
+              "width": 731.85,
+              "height": 610.3
+            },
+            "hw2_typing": {
+              "x": 880.75,
+              "y": 2033.32,
+              "width": 353.6,
+              "height": 159.8
+            },
+            "hw2_dot_1": {
+              "x": 940.25,
+              "y": 2089.42,
+              "width": 54.4,
+              "height": 54.4
+            },
+            "hw2_dot_2": {
+              "x": 1035.45,
+              "y": 2089.42,
+              "width": 54.4,
+              "height": 54.4
+            },
+            "hw2_dot_3": {
+              "x": 1130.65,
+              "y": 2089.42,
+              "width": 54.4,
+              "height": 54.4
+            },
+            "hw2_tail": {
+              "x": 1145.95,
+              "y": 2220.32,
+              "width": 54.4,
+              "height": 54.4
+            },
+            "hw2_answer_bubble": {
+              "x": 346.95,
+              "y": 1698.42,
+              "width": 807.5,
+              "height": 244.8
+            },
+            "hw2_answer_text": {
+              "x": 409,
+              "y": 1756.22,
+              "width": 731,
+              "height": 137.7
+            },
+            "hw2_nine_glow": {
+              "x": 1028.65,
+              "y": 1458.72,
+              "width": 314.5,
+              "height": 314.5
+            },
+            "hw2_nine_disc": {
+              "x": 1048.2,
+              "y": 1466.37,
+              "width": 275.4,
+              "height": 275.4
+            },
+            "hw2_nine_core": {
+              "x": 1065.2,
+              "y": 1483.37,
+              "width": 241.4,
+              "height": 241.4
+            },
+            "hw2_nine": {
+              "x": 1053.13,
+              "y": 1440.87,
+              "width": 286.45,
+              "height": 330.65
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "hmmwise_3",
+      "name": "Millions of lessons",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#1A49CD",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "hw3_icon_cross",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": 905,
+            "y": 290
+          },
+          "size": {
+            "width": 250,
+            "height": 225
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M20 20L80 80M80 20L20 80",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw3_icon_star",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": 1080,
+            "y": 1640
+          },
+          "size": {
+            "width": 260,
+            "height": 260
+          },
+          "rotation": 12,
+          "scale": 1,
+          "opacity": 0.1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M50 8L61 38L94 39L68 59L77 91L50 72L23 91L32 59L6 39L39 38Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw3_icon_hex",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": -40,
+            "y": 2380
+          },
+          "size": {
+            "width": 330,
+            "height": 330
+          },
+          "rotation": 20,
+          "scale": 1,
+          "opacity": 0.08,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M50 6L88 28V72L50 94L12 72V28Z",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw3_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 160,
+            "y": 125
+          },
+          "size": {
+            "width": 150,
+            "height": 280
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "hw3_count",
+          "groupName": "Lesson count",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M124.8 52.7L127 61.7L128.5 70.7L129.1 79.4L128.9 87.6L127.9 95.3L126.1 102L123.6 107.8L120.4 112.4L116.6 115.7L112.3 117.7L107.6 118.3L102.6 117.5L97.4 115.3L92.2 111.7L87.1 107L82.2 101L77.7 94.1L73.6 86.4L70.1 78L67.2 69.3L65 60.3L63.5 51.3L62.9 42.6L63.1 34.4L64.1 26.7L65.9 20L68.4 14.2L71.6 9.6L75.4 6.3L79.7 4.3L84.4 3.7L89.4 4.5L94.6 6.7L99.8 10.3L104.9 15L109.8 21L114.3 27.9L118.4 35.6L121.9 44ZM66.1 114.5L72.6 121.1L78.5 128L83.6 135L87.8 142.1L91 149L93.1 155.5L94.1 161.6L93.9 166.9L92.6 171.5L90.1 175.2L86.6 177.9L82.1 179.6L76.8 180.1L70.7 179.6L64 177.9L56.9 175.2L49.6 171.5L42.2 166.9L34.9 161.5L27.9 155.5L21.4 148.9L15.5 142L10.4 135L6.2 127.9L3 121L0.9 114.5L-0.1 108.4L0.1 103.1L1.4 98.5L3.9 94.8L7.4 92.1L11.9 90.4L17.2 89.9L23.3 90.4L30 92.1L37.1 94.8L44.4 98.5L51.8 103.1L59.1 108.5ZM114.3 205L121.5 211.5L128 218.5L133.7 225.6L138.5 232.8L142.2 239.9L144.8 246.7L146.1 253.1L146.1 258.8L144.9 263.8L142.5 267.9L138.9 271L134.2 273L128.6 273.9L122.1 273.7L114.9 272.4L107.3 270L99.4 266.6L91.3 262.2L83.4 256.9L75.7 251L68.5 244.5L62 237.5L56.3 230.4L51.5 223.2L47.8 216.1L45.2 209.3L43.9 202.9L43.9 197.2L45.1 192.2L47.5 188.1L51.1 185L55.8 183L61.4 182.1L67.9 182.3L75.1 183.6L82.7 186L90.6 189.4L98.7 193.8L106.6 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw3_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 902,
+            "y": 125
+          },
+          "size": {
+            "width": 150,
+            "height": 280
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "hw3_count",
+          "groupName": "Lesson count",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25.2 52.7L23 61.7L21.5 70.7L20.9 79.4L21.1 87.6L22.1 95.3L23.9 102L26.4 107.8L29.6 112.4L33.4 115.7L37.7 117.7L42.4 118.3L47.4 117.5L52.6 115.3L57.8 111.7L62.9 107L67.8 101L72.3 94.1L76.4 86.4L79.9 78L82.8 69.3L85 60.3L86.5 51.3L87.1 42.6L86.9 34.4L85.9 26.7L84.1 20L81.6 14.2L78.4 9.6L74.6 6.3L70.3 4.3L65.6 3.7L60.6 4.5L55.4 6.7L50.2 10.3L45.1 15L40.2 21L35.7 27.9L31.6 35.6L28.1 44ZM83.9 114.5L77.4 121.1L71.5 128L66.4 135L62.2 142.1L59 149L56.9 155.5L55.9 161.6L56.1 166.9L57.4 171.5L59.9 175.2L63.4 177.9L67.9 179.6L73.2 180.1L79.3 179.6L86 177.9L93.1 175.2L100.4 171.5L107.8 166.9L115.1 161.5L122.1 155.5L128.6 148.9L134.5 142L139.6 135L143.8 127.9L147 121L149.1 114.5L150.1 108.4L149.9 103.1L148.6 98.5L146.1 94.8L142.6 92.1L138.1 90.4L132.8 89.9L126.7 90.4L120 92.1L112.9 94.8L105.6 98.5L98.2 103.1L90.9 108.5ZM35.7 205L28.5 211.5L22 218.5L16.3 225.6L11.5 232.8L7.8 239.9L5.2 246.7L3.9 253.1L3.9 258.8L5.1 263.8L7.5 267.9L11.1 271L15.8 273L21.4 273.9L27.9 273.7L35.1 272.4L42.7 270L50.6 266.6L58.7 262.2L66.6 256.9L74.3 251L81.5 244.5L88 237.5L93.7 230.4L98.5 223.2L102.2 216.1L104.8 209.3L106.1 202.9L106.1 197.2L104.9 192.2L102.5 188.1L98.9 185L94.2 183L88.6 182.1L82.1 182.3L74.9 183.6L67.3 186L59.4 189.4L51.3 193.8L43.4 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw3_count_num",
+          "type": "text",
+          "name": "Lesson count (sample)",
+          "position": {
+            "x": 286.7,
+            "y": 43.5
+          },
+          "size": {
+            "width": 632,
+            "height": 335
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_count",
+          "groupName": "Lesson count",
+          "content": "2m+",
+          "fontSize": 66.9,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.62
+        },
+        {
+          "id": "hw3_count_label",
+          "type": "text",
+          "name": "Lesson count label",
+          "position": {
+            "x": 399.9,
+            "y": 273
+          },
+          "size": {
+            "width": 408,
+            "height": 131
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_count",
+          "groupName": "Lesson count",
+          "content": "Lessons",
+          "fontSize": 26.1,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.78
+        },
+        {
+          "id": "hw3_bio_bar",
+          "type": "shape",
+          "name": "Biology bar",
+          "position": {
+            "x": 89,
+            "y": 513
+          },
+          "size": {
+            "width": 1032,
+            "height": 322
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "rgba(255,255,255,0.3)",
+          "strokeWidth": 5,
+          "borderRadius": 62,
+          "fillOpacity": 0.16
+        },
+        {
+          "id": "hw3_bio_shine",
+          "type": "shape",
+          "name": "Biology shine",
+          "position": {
+            "x": 123,
+            "y": 529
+          },
+          "size": {
+            "width": 964,
+            "height": 96.6
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.07,
+          "blur": 8,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "hw3_bio_label",
+          "type": "text",
+          "name": "Biology",
+          "position": {
+            "x": 335.2,
+            "y": 582
+          },
+          "size": {
+            "width": 530,
+            "height": 188
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 5,
+            "blur": 10,
+            "color": "rgba(10,20,60,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "content": "Biology",
+          "fontSize": 37.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.86
+        },
+        {
+          "id": "hw3_math_bar",
+          "type": "shape",
+          "name": "Mathematics bar",
+          "position": {
+            "x": 51,
+            "y": 843
+          },
+          "size": {
+            "width": 1104,
+            "height": 338
+          },
+          "rotation": 3.4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(8,20,80,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#E04A3C",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 6,
+          "borderRadius": 62,
+          "fillGradient": {
+            "color1": "#E04A3C",
+            "color2": "#BD2A20",
+            "angle": 180
+          }
+        },
+        {
+          "id": "hw3_math_shine",
+          "type": "shape",
+          "name": "Mathematics shine",
+          "position": {
+            "x": 91.1,
+            "y": 859.2
+          },
+          "size": {
+            "width": 1036,
+            "height": 101.4
+          },
+          "rotation": 3.4,
+          "scale": 1,
+          "opacity": 0.14,
+          "blur": 8,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "hw3_math_symbol",
+          "type": "shape",
+          "name": "Mathematics symbol",
+          "position": {
+            "x": 699.4,
+            "y": 885.5
+          },
+          "size": {
+            "width": 330,
+            "height": 290
+          },
+          "rotation": 3.4,
+          "scale": 1,
+          "opacity": 0.3,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "custom-svg",
+          "fillColor": "#7A1410",
+          "strokeColor": "#17171C",
+          "strokeWidth": 16,
+          "customPath": "M4 56L16 50L30 88L50 10H98M62 40L92 80M92 40L62 80",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw3_math_label",
+          "type": "text",
+          "name": "Mathematics",
+          "position": {
+            "x": 127.6,
+            "y": 914.4
+          },
+          "size": {
+            "width": 948,
+            "height": 201
+          },
+          "rotation": 3.4,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 5,
+            "blur": 10,
+            "color": "rgba(10,20,60,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "content": "Mathematics",
+          "fontSize": 40.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.51
+        },
+        {
+          "id": "hw3_eng_bar",
+          "type": "shape",
+          "name": "English bar",
+          "position": {
+            "x": 84,
+            "y": 1190
+          },
+          "size": {
+            "width": 1037,
+            "height": 323
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(8,20,80,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#5DBB59",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 6,
+          "borderRadius": 62,
+          "fillGradient": {
+            "color1": "#5DBB59",
+            "color2": "#3E9A3F",
+            "angle": 180
+          }
+        },
+        {
+          "id": "hw3_eng_shine",
+          "type": "shape",
+          "name": "English shine",
+          "position": {
+            "x": 118,
+            "y": 1206
+          },
+          "size": {
+            "width": 969,
+            "height": 96.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.14,
+          "blur": 8,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "hw3_eng_label",
+          "type": "text",
+          "name": "English",
+          "position": {
+            "x": 318.6,
+            "y": 1253.5
+          },
+          "size": {
+            "width": 569,
+            "height": 197
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 5,
+            "blur": 10,
+            "color": "rgba(10,20,60,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "content": "English",
+          "fontSize": 39.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.33
+        },
+        {
+          "id": "hw3_chem_bar",
+          "type": "shape",
+          "name": "Chemistry bar",
+          "position": {
+            "x": 121,
+            "y": 1537
+          },
+          "size": {
+            "width": 976,
+            "height": 330
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 10,
+            "blur": 24,
+            "color": "rgba(8,20,80,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#E2922F",
+          "strokeColor": "rgba(255,255,255,0.32)",
+          "strokeWidth": 6,
+          "borderRadius": 62,
+          "fillGradient": {
+            "color1": "#E2922F",
+            "color2": "#C8721B",
+            "angle": 180
+          }
+        },
+        {
+          "id": "hw3_chem_shine",
+          "type": "shape",
+          "name": "Chemistry shine",
+          "position": {
+            "x": 155,
+            "y": 1553
+          },
+          "size": {
+            "width": 908,
+            "height": 99
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.14,
+          "blur": 8,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 40
+        },
+        {
+          "id": "hw3_chem_symbol",
+          "type": "shape",
+          "name": "Chemistry symbol",
+          "position": {
+            "x": 820,
+            "y": 1560
+          },
+          "size": {
+            "width": 260,
+            "height": 260
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.2,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "shapeType": "custom-svg",
+          "fillColor": "#8A4206",
+          "strokeColor": "#17171C",
+          "strokeWidth": 12,
+          "customPath": "M50 50m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M50 50m-44 0a44 17 0 1 0 88 0a44 17 0 1 0 -88 0 M50 50m-22 -38a44 17 60 1 0 44 76a44 17 60 1 0 -44 -76 M50 50m22 -38a44 17 -60 1 0 -44 76a44 17 -60 1 0 44 -76",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw3_chem_label",
+          "type": "text",
+          "name": "Chemistry",
+          "position": {
+            "x": 384.1,
+            "y": 1617.5
+          },
+          "size": {
+            "width": 640,
+            "height": 165
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 5,
+            "blur": 10,
+            "color": "rgba(10,20,60,0.3)"
+          },
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "content": "Chemistry",
+          "fontSize": 33,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.58
+        },
+        {
+          "id": "hw3_flask",
+          "type": "image",
+          "name": "Potion flask",
+          "position": {
+            "x": 105,
+            "y": 1456
+          },
+          "size": {
+            "width": 323,
+            "height": 428
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_subjects",
+          "groupName": "Subjects",
+          "imageSrc": "/elements/images/objects/object-potion-flask.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "hw3_words_text",
+          "type": "text",
+          "name": "Closing line",
+          "position": {
+            "x": 200,
+            "y": 1955
+          },
+          "size": {
+            "width": 822,
+            "height": 241
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_words",
+          "groupName": "Closing line",
+          "content": "Covers millions of\nlessons and",
+          "fontSize": 26.1,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1.0805,
+          "letterSpacing": 0.37
+        },
+        {
+          "id": "hw3_words_big",
+          "type": "text",
+          "name": "Closing word",
+          "position": {
+            "x": 144.1,
+            "y": 2074
+          },
+          "size": {
+            "width": 936,
+            "height": 398
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_words",
+          "groupName": "Closing line",
+          "content": "topics",
+          "fontSize": 79.5,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -0.99
+        },
+        {
+          "id": "hw3_scribble",
+          "type": "shape",
+          "name": "Scribble",
+          "position": {
+            "x": 240,
+            "y": 2370
+          },
+          "size": {
+            "width": 670,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw3_words",
+          "groupName": "Closing line",
+          "shapeType": "custom-svg",
+          "fillColor": "#F2B51C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 24,
+          "customPath": "M12 58Q160 36 300 22Q360 16 396 14Q418 14 410 30L374 76Q366 86 384 84Q520 64 668 42",
+          "specialProps": {
+            "viewBox": "0 0 680 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#1C4DD0",
+        "color2": "#1543CA",
+        "angle": 180
+      }
+    },
+    {
+      "id": "hmmwise_4",
+      "name": "A study pal",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#204CD7",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "hw4_icon_plus",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": -30,
+            "y": -10
+          },
+          "size": {
+            "width": 220,
+            "height": 220
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.08,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 14,
+          "customPath": "M50 14V86M14 50H86",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_icon_cap",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": 905,
+            "y": 560
+          },
+          "size": {
+            "width": 340,
+            "height": 360
+          },
+          "rotation": -14,
+          "scale": 1,
+          "opacity": 0.1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 11,
+          "customPath": "M4 38L50 18L96 38L50 58Z M24 48V70Q50 86 76 70V48 M90 41V66",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_icon_phone",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": 1060,
+            "y": 2080
+          },
+          "size": {
+            "width": 240,
+            "height": 420
+          },
+          "rotation": 10,
+          "scale": 1,
+          "opacity": 0.1,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 10,
+          "customPath": "M30 6H70Q80 6 80 16V84Q80 94 70 94H30Q20 94 20 84V16Q20 6 30 6Z M42 14H58",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_head",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 109.8,
+            "y": 76.5
+          },
+          "size": {
+            "width": 983,
+            "height": 552
+          },
+          "rotation": 0,
+          "scale": 1,
+          "content": "A study pal\nthat gets\nyou thinking",
+          "fontSize": 45.3,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1.0166,
+          "letterSpacing": -0.9
+        },
+        {
+          "id": "hw4_track_shape",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 27.6,
+            "y": 715.7
+          },
+          "size": {
+            "width": 648.7,
+            "height": 401.5
+          },
+          "rotation": -8,
+          "scale": 1,
+          "opacity": 0.3,
+          "groupId": "hw4_track",
+          "groupName": "Badge: schoolwork",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M648.7 200.8L648.2 204.3L647 207.7L645.2 211.2L642.9 214.5L640 217.9L636.8 221.1L633.2 224.2L629.4 227.3L625.4 230.3L621.5 233.2L617.5 236L613.7 238.8L610.2 241.6L606.9 244.4L604 247.1L601.6 250L599.5 252.8L598 255.8L596.8 258.8L596.1 262L595.8 265.2L595.8 268.6L596 272.1L596.5 275.7L597 279.5L597.6 283.2L598 287.1L598.4 290.9L598.4 294.8L598.2 298.6L597.5 302.3L596.4 306L594.8 309.5L592.6 312.8L590 315.9L586.7 318.8L583 321.4L578.7 323.8L574 325.9L569 327.8L563.5 329.4L557.8 330.9L551.9 332.1L545.9 333.2L539.9 334.2L533.9 335.1L528 336L522.3 336.8L516.8 337.8L511.6 338.8L506.6 340L501.9 341.4L497.5 343L493.5 344.8L489.6 346.9L486.1 349.2L482.7 351.7L479.5 354.4L476.4 357.3L473.3 360.4L470.2 363.6L467.1 366.9L463.8 370.2L460.4 373.4L456.8 376.5L453 379.5L448.9 382.3L444.5 384.9L439.9 387.1L435 389L429.9 390.5L424.6 391.7L419 392.4L413.3 392.8L407.5 392.9L401.6 392.5L395.6 391.9L389.7 391L383.7 389.8L377.9 388.5L372 387.1L366.3 385.7L360.8 384.2L355.3 382.9L349.9 381.6L344.7 380.6L339.5 379.7L334.4 379.2L329.4 378.8L324.4 378.8L319.3 379.1L314.3 379.6L309.1 380.5L303.9 381.5L298.6 382.7L293.2 384.1L287.7 385.6L282.1 387.1L276.3 388.5L270.5 389.9L264.6 391.2L258.6 392.2L252.7 392.9L246.8 393.4L240.9 393.5L235.2 393.3L229.6 392.7L224.1 391.7L218.9 390.3L213.9 388.5L209.2 386.4L204.8 384L200.5 381.3L196.6 378.4L192.9 375.3L189.3 372.1L186 368.9L182.7 365.6L179.6 362.4L176.4 359.3L173.3 356.4L170 353.6L166.7 351.1L163.1 348.7L159.3 346.7L155.3 344.8L150.9 343.2L146.3 341.8L141.4 340.6L136.2 339.6L130.8 338.6L125.1 337.8L119.2 336.9L113.2 336.1L107.2 335.2L101.1 334.2L95.2 333L89.4 331.7L83.9 330.2L78.6 328.4L73.8 326.4L69.3 324.1L65.4 321.5L62 318.8L59.1 315.7L56.7 312.5L54.9 309.1L53.6 305.5L52.7 301.8L52.3 298L52.2 294.1L52.4 290.3L52.7 286.4L53.2 282.6L53.7 278.9L54.1 275.2L54.3 271.7L54.3 268.3L54 265L53.4 261.8L52.3 258.7L50.8 255.8L48.8 252.9L46.4 250.1L43.6 247.3L40.3 244.6L36.8 241.9L33 239.1L29.1 236.3L25 233.4L21 230.5L17.1 227.5L13.3 224.4L9.9 221.2L6.9 218L4.4 214.6L2.4 211.2L0.9 207.8L0.2 204.3L0 200.8L0.6 197.3L1.7 193.8L3.5 190.4L5.8 187L8.7 183.7L11.9 180.4L15.5 177.3L19.3 174.2L23.3 171.2L27.3 168.3L31.2 165.5L35 162.7L38.5 159.9L41.8 157.2L44.7 154.4L47.1 151.6L49.2 148.7L50.8 145.7L51.9 142.7L52.6 139.5L53 136.3L53 132.9L52.7 129.4L52.3 125.8L51.7 122.1L51.2 118.3L50.7 114.5L50.4 110.6L50.3 106.7L50.6 102.9L51.2 99.2L52.3 95.5L53.9 92.1L56.1 88.8L58.8 85.7L62 82.8L65.7 80.1L70 77.7L74.7 75.6L79.8 73.7L85.2 72.1L90.9 70.7L96.8 69.4L102.8 68.3L108.8 67.3L114.8 66.4L120.7 65.6L126.4 64.7L131.9 63.7L137.2 62.7L142.1 61.5L146.8 60.1L151.2 58.5L155.3 56.7L159.1 54.7L162.7 52.4L166 49.9L169.2 47.1L172.4 44.2L175.4 41.1L178.5 37.9L181.7 34.6L184.9 31.4L188.3 28.1L191.9 25L195.8 22L199.8 19.2L204.2 16.7L208.8 14.4L213.7 12.5L218.8 11L224.1 9.8L229.7 9.1L235.4 8.7L241.2 8.7L247.1 9L253.1 9.7L259 10.6L265 11.7L270.9 13L276.7 14.4L282.4 15.9L288 17.3L293.4 18.7L298.8 19.9L304 21L309.2 21.8L314.3 22.4L319.3 22.7L324.4 22.7L329.4 22.4L334.5 21.9L339.6 21.1L344.8 20L350.1 18.8L355.5 17.4L361 16L366.7 14.5L372.4 13L378.2 11.6L384.2 10.4L390.1 9.3L396 8.6L402 8.1L407.8 8L413.6 8.2L419.2 8.8L424.6 9.8L429.8 11.2L434.8 13L439.5 15.1L444 17.5L448.2 20.2L452.1 23.1L455.9 26.2L459.4 29.4L462.8 32.6L466 35.9L469.1 39.1L472.3 42.2L475.4 45.1L478.7 47.9L482.1 50.5L485.6 52.8L489.4 54.9L493.5 56.7L497.8 58.3L502.4 59.7L507.3 60.9L512.5 62L518 62.9L523.7 63.8L529.5 64.6L535.5 65.4L541.6 66.3L547.6 67.3L553.5 68.5L559.3 69.8L564.9 71.4L570.1 73.1L574.9 75.2L579.4 77.4L583.3 80L586.7 82.8L589.6 85.8L592 89L593.8 92.5L595.1 96L596 99.7L596.4 103.5L596.5 107.4L596.3 111.3L596 115.1L595.5 118.9L595 122.6L594.6 126.3L594.4 129.8L594.4 133.2L594.7 136.5L595.4 139.7L596.4 142.8L598 145.7L599.9 148.6L602.3 151.4L605.2 154.2L608.4 156.9L611.9 159.7L615.7 162.4L619.7 165.2L623.7 168.1L627.7 171L631.7 174L635.4 177.1L638.8 180.3L641.8 183.6L644.4 186.9L646.4 190.3L647.8 193.8L648.6 197.3Z",
+          "specialProps": {
+            "viewBox": "0 0 648.7 401.5"
+          }
+        },
+        {
+          "id": "hw4_track_shape_line",
+          "type": "shape",
+          "name": "Badge inner line",
+          "position": {
+            "x": 27.6,
+            "y": 715.7
+          },
+          "size": {
+            "width": 648.7,
+            "height": 401.5
+          },
+          "rotation": -8,
+          "scale": 1,
+          "opacity": 0.55,
+          "groupId": "hw4_track",
+          "groupName": "Badge: schoolwork",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4,
+          "customPath": "M621.1 200.8L620.6 204L619.6 207.1L617.9 210.3L615.8 213.4L613.2 216.4L610.2 219.4L607 222.2L603.5 225L599.9 227.8L596.2 230.4L592.6 233L589.1 235.6L585.9 238.1L582.9 240.7L580.3 243.2L578 245.8L576.1 248.4L574.7 251.1L573.7 253.9L573 256.8L572.7 259.8L572.7 262.9L572.9 266.1L573.3 269.4L573.8 272.8L574.3 276.2L574.8 279.7L575.1 283.3L575.1 286.8L574.9 290.3L574.3 293.7L573.3 297L571.8 300.2L569.8 303.3L567.4 306.1L564.4 308.7L561 311.1L557.1 313.3L552.8 315.3L548.2 317L543.2 318.5L538 319.8L532.6 321L527.1 322L521.6 322.8L516.1 323.7L510.7 324.5L505.5 325.3L500.4 326.1L495.6 327.1L491.1 328.2L486.8 329.5L482.8 330.9L479.1 332.6L475.6 334.4L472.3 336.5L469.2 338.8L466.3 341.3L463.4 344L460.6 346.8L457.8 349.8L454.9 352.8L452 355.8L448.8 358.7L445.5 361.6L442 364.3L438.3 366.9L434.3 369.2L430.1 371.3L425.6 373L421 374.4L416.1 375.5L411 376.2L405.8 376.5L400.4 376.5L395 376.2L389.6 375.6L384.1 374.8L378.7 373.8L373.3 372.6L368 371.3L362.8 370L357.7 368.6L352.7 367.4L347.8 366.3L342.9 365.3L338.2 364.5L333.6 364L329 363.7L324.4 363.7L319.8 363.9L315.1 364.4L310.4 365.2L305.7 366.1L300.8 367.3L295.9 368.5L290.8 369.9L285.7 371.2L280.4 372.6L275.1 373.8L269.7 375L264.2 375.9L258.8 376.6L253.4 377L248 377.2L242.7 376.9L237.6 376.4L232.7 375.5L227.9 374.2L223.3 372.6L219 370.6L214.9 368.4L211.1 366L207.4 363.3L204 360.5L200.8 357.6L197.7 354.6L194.8 351.6L191.9 348.7L189 345.9L186.1 343.2L183.2 340.6L180.1 338.3L176.8 336.2L173.3 334.3L169.6 332.6L165.7 331.1L161.5 329.8L157 328.7L152.2 327.8L147.2 326.9L142 326.1L136.6 325.4L131.2 324.6L125.6 323.8L120.1 322.8L114.7 321.8L109.4 320.6L104.3 319.2L99.5 317.5L95.1 315.7L91 313.6L87.4 311.3L84.3 308.7L81.6 306L79.5 303L77.8 299.9L76.6 296.6L75.8 293.2L75.4 289.7L75.3 286.2L75.5 282.7L75.8 279.1L76.3 275.7L76.7 272.2L77.1 268.9L77.3 265.7L77.3 262.5L77 259.5L76.4 256.6L75.4 253.8L74 251.1L72.2 248.5L70 245.9L67.4 243.4L64.5 240.9L61.3 238.4L57.8 235.8L54.2 233.3L50.5 230.7L46.8 228L43.2 225.2L39.8 222.4L36.7 219.5L33.9 216.5L31.6 213.4L29.7 210.3L28.4 207.2L27.7 204L27.6 200.8L28.1 197.6L29.2 194.4L30.8 191.2L32.9 188.2L35.5 185.1L38.5 182.2L41.8 179.3L45.2 176.5L48.9 173.8L52.5 171.1L56.1 168.5L59.6 165.9L62.8 163.4L65.8 160.9L68.4 158.3L70.7 155.7L72.6 153.1L74 150.4L75.1 147.6L75.7 144.7L76 141.8L76 138.7L75.8 135.5L75.4 132.2L74.9 128.8L74.4 125.3L73.9 121.8L73.7 118.3L73.6 114.7L73.8 111.2L74.4 107.8L75.4 104.5L76.9 101.3L78.9 98.3L81.3 95.4L84.3 92.8L87.7 90.4L91.6 88.2L95.9 86.3L100.6 84.5L105.5 83L110.7 81.7L116.1 80.6L121.6 79.6L127.1 78.7L132.6 77.9L138 77.1L143.2 76.3L148.3 75.4L153.1 74.4L157.6 73.3L161.9 72.1L165.9 70.6L169.6 69L173.1 67.1L176.4 65L179.5 62.7L182.4 60.2L185.3 57.5L188.1 54.7L190.9 51.8L193.8 48.8L196.8 45.8L199.9 42.8L203.2 39.9L206.7 37.2L210.4 34.6L214.4 32.3L218.6 30.3L223.1 28.5L227.8 27.1L232.7 26.1L237.7 25.4L242.9 25L248.3 25L253.7 25.3L259.1 25.9L264.6 26.7L270 27.8L275.4 29L280.7 30.2L285.9 31.6L291.1 32.9L296.1 34.1L301 35.3L305.8 36.2L310.5 37L315.2 37.5L319.8 37.8L324.4 37.8L329 37.6L333.6 37.1L338.3 36.3L343 35.4L347.9 34.3L352.8 33L357.9 31.7L363.1 30.3L368.3 28.9L373.7 27.7L379.1 26.6L384.5 25.6L390 24.9L395.4 24.5L400.7 24.4L406 24.6L411.1 25.2L416.1 26.1L420.8 27.3L425.4 29L429.7 30.9L433.8 33.1L437.7 35.6L441.3 38.2L444.7 41L447.9 44L451 46.9L454 49.9L456.8 52.8L459.7 55.7L462.6 58.4L465.6 60.9L468.7 63.2L471.9 65.4L475.4 67.3L479.1 69L483 70.4L487.3 71.7L491.8 72.8L496.5 73.8L501.5 74.6L506.7 75.4L512.1 76.2L517.6 76.9L523.1 77.8L528.6 78.7L534.1 79.7L539.3 81L544.4 82.4L549.2 84L553.6 85.8L557.7 87.9L561.3 90.2L564.4 92.8L567.1 95.6L569.2 98.5L570.9 101.7L572.1 104.9L572.9 108.3L573.3 111.8L573.4 115.3L573.2 118.9L572.9 122.4L572.5 125.9L572 129.3L571.6 132.6L571.4 135.9L571.4 139L571.7 142L572.3 144.9L573.3 147.7L574.7 150.4L576.5 153.1L578.7 155.6L581.3 158.2L584.2 160.7L587.5 163.2L590.9 165.7L594.6 168.3L598.3 170.9L602 173.6L605.5 176.3L608.9 179.1L612.1 182L614.8 185L617.2 188.1L619 191.2L620.3 194.4L621 197.6Z",
+          "specialProps": {
+            "viewBox": "0 0 648.7 401.5",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_track_text",
+          "type": "text",
+          "name": "Badge",
+          "position": {
+            "x": 94.2,
+            "y": 803
+          },
+          "size": {
+            "width": 519,
+            "height": 202
+          },
+          "rotation": -8,
+          "scale": 1,
+          "groupId": "hw4_track",
+          "groupName": "Badge: schoolwork",
+          "content": "Track\nSchoolwork",
+          "fontSize": 22.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1.0263,
+          "letterSpacing": 0.86
+        },
+        {
+          "id": "hw4_measure_shape",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": 458.1,
+            "y": 958.8
+          },
+          "size": {
+            "width": 800.3,
+            "height": 800.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_measure",
+          "groupName": "Badge: progress",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#F2B51C",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M779.2 400.2L775.5 406.7L771.9 413.1L768.3 419.5L765 425.7L761.9 431.8L759.3 437.9L757.1 444L755.4 450.1L754.2 456.2L753.5 462.5L753.3 468.8L753.6 475.3L754.3 481.9L755.4 488.7L756.7 495.7L758.1 502.8L759.7 510.1L761.1 517.5L762.5 524.9L763.5 532.4L764.2 539.9L764.5 547.3L764.2 554.7L763.3 561.8L761.8 568.8L759.6 575.5L756.7 581.8L753.2 587.9L749 593.5L744.2 598.8L738.8 603.7L733 608.2L726.8 612.3L720.3 616.1L713.6 619.7L706.8 623L700 626.1L693.2 629.1L686.7 632.2L680.3 635.2L674.2 638.4L668.5 641.8L663.2 645.4L658.2 649.3L653.6 653.6L649.4 658.3L645.5 663.3L642 668.7L638.6 674.5L635.5 680.6L632.4 687L629.4 693.6L626.4 700.4L623.3 707.2L619.9 714L616.4 720.7L612.5 727.2L608.4 733.4L603.8 739.1L598.9 744.4L593.6 749.1L587.9 753.2L581.8 756.7L575.4 759.5L568.7 761.6L561.7 763.1L554.5 763.9L547.2 764.1L539.7 763.8L532.2 763.1L524.7 762L517.3 760.7L509.9 759.2L502.7 757.7L495.6 756.2L488.6 755L481.9 754L475.2 753.4L468.8 753.2L462.5 753.4L456.2 754.2L450.1 755.5L444 757.3L437.9 759.5L431.8 762.3L425.7 765.4L419.5 768.7L413.2 772.3L406.7 776L400.2 779.7L393.5 783.3L386.7 786.6L379.8 789.6L372.8 792.1L365.7 794.1L358.6 795.5L351.5 796.2L344.5 796.2L337.6 795.4L330.7 793.9L324.1 791.6L317.6 788.7L311.3 785.1L305.2 781L299.3 776.4L293.7 771.4L288.3 766.1L283 760.7L277.9 755.1L273 749.7L268.1 744.3L263.2 739.2L258.3 734.4L253.3 730L248.2 726.1L242.9 722.6L237.4 719.5L231.7 717L225.7 714.8L219.5 713.1L213 711.7L206.2 710.6L199.1 709.7L191.9 708.9L184.5 708.1L177.1 707.2L169.6 706.2L162.1 704.9L154.8 703.2L147.6 701.1L140.7 698.6L134.2 695.6L128.1 692L122.4 687.8L117.2 683.1L112.6 677.9L108.5 672.2L105 666L102 659.4L99.5 652.5L97.5 645.3L95.8 637.9L94.5 630.5L93.5 623L92.6 615.5L91.8 608.1L91 600.9L90 593.9L88.9 587.2L87.4 580.7L85.6 574.5L83.4 568.6L80.8 562.9L77.7 557.4L74.1 552.2L70 547.1L65.6 542.2L60.7 537.3L55.6 532.4L50.2 527.5L44.7 522.6L39.2 517.5L33.7 512.2L28.5 506.7L23.5 501.1L18.9 495.2L14.9 489.1L11.4 482.8L8.5 476.3L6.3 469.6L4.9 462.8L4.3 455.8L4.3 448.8L5.1 441.7L6.6 434.6L8.6 427.5L11.2 420.5L14.2 413.6L17.6 406.8L21.1 400.2L24.8 393.6L28.5 387.2L32 380.9L35.4 374.7L38.4 368.5L41 362.4L43.2 356.3L44.9 350.2L46.1 344.1L46.8 337.9L47 331.5L46.7 325L46 318.4L44.9 311.6L43.6 304.6L42.2 297.5L40.7 290.2L39.2 282.9L37.9 275.4L36.8 267.9L36.1 260.4L35.9 253L36.2 245.6L37 238.5L38.6 231.5L40.7 224.9L43.6 218.5L47.2 212.5L51.4 206.8L56.1 201.5L61.5 196.7L67.3 192.2L73.5 188L80 184.2L86.7 180.7L93.5 177.4L100.3 174.2L107.1 171.2L113.7 168.2L120 165.1L126.1 161.9L131.8 158.5L137.2 154.9L142.1 151L146.7 146.7L150.9 142.1L154.8 137L158.4 131.6L161.7 125.8L164.8 119.7L167.9 113.3L170.9 106.7L173.9 99.9L177.1 93.1L180.4 86.3L183.9 79.6L187.8 73.1L192 67L196.5 61.2L201.4 55.9L206.7 51.2L212.4 47.1L218.5 43.6L224.9 40.8L231.6 38.7L238.6 37.3L245.8 36.5L253.1 36.2L260.6 36.5L268.1 37.3L275.6 38.3L283 39.7L290.4 41.1L297.6 42.6L304.7 44.1L311.7 45.3L318.5 46.3L325.1 46.9L331.5 47.2L337.9 46.9L344.1 46.1L350.2 44.9L356.3 43.1L362.4 40.8L368.5 38.1L374.6 35L380.8 31.6L387.2 28L393.6 24.3L400.2 20.6L406.8 17L413.7 13.7L420.6 10.7L427.6 8.2L434.6 6.2L441.7 4.8L448.8 4.1L455.8 4.2L462.8 4.9L469.6 6.4L476.3 8.7L482.8 11.6L489 15.2L495.1 19.3L501 23.9L506.6 28.9L512 34.2L517.3 39.7L522.4 45.2L527.4 50.7L532.3 56L537.2 61.1L542.1 65.9L547 70.3L552.1 74.2L557.4 77.8L562.9 80.8L568.6 83.4L574.6 85.5L580.8 87.2L587.4 88.6L594.2 89.7L601.2 90.6L608.4 91.4L615.8 92.2L623.3 93.1L630.8 94.1L638.2 95.5L645.6 97.1L652.7 99.2L659.6 101.7L666.1 104.8L672.3 108.4L677.9 112.5L683.1 117.2L687.8 122.4L691.8 128.2L695.4 134.4L698.4 140.9L700.8 147.9L702.9 155L704.5 162.4L705.8 169.9L706.8 177.4L707.7 184.8L708.5 192.2L709.3 199.4L710.3 206.4L711.4 213.1L712.9 219.6L714.7 225.8L716.9 231.8L719.5 237.4L722.7 242.9L726.2 248.1L730.3 253.2L734.8 258.1L739.6 263L744.7 267.9L750.1 272.8L755.6 277.8L761.1 282.9L766.6 288.1L771.9 293.6L776.8 299.2L781.4 305.1L785.5 311.2L789 317.5L791.8 324L794 330.7L795.4 337.6L796.1 344.5L796 351.6L795.2 358.6L793.8 365.7L791.7 372.8L789.1 379.8L786.1 386.7L782.8 393.5Z",
+          "specialProps": {
+            "viewBox": "0 0 800.3 800.3"
+          }
+        },
+        {
+          "id": "hw4_measure_shape_line",
+          "type": "shape",
+          "name": "Badge inner line",
+          "position": {
+            "x": 458.1,
+            "y": 958.8
+          },
+          "size": {
+            "width": 800.3,
+            "height": 800.3
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.6,
+          "groupId": "hw4_measure",
+          "groupName": "Badge: progress",
+          "spanArtboards": true,
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4,
+          "customPath": "M731.8 400.2L728.6 405.9L725.4 411.5L722.3 417L719.4 422.5L716.7 427.9L714.4 433.2L712.5 438.5L711 443.8L709.9 449.2L709.3 454.7L709.2 460.2L709.4 465.9L710.1 471.7L711 477.7L712.1 483.7L713.4 490L714.7 496.3L716 502.8L717.2 509.3L718.1 515.9L718.7 522.4L718.9 528.9L718.7 535.4L717.9 541.6L716.6 547.7L714.7 553.5L712.1 559.1L709 564.4L705.4 569.3L701.2 574L696.5 578.2L691.4 582.2L686 585.8L680.3 589.1L674.4 592.2L668.5 595.1L662.5 597.9L656.6 600.5L650.8 603.2L645.3 605.8L640 608.6L635 611.6L630.3 614.8L625.9 618.2L621.9 621.9L618.3 626L614.9 630.4L611.7 635.1L608.8 640.2L606.1 645.5L603.4 651.1L600.8 656.9L598.1 662.9L595.4 668.8L592.5 674.8L589.4 680.7L586 686.3L582.3 691.7L578.4 696.8L574.1 701.4L569.4 705.5L564.4 709.1L559.1 712.1L553.5 714.6L547.6 716.4L541.5 717.7L535.2 718.4L528.8 718.6L522.3 718.3L515.7 717.7L509.2 716.8L502.7 715.6L496.2 714.3L489.9 713L483.6 711.7L477.6 710.6L471.6 709.8L465.9 709.2L460.2 709L454.7 709.3L449.2 709.9L443.9 711.1L438.5 712.6L433.2 714.6L427.9 717L422.5 719.7L417.1 722.7L411.5 725.8L405.9 729.1L400.2 732.3L394.3 735.4L388.4 738.3L382.3 740.9L376.2 743.1L370 744.9L363.8 746.1L357.6 746.7L351.5 746.7L345.4 746L339.4 744.7L333.6 742.7L327.9 740.1L322.4 737L317.1 733.4L312 729.4L307 725L302.3 720.4L297.7 715.6L293.2 710.8L288.9 706L284.6 701.3L280.3 696.8L276 692.7L271.6 688.8L267.2 685.3L262.6 682.3L257.8 679.6L252.8 677.4L247.5 675.5L242.1 674L236.4 672.8L230.4 671.8L224.3 671L217.9 670.3L211.5 669.6L205 668.8L198.4 667.9L191.9 666.8L185.4 665.3L179.2 663.5L173.2 661.3L167.4 658.6L162.1 655.5L157.1 651.9L152.6 647.7L148.5 643.2L144.9 638.2L141.9 632.7L139.2 627L137.1 620.9L135.3 614.6L133.9 608.2L132.8 601.7L131.8 595.1L131.1 588.6L130.4 582.1L129.6 575.8L128.8 569.7L127.8 563.8L126.5 558.1L125 552.7L123 547.5L120.7 542.5L118 537.8L114.8 533.2L111.3 528.8L107.4 524.4L103.2 520.2L98.7 515.9L94 511.6L89.1 507.3L84.3 502.8L79.5 498.2L74.9 493.4L70.6 488.5L66.6 483.3L63 478L60 472.5L57.5 466.8L55.6 460.9L54.3 454.9L53.7 448.8L53.8 442.7L54.5 436.5L55.8 430.3L57.6 424.1L59.8 418L62.4 412L65.4 406L68.5 400.2L71.7 394.4L74.9 388.8L78 383.3L81 377.8L83.6 372.5L85.9 367.1L87.8 361.8L89.3 356.5L90.4 351.1L91 345.6L91.1 340.1L90.9 334.4L90.3 328.6L89.3 322.7L88.2 316.6L86.9 310.3L85.6 304L84.3 297.5L83.1 291L82.2 284.4L81.6 277.9L81.4 271.4L81.7 265L82.4 258.7L83.8 252.6L85.7 246.8L88.2 241.2L91.3 235.9L95 231L99.1 226.4L103.8 222.1L108.9 218.2L114.3 214.5L120 211.2L125.9 208.1L131.8 205.2L137.8 202.5L143.7 199.8L149.5 197.2L155 194.5L160.3 191.7L165.4 188.7L170 185.6L174.4 182.1L178.4 178.4L182.1 174.3L185.5 169.9L188.6 165.2L191.5 160.1L194.3 154.8L196.9 149.2L199.5 143.4L202.2 137.5L205 131.5L207.9 125.5L211 119.7L214.3 114L218 108.6L222 103.6L226.3 99L230.9 94.8L235.9 91.2L241.2 88.2L246.8 85.7L252.7 83.9L258.8 82.6L265.1 81.9L271.5 81.7L278 82L284.6 82.6L291.2 83.6L297.7 84.7L304.1 86L310.5 87.3L316.7 88.6L322.8 89.7L328.7 90.5L334.5 91.1L340.1 91.3L345.7 91.1L351.1 90.4L356.5 89.3L361.8 87.7L367.1 85.7L372.4 83.3L377.8 80.6L383.3 77.6L388.8 74.5L394.4 71.3L400.2 68L406 64.9L412 62L418 59.4L424.1 57.2L430.3 55.5L436.5 54.3L442.7 53.6L448.9 53.7L454.9 54.3L460.9 55.7L466.7 57.6L472.4 60.2L477.9 63.3L483.2 66.9L488.4 71L493.3 75.3L498.1 80L502.7 84.7L507.1 89.6L511.5 94.4L515.8 99L520 103.5L524.3 107.7L528.7 111.5L533.1 115L537.8 118.1L542.5 120.7L547.6 123L552.8 124.8L558.3 126.3L564 127.5L569.9 128.5L576.1 129.3L582.4 130L588.8 130.7L595.4 131.5L601.9 132.4L608.5 133.5L614.9 135L621.1 136.8L627.2 139L632.9 141.7L638.3 144.8L643.2 148.5L647.7 152.6L651.8 157.2L655.4 162.2L658.5 167.6L661.1 173.3L663.3 179.4L665 185.7L666.4 192.1L667.6 198.7L668.5 205.2L669.2 211.7L670 218.2L670.7 224.5L671.5 230.6L672.5 236.5L673.8 242.2L675.4 247.6L677.3 252.8L679.6 257.8L682.3 262.5L685.5 267.1L689 271.6L692.9 275.9L697.2 280.2L701.7 284.4L706.4 288.7L711.2 293.1L716 297.5L720.8 302.1L725.4 306.9L729.7 311.8L733.7 317L737.3 322.3L740.4 327.8L742.9 333.5L744.7 339.4L746 345.4L746.6 351.5L746.5 357.6L745.8 363.8L744.6 370L742.8 376.2L740.5 382.3L737.9 388.4L734.9 394.3Z",
+          "specialProps": {
+            "viewBox": "0 0 800.3 800.3",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_measure_text",
+          "type": "text",
+          "name": "Badge",
+          "position": {
+            "x": 573.7,
+            "y": 1214
+          },
+          "size": {
+            "width": 561,
+            "height": 300
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "hw4_measure",
+          "groupName": "Badge: progress",
+          "content": "Measure\nProgress",
+          "fontSize": 31.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1.1132,
+          "letterSpacing": 1.18
+        },
+        {
+          "id": "hw4_pill",
+          "type": "shape",
+          "name": "Pill",
+          "position": {
+            "x": 145,
+            "y": 1423
+          },
+          "size": {
+            "width": 275,
+            "height": 98
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 6,
+            "blur": 18,
+            "color": "rgba(20,30,60,0.12)"
+          },
+          "groupId": "hw4_pill",
+          "groupName": "Pill",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 49
+        },
+        {
+          "id": "hw4_face",
+          "type": "shape",
+          "name": "Face",
+          "position": {
+            "x": 161,
+            "y": 1441
+          },
+          "size": {
+            "width": 62,
+            "height": 62
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_pill",
+          "groupName": "Pill",
+          "shapeType": "circle",
+          "fillColor": "#F6C33D",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw4_smile",
+          "type": "shape",
+          "name": "Face smile",
+          "position": {
+            "x": 175,
+            "y": 1458.1
+          },
+          "size": {
+            "width": 34.1,
+            "height": 27.9
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_pill",
+          "groupName": "Pill",
+          "shapeType": "custom-svg",
+          "fillColor": "#6B3E08",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4.03,
+          "customPath": "M32 26 L30 42 M66 24 L64 40 M20 56 Q50 84 80 54",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 8
+          }
+        },
+        {
+          "id": "hw4_text",
+          "type": "text",
+          "name": "Pill text",
+          "position": {
+            "x": 226,
+            "y": 1451
+          },
+          "size": {
+            "width": 181,
+            "height": 47
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_pill",
+          "groupName": "Pill",
+          "content": "Give it a go!",
+          "fontSize": 9.3,
+          "color": "#2A2D33",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 1
+        },
+        {
+          "id": "hw4_laurel_l",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 37,
+            "y": 1525
+          },
+          "size": {
+            "width": 75,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "hw4_count",
+          "groupName": "Lesson count",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M124.8 52.7L127 61.7L128.5 70.7L129.1 79.4L128.9 87.6L127.9 95.3L126.1 102L123.6 107.8L120.4 112.4L116.6 115.7L112.3 117.7L107.6 118.3L102.6 117.5L97.4 115.3L92.2 111.7L87.1 107L82.2 101L77.7 94.1L73.6 86.4L70.1 78L67.2 69.3L65 60.3L63.5 51.3L62.9 42.6L63.1 34.4L64.1 26.7L65.9 20L68.4 14.2L71.6 9.6L75.4 6.3L79.7 4.3L84.4 3.7L89.4 4.5L94.6 6.7L99.8 10.3L104.9 15L109.8 21L114.3 27.9L118.4 35.6L121.9 44ZM66.1 114.5L72.6 121.1L78.5 128L83.6 135L87.8 142.1L91 149L93.1 155.5L94.1 161.6L93.9 166.9L92.6 171.5L90.1 175.2L86.6 177.9L82.1 179.6L76.8 180.1L70.7 179.6L64 177.9L56.9 175.2L49.6 171.5L42.2 166.9L34.9 161.5L27.9 155.5L21.4 148.9L15.5 142L10.4 135L6.2 127.9L3 121L0.9 114.5L-0.1 108.4L0.1 103.1L1.4 98.5L3.9 94.8L7.4 92.1L11.9 90.4L17.2 89.9L23.3 90.4L30 92.1L37.1 94.8L44.4 98.5L51.8 103.1L59.1 108.5ZM114.3 205L121.5 211.5L128 218.5L133.7 225.6L138.5 232.8L142.2 239.9L144.8 246.7L146.1 253.1L146.1 258.8L144.9 263.8L142.5 267.9L138.9 271L134.2 273L128.6 273.9L122.1 273.7L114.9 272.4L107.3 270L99.4 266.6L91.3 262.2L83.4 256.9L75.7 251L68.5 244.5L62 237.5L56.3 230.4L51.5 223.2L47.8 216.1L45.2 209.3L43.9 202.9L43.9 197.2L45.1 192.2L47.5 188.1L51.1 185L55.8 183L61.4 182.1L67.9 182.3L75.1 183.6L82.7 186L90.6 189.4L98.7 193.8L106.6 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw4_laurel_r",
+          "type": "shape",
+          "name": "Laurel",
+          "position": {
+            "x": 450,
+            "y": 1525
+          },
+          "size": {
+            "width": 75,
+            "height": 150
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.32,
+          "groupId": "hw4_count",
+          "groupName": "Lesson count",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M25.2 52.7L23 61.7L21.5 70.7L20.9 79.4L21.1 87.6L22.1 95.3L23.9 102L26.4 107.8L29.6 112.4L33.4 115.7L37.7 117.7L42.4 118.3L47.4 117.5L52.6 115.3L57.8 111.7L62.9 107L67.8 101L72.3 94.1L76.4 86.4L79.9 78L82.8 69.3L85 60.3L86.5 51.3L87.1 42.6L86.9 34.4L85.9 26.7L84.1 20L81.6 14.2L78.4 9.6L74.6 6.3L70.3 4.3L65.6 3.7L60.6 4.5L55.4 6.7L50.2 10.3L45.1 15L40.2 21L35.7 27.9L31.6 35.6L28.1 44ZM83.9 114.5L77.4 121.1L71.5 128L66.4 135L62.2 142.1L59 149L56.9 155.5L55.9 161.6L56.1 166.9L57.4 171.5L59.9 175.2L63.4 177.9L67.9 179.6L73.2 180.1L79.3 179.6L86 177.9L93.1 175.2L100.4 171.5L107.8 166.9L115.1 161.5L122.1 155.5L128.6 148.9L134.5 142L139.6 135L143.8 127.9L147 121L149.1 114.5L150.1 108.4L149.9 103.1L148.6 98.5L146.1 94.8L142.6 92.1L138.1 90.4L132.8 89.9L126.7 90.4L120 92.1L112.9 94.8L105.6 98.5L98.2 103.1L90.9 108.5ZM35.7 205L28.5 211.5L22 218.5L16.3 225.6L11.5 232.8L7.8 239.9L5.2 246.7L3.9 253.1L3.9 258.8L5.1 263.8L7.5 267.9L11.1 271L15.8 273L21.4 273.9L27.9 273.7L35.1 272.4L42.7 270L50.6 266.6L58.7 262.2L66.6 256.9L74.3 251L81.5 244.5L88 237.5L93.7 230.4L98.5 223.2L102.2 216.1L104.8 209.3L106.1 202.9L106.1 197.2L104.9 192.2L102.5 188.1L98.9 185L94.2 183L88.6 182.1L82.1 182.3L74.9 183.6L67.3 186L59.4 189.4L51.3 193.8L43.4 199.1Z",
+          "specialProps": {
+            "viewBox": "0 0 150 280"
+          }
+        },
+        {
+          "id": "hw4_count_num",
+          "type": "text",
+          "name": "Lesson count (sample)",
+          "position": {
+            "x": 67,
+            "y": 1488
+          },
+          "size": {
+            "width": 421,
+            "height": 225
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_count",
+          "groupName": "Lesson count",
+          "content": "2m+",
+          "fontSize": 45,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 0.01
+        },
+        {
+          "id": "hw4_brain_shape",
+          "type": "shape",
+          "name": "Badge",
+          "position": {
+            "x": -61.8,
+            "y": 1722.9
+          },
+          "size": {
+            "width": 1064.4,
+            "height": 1064.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw4_brain",
+          "groupName": "Badge: brain workouts",
+          "shapeType": "custom-svg",
+          "fillColor": "#DF2A14",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "customPath": "M1037.8 532.2L1033.1 541L1028.5 549.5L1024 558L1019.8 566.3L1015.9 574.5L1012.5 582.7L1009.7 590.8L1007.5 599L1005.9 607.2L1005 615.6L1004.7 624L1004.9 632.7L1005.7 641.5L1006.9 650.6L1008.4 659.8L1010.2 669.3L1011.9 678.9L1013.7 688.6L1015.2 698.5L1016.3 708.4L1017 718.3L1017.2 728.1L1016.6 737.8L1015.3 747.3L1013.2 756.5L1010.2 765.4L1006.4 773.8L1001.7 781.8L996.2 789.4L989.9 796.5L982.9 803L975.4 809.1L967.3 814.7L958.8 820L950.1 824.8L941.2 829.4L932.3 833.7L923.5 837.9L914.9 842.1L906.6 846.4L898.6 850.7L891.1 855.4L884 860.3L877.4 865.6L871.3 871.3L865.7 877.5L860.4 884.2L855.6 891.4L851 899L846.7 907L842.5 915.4L838.3 924L834.1 932.8L829.8 941.8L825.2 950.6L820.3 959.3L815.1 967.8L809.4 975.8L803.3 983.3L796.6 990.2L789.5 996.4L781.9 1001.8L773.8 1006.4L765.3 1010.1L756.4 1013L747.2 1015L737.7 1016.2L728 1016.7L718.1 1016.5L708.2 1015.8L698.3 1014.6L688.4 1013L678.7 1011.3L669.1 1009.6L659.7 1007.9L650.4 1006.4L641.4 1005.3L632.6 1004.6L624 1004.4L615.5 1004.9L607.2 1005.9L599 1007.6L590.9 1009.9L582.7 1012.8L574.6 1016.3L566.3 1020.3L558 1024.6L549.6 1029.1L541 1033.8L532.2 1038.4L523.3 1042.9L514.2 1047.1L505 1050.8L495.7 1054L486.3 1056.5L476.9 1058.2L467.5 1059L458.2 1058.9L449 1057.9L439.9 1055.9L431 1053L422.3 1049.2L413.9 1044.6L405.8 1039.2L397.9 1033.3L390.4 1026.9L383.1 1020.1L376 1013L369.1 1005.9L362.4 998.9L355.7 992L349.1 985.4L342.5 979.1L335.8 973.4L328.9 968.2L321.8 963.6L314.5 959.5L306.8 956.1L298.9 953.2L290.6 950.7L281.9 948.8L272.9 947.1L263.7 945.7L254.2 944.4L244.5 943.1L234.7 941.8L224.8 940.1L215 938.2L205.4 935.8L196 932.9L186.9 929.4L178.3 925.2L170.2 920.4L162.7 914.8L155.9 908.5L149.7 901.6L144.2 894L139.4 885.9L135.3 877.2L131.9 868.1L129 858.7L126.7 849L124.8 839.2L123.2 829.4L121.8 819.6L120.5 809.9L119.2 800.4L117.7 791.2L116 782.3L114 773.7L111.5 765.4L108.4 757.5L104.9 749.9L100.7 742.6L96 735.6L90.7 728.8L84.9 722.1L78.6 715.5L71.9 708.9L65 702.3L57.9 695.5L50.8 688.6L43.7 681.5L37 674.2L30.6 666.6L24.7 658.7L19.4 650.6L14.9 642.2L11.2 633.5L8.4 624.6L6.6 615.5L5.6 606.2L5.7 596.9L6.6 587.5L8.4 578L10.9 568.7L14.1 559.4L17.9 550.2L22.1 541.1L26.6 532.2L31.3 523.5L35.9 514.9L40.4 506.4L44.7 498.1L48.5 489.9L51.9 481.7L54.7 473.6L56.9 465.4L58.5 457.2L59.4 448.8L59.8 440.4L59.5 431.7L58.7 422.9L57.5 413.8L56 404.6L54.3 395.2L52.5 385.5L50.8 375.8L49.2 365.9L48.1 356L47.4 346.1L47.2 336.3L47.8 326.6L49.1 317.1L51.2 307.9L54.2 299.1L58 290.6L62.7 282.6L68.2 275L74.5 267.9L81.5 261.4L89.1 255.3L97.1 249.7L105.6 244.5L114.3 239.6L123.2 235L132.1 230.7L140.9 226.5L149.5 222.3L157.8 218L165.8 213.7L173.3 209L180.4 204.1L187 198.8L193.1 193.1L198.7 186.9L204 180.2L208.8 173.1L213.4 165.4L217.7 157.4L221.9 149.1L226.1 140.4L230.3 131.6L234.7 122.7L239.2 113.8L244.1 105.1L249.4 96.7L255 88.6L261.2 81.1L267.8 74.2L274.9 68L282.5 62.6L290.6 58L299.1 54.3L308 51.4L317.2 49.4L326.7 48.2L336.5 47.7L346.3 47.9L356.2 48.6L366.1 49.9L376 51.4L385.7 53.1L395.3 54.8L404.7 56.5L414 58L423 59.1L431.8 59.8L440.4 60L448.9 59.6L457.2 58.5L465.4 56.8L473.6 54.5L481.7 51.6L489.9 48.1L498.1 44.2L506.4 39.9L514.9 35.3L523.5 30.6L532.2 26L541.1 21.5L550.2 17.3L559.4 13.6L568.7 10.4L578.1 7.9L587.5 6.3L596.9 5.4L606.2 5.5L615.5 6.6L624.5 8.5L633.4 11.4L642.1 15.2L650.5 19.8L658.6 25.2L666.5 31.1L674 37.6L681.4 44.4L688.4 51.4L695.3 58.5L702.1 65.6L708.7 72.5L715.3 79.1L721.9 85.3L728.6 91L735.5 96.2L742.6 100.8L749.9 104.9L757.6 108.3L765.5 111.3L773.8 113.7L782.5 115.7L791.5 117.3L800.7 118.7L810.2 120L819.9 121.3L829.8 122.7L839.6 124.3L849.4 126.2L859 128.6L868.4 131.5L877.5 135L886.1 139.2L894.2 144.1L901.7 149.6L908.5 155.9L914.7 162.8L920.2 170.4L925 178.6L929.1 187.2L932.5 196.3L935.4 205.7L937.7 215.4L939.6 225.2L941.2 235L942.6 244.8L943.9 254.5L945.2 264L946.7 273.2L948.4 282.1L950.5 290.7L953 299L956 306.9L959.5 314.5L963.7 321.8L968.4 328.8L973.7 335.6L979.5 342.3L985.8 348.9L992.5 355.5L999.4 362.2L1006.5 368.9L1013.7 375.8L1020.7 382.9L1027.5 390.2L1033.8 397.8L1039.7 405.7L1045 413.8L1049.5 422.3L1053.2 430.9L1056 439.8L1057.9 449L1058.8 458.2L1058.8 467.6L1057.8 477L1056 486.4L1053.5 495.8L1050.3 505.1L1046.5 514.2L1042.3 523.3Z",
+          "specialProps": {
+            "viewBox": "0 0 1064.4 1064.4"
+          }
+        },
+        {
+          "id": "hw4_brain_shape_line",
+          "type": "shape",
+          "name": "Badge inner line",
+          "position": {
+            "x": -61.8,
+            "y": 1722.9
+          },
+          "size": {
+            "width": 1064.4,
+            "height": 1064.4
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 0.45,
+          "groupId": "hw4_brain",
+          "groupName": "Badge: brain workouts",
+          "shapeType": "custom-svg",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 4,
+          "customPath": "M974.6 532.2L970.5 539.9L966.5 547.4L962.5 554.8L958.8 562L955.4 569.2L952.5 576.4L950 583.5L948.1 590.7L946.7 597.9L945.9 605.1L945.6 612.6L945.8 620.1L946.5 627.9L947.6 635.8L948.9 643.9L950.4 652.1L952 660.5L953.5 669.1L954.8 677.7L955.8 686.4L956.4 695.1L956.6 703.7L956.1 712.1L954.9 720.4L953.1 728.5L950.5 736.2L947.1 743.6L943 750.6L938.2 757.3L932.7 763.4L926.6 769.2L920 774.5L912.9 779.4L905.5 784L897.9 788.2L890.1 792.2L882.3 796L874.6 799.7L867.1 803.4L859.8 807.1L852.8 810.9L846.3 815L840.1 819.3L834.3 823.9L828.9 828.9L824 834.4L819.4 840.2L815.2 846.5L811.2 853.1L807.4 860.1L803.7 867.5L800.1 875L796.4 882.8L792.6 890.6L788.6 898.3L784.3 905.9L779.7 913.3L774.7 920.3L769.4 926.9L763.6 932.9L757.3 938.4L750.7 943.1L743.6 947.1L736.2 950.4L728.4 952.9L720.3 954.7L712 955.7L703.5 956.2L694.9 956L686.2 955.3L677.5 954.3L668.9 952.9L660.4 951.4L652 949.9L643.7 948.4L635.7 947.2L627.8 946.2L620.1 945.6L612.5 945.4L605.1 945.8L597.9 946.7L590.7 948.2L583.5 950.2L576.4 952.8L569.3 955.8L562.1 959.3L554.8 963L547.4 967L539.9 971.1L532.2 975.2L524.4 979.1L516.5 982.7L508.4 986L500.3 988.8L492.1 990.9L483.8 992.4L475.6 993.1L467.4 993.1L459.4 992.2L451.4 990.4L443.6 987.9L436.1 984.6L428.7 980.5L421.6 975.9L414.7 970.7L408.1 965L401.7 959.1L395.5 952.9L389.5 946.7L383.6 940.5L377.8 934.5L372 928.7L366.2 923.3L360.3 918.3L354.3 913.7L348.1 909.7L341.7 906.1L335 903.1L328 900.5L320.8 898.4L313.2 896.7L305.4 895.2L297.2 894L288.9 892.9L280.4 891.8L271.8 890.6L263.2 889.1L254.7 887.4L246.2 885.4L238 882.8L230.1 879.7L222.6 876.1L215.5 871.8L208.9 867L202.9 861.5L197.5 855.4L192.7 848.8L188.5 841.6L185 834.1L181.9 826.1L179.4 817.9L177.4 809.4L175.7 800.8L174.3 792.2L173.1 783.7L172 775.2L170.8 766.9L169.5 758.8L168 751L166.2 743.5L164 736.3L161.4 729.4L158.3 722.7L154.7 716.3L150.5 710.2L145.9 704.2L140.8 698.4L135.3 692.6L129.5 686.8L123.4 681L117.2 675.1L110.9 669.1L104.8 662.9L98.9 656.5L93.3 649.8L88.1 642.9L83.5 635.8L79.6 628.4L76.4 620.8L73.9 613L72.3 605.1L71.5 597L71.5 588.8L72.3 580.5L73.8 572.3L76.1 564.1L78.9 556L82.2 547.9L85.9 540L89.8 532.2L93.9 524.6L97.9 517L101.9 509.7L105.6 502.4L109 495.2L111.9 488L114.4 480.9L116.3 473.8L117.7 466.6L118.5 459.3L118.8 451.9L118.6 444.3L117.9 436.6L116.8 428.6L115.5 420.6L114 412.3L112.4 403.9L110.9 395.3L109.6 386.7L108.6 378L108 369.4L107.9 360.8L108.3 352.3L109.5 344L111.3 335.9L113.9 328.2L117.3 320.8L121.4 313.8L126.2 307.2L131.7 301L137.8 295.2L144.4 289.9L151.5 285L158.9 280.4L166.6 276.2L174.3 272.2L182.1 268.4L189.8 264.7L197.3 261L204.6 257.3L211.6 253.5L218.2 249.4L224.4 245.1L230.1 240.5L235.5 235.5L240.4 230.1L245 224.2L249.3 218L253.2 211.3L257 204.3L260.7 196.9L264.4 189.4L268 181.6L271.8 173.9L275.9 166.1L280.1 158.5L284.7 151.1L289.7 144.1L295 137.5L300.8 131.5L307.1 126L313.7 121.3L320.8 117.3L328.2 114L336 111.5L344.1 109.7L352.4 108.7L360.9 108.3L369.5 108.4L378.2 109.1L386.9 110.1L395.5 111.5L404 113L412.4 114.5L420.7 116L428.7 117.3L436.6 118.2L444.3 118.9L451.9 119L459.3 118.6L466.6 117.7L473.7 116.2L480.9 114.2L488 111.7L495.1 108.6L502.3 105.2L509.6 101.4L517 97.4L524.5 93.3L532.2 89.3L540 85.3L547.9 81.7L556 78.4L564.1 75.6L572.3 73.5L580.6 72L588.8 71.3L597 71.4L605.1 72.3L613 74L620.8 76.5L628.4 79.9L635.7 83.9L642.8 88.5L649.7 93.8L656.3 99.4L662.7 105.3L668.9 111.5L674.9 117.7L680.8 123.9L686.6 129.9L692.4 135.7L698.2 141.1L704.1 146.2L710.1 150.7L716.3 154.8L722.7 158.3L729.4 161.3L736.4 163.9L743.6 166L751.2 167.7L759.1 169.2L767.2 170.4L775.5 171.5L784 172.6L792.6 173.9L801.2 175.3L809.7 177L818.2 179.1L826.4 181.6L834.3 184.7L841.8 188.3L848.9 192.6L855.5 197.4L861.5 202.9L866.9 209L871.7 215.6L875.9 222.8L879.5 230.3L882.5 238.3L885 246.5L887 255L888.7 263.6L890.1 272.2L891.3 280.8L892.4 289.2L893.6 297.5L894.9 305.6L896.4 313.4L898.2 320.9L900.4 328.1L903 335.1L906.1 341.7L909.7 348.1L913.9 354.2L918.5 360.2L923.6 366.1L929.1 371.8L935 377.6L941 383.4L947.2 389.3L953.5 395.3L959.6 401.5L965.5 407.9L971.1 414.6L976.3 421.5L980.9 428.6L984.8 436L988.1 443.6L990.5 451.4L992.2 459.4L993 467.5L992.9 475.6L992.1 483.9L990.6 492.1L988.3 500.3L985.5 508.5L982.2 516.5L978.5 524.4Z",
+          "specialProps": {
+            "viewBox": "0 0 1064.4 1064.4",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw4_brain_1",
+          "type": "text",
+          "name": "Badge",
+          "position": {
+            "x": 79.5,
+            "y": 1985.5
+          },
+          "size": {
+            "width": 752,
+            "height": 333
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "hw4_brain",
+          "groupName": "Badge: brain workouts",
+          "content": "Brain",
+          "fontSize": 66.6,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.3
+        },
+        {
+          "id": "hw4_brain_2",
+          "type": "text",
+          "name": "Badge",
+          "position": {
+            "x": 42.4,
+            "y": 2214.5
+          },
+          "size": {
+            "width": 892,
+            "height": 234
+          },
+          "rotation": -10,
+          "scale": 1,
+          "groupId": "hw4_brain",
+          "groupName": "Badge: brain workouts",
+          "content": "Workouts",
+          "fontSize": 46.8,
+          "color": "#FFFFFF",
+          "fontFamily": "Nunito",
+          "fontWeight": "900",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": 1.29
+        }
+      ],
+      "backgroundType": "gradient",
+      "backgroundGradient": {
+        "color1": "#234ED8",
+        "color2": "#1946D4",
+        "angle": 180
+      },
+      "deviceSets": {
+        "mac": {
+          "templateLayout": {
+            "hw4_icon_plus": {
+              "x": -30,
+              "y": -10,
+              "width": 220,
+              "height": 220
+            },
+            "hw4_icon_cap": {
+              "x": 2300,
+              "y": 60,
+              "width": 340,
+              "height": 360
+            },
+            "hw4_icon_phone": {
+              "x": 2380,
+              "y": 1150,
+              "width": 240,
+              "height": 420
+            },
+            "hw4_head": {
+              "x": 132.82,
+              "y": 482.58,
+              "width": 1130.45,
+              "height": 634.8
+            },
+            "hw4_track_shape": {
+              "x": 1471.68,
+              "y": 39.76,
+              "width": 518.96,
+              "height": 321.2
+            },
+            "hw4_track_shape_line": {
+              "x": 1471.68,
+              "y": 39.76,
+              "width": 518.96,
+              "height": 321.2
+            },
+            "hw4_track_text": {
+              "x": 1524.96,
+              "y": 109.6,
+              "width": 415.2,
+              "height": 161.6
+            },
+            "hw4_measure_shape": {
+              "x": 1816.08,
+              "y": 234.24,
+              "width": 640.24,
+              "height": 640.24
+            },
+            "hw4_measure_shape_line": {
+              "x": 1816.08,
+              "y": 234.24,
+              "width": 640.24,
+              "height": 640.24
+            },
+            "hw4_measure_text": {
+              "x": 1908.56,
+              "y": 438.4,
+              "width": 448.8,
+              "height": 240
+            },
+            "hw4_pill": {
+              "x": 1565.6,
+              "y": 605.6,
+              "width": 220,
+              "height": 78.4
+            },
+            "hw4_face": {
+              "x": 1578.4,
+              "y": 620,
+              "width": 49.6,
+              "height": 49.6
+            },
+            "hw4_smile": {
+              "x": 1589.6,
+              "y": 633.68,
+              "width": 27.28,
+              "height": 22.32
+            },
+            "hw4_text": {
+              "x": 1630.4,
+              "y": 628,
+              "width": 144.8,
+              "height": 37.6
+            },
+            "hw4_laurel_l": {
+              "x": 1479.2,
+              "y": 687.2,
+              "width": 60,
+              "height": 120
+            },
+            "hw4_laurel_r": {
+              "x": 1809.6,
+              "y": 687.2,
+              "width": 60,
+              "height": 120
+            },
+            "hw4_count_num": {
+              "x": 1503.2,
+              "y": 657.6,
+              "width": 336.8,
+              "height": 180
+            },
+            "hw4_brain_shape": {
+              "x": 1400.16,
+              "y": 845.52,
+              "width": 851.52,
+              "height": 851.52
+            },
+            "hw4_brain_shape_line": {
+              "x": 1400.16,
+              "y": 845.52,
+              "width": 851.52,
+              "height": 851.52
+            },
+            "hw4_brain_1": {
+              "x": 1513.2,
+              "y": 1055.6,
+              "width": 601.6,
+              "height": 266.4
+            },
+            "hw4_brain_2": {
+              "x": 1483.52,
+              "y": 1238.8,
+              "width": 713.6,
+              "height": 187.2
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "hmmwise_5",
+      "name": "Make the school year shine",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 1206,
+        "height": 2622
+      },
+      "backgroundColor": "#F6F6F3",
+      "zoom": 1,
+      "elements": [
+        {
+          "id": "hw5_icon_atom",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": -60,
+            "y": -70
+          },
+          "size": {
+            "width": 560,
+            "height": 480
+          },
+          "rotation": 0,
+          "scale": 1,
+          "opacity": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#DCDCD8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 26,
+          "customPath": "M50 50m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M50 50m-44 0a44 17 0 1 0 88 0a44 17 0 1 0 -88 0 M50 50m-22 -38a44 17 60 1 0 44 76a44 17 60 1 0 -44 -76 M50 50m22 -38a44 17 -60 1 0 -44 76a44 17 -60 1 0 44 -76",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw5_icon_calc",
+          "type": "shape",
+          "name": "Background icon",
+          "position": {
+            "x": -50,
+            "y": 720
+          },
+          "size": {
+            "width": 330,
+            "height": 590
+          },
+          "rotation": -12,
+          "scale": 1,
+          "opacity": 1,
+          "shapeType": "custom-svg",
+          "fillColor": "#DCDCD8",
+          "strokeColor": "#17171C",
+          "strokeWidth": 20,
+          "customPath": "M24 6H76Q86 6 86 16V84Q86 94 76 94H24Q14 94 14 84V16Q14 6 24 6Z M26 18H74V36H26Z M30 52h4M48 52h4M66 52h4M30 66h4M48 66h4M66 66h4M30 80h4M48 80h4M66 80h4",
+          "specialProps": {
+            "viewBox": "0 0 100 100",
+            "strokeOnly": true,
+            "baseStrokeWidth": 4
+          }
+        },
+        {
+          "id": "hw5_head_text",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 329.5,
+            "y": 157
+          },
+          "size": {
+            "width": 547,
+            "height": 237
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_head",
+          "groupName": "Headline",
+          "content": "Make the\nschool year",
+          "fontSize": 28.5,
+          "color": "#17181C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "center",
+          "lineHeight": 0.9474
+        },
+        {
+          "id": "hw5_head_big",
+          "type": "text",
+          "name": "Headline",
+          "position": {
+            "x": 206,
+            "y": 337
+          },
+          "size": {
+            "width": 785,
+            "height": 368
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_head",
+          "groupName": "Headline",
+          "content": "Shine",
+          "fontSize": 73.5,
+          "color": "#2F5BE0",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "800",
+          "textAlign": "center",
+          "lineHeight": 1,
+          "letterSpacing": -2.59
+        },
+        {
+          "id": "hw5_photo",
+          "type": "image",
+          "name": "Smiling boy with backpack",
+          "position": {
+            "x": -283,
+            "y": 707
+          },
+          "size": {
+            "width": 1422,
+            "height": 1944
+          },
+          "rotation": 0,
+          "scale": 1,
+          "imageSrc": "/elements/images/education/education-as413999806.png",
+          "objectFit": "contain"
+        },
+        {
+          "id": "hw5_card",
+          "type": "shape",
+          "name": "App card",
+          "position": {
+            "x": 120,
+            "y": 2236
+          },
+          "size": {
+            "width": 966,
+            "height": 268
+          },
+          "rotation": 0,
+          "scale": 1,
+          "shadow": {
+            "x": 0,
+            "y": 14,
+            "blur": 40,
+            "color": "rgba(30,40,70,0.18)"
+          },
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 52
+        },
+        {
+          "id": "hw5_icon",
+          "type": "shape",
+          "name": "App icon",
+          "position": {
+            "x": 150,
+            "y": 2270
+          },
+          "size": {
+            "width": 200,
+            "height": 200
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "rectangle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 48,
+          "fillGradient": {
+            "color1": "#4A78F2",
+            "color2": "#244FD6",
+            "angle": 180
+          }
+        },
+        {
+          "id": "hw5_icon_bubble",
+          "type": "shape",
+          "name": "App icon bubble",
+          "position": {
+            "x": 186,
+            "y": 2328
+          },
+          "size": {
+            "width": 128,
+            "height": 74
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "rectangle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 37
+        },
+        {
+          "id": "hw5_icon_dot_1",
+          "type": "shape",
+          "name": "App icon dot",
+          "position": {
+            "x": 203,
+            "y": 2354
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "circle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw5_icon_dot_2",
+          "type": "shape",
+          "name": "App icon dot",
+          "position": {
+            "x": 239,
+            "y": 2354
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "circle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw5_icon_dot_3",
+          "type": "shape",
+          "name": "App icon dot",
+          "position": {
+            "x": 275,
+            "y": 2354
+          },
+          "size": {
+            "width": 22,
+            "height": 22
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "circle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw5_icon_tail",
+          "type": "shape",
+          "name": "App icon bubble tail",
+          "position": {
+            "x": 276,
+            "y": 2410
+          },
+          "size": {
+            "width": 26,
+            "height": 26
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "circle",
+          "fillColor": "#FFFFFF",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0
+        },
+        {
+          "id": "hw5_app_name",
+          "type": "text",
+          "name": "App name",
+          "position": {
+            "x": 372,
+            "y": 2318
+          },
+          "size": {
+            "width": 380,
+            "height": 70
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "content": "Hmmwise",
+          "fontSize": 13.8,
+          "color": "#17181C",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "hw5_app_kind",
+          "type": "text",
+          "name": "App category",
+          "position": {
+            "x": 372,
+            "y": 2385
+          },
+          "size": {
+            "width": 380,
+            "height": 43
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "content": "Education",
+          "fontSize": 8.4,
+          "color": "#8A8E96",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "500",
+          "textAlign": "left",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "hw5_get",
+          "type": "shape",
+          "name": "Get button",
+          "position": {
+            "x": 770,
+            "y": 2320
+          },
+          "size": {
+            "width": 276,
+            "height": 100
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "shapeType": "rectangle",
+          "fillColor": "#2F5BE0",
+          "strokeColor": "#17171C",
+          "strokeWidth": 0,
+          "borderRadius": 50
+        },
+        {
+          "id": "hw5_get_text",
+          "type": "text",
+          "name": "Get button",
+          "position": {
+            "x": 855.5,
+            "y": 2337
+          },
+          "size": {
+            "width": 104,
+            "height": 66
+          },
+          "rotation": 0,
+          "scale": 1,
+          "groupId": "hw5_card",
+          "groupName": "App card",
+          "content": "Get",
+          "fontSize": 13.2,
+          "color": "#FFFFFF",
+          "fontFamily": "Inter Tight",
+          "fontWeight": "700",
+          "textAlign": "center",
+          "lineHeight": 1
+        }
+      ],
+      "deviceSets": {
+        "mac": {
+          "templateLayout": {
+            "hw5_icon_atom": {
+              "x": -60,
+              "y": -70,
+              "width": 560,
+              "height": 480
+            },
+            "hw5_icon_calc": {
+              "x": -50,
+              "y": 1080,
+              "width": 264,
+              "height": 472
+            },
+            "hw5_head_text": {
+              "x": 344.45,
+              "y": 250,
+              "width": 711.1,
+              "height": 308.1
+            },
+            "hw5_head_big": {
+              "x": 183.9,
+              "y": 484,
+              "width": 1020.5,
+              "height": 478.4
+            },
+            "hw5_photo": {
+              "x": 1331,
+              "y": 44.8,
+              "width": 1137.6,
+              "height": 1555.2
+            },
+            "hw5_card": {
+              "x": 217,
+              "y": 1082,
+              "width": 966,
+              "height": 268
+            },
+            "hw5_icon": {
+              "x": 247,
+              "y": 1116,
+              "width": 200,
+              "height": 200
+            },
+            "hw5_icon_bubble": {
+              "x": 283,
+              "y": 1174,
+              "width": 128,
+              "height": 74
+            },
+            "hw5_icon_dot_1": {
+              "x": 300,
+              "y": 1200,
+              "width": 22,
+              "height": 22
+            },
+            "hw5_icon_dot_2": {
+              "x": 336,
+              "y": 1200,
+              "width": 22,
+              "height": 22
+            },
+            "hw5_icon_dot_3": {
+              "x": 372,
+              "y": 1200,
+              "width": 22,
+              "height": 22
+            },
+            "hw5_icon_tail": {
+              "x": 373,
+              "y": 1256,
+              "width": 26,
+              "height": 26
+            },
+            "hw5_app_name": {
+              "x": 469,
+              "y": 1164,
+              "width": 380,
+              "height": 70
+            },
+            "hw5_app_kind": {
+              "x": 469,
+              "y": 1231,
+              "width": 380,
+              "height": 43
+            },
+            "hw5_get": {
+              "x": 867,
+              "y": 1166,
+              "width": 276,
+              "height": 100
+            },
+            "hw5_get_text": {
+              "x": 952.5,
+              "y": 1183,
+              "width": 104,
+              "height": 66
+            }
+          }
+        },
+        "ipad-pro-13": {
+          "layout": "scaled"
+        },
+        "ipad-11": {
+          "layout": "scaled"
+        },
+        "android": {
+          "layout": "scaled"
+        },
+        "tablet-7": {
+          "layout": "scaled"
+        },
+        "tablet-10": {
+          "layout": "scaled"
+        }
+      }
+    }
+  ]
+}
