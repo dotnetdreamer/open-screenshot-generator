@@ -707,6 +707,9 @@ export function CanvasArea({
 
     const handleWheel = (e: WheelEvent) => {
       const zoomModifier = e.ctrlKey || e.metaKey;
+      // Nothing up or down, so nothing to zoom by: a wheel tilted sideways is
+      // left to scroll the canvas sideways, the way two fingers do.
+      if (!zoomModifier && e.deltaY === 0) return;
       if (!zoomModifier && !(wheelZoomEnabled && isMouseWheel(e))) return;
       const layer = boardLayerRef.current;
       if (!layer) return;
@@ -924,6 +927,9 @@ export function CanvasArea({
       // counts the browser chrome, so a vh-sized canvas hangs its last inch
       // under the address bar and the floating tool pills go with it.
       style={{ height: "100%", overflowY: "auto" }}
+      // Sideways as well as up and down, so two fingers on a trackpad move the
+      // canvas both ways. It is the same scroll the hand tool drags.
+      scrollbars="both"
     >
       <div
         ref={contentAreaRef}

@@ -10,12 +10,18 @@ import { cn } from "@/lib/utils"
 interface CustomScrollAreaProps extends React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> {
   viewportClassName?: string;
   viewportRef?: React.Ref<HTMLDivElement>;
+  /**
+   * The ways the area scrolls. Radix lets the viewport scroll only along an
+   * axis that has a scrollbar, so 'both' adds one along the bottom, and with it
+   * sideways scrolling by trackpad, wheel and touch.
+   */
+  scrollbars?: 'vertical' | 'both';
 }
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
   CustomScrollAreaProps // Use the new props type
->(({ className, children, viewportClassName, viewportRef, ...props }, ref) => (
+>(({ className, children, viewportClassName, viewportRef, scrollbars = 'vertical', ...props }, ref) => (
   <ScrollAreaPrimitive.Root
     ref={ref}
     className={cn("relative overflow-hidden", className)}
@@ -28,6 +34,7 @@ const ScrollArea = React.forwardRef<
       {children}
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
+    {scrollbars === 'both' && <ScrollBar orientation="horizontal" />}
     <ScrollAreaPrimitive.Corner />
   </ScrollAreaPrimitive.Root>
 ))

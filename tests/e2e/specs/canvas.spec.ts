@@ -283,6 +283,56 @@ test.describe('canvas gestures', () => {
     await dragElementBy(page, app.board(0), element, 0, -100);
     expectClose((await elementPosition(element)).top - before.top, -100, 12);
   });
+
+  test('a sideways swipe on a trackpad, or a sideways wheel, scrolls the canvas sideways', async ({ app, page }) => {
+    await app.startBlankProject();
+    // Three boards in a row, zoomed in, so the canvas is wider than the window.
+    const addArtboard = boardToolbar(page, 0).getByRole('button').first();
+    await addArtboard.click();
+    await expect(app.artboards).toHaveCount(2);
+    await addArtboard.click();
+    await expect(app.artboards).toHaveCount(3);
+    for (let i = 0; i < 3; i++) await app.zoomInButton.click();
+    await expect(app.zoomResetButton).toHaveText('173%');
+
+    const viewport = canvasViewport(page);
+    await viewport.evaluate((el) => {
+      el.scrollLeft = 0;
+    });
+    const box = await viewport.boundingBox();
+    if (!box) throw new Error('The canvas viewport has no bounding box');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const start = await scrollOffset(page);
+
+    // A real wheel event, shaped the way a trackpad sends a sideways swipe:
+    // pixels, nothing vertical, no Ctrl. The browser scrolls for this one,
+    // which it never does for the constructed events above.
+    await page.mouse.wheel(300, 0);
+    await expect.poll(async () => (await scrollOffset(page)).left - start.left).toBeGreaterThan(200);
+    expect((await scrollOffset(page)).top).toBe(start.top);
+    await expect(app.zoomResetButton).toHaveText('173%');
+
+    await page.mouse.wheel(-300, 0);
+    await expect.poll(async () => (await scrollOffset(page)).left).toBeLessThan(start.left + 50);
+
+    // A mouse wheel tilted sideways, in lines the way a wheel reports it, has
+    // nothing to zoom by, so the canvas leaves it for the browser to scroll.
+    const prevented = await viewport.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const event = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.x + rect.width / 2,
+        clientY: rect.y + rect.height / 2,
+        deltaX: 3,
+        deltaMode: 1,
+      });
+      el.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(prevented, 'the canvas stopped a sideways wheel from scrolling').toBe(false);
+    await expect(app.zoomResetButton).toHaveText('173%');
+  });
 });
 
 test.describe('canvas layout', () => {
