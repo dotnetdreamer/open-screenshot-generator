@@ -23,6 +23,13 @@ export const metadata: Metadata = {
   title: 'Open Screenshot Generator - Design & Translate App Store Graphics',
   description: 'Canva for App Store & Play Store graphics. Design, localize, and automatically translate app store screenshots and preview videos directly in your browser.',
   keywords: ['app store screenshots', 'play store graphics', 'app screenshot generator', 'localize app screenshots', 'translate app store graphics', 'screenshot maker', 'app store localization'],
+  // One address for Google. The template gallery on openscrgen.app links here
+  // with `?template=<slug>` about a hundred times, and each of those addresses
+  // serves this same page. With no canonical, Search Console reported them as
+  // "Duplicate without user-selected canonical" (December 2026). The address is
+  // written out in full so a build under a basePath, or the desktop app, still
+  // names the public editor.
+  alternates: { canonical: 'https://editor.openscrgen.app/' },
 };
 
 // Without this the editor loads into a 980px layout viewport on phones and
