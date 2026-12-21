@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Device3DLight, Device3DOrientation, DeviceType } from '@/types/artboard';
 import { loadDrawnPicture } from '@/lib/templatePictures';
+import { EXPORT_PIXEL_RATIO } from '@/lib/device3dExport';
 import {
   STUDIO_CAMERA_LIFT,
   clampLens,
@@ -1704,7 +1705,9 @@ export function DeviceStudioRenderer({
     let lastPixelRatio = 0;
     let lastW = 0;
     let lastH = 0;
+    let exporting = false;
     const effectivePixelRatio = (allowBelowOne = false) => {
+      if (exporting) return EXPORT_PIXEL_RATIO;
       const rect = mount.getBoundingClientRect();
       const cssScale = mount.clientWidth > 0 ? rect.width / mount.clientWidth : 1;
       // ~2x the pixels on screen, like the posed renderer. The floor of 1 keeps
@@ -1738,7 +1741,7 @@ export function DeviceStudioRenderer({
     const render = () => renderer.render(scene, camera);
 
     /** Lay out, frame and draw from the current props and live state. Synchronous. */
-    const refresh = (forcePixelRatio?: number) => {
+    const refresh = () => {
       if (disposed) return;
       const cw = mount.clientWidth;
       const ch = mount.clientHeight;
@@ -1775,10 +1778,10 @@ export function DeviceStudioRenderer({
         const side = 2 * half * s;
         const originX = cw / 2 - liveFrame.centerU * s;
         const originY = ch / 2 + liveFrame.centerV * s;
-        setCanvasBox(originX - side / 2, originY - side / 2, side, side, forcePixelRatio ?? effectivePixelRatio(true));
+        setCanvasBox(originX - side / 2, originY - side / 2, side, side, effectivePixelRatio(true));
         aimCamera(state.lens, state.posture, -half, half, -half, half);
       } else {
-        setCanvasBox(0, 0, cw, ch, forcePixelRatio ?? effectivePixelRatio(), true);
+        setCanvasBox(0, 0, cw, ch, effectivePixelRatio(), true);
         const frame = studioFrame(model, state.orientation, state.lens, cw, ch, state.posture);
         const hw = cw / (2 * frame.scale);
         const hh = ch / (2 * frame.scale);
@@ -1872,16 +1875,13 @@ export function DeviceStudioRenderer({
     // PNG and video export draw this canvas 1:1, so render supersampled while
     // one is in flight, the same contract the posed renderer keeps.
     const handleExportPhase = (e: Event) => {
-      const phase = (e as CustomEvent).detail?.phase;
-      if (phase === 'begin') {
+      exporting = (e as CustomEvent).detail?.phase === 'begin';
+      if (exporting) {
         live = null;
         ending = null;
         liveFrame = null;
-        refresh(Math.max(2, lastPixelRatio));
-      } else {
-        lastPixelRatio = 0;
-        refresh();
       }
+      refresh();
     };
     window.addEventListener('artboard:export', handleExportPhase);
 

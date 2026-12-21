@@ -6,6 +6,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import type { DeviceType, Device3DPose, Device3DFrameColor } from '@/types/artboard';
 import { loadDrawnPicture } from '@/lib/templatePictures';
 import { DEVICE_3D_POSE_ANGLES } from '@/lib/device3dPoseAngles';
+import { EXPORT_PIXEL_RATIO } from '@/lib/device3dExport';
 import { bezelOf, cornerRadiusOf, displayRadiiOf, flatFaceOf, measuredModelFor } from '@/lib/device3dModels';
 
 interface Device3DRendererProps {
@@ -879,10 +880,12 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     let lastPixelRatio = 0;
     let lastW = 0;
     let lastH = 0;
+    let exporting = false;
     // The artboard scales elements with CSS transforms (zoom / display scale
     // factor), which don't change clientWidth. Derive the true on-screen scale
     // so the canvas backing store matches what the user actually sees.
     const effectivePixelRatio = () => {
+      if (exporting) return EXPORT_PIXEL_RATIO;
       const rect = mount.getBoundingClientRect();
       const cssScale = mount.clientWidth > 0 ? rect.width / mount.clientWidth : 1;
       // Target ~2× the pixels actually shown on screen. Browser canvas
@@ -952,22 +955,12 @@ export function Device3DRenderer({ deviceType, side, screenshotSrc, objectFit = 
     // PNG export draws the canvas 1:1 into the output (no browser downscale),
     // which exposes specular aliasing on the metal rail that the on-screen
     // downscale normally averages away. While an export is in flight, render at
-    // 2x layout pixels so the capture gets the same ~2x supersampling the
-    // on-screen path targets, then restore the regular buffer.
+    // EXPORT_PIXEL_RATIO so the capture gets the same ~2x supersampling the
+    // on-screen path targets, then restore the regular buffer. The flag holds
+    // through the whole export, so the scale watch can't swap the buffer mid-video.
     const handleExportPhase = (e: Event) => {
-      const phase = (e as CustomEvent).detail?.phase;
-      const cw = mount.clientWidth;
-      const ch = mount.clientHeight;
-      if (phase === 'begin') {
-        if (cw < 2 || ch < 2) return;
-        renderer.setPixelRatio(Math.max(2, lastPixelRatio));
-        renderer.setSize(cw, ch, false);
-        layoutCamera(cw, ch);
-        render();
-      } else {
-        lastPixelRatio = 0; // force applySize to rebuild the on-screen buffer
-        applySize();
-      }
+      exporting = (e as CustomEvent).detail?.phase === 'begin';
+      applySize();
     };
     window.addEventListener('artboard:export', handleExportPhase);
 
