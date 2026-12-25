@@ -16,3 +16,8 @@ patches/*.patch text eol=lf
 # Windows build ships the same bytes as a Mac or Linux one.
 src-tauri/claude-agent/** text eol=lf
 src-tauri/codex-agent/** text eol=lf
+
+# The desktop build writes these permission files again with LF, and copies text
+# from default.toml into reference.md. With CRLF in a Windows checkout, every
+# build left them marked as changed with nothing different in them.
+src-tauri/vendor/tauri-plugin-http/permissions/** text eol=lf
