@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardFileToken, dialogFileName, sanitizeFileName } from '@/lib/fileNames';
+import { boardFileToken, dialogFileName, nameNotTaken, sanitizeFileName } from '@/lib/fileNames';
 import type { ShapeElementProps } from '@/types/artboard';
 import { boardOf, type NamedBoard } from '../../cli/src/commands/manifest';
 
@@ -204,4 +204,22 @@ test('the desktop Save dialog keeps a dot at the start of a name, and spells the
   for (const name of ['.app-review-readiness.json', '..x.json', '.', 'con.png']) {
     assert.equal(dialogFileName(dialogFileName(name)), dialogFileName(name), JSON.stringify(name));
   }
+});
+
+test('no two files of one export share a name in the same folder', () => {
+  const taken = new Set<string>();
+  assert.equal(nameNotTaken('01_Home.png', taken), '01_Home.png');
+  assert.equal(nameNotTaken('01_Home.png', taken), '01_Home_2.png');
+  assert.equal(nameNotTaken('01_Home.png', taken), '01_Home_3.png');
+  // One file to Windows and to macOS.
+  assert.equal(nameNotTaken('01_HOME.png', taken), '01_HOME_4.png');
+  // A numbered name that is taken already is passed over.
+  assert.equal(nameNotTaken('02_Home_2.png', taken), '02_Home_2.png');
+  assert.equal(nameNotTaken('02_Home.png', taken), '02_Home.png');
+  assert.equal(nameNotTaken('02_Home.png', taken), '02_Home_3.png');
+  // Each language has its own folder, so the same name there is another file.
+  assert.equal(nameNotTaken('01_Home.png', taken, 'tr'), '01_Home.png');
+  assert.equal(nameNotTaken('01_Home.png', taken, 'tr'), '01_Home_2.png');
+  // The next export starts over.
+  assert.equal(nameNotTaken('01_Home.png', new Set()), '01_Home.png');
 });

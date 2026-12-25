@@ -77,8 +77,8 @@ function withSyncImageDecoding(svgDataUrl: string): string | null {
   return SVG_DATA_URL_PREFIX + encodeURIComponent(patched);
 }
 
-/** The next frame, or 100 ms where none comes: a covered window gets no frames. */
-function nextFrame(): Promise<void> {
+/** The next frame, or 100 ms where none comes: a covered or minimised window gets no frames. */
+export function nextFrame(): Promise<void> {
   return new Promise((done) => {
     const timer = setTimeout(done, 100);
     requestAnimationFrame(() => {

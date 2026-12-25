@@ -80,6 +80,8 @@ export interface ActiveArtboardSummary {
   format: DeviceFormat | null;
   /** App Store header or search art, which has one size and no extra ones. */
   creative?: boolean;
+  /** A wide banner beside the screenshots, which keeps its one size too. */
+  banner?: boolean;
   /** The app icon, which has one size here; its own window makes the rest. */
   icon?: boolean;
 }
@@ -104,6 +106,9 @@ interface ExportDialogProps {
   // App Store header and search artboards, counted in artboardCount. They go
   // out once, at their own size, and never in the extra App Store sizes.
   creativeBoardCount?: number;
+  // Banners beside the screenshots (bannersIn), counted in artboardCount. They
+  // go out once at their own size as well.
+  bannerCount?: number;
   // App icon artboards, counted in artboardCount. A project-wide export leaves
   // them out (the icon window exports every size); one exported on its own
   // goes out once, at 1024 x 1024.
@@ -158,6 +163,7 @@ export function ExportDialog({
   artboardCount = 0,
   appPreviewBoardCount = 0,
   creativeBoardCount = 0,
+  bannerCount = 0,
   iconBoardCount = 0,
   defaultCurrentArtboardOnly = false,
   artboards = NO_ARTBOARDS,
@@ -268,8 +274,8 @@ export function ExportDialog({
   };
 
   const noLocaleSelected = showLocales && selectedLocales.length === 0;
-  // Header and search art or the icon on its own has nothing to resize to.
-  const formatsAvailable = !(scopedToArtboard && (activeArtboard?.creative || activeArtboard?.icon));
+  // Header and search art, a banner or the icon on its own has nothing to resize to.
+  const formatsAvailable = !(scopedToArtboard && (activeArtboard?.creative || activeArtboard?.banner || activeArtboard?.icon));
   // What the run makes: the ticked sizes the current size does not already cover.
   const chosenFormats = formatsAvailable ? generateFormats.filter((id) => !coveredByAsIs(id)) : [];
   const nothingSelected =
@@ -279,10 +285,11 @@ export function ExportDialog({
   // per board in scope, and every language repeats the lot. Languages are the
   // multiplier people underestimate, so the count is spelled out below.
   const boardsInScope = scopedToArtboard ? 1 : Math.max(1, artboardCount - iconBoardCount);
-  // Header and search art and the app icon take the as-is pass only.
+  // Header and search art, banners and the app icon take the as-is pass only.
   const creativeInScope = scopedToArtboard ? (activeArtboard?.creative ? 1 : 0) : creativeBoardCount;
+  const bannersInScope = scopedToArtboard ? (activeArtboard?.banner ? 1 : 0) : bannerCount;
   const iconInScope = scopedToArtboard && activeArtboard?.icon ? 1 : 0;
-  const sizedBoardsInScope = Math.max(0, boardsInScope - creativeInScope - iconInScope);
+  const sizedBoardsInScope = Math.max(0, boardsInScope - creativeInScope - bannersInScope - iconInScope);
   const passCount = (asIs ? 1 : 0) + chosenFormats.length;
   const localeCount = showLocales ? selectedLocales.length : 1;
   const fileCount =
@@ -368,6 +375,13 @@ export function ExportDialog({
                     : `Includes ${creativeInScope} App Store header and search ${creativeInScope === 1 ? 'artboard' : 'artboards'}, each at its own App Store Connect size`}
                 </p>
               )}
+              {bannersInScope > 0 && !scopedToArtboard && (
+                <p className="text-xs text-muted-foreground">
+                  {bannersInScope === 1
+                    ? 'Includes 1 banner. It stays the size it is and isn\'t remade for other devices'
+                    : `Includes ${bannersInScope} banners. They stay the size they are and aren't remade for other devices`}
+                </p>
+              )}
               {(iconInScope > 0 || (!scopedToArtboard && iconBoardCount > 0)) && (
                 <p className="text-xs text-muted-foreground">
                   {iconInScope > 0
@@ -404,7 +418,7 @@ export function ExportDialog({
             <p className="text-xs text-muted-foreground mb-3">
               {formatsAvailable
                 ? 'Apple accepts 1 to 10 JPG/PNG screenshots per display size.'
-                : 'Header and search art has one size, so there is nothing to add here.'}
+                : 'This artboard has one size, so there is nothing to add here.'}
             </p>
             <div className="grid gap-3">
               {appStorePresets.map((preset) => {

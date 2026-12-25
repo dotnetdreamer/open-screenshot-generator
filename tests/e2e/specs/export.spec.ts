@@ -315,6 +315,59 @@ test.describe('exporting to a file', () => {
     expect(after?.projectData).toEqual(before.projectData);
   });
 
+  test('two devices of one size get a file each, on an artboard with no device', async ({ app, page, tauri, isDesktop }) => {
+    test.setTimeout(180_000);
+    const downloads = collectDownloads(page);
+    await app.startBlankProject();
+    await app.ensurePaletteOpen();
+    await app.addElementFrom('Basic', 'Rectangle', 'basic:rectangle');
+
+    // An Android phone and a 7-inch tablet are both 1080 x 1920. Their files
+    // had one name, and in the desktop app the second replaced the first.
+    await page.getByTitle(/^Convert the project to another device format/).click();
+    await page.getByRole('menuitem', { name: /^Every device/ }).click();
+    const view = page.locator('[data-every-device]');
+    for (const device of ['Android phone', '7-inch tablet']) {
+      const toggle = view.getByRole('switch', { name: `Export ${device} screenshots too` });
+      await toggle.click();
+      await expect(toggle).toBeChecked();
+    }
+    await view.getByRole('button', { name: 'Export', exact: true }).click();
+    await expect(fileCount(page)).toHaveText('3 PNG files');
+    await app.exportDialog.getByRole('button', { name: 'Export', exact: true }).click();
+
+    expect((await exportedNames(isDesktop, tauri, downloads, 3)).sort()).toEqual(
+      [
+        AS_IS_PNG,
+        '01_Blank_Artboard_Android_Phone-Portrait_1080x1920.png',
+        '01_Blank_Artboard_7-inch_tablet_Phone-Portrait_1080x1920.png',
+      ].sort()
+    );
+    await expect(progressDialog(page)).toBeHidden({ timeout: 60_000 });
+  });
+
+  test('an export goes on in a window that gets no frames', async ({ app, page, tauri, isDesktop }) => {
+    test.setTimeout(180_000);
+    const downloads = collectDownloads(page);
+    await app.startBlankProject();
+    await app.ensurePaletteOpen();
+    await app.addElementFrom('Basic', 'Rectangle', 'basic:rectangle');
+
+    await app.openExportDialog();
+    await page.locator('#gen-ios-large').click();
+    await page.locator('#gen-ipad-pro-13').click();
+    await expect(fileCount(page)).toHaveText('3 PNG files');
+    // A minimised window is given none. The export waited for two of them
+    // before each size, so it stopped there until the window was opened again.
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+    await app.exportDialog.getByRole('button', { name: 'Export', exact: true }).click();
+
+    expect((await exportedNames(isDesktop, tauri, downloads, 3)).sort()).toEqual([AS_IS_PNG, IPHONE_LARGE_PNG, IPAD_13_PNG].sort());
+    await expect(progressDialog(page)).toBeHidden({ timeout: 60_000 });
+  });
+
   test('a plain export produces one PNG named for the board, its position and its canvas size', async ({
     app,
     page,

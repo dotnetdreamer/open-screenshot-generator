@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useDeferredValue } from 'react';
-import { captureNodeToPng } from '@/lib/exportRaster';
+import { captureNodeToPng, nextFrame } from '@/lib/exportRaster';
 import { LostPicturesError, MissingPicturesError, collectTemplatePictures, isWebPicture, pendingTemplatePictures, pictureReadyToAdd, prefetchTemplatePictures, waitForArtboardPictures, watchForReconnect } from '@/lib/templatePictures';
 import { takeFontsLeftOut } from '@/lib/fontEmbed';
 import {
@@ -14,7 +14,7 @@ import { updateStudioLive } from '@/lib/device3dStudioLive';
 import { preloadGoogleFonts } from '@/services/fontService';
 import { importFontFile, loadCustomFontFamilies, loadCustomFonts, useCustomFonts } from '@/services/customFonts';
 import { isTauri, sanitizeFileName, saveBlobToDisk, saveBlobToPath, saveDataUrlToDisk, saveDataUrlToPath, pickExportDirectory, openExternal, fetchWebviewCrashInfo } from '@/lib/desktop';
-import { boardFileToken } from '@/lib/fileNames';
+import { boardFileToken, nameNotTaken } from '@/lib/fileNames';
 import { analyzeArtboardForVideo, analyzeArtboardsForVideo, exportArtboardVideo, type ArtboardVideoInfo } from '@/lib/video/videoExport';
 import { isAppPreviewBoard } from '@/lib/video/content';
 import { getPlayback, stopPlayback } from '@/lib/video/playback';
@@ -263,8 +263,8 @@ import { McpServerStatus } from './McpServerStatus';
 import { agentUsableTemplates } from '@/lib/ai/templateCatalog';
 import { loadProjectTemplates } from '@/services/projectService';
 import { TEMPLATE_CATEGORIES, type TemplateCategory } from '@/lib/templateCategories';
-import { detectArtboardsFormat, swapDeviceInElements, scaleElementsToCanvas, frameTakesScreenshot, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
-import { boardsOnDevice, mirrorSetFormats, ownFormatOf, projectForDevice, projectSetFormats, type PlanCache } from '@/lib/deviceSets/sets';
+import { detectArtboardsFormat, deviceInFileName, swapDeviceInElements, scaleElementsToCanvas, frameTakesScreenshot, DEVICE_FORMAT_PRESETS, type DeviceFormat, type DeviceFormatPreset } from '@/lib/deviceRegistry';
+import { bannersIn, boardsOnDevice, mirrorSetFormats, ownFormatOf, projectForDevice, projectSetFormats, type PlanCache } from '@/lib/deviceSets/sets';
 import { posterFrameTime } from '@/lib/storePreview/posterFrame';
 import { facesReady, measureText } from '@/lib/deviceSets/measure';
 import { deviceSetTarget } from '@/lib/deviceSets/targets';
@@ -7210,12 +7210,12 @@ export function OpenScreenshotGeneratorLayout() {
     // canvas so two designs of one kind never share a file.
     order?: { indexById: Record<string, number>; total: number; stemById?: Record<string, string> },
     // Progress plumbing. `report` is fed one update per phase change so the
-    // dialog can name what it is on; `formatLabel` tags a generated App Store
-    // pass. Returns the files actually written, the artboards gone past and
+    // dialog can name what it is on; `format` is the device a generated pass
+    // is for. Returns the files actually written, the artboards gone past and
     // the files drawn without a font, so the caller can summarise.
     progress?: {
       report: (update: Omit<PngExportProgress, 'fileCount'>) => void;
-      formatLabel?: string;
+      format?: DeviceFormatPreset;
       // Names the language on screen while a multi-language run is in flight.
       localeLabel?: string;
       // Absolute file number of the first file in this pass, so the counter
@@ -7227,7 +7227,10 @@ export function OpenScreenshotGeneratorLayout() {
     // web build gets instead, because a browser download has no folder to put
     // it in. Both are unset on a project with one language, so its filenames
     // are byte-identical to what they always were.
-    locale?: { subdir?: string; filenameToken?: string }
+    locale?: { subdir?: string; filenameToken?: string },
+    // The names this export has used, shared by all its passes, so that no
+    // file replaces another.
+    takenNames: Set<string> = new Set()
   ) => {
     // Array order matches canvas order (calculateArtboardPositions lays boards
     // out left-to-right by index), so the loop index is the on-canvas position.
@@ -7242,7 +7245,7 @@ export function OpenScreenshotGeneratorLayout() {
     // asked for the run as a whole, one file's fallback was put on them all.
     const fontless: string[] = [];
     const families = new Set<string>();
-    const pass = { language: progress?.localeLabel, size: progress?.formatLabel };
+    const pass = { language: progress?.localeLabel, size: progress?.format?.label };
 
     for (const [index, artboard] of list.entries()) {
       // Cancellation lands between files: a half-written PNG helps nobody, and
@@ -7256,7 +7259,7 @@ export function OpenScreenshotGeneratorLayout() {
         progress?.report({
           fileIndex: progress.startIndex + index,
           boardName: artboard.name,
-          formatLabel: progress.formatLabel,
+          formatLabel: progress.format?.label,
           localeLabel: progress.localeLabel,
           phase: 'pictures',
         });
@@ -7279,7 +7282,7 @@ export function OpenScreenshotGeneratorLayout() {
       progress?.report({
         fileIndex: progress.startIndex + index,
         boardName: artboard.name,
-        formatLabel: progress.formatLabel,
+        formatLabel: progress.format?.label,
         localeLabel: progress.localeLabel,
         phase: 'rendering',
       });
@@ -7294,13 +7297,9 @@ export function OpenScreenshotGeneratorLayout() {
         // Prefix with the canvas position (zero-padded so 10+ boards sort correctly)
         const canvasIndex = order?.indexById[artboard.id] ?? index + 1;
         const orderPrefix = String(canvasIndex).padStart(orderPadWidth, '0');
-        // Suffix with the artboard's device format (iPhone/Android/tablet) so the
-        // same board exported for different stores stays distinguishable on disk.
-        // Detected per artboard, not project-wide, so mixed projects tag correctly.
-        const artboardFormat = detectArtboardsFormat([artboard]);
-        const deviceLabel = artboardFormat && artboardFormat !== 'mixed'
-          ? DEVICE_FORMAT_PRESETS.find((p) => p.id === artboardFormat)?.label
-          : undefined;
+        // Suffix with the device (iPhone/Android/tablet) so the same board
+        // exported for different stores stays distinguishable on disk.
+        const deviceLabel = deviceInFileName(artboard, progress?.format);
         const deviceSuffix = deviceLabel ? `_${deviceLabel.replace(/\s+/g, '_')}` : '';
         // Then the canvas size tier the board was exported at. The device
         // suffix above names the MOCKUP in the board, this names the canvas,
@@ -7317,15 +7316,19 @@ export function OpenScreenshotGeneratorLayout() {
         const creativeStem = order?.stemById?.[artboard.id] ?? creativeFileStem(artboard);
         // Spelled the way the download keeps it, so the notice and the CLI
         // name the file that is on disk (fileNames.ts).
-        const filename = sanitizeFileName(
-          creativeStem
-            ? `${localePrefix}${creativeStem}.png`
-            : `${localePrefix}${orderPrefix}_${boardFileToken(artboard.name)}${deviceSuffix}${sizeSuffix}.png`
+        const filename = nameNotTaken(
+          sanitizeFileName(
+            creativeStem
+              ? `${localePrefix}${creativeStem}.png`
+              : `${localePrefix}${orderPrefix}_${boardFileToken(artboard.name)}${deviceSuffix}${sizeSuffix}.png`
+          ),
+          takenNames,
+          locale?.subdir
         );
         progress?.report({
           fileIndex: progress.startIndex + index,
           boardName: artboard.name,
-          formatLabel: progress.formatLabel,
+          formatLabel: progress.format?.label,
           localeLabel: progress.localeLabel,
           phase: 'saving',
         });
@@ -7361,13 +7364,14 @@ export function OpenScreenshotGeneratorLayout() {
     return { saved, missed, fontless, families };
   };
 
-  // Two rAFs get past React's commit and the browser's next paint after a
+  // Two frames get past React's commit and the browser's next paint after a
   // temporary format swap; the extra delay lets images decode and the
-  // three.js device scenes rebuild before capture.
+  // three.js device scenes rebuild before capture. nextFrame, not
+  // requestAnimationFrame: a minimised window gets no frames, and an export
+  // left running in one stopped between two devices until it was opened again.
   const waitForCanvasToSettle = async (ms: number) => {
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-    );
+    await nextFrame();
+    await nextFrame();
     await new Promise((resolve) => setTimeout(resolve, ms));
   };
 
@@ -7414,9 +7418,12 @@ export function OpenScreenshotGeneratorLayout() {
     for (const id of iconLeftOut) skippedIds.add(id);
     const scope = (list: ArtboardState[]) =>
       list.filter((ab) => !skippedIds.has(ab.id) && (!scopedId || ab.id === scopedId));
-    // The extra App Store sizes are screenshot sizes. Header and search art and
-    // the app icon have one size each and go out with the as-is pass only.
-    const scopeForFormat = (list: ArtboardState[]) => scope(list).filter(isScreenshotBoard);
+    // The extra App Store sizes are screenshot sizes. Header and search art,
+    // the app icon and a banner beside the screenshots have one size each and
+    // go out with the as-is pass only.
+    const banners = bannersIn(original);
+    const takesFormats = (ab: ArtboardState) => isScreenshotBoard(ab) && !banners.has(ab.id);
+    const scopeForFormat = (list: ArtboardState[]) => scope(list).filter(takesFormats);
 
     const targets = scope(original);
     if (targets.length === 0) {
@@ -7445,7 +7452,7 @@ export function OpenScreenshotGeneratorLayout() {
     // opening a native save dialog per file; cancelling the picker aborts
     // the whole export. Single-file exports keep the per-file save dialog.
     let exportDir: string | null | undefined;
-    const formatTargetCount = targets.filter(isScreenshotBoard).length;
+    const formatTargetCount = targets.filter(takesFormats).length;
     const filesPerLocale = (asIs ? targets.length : 0) + generateFormats.length * formatTargetCount;
     const totalFiles = filesPerLocale * localesToExport.length;
     if (isTauri() && totalFiles > 1) {
@@ -7497,7 +7504,7 @@ export function OpenScreenshotGeneratorLayout() {
       startIndex: number,
       order: { indexById: Record<string, number>; total: number; stemById?: Record<string, string> },
       locale: string | null,
-      formatLabel?: string
+      format?: DeviceFormatPreset
     ) => {
       window.dispatchEvent(new CustomEvent('artboard:export', { detail: { phase: 'begin' } }));
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -7506,8 +7513,9 @@ export function OpenScreenshotGeneratorLayout() {
           list,
           exportDir,
           order,
-          { report, formatLabel, localeLabel: localeLabelFor(locale), startIndex },
-          localeFilingFor(locale)
+          { report, format, localeLabel: localeLabelFor(locale), startIndex },
+          localeFilingFor(locale),
+          takenNames
         );
       } finally {
         window.dispatchEvent(new CustomEvent('artboard:export', { detail: { phase: 'end' } }));
@@ -7518,6 +7526,7 @@ export function OpenScreenshotGeneratorLayout() {
     const missed: MissedArtboard[] = [];
     const fontless: string[] = [];
     const families = new Set<string>();
+    const takenNames = new Set<string>();
     const keep = (pass: Awaited<ReturnType<typeof captureArtboards>>) => {
       saved.push(...pass.saved);
       missed.push(...pass.missed);
@@ -7590,7 +7599,7 @@ export function OpenScreenshotGeneratorLayout() {
           const repositioned = calculateArtboardPositions(converted);
           setExportCanvasArtboards(repositioned);
           await waitForCanvasToSettle(400);
-          keep(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset.label));
+          keep(await captureWithExportEvents(scopeForFormat(repositioned), startIndex, order, locale, preset));
         }
       }
     } catch (error) {
@@ -11004,9 +11013,10 @@ export function OpenScreenshotGeneratorLayout() {
       size: activeArtboard.size,
       format: format === 'mixed' ? null : format,
       creative: isCreativeBoard(activeArtboard),
+      banner: bannersIn(artboards).has(activeArtboard.id),
       icon: isIconBoard(activeArtboard),
     };
-  }, [activeArtboard]);
+  }, [activeArtboard, artboards]);
 
 
   // Copy, for the keyboard and the context menu. The menu passes what was
@@ -11445,9 +11455,8 @@ export function OpenScreenshotGeneratorLayout() {
         setProjectLoadStatus({ name: fileName, step: 'Restoring media and fonts', ratio: 0.25 });
         // Two frames, so that step is on screen before the parse and the base64
         // decode take the main thread for as long as the file is large.
-        await new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve))
-        );
+        await nextFrame();
+        await nextFrame();
         // readProjectFile validates the shape and restores any bundled media
         // and fonts. It still accepts files written before either travelled
         // with the JSON, so older exports keep importing.
@@ -14951,6 +14960,7 @@ const generateRandomProjectName = (): string => {
               artboardCount={artboards.length - appPreviewBoardCount}
               appPreviewBoardCount={appPreviewBoardCount}
               creativeBoardCount={creativeBoards(artboards).length}
+              bannerCount={bannersIn(artboards).size}
               iconBoardCount={iconBoards(artboards).length}
               defaultCurrentArtboardOnly={exportScopedToArtboard}
               artboards={artboards}

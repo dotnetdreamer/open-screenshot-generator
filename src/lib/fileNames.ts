@@ -53,6 +53,24 @@ export function dialogFileName(fileName: string): string {
 }
 
 /**
+ * A name no other file of this export has in the same folder: `fileName`, or
+ * the same with "_2", "_3" before the extension when it is taken. The desktop
+ * app writes over a file of the same name without a word, so two pictures with
+ * one name left one picture. `taken` is the run's own list, which this adds
+ * to; a file from an earlier export is still replaced. Windows and macOS read
+ * "Home.png" and "home.png" as one file, so case does not tell two apart.
+ */
+export function nameNotTaken(fileName: string, taken: Set<string>, folder = ''): string {
+  const key = (name: string) => `${folder}/${name}`.toLowerCase();
+  const dot = fileName.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [fileName.slice(0, dot), fileName.slice(dot)] : [fileName, ''];
+  let name = fileName;
+  for (let n = 2; taken.has(key(name)); n += 1) name = `${stem}_${n}${ext}`;
+  taken.add(key(name));
+  return name;
+}
+
+/**
  * An artboard's name as the names of its exported files spell it: spaces as
  * "_", nothing a browser would change, and no longer than BOARD_NAME_BYTES.
  * `osg manifest` finds a file's artboard by this same spelling.

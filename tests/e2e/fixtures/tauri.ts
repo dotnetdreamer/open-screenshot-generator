@@ -93,7 +93,8 @@ export class TauriHarness {
         return (state?.files.length ?? 0) >= n;
       },
       count,
-      { timeout }
+      // On a timer, not on every frame: a test can take the page's frames away.
+      { timeout, polling: 250 }
     );
     return this.files();
   }
