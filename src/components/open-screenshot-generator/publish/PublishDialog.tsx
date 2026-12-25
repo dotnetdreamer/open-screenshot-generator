@@ -557,9 +557,9 @@ export function PublishDialog({
       if (formatId === 'current' || !converts(artboard)) return artboard.size;
       // As the capture lays it out: a landscape screenshot keeps its
       // orientation, and header art its own size.
-      return sizeOnDevice(artboard, formatId);
+      return sizeOnDevice(artboard, formatId, artboards);
     },
-    [formatId, converts]
+    [formatId, converts, artboards]
   );
 
   const selected = useMemo(

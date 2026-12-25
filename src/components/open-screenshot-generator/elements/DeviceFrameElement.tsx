@@ -13,7 +13,7 @@ import { withBasePath } from '@/lib/basePath';
 import { useStoredPicture } from '@/lib/mediaStore';
 import { saveImageBlobAsset } from '@/lib/mcp/assetStore';
 import { trackScreenshotUploaded } from '@/lib/analytics';
-import { getFlatDeviceChrome, getFlatFrameStyles, renderChassis } from './deviceChrome';
+import { getFlatDeviceChrome, getFlatFrameStyles, renderDeviceBody } from './deviceChrome';
 import {
   exposedSide,
   studioFinishOf,
@@ -126,7 +126,7 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
   // Per-device chrome (outer radius, body colour, notch/island/punch-hole) is
   // shared with VideoDeviceElement — see elements/deviceChrome.tsx. Screen
   // geometry itself still comes from the device registry via that module.
-  const chrome = getFlatDeviceChrome(element.deviceType, effectiveWidth);
+  const chrome = getFlatDeviceChrome(element.deviceType, effectiveWidth, element.frameColor);
   const deviceLabel = chrome.label;
   const framePaddingPercent = chrome.paddingPercent;
   const screenBorderRadius = chrome.screenBorderRadius;
@@ -468,8 +468,8 @@ export function DeviceFrameElement({ element, onUpdate, isSelected }: DeviceFram
       >
         {/* Use the same DOM structure for both modes */}
         <div style={frameStyle} data-device-frame={element.id}>
-          {/* MacBook/iMac body shells sit behind the screen area */}
-          {renderChassis(chrome, element.frameOpacity)}
+          {/* A Mac's shell, or a tablet's glass and camera, behind the screen */}
+          {renderDeviceBody(chrome, { width: effectiveWidth, height: element.size.height * (element.scale || 1) }, element)}
           <div style={screenStyle} data-device-screen={element.id}> {/* Using the unified screen style */}
             {/* All notches/islands/cutouts are anchored inside the screen so they
                 stay glued to its top edge at any size or aspect ratio */}

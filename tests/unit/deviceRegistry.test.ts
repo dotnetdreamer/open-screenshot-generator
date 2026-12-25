@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   convertArtboardsToFormat,
   DEVICE_FORMAT_PRESETS,
+  deviceInFileName,
   getDeviceDescriptor,
   getDeviceScreenRect,
   layersLeftBehind,
@@ -384,4 +385,73 @@ test('converting to a tablet format leaves the hand out and draws the rim round 
   // An Android phone format swaps the frame for another phone: the hand stays.
   const android = convertArtboardsToFormat([source], DEVICE_FORMAT_PRESETS.find((entry) => entry.id === 'android')!);
   assert.deepEqual(android.artboards[0].elements.map((el) => el.id), ['hand', 'edge', 'phone', 'badge']);
+});
+
+test('an exported file is named after the device it is made for where two devices take one size', () => {
+  const made = (id: string) => DEVICE_FORMAT_PRESETS.find((preset) => preset.id === id)!;
+  const bare: ArtboardState = { ...board('iphone-15-pro', 1080, 1920), elements: [] };
+  // An Android phone and a 7-inch tablet are both 1080 x 1920. Neither an
+  // artboard with no mockup nor one that shows its phone on both tells them apart.
+  for (const shown of [bare, board('iphone-15-pro', 1080, 1920), board('android-punch-hole', 1080, 1920)]) {
+    assert.equal(deviceInFileName(shown, made('android')), 'Android');
+    assert.equal(deviceInFileName(shown, made('tablet-7')), '7-inch tablet');
+  }
+  // Any other size says which device it is by itself, so the name still gives the mockup.
+  assert.equal(deviceInFileName(board('iphone-15-pro', 1290, 2796), made('ios-large')), 'iPhone');
+  assert.equal(deviceInFileName(board('iphone-15-pro', 2064, 2752), made('ipad-pro-13')), 'iPhone');
+  assert.equal(deviceInFileName(bare, made('ipad-pro-13')), undefined);
+  assert.equal(deviceInFileName(board('macbook', 2560, 1600), made('mac')), undefined);
+  // As designed, with no device it is made for.
+  assert.equal(deviceInFileName(board('android-punch-hole', 1080, 1920)), 'Android');
+  assert.equal(deviceInFileName(bare), undefined);
+});
+
+test('a drop shadow drawn as a picture takes the shape of the frame the phone becomes', () => {
+  // Scrappi's: the phone, and its shadow a quarter wider and a tenth taller, a little lower.
+  const phone = (rotation: number): DeviceFrameElementProps => ({
+    id: 'phone', type: 'device', deviceType: 'iphone-15', position: { x: 154.26, y: 928.39 }, size: { width: 560.93, height: 1125.32 }, scale: 1.32, rotation,
+  });
+  const picture = (id: string, rotation: number, more: Partial<ArtboardElement> = {}): ArtboardElement => ({
+    id, type: 'image', name: 'paper shadow', imageSrc: '/shadow.png', objectFit: 'cover', position: { x: 61.7, y: 883.83 }, size: { width: 925.53, height: 1633.97 }, scale: 1, rotation, ...more,
+  } as ArtboardElement);
+  const boxOf = (el: ArtboardElement) => {
+    const scale = el.scale || 1;
+    const [width, height] = [el.size.width * scale, el.size.height * scale];
+    return { width, height, cx: el.position.x + width / 2, cy: el.position.y + height / 2 };
+  };
+  // The shadow's size and middle as shares of its frame, in the frame's own axes.
+  const onFrame = (shadow: ArtboardElement, frame: ArtboardElement) => {
+    const [s, f] = [boxOf(shadow), boxOf(frame)];
+    const turn = (-(frame.rotation || 0) * Math.PI) / 180;
+    const [dx, dy] = [s.cx - f.cx, s.cy - f.cy];
+    return [
+      s.width / f.width,
+      s.height / f.height,
+      (dx * Math.cos(turn) - dy * Math.sin(turn)) / f.width,
+      (dx * Math.sin(turn) + dy * Math.cos(turn)) / f.height,
+    ];
+  };
+  for (const rotation of [0, -3]) {
+    const paper = picture('paper', rotation, { name: 'torn paper', imageSrc: '/paper.png' } as Partial<ArtboardElement>);
+    const turned = picture('turned', rotation + 5);
+    const small = picture('small', rotation, { size: { width: 200, height: 200 } });
+    const over = picture('over', rotation);
+    const source = [paper, picture('shadow', rotation), turned, small, phone(rotation), over];
+    const before = structuredClone(source);
+    for (const target of ['macbook', 'ipad-pro-13', 'tablet-7'] as DeviceType[]) {
+      const next = swapDeviceInElements(source, 'phone', target)!;
+      const [shadow, frame] = [next[1], next[4]];
+      assert.notDeepEqual(frame.size, source[4].size);
+      onFrame(shadow, frame).forEach((share, i) => {
+        const was = onFrame(source[1], source[4])[i];
+        assert.ok(Math.abs(share - was) < 0.001, `${target} turned ${rotation}: ${share} was ${was}`);
+      });
+      assert.equal((shadow as { objectFit?: string }).objectFit, 'fill');
+      // A sheet of paper, a shadow turned another way, a small one and one over the phone are not its shadow.
+      for (const i of [0, 2, 3, 5]) assert.equal(next[i], source[i], `${target}: ${source[i].id} was touched`);
+    }
+    // One phone for another keeps the frame's box, and so the shadow's.
+    assert.equal(swapDeviceInElements(source, 'phone', 'android-punch-hole')![1], source[1]);
+    assert.deepEqual(source, before);
+  }
 });

@@ -11,7 +11,7 @@ import { withBasePath } from '@/lib/basePath';
 import { useTimelineVideo } from '@/lib/video/useTimelineVideo';
 import { RECORDING_FAILURE_MESSAGE, useRecordingFailure } from '@/lib/video/useRecordingFailure';
 import { uploadKeepsAudio } from '@/lib/video/recordingAudio';
-import { getFlatDeviceChrome, getFlatFrameStyles, renderChassis } from './deviceChrome';
+import { getFlatDeviceChrome, getFlatFrameStyles, renderDeviceBody } from './deviceChrome';
 
 interface VideoDeviceElementComponentProps {
   element: VideoDeviceElementType;
@@ -66,7 +66,7 @@ export function VideoDeviceElement({ element, onUpdate, isSelected, artboardId }
   const failed = useRecordingFailure(videoRef, screenVideoSrc);
 
   const effectiveWidth = element.size.width * (element.scale || 1);
-  const chrome = getFlatDeviceChrome(element.deviceType, effectiveWidth);
+  const chrome = getFlatDeviceChrome(element.deviceType, effectiveWidth, element.frameColor);
   const { frame, screen } = getFlatFrameStyles(chrome, effectiveWidth, {
     frameColor: element.frameColor,
     frameOpacity: element.frameOpacity,
@@ -133,8 +133,8 @@ export function VideoDeviceElement({ element, onUpdate, isSelected, artboardId }
         }}
       >
         <div style={frame} data-device-frame={element.id}>
-          {/* MacBook/iMac body shells sit behind the screen area */}
-          {renderChassis(chrome, element.frameOpacity)}
+          {/* A Mac's shell, or a tablet's glass and camera, behind the screen */}
+          {renderDeviceBody(chrome, { width: effectiveWidth, height: element.size.height * (element.scale || 1) }, element)}
           <div style={screen} data-device-screen={element.id}>
             {/* Cutout sits above the screen content, exactly as on a real phone */}
             {chrome.notch}

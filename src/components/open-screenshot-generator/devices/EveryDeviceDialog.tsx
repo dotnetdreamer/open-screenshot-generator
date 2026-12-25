@@ -635,10 +635,13 @@ function BoardCard({
   const scale = Math.min(height / drawn.size.height, MAX_CARD_WIDTH / drawn.size.width);
   const width = drawn.size.width * scale;
   const shownHeight = drawn.size.height * scale;
-  // A phone screenshot fits every phone, so a phone only asks for its own
-  // where the design's screenshot is another shape. A tablet or a Mac asks
-  // for one in every frame.
-  const frames = target.kind === 'phone' ? board.frames.filter((frame) => frame.wrongShape || frame.hasOwnScreen) : board.frames;
+  // A phone screenshot fits every phone, so a phone only takes its own where
+  // the design's screenshot is another shape, or is from the other system and
+  // shows its status bar. A tablet or a Mac takes one in every frame.
+  const frames =
+    target.kind === 'phone'
+      ? board.frames.filter((frame) => frame.wrongShape || frame.hasOwnScreen || frame.otherSystem)
+      : board.frames;
   // A drop goes to the first frame without a screenshot of its own.
   const dropFrame = frames.find((frame) => !frame.hasOwnScreen)?.elementId ?? frames[0]?.elementId ?? null;
 

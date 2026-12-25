@@ -267,6 +267,53 @@ test.describe('the Every device view', () => {
     ).toHaveAttribute('aria-checked', 'true');
   });
 
+  test('an Android phone takes a screenshot of its own, and an iPhone asks for none', async ({ app, page }) => {
+    test.skip(!(await canStoreBlobsInIndexedDb(page)), NO_BLOBS);
+    await openBudgetly(app);
+    await openEveryDevice(page);
+    await pickDevice(page, 'Android phone');
+    const offers = everyDevice(page).getByRole('button', { name: /^Add a screenshot from an Android phone/ });
+    const before = await offers.count();
+    expect(before).toBeGreaterThan(0);
+    // It is offered, not asked for: the design's own screenshot fits.
+    await expect(everyDevice(page).locator('[data-device-choice]').filter({ hasText: /^Android phone/ })).toContainText('Ready');
+
+    const chooser = page.waitForEvent('filechooser');
+    await offers.first().click();
+    await (await chooser).setFiles({ name: 'android.png', mimeType: 'image/png', buffer: await pngOfSize(page, 1280, 2856) });
+    await expect(everyDevice(page).getByRole('button', { name: /^Change the Android phone screenshot/ })).toHaveCount(1);
+    await expect(offers).toHaveCount(before - 1);
+    await waitForProject(page, (project) =>
+      boards(project).some((board) => Object.values(board.deviceSets?.android?.screens ?? {}).some((screen) => screen?.naturalScreenshotWidth === 1280))
+    );
+
+    await pickDevice(page, 'Large iPhone');
+    await expect(everyDevice(page).getByRole('heading', { name: 'Large iPhone', exact: true })).toBeVisible();
+    await expect(everyDevice(page).getByRole('button', { name: /^Add a screenshot from/ })).toHaveCount(0);
+  });
+
+  test('a banner beside the screenshots stays out of every device and is exported once', async ({ app, page }) => {
+    await openBudgetly(app);
+    const saved = await waitForProject(page, (project) => boards(project).length > 1);
+    const shots = boards(saved);
+    // A wide picture for the web, in a size no store takes.
+    const banner = { ...shots[0], id: 'e2e-banner', name: 'Launch banner', size: { width: 1600, height: 900 }, elements: [] };
+    await put(page, 'projects', { ...saved, projectData: [...shots.map((board) => ({ ...board, deviceSetFormats: ['ios-large'] })), { ...banner, deviceSetFormats: ['ios-large'] }] });
+    await app.goto(`/?projectId=${saved.id}`);
+    await expect(app.artboards).toHaveCount(shots.length + 1, { timeout: 45_000 });
+
+    await openEveryDevice(page);
+    await expect(everyDevice(page).locator('[data-device-choice]').filter({ hasText: /^iPhone/ }).first()).toContainText('Your original');
+    await pickDevice(page, 'Large iPhone');
+    await expect(everyDevice(page).locator('figure')).toHaveCount(shots.length);
+    await expect(everyDevice(page).getByText('Launch banner')).toHaveCount(0);
+
+    await everyDevice(page).getByRole('button', { name: 'Export', exact: true }).click();
+    await expect(app.exportDialog).toContainText("Includes 1 banner. It stays the size it is and isn't remade for other devices");
+    // Every artboard at its own size, and only the screenshots at the other one.
+    await expect(page.getByText(/^\d+ PNG files?$/)).toHaveText(`${shots.length * 2 + 1} PNG files`);
+  });
+
   test('a layout saved by a newer version opens as our pick and stays in the project', async ({ app, page }) => {
     // A project file from a later version can name a layout this one doesn't
     // have. Naming it in the caption threw, and the whole editor went down.

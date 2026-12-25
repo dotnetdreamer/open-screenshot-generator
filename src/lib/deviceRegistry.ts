@@ -1,4 +1,4 @@
-import type { ArtboardElement, ArtboardState, DeviceFrameElementProps, DeviceType, ShapeElementProps } from '@/types/artboard';
+import type { ArtboardElement, ArtboardState, DeviceFrameElementProps, DeviceType, ImageElementProps, ShapeElementProps } from '@/types/artboard';
 import { isScreenshotBoard } from './creative/specs';
 import { elementVisualBounds, type Bounds } from './elementGeometry';
 import { isStudioStyle, studioModelFor, withStudioRehug } from './device3dStudio';
@@ -120,8 +120,8 @@ export const DEVICE_REGISTRY: Record<DeviceType, DeviceDescriptor> = {
   'iphone-16e': measuredPhone('iphone-16e'),
   // App Store iPads. Like the Play Store tablets, they map to BOTH platforms'
   // phones so converting an iPad project to a phone format is never a dead end.
-  'ipad-pro-13': { id: 'ipad-pro-13', label: 'iPad Pro 13-inch', platform: 'ios', category: 'tablet', nativeAspect: 2064 / 2752, bodyRadiusFactor: 0.05, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.2, right: 3.2, bottom: 3.2, left: 3.2 }, radiusFactor: 0.032 } },
-  'ipad-11': { id: 'ipad-11', label: 'iPad 11-inch', platform: 'ios', category: 'tablet', nativeAspect: 1668 / 2420, bodyRadiusFactor: 0.055, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.6, right: 3.6, bottom: 3.6, left: 3.6 }, radiusFactor: 0.036 } },
+  'ipad-pro-13': { id: 'ipad-pro-13', label: 'iPad Pro 13-inch', platform: 'ios', category: 'tablet', nativeAspect: 2064 / 2752, bodyRadiusFactor: 0.064, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.2, right: 3.2, bottom: 3.2, left: 3.2 }, radiusFactor: 0.032 } },
+  'ipad-11': { id: 'ipad-11', label: 'iPad 11-inch', platform: 'ios', category: 'tablet', nativeAspect: 1668 / 2420, bodyRadiusFactor: 0.072, counterpart: { ios: 'iphone-17-pro-max', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3.6, right: 3.6, bottom: 3.6, left: 3.6 }, radiusFactor: 0.036 } },
   // Apple Watch (Series 10 46mm proportions). Its body's corner is the
   // screen's, 10% further out. No counterpart: platform swaps leave watch
   // mockups as-is, like the generic tablet/desktop.
@@ -134,8 +134,8 @@ export const DEVICE_REGISTRY: Record<DeviceType, DeviceDescriptor> = {
   'pixel-4': measuredPhone('pixel-4'),
   'pixel-3-xl': measuredPhone('pixel-3-xl'),
   'tablet': { id: 'tablet', label: 'Tablet', platform: 'neutral', category: 'tablet', nativeAspect: 768 / 1024, bodyRadiusFactor: 0.02, screen: { paddingPercent: { top: 2.5, right: 2.5, bottom: 2.5, left: 2.5 }, radiusFactor: 0.016 } },
-  'tablet-7': { id: 'tablet-7', label: '7-inch Tablet', platform: 'android', category: 'tablet', nativeAspect: 800 / 1280, bodyRadiusFactor: 0.045, counterpart: { ios: 'iphone-15', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 4.5, right: 4.5, bottom: 4.5, left: 4.5 }, radiusFactor: 0.03 } },
-  'tablet-10': { id: 'tablet-10', label: '10-inch Tablet', platform: 'android', category: 'tablet', nativeAspect: 1600 / 2560, bodyRadiusFactor: 0.032, counterpart: { ios: 'iphone-15', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3, right: 3, bottom: 3, left: 3 }, radiusFactor: 0.025 } },
+  'tablet-7': { id: 'tablet-7', label: '7-inch Tablet', platform: 'android', category: 'tablet', nativeAspect: 800 / 1280, bodyRadiusFactor: 0.045, counterpart: { ios: 'iphone-15', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 4.5, right: 4.5, bottom: 4.5, left: 4.5 }, radiusFactor: 0.005 } },
+  'tablet-10': { id: 'tablet-10', label: '10-inch Tablet', platform: 'android', category: 'tablet', nativeAspect: 1600 / 2560, bodyRadiusFactor: 0.032, counterpart: { ios: 'iphone-15', android: 'android-punch-hole' }, screen: { paddingPercent: { top: 3, right: 3, bottom: 3, left: 3 }, radiusFactor: 0.005 } },
   'desktop': { id: 'desktop', label: 'Desktop Monitor', platform: 'neutral', category: 'desktop', nativeAspect: 16 / 9, bodyRadiusFactor: 0.013, screen: { paddingPercent: { top: 1.5, right: 1.5, bottom: 3.5, left: 1.5 }, radiusFactor: 0.009 } },
   // Macs. The element box is the FULL silhouette (lid + base for the MacBook,
   // slab + stand for the iMac), so the screen paddings carry the chassis:
@@ -499,6 +499,106 @@ function drawnRoundNextFrame(
   return next;
 }
 
+// A shadow picture is bigger than its frame by the soft edge round it.
+// Scrappi's is 1.25 times the phone's width and 1.1 times its height, with its
+// middle 2% of the height lower.
+const SHADOW_PICTURE_LEAST = 0.8;
+const SHADOW_PICTURE_MOST = 1.7;
+const SHADOW_PICTURE_OFF_CENTRE = 0.2;
+
+/**
+ * Whether `el` is the frame's drop shadow drawn as a picture: named a shadow,
+ * turned the same way as the frame, about its size and about its middle. The
+ * name has to say so, since a sheet of paper behind a phone can have the same
+ * box and is not the phone's to reshape. A shadow drawn as a rectangle is
+ * sidesRoundFrame's.
+ */
+function isShadowPicture(el: ArtboardElement, device: DeviceFrameElementProps): el is ImageElementProps {
+  if (el.type !== 'image' || !/shadow/i.test(`${el.name ?? ''} ${el.imageSrc ?? ''}`)) return false;
+  if (Math.abs((el.rotation || 0) - (device.rotation || 0)) > 0.01) return false;
+  const frame = unturnedBox(device);
+  const box = unturnedBox(el);
+  const alike = (size: number, of: number) => size >= of * SHADOW_PICTURE_LEAST && size <= of * SHADOW_PICTURE_MOST;
+  return (
+    alike(box.width, frame.width) &&
+    alike(box.height, frame.height) &&
+    Math.abs(box.cx - frame.cx) <= frame.width * SHADOW_PICTURE_OFF_CENTRE &&
+    Math.abs(box.cy - frame.cy) <= frame.height * SHADOW_PICTURE_OFF_CENTRE
+  );
+}
+
+/**
+ * A shadow picture (isShadowPicture) stretched to the frame its device has
+ * become. Its soft edge is painted in, as a share of the picture, so its size
+ * and its place are kept as shares of the frame's. Kept as it was, a phone's
+ * shadow stood above and below a MacBook. `placed` is the picture as it is
+ * now, where a layout has moved it since.
+ */
+function shadowOfNextFrame(
+  el: ImageElementProps,
+  before: DeviceFrameElementProps,
+  after: DeviceFrameElementProps,
+  placed: ImageElementProps = el
+): ArtboardElement {
+  const was = unturnedBox(before);
+  const frame = unturnedBox(after);
+  const box = unturnedBox(el);
+  const wide = frame.width / was.width;
+  const tall = frame.height / was.height;
+  // The shadow's middle from the frame's, in the frame's own axes.
+  let turn = ((before.rotation || 0) * Math.PI) / 180;
+  const dx = box.cx - was.cx;
+  const dy = box.cy - was.cy;
+  const across = (dx * Math.cos(turn) + dy * Math.sin(turn)) * wide;
+  const down = (dy * Math.cos(turn) - dx * Math.sin(turn)) * tall;
+  turn = ((after.rotation || 0) * Math.PI) / 180;
+  const cx = frame.cx + across * Math.cos(turn) - down * Math.sin(turn);
+  const cy = frame.cy + across * Math.sin(turn) + down * Math.cos(turn);
+  const scale = placed.scale || 1;
+  return {
+    ...placed,
+    rotation: after.rotation,
+    position: { x: cx - (box.width * wide) / 2, y: cy - (box.height * tall) / 2 },
+    size: { width: (box.width * wide) / scale, height: (box.height * tall) / scale },
+    // Any other fit would keep the picture's own shape inside the new box.
+    objectFit: 'fill',
+  };
+}
+
+/**
+ * `placed` with every shadow picture drawn to the frame it belongs to.
+ * `design` is the artboard before its frames were swapped and laid out, which
+ * says whose shadow each picture is, and `frames` the ids of the swapped ones.
+ *
+ * The last step of a layout, never the swap at its start: the layouts read
+ * where everything is off the design's own shapes. With the shadows fitted
+ * first, Scrappi's headlines and stickers were set somewhere else, and a
+ * shadow under two phones was carried off with the wrong one.
+ */
+export function withShadowsFitted(
+  design: ArtboardElement[],
+  placed: ArtboardElement[],
+  frames: Iterable<string>
+): ArtboardElement[] {
+  const fitted = new Map<string, ArtboardElement>();
+  for (const id of frames) {
+    const at = design.findIndex((el) => el.id === id);
+    const before = design[at];
+    const after = placed.find((el) => el.id === id);
+    if (before?.type !== 'device' || after?.type !== 'device' || isStudioStyle(before.styleType)) continue;
+    // A frame of the same kind has the box it had, and so has its shadow.
+    const from = DEVICE_REGISTRY[before.deviceType] as DeviceDescriptor | undefined;
+    const to = DEVICE_REGISTRY[after.deviceType] as DeviceDescriptor | undefined;
+    if (!from || !to || from.category === to.category) continue;
+    for (const el of design.slice(0, at)) {
+      if (!isShadowPicture(el, before)) continue;
+      const now = placed.find((other) => other.id === el.id);
+      if (now?.type === 'image') fitted.set(el.id, shadowOfNextFrame(el, before, after, now));
+    }
+  }
+  return fitted.size > 0 ? placed.map((el) => fitted.get(el.id) ?? el) : placed;
+}
+
 /**
  * A rectangle drawn round a frame that became another frame of the same kind
  * (an iPhone that became an Android phone). The frame keeps its box, so the
@@ -552,14 +652,19 @@ function corneredForNextFrame(
  *   laptop or a monitor on a stand is not a slab to draw round, and a 3D
  *   Studio device's box is its silhouette's, so there the rectangles stay as
  *   they are (layersLeftBehind takes them out where the app makes the swap
- *   itself).
+ *   itself);
+ * - a drop shadow drawn as a picture behind the frame is stretched to the new
+ *   one, a laptop or a monitor too (shadowOfNextFrame). A caller that lays
+ *   the artboard out afterwards passes `shadowPictures` false and fits them
+ *   at the end (withShadowsFitted).
  *
  * Returns null when there is nothing to swap.
  */
 export function swapDeviceInElements(
   elements: ArtboardElement[],
   deviceId: string,
-  target: DeviceType
+  target: DeviceType,
+  { shadowPictures = true }: { shadowPictures?: boolean } = {}
 ): ArtboardElement[] | null {
   const device = elements.find(
     (el): el is DeviceFrameElementProps => el.type === 'device' && el.id === deviceId
@@ -577,8 +682,12 @@ export function swapDeviceInElements(
     isSlab(DEVICE_REGISTRY[device.deviceType]) &&
     isSlab(DEVICE_REGISTRY[target]);
   const reshaped = !!updates.size && slabs;
-  return elements.map((el) => {
+  // A 3D Studio device's box is its silhouette's, so nothing is fitted to it.
+  const fitShadows = shadowPictures && !!updates.size && !isStudioStyle(device.styleType);
+  const deviceAt = elements.indexOf(device);
+  return elements.map((el, at) => {
     if (el.id === deviceId) return swappedDevice;
+    if (fitShadows && at < deviceAt && isShadowPicture(el, device)) return shadowOfNextFrame(el, device, swappedDevice);
     if (oldScreen && newScreen && isScreenConformingOverlay(el, oldScreen)) {
       const scale = el.scale || 1;
       return {
@@ -714,6 +823,32 @@ export const DEVICE_FORMAT_PRESETS: DeviceFormatPreset[] = [
 
 // The formats Apple App Store Connect accepts, in submission-priority order.
 // Used by the export flow to offer generating whichever are missing.
+/**
+ * The device in an exported file's name, or undefined for none. It is the
+ * mockup the artboard shows, when it shows one kind.
+ *
+ * `madeFor` is the device a generated size is for. Where another device takes
+ * the same size, the name gives that device instead: an Android phone and a
+ * 7-inch tablet are both 1080 x 1920, an artboard with no mockup named
+ * neither, and one with no tablet screenshot shows its phone on both. Their
+ * two files had one name, and the second replaced the first.
+ */
+export function deviceInFileName(artboard: ArtboardState, madeFor?: DeviceFormatPreset): string | undefined {
+  const sharesItsSize =
+    !!madeFor &&
+    DEVICE_FORMAT_PRESETS.some(
+      (other) =>
+        other.id !== madeFor.id &&
+        other.artboard.width === madeFor.artboard.width &&
+        other.artboard.height === madeFor.artboard.height
+    );
+  if (sharesItsSize) return madeFor.label;
+  // Read off this artboard alone, so a project of mixed devices is named right.
+  const shown = detectArtboardsFormat([artboard]);
+  if (!shown || shown === 'mixed') return undefined;
+  return DEVICE_FORMAT_PRESETS.find((preset) => preset.id === shown)?.label;
+}
+
 export const APP_STORE_FORMAT_IDS: readonly DeviceFormat[] = ['ios', 'ios-large', 'ipad-pro-13', 'ipad-11'];
 
 /**

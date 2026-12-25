@@ -13,7 +13,7 @@ import { onFontsSettled } from '@/lib/fontsSettled';
 import { projectArtboards } from '@/lib/i18n/project';
 import type { BoardPlan } from '@/lib/deviceSets/layout';
 import { facesReady, measureText } from '@/lib/deviceSets/measure';
-import { boardsOnDevice, framesOnDevice, takesPart, type FrameOnDevice } from '@/lib/deviceSets/sets';
+import { boardsOnDevice, boardsTakingPart, framesOnDevice, type FrameOnDevice } from '@/lib/deviceSets/sets';
 import { normalizeBackgroundImage } from '@/lib/artboardBackground';
 import { type DeviceSetTarget } from '@/lib/deviceSets/targets';
 
@@ -90,7 +90,7 @@ export function deviceSetView(
         })
       );
   const wholeById = new Map(whole.map((board) => [board.id, board]));
-  const boards: BoardOnDevice[] = artboards.filter(takesPart).map((base) => {
+  const boards: BoardOnDevice[] = boardsTakingPart(artboards).map((base) => {
     const inLanguage = shownById.get(base.id) ?? base;
     if (own) return { base, inLanguage, shown: inLanguage, plan: null, frames: [] };
     const plan = plans.get(`${target.id}:${base.id}`) ?? null;

@@ -4,6 +4,7 @@ import type { DeviceType } from '@/types/artboard';
 import { getDeviceDescriptor } from '@/lib/deviceRegistry';
 import { displayInsetsOf, displayRadiiOf, flatFaceOf, measuredModelFor } from '@/lib/device3dModels';
 import { cutoutPolygons } from '@/lib/device3dGeometry';
+import { hexToRgb, rgbToHex } from '@/lib/graphics/color';
 
 // The flat (non-3D) device frame's own chrome: outer corner radius, body
 // colour, and the notch / Dynamic Island / punch-hole JSX. Shared by
@@ -36,9 +37,69 @@ export interface FlatDeviceChrome {
    * read var(--frame-bg) so the recolour presets still tint the display shell.
    */
   chassis?: React.ReactNode;
+  /** iPads and Android tablets: the glass and the camera round the screen. */
+  tabletFront?: TabletFront;
 }
 
+/**
+ * The front of a tablet as its maker builds it: where the camera sits, with
+ * the tablet upright. A phone is told apart by its island or its camera hole,
+ * which are inside the screen. A tablet has nothing inside the screen, so
+ * without this an iPad and an Android tablet are the same dark slab.
+ */
+interface TabletFront {
+  /** The bezel that holds the camera. */
+  bezel: 'right' | 'top';
+  /** Lens and sensors: how far along that bezel (0 to 1), and how long and
+   *  wide they are as a fraction of the tablet's short side. */
+  parts: { kind: 'lens' | 'sensor'; at: number; length: number; width: number }[];
+}
+
+// Measured from the makers' own front pictures: the 11-inch iPad Pro (M4), the
+// Galaxy Tab S9 for the 10-inch tablet and the Galaxy Tab A9 for the 7-inch.
+// The iPad's lens is a little off the middle, between the Face ID sensors.
+const IPAD_FRONT: TabletFront = {
+  bezel: 'right',
+  parts: [
+    { kind: 'sensor', at: 0.43, length: 0.03, width: 0.014 },
+    { kind: 'lens', at: 0.466, length: 0.0135, width: 0.0135 },
+    { kind: 'sensor', at: 0.559, length: 0.012, width: 0.012 },
+  ],
+};
+const TABLET_FRONTS: Partial<Record<DeviceType, TabletFront>> = {
+  'ipad-pro-13': IPAD_FRONT,
+  'ipad-11': IPAD_FRONT,
+  'tablet-10': {
+    bezel: 'right',
+    parts: [
+      { kind: 'lens', at: 0.5, length: 0.0135, width: 0.0135 },
+      { kind: 'sensor', at: 0.54, length: 0.011, width: 0.011 },
+    ],
+  },
+  'tablet-7': { bezel: 'top', parts: [{ kind: 'lens', at: 0.5, length: 0.017, width: 0.017 }] },
+};
+
 const DEFAULT_PADDING = { top: 3.5, right: 3.5, bottom: 3.5, left: 3.5 };
+
+/** The black glass round the screen of a tablet or a MacBook. */
+const GLASS = '#070708';
+
+/**
+ * The colour of the thin metal edge round that glass, or null when the frame
+ * is painted all over.
+ *
+ * A dark frame colour is the metal, and the glass inside it is black, as on
+ * every iPad Pro, Galaxy Tab and MacBook: the grey-brown that marks a phone's
+ * thin edge on a dark artboard would otherwise fill the whole wide bezel. A
+ * light or a bright colour is the painted "clay" look, which covers the front
+ * too. The edge is a step lighter than the colour, to show against the glass.
+ */
+function metalEdgeColor(frameFill: string): string | null {
+  const metal = hexToRgb(frameFill);
+  if (!metal || Math.max(metal.r, metal.g, metal.b) >= 0x70) return null;
+  const lighter = (value: number) => value + (255 - value) * 0.3;
+  return rgbToHex({ r: lighter(metal.r), g: lighter(metal.g), b: lighter(metal.b) });
+}
 
 /** Dynamic Island pill (iPhone 15/15 Pro/17 Pro Max). */
 function islandNotch(topPercent: string, widthPercent: string, aspect: string): React.ReactNode {
@@ -66,7 +127,9 @@ function classicNotch(
   aspect: string,
   radiusX: string,
   radiusY: string,
-  bodyColor: string
+  bodyColor: string,
+  /** The glass the notch is part of, where that is not the frame's colour. */
+  glass?: string
 ): React.ReactNode {
   return (
     <div
@@ -78,7 +141,7 @@ function classicNotch(
         transform: 'translateX(-50%)',
         width: widthPercent,
         aspectRatio: aspect,
-        backgroundColor: `var(--notch-bg, var(--frame-bg, ${bodyColor}))`,
+        backgroundColor: `var(--notch-bg, ${glass ?? `var(--frame-bg, ${bodyColor})`})`,
         borderBottomLeftRadius: `${radiusX} ${radiusY}`,
         borderBottomRightRadius: `${radiusX} ${radiusY}`,
         zIndex: 3,
@@ -141,7 +204,7 @@ function punchHoleNotch(topPercent = '1.2%', widthPercent = '5%'): React.ReactNo
  * effective width, matching the macbook screen paddings in the device
  * registry (lid side = 8, lid bezel = 2, lid bottom = base 3.4 + bezel 2.5).
  */
-function macbookChassis(px: (percent: number) => number): React.ReactNode {
+function macbookChassis(px: (percent: number) => number, edge: string | null): React.ReactNode {
   const baseH = px(3.4);
   return (
     <>
@@ -153,7 +216,11 @@ function macbookChassis(px: (percent: number) => number): React.ReactNode {
           right: px(8),
           top: 0,
           bottom: baseH,
-          backgroundColor: 'var(--frame-bg, #1a1a1e)',
+          boxSizing: 'border-box',
+          backgroundColor: edge ? GLASS : 'var(--frame-bg, #1a1a1e)',
+          // The hinge hides the lid's lower edge.
+          border: edge ? `${Math.max(1, px(0.35))}px solid ${edge}` : undefined,
+          borderBottom: edge ? 'none' : undefined,
           borderRadius: `${px(1.8)}px ${px(1.8)}px ${px(0.4)}px ${px(0.4)}px`,
         }}
       />
@@ -243,7 +310,11 @@ function imacChassis(px: (percent: number) => number): React.ReactNode {
  * Chrome for one flat device frame at the given effective width.
  * `custom` devices (user-uploaded frame image) have no generated chrome.
  */
-export function getFlatDeviceChrome(deviceType: DeviceType, effectiveWidth: number): FlatDeviceChrome {
+export function getFlatDeviceChrome(
+  deviceType: DeviceType,
+  effectiveWidth: number,
+  frameColor?: string
+): FlatDeviceChrome {
   const descriptor = getDeviceDescriptor(deviceType);
   const chrome: FlatDeviceChrome = {
     // The body corner of every slab comes from the registry, which the swap
@@ -259,6 +330,7 @@ export function getFlatDeviceChrome(deviceType: DeviceType, effectiveWidth: numb
       : 'calc(0.8rem * var(--scale-factor, 1))',
     paddingPercent: descriptor.screen?.paddingPercent ?? DEFAULT_PADDING,
     label: descriptor.label,
+    tabletFront: TABLET_FRONTS[deviceType],
   };
   const radius = (factor: number) => `${effectiveWidth * factor}px`;
 
@@ -336,11 +408,12 @@ export function getFlatDeviceChrome(deviceType: DeviceType, effectiveWidth: numb
     case 'macbook': {
       const px = (percent: number) => (effectiveWidth * percent) / 100;
       chrome.bodyColor = '#1a1a1e';
-      chrome.chassis = macbookChassis(px);
+      const edge = metalEdgeColor(frameColor ?? chrome.bodyColor);
+      chrome.chassis = macbookChassis(px, edge);
       // Camera-housing notch glued to the screen's top edge. Measured off the
       // real MacBook Pro: ~11% of the screen width, ~3.5:1, squared top and a
       // bottom corner radius of about a third of its height — NOT a pill.
-      chrome.notch = classicNotch('11%', '3.5 / 1', '9%', '32%', chrome.bodyColor);
+      chrome.notch = classicNotch('11%', '3.5 / 1', '9%', '32%', chrome.bodyColor, edge ? GLASS : undefined);
       break;
     }
     case 'imac': {
@@ -363,16 +436,100 @@ export function getFlatDeviceChrome(deviceType: DeviceType, effectiveWidth: numb
 }
 
 /**
- * The chassis nodes for rendering inside the frame div, honouring the
- * transparent-device preset: frameOpacity fades the WHOLE body (lid + base /
- * slab + stand). The wrapper div is static, so the absolutely-positioned
+ * What goes inside the frame div behind the screen: the shell of a Mac, or the
+ * glass and camera of a tablet. Nothing for a phone.
+ *
+ * The transparent-device preset (frameOpacity) fades the WHOLE Mac shell (lid +
+ * base / slab + stand). The wrapper div is static, so the absolutely-positioned
  * chassis nodes still anchor to the frame div.
  */
-export function renderChassis(chrome: FlatDeviceChrome, frameOpacity?: number): React.ReactNode {
-  if (!chrome.chassis) return null;
-  const alpha = frameOpacity ?? 1;
-  if (alpha >= 1) return chrome.chassis;
-  return <div data-device-chassis-root="true" style={{ opacity: alpha }}>{chrome.chassis}</div>;
+export function renderDeviceBody(
+  chrome: FlatDeviceChrome,
+  box: { width: number; height: number },
+  opts: Pick<FlatFrameStyleOptions, 'frameColor' | 'frameOpacity' | 'frameStyle'>
+): React.ReactNode {
+  const alpha = opts.frameOpacity ?? 1;
+  if (chrome.chassis) {
+    if (alpha >= 1) return chrome.chassis;
+    return <div data-device-chassis-root="true" style={{ opacity: alpha }}>{chrome.chassis}</div>;
+  }
+  // A hollow or see-through frame is a drawing of a device, with no glass.
+  if (!chrome.tabletFront || alpha < 1 || opts.frameStyle === 'outline') return null;
+  return tabletFrontNodes(chrome, chrome.tabletFront, box, opts.frameColor ?? chrome.bodyColor);
+}
+
+/**
+ * Black glass inside a thin metal edge, and the camera in the bezel. A frame
+ * painted all over (metalEdgeColor) gets the camera only.
+ */
+function tabletFrontNodes(
+  chrome: FlatDeviceChrome,
+  front: TabletFront,
+  { width, height }: { width: number; height: number },
+  frameFill: string
+): React.ReactNode {
+  const short = Math.min(width, height);
+  const metal = metalEdgeColor(frameFill);
+  // Twice what a real edge measures from the front (0.66 mm of an 11-inch
+  // iPad's 177.5 mm). At its true width it is lost at the size a store shows a
+  // screenshot, and on a dark artboard it is all that marks the tablet out.
+  const edge = Math.max(1, short * 0.0075);
+  // The camera sits midway between the edge and the screen.
+  const bezel = (width * chrome.paddingPercent.right) / 100;
+  const depth = metal ? (edge + bezel) / 2 : bezel / 2;
+  const lying = width > height;
+  return (
+    <>
+      {metal && (
+        <div
+          data-device-glass="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            boxSizing: 'border-box',
+            borderRadius: chrome.outerBorderRadius,
+            border: `${edge}px solid ${metal}`,
+            backgroundColor: GLASS,
+          }}
+        />
+      )}
+      {front.parts.map(({ kind, at, length, width: across }, index) => {
+        // A tablet on its side is turned to the left: its right side is on top
+        // and its top is on the left.
+        const side = front.bezel === 'right' ? (lying ? 'top' : 'right') : lying ? 'left' : 'top';
+        const alongTop = side === 'top';
+        const along = side === 'left' ? 1 - at : at;
+        return (
+          <div
+            key={index}
+            data-device-camera={kind}
+            style={{
+              position: 'absolute',
+              [side]: `${depth}px`,
+              [alongTop ? 'left' : 'top']: `${along * 100}%`,
+              width: `${short * (alongTop ? length : across)}px`,
+              height: `${short * (alongTop ? across : length)}px`,
+              transform: `translate(${side === 'right' ? '50%' : '-50%'}, -50%)`,
+              borderRadius: '9999px',
+              backgroundColor: kind === 'lens' ? '#191b21' : metal ? '#101013' : 'rgba(0,0,0,0.16)',
+            }}
+          >
+            {/* The blue glint of the lens coating. */}
+            {kind === 'lens' && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: '27%',
+                  borderRadius: '9999px',
+                  backgroundColor: '#33498c',
+                }}
+              />
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
 }
 
 export interface FlatFrameStyleOptions {

@@ -482,6 +482,46 @@ test('a background under the phone is not taken for a card the phone stands on',
   assert.deepEqual(wrong, []);
 });
 
+test('a shadow picture has the shape of the device it lies under, and changes nothing else in the layout', async () => {
+  // Scrappi's phones each lie on a picture of a soft shadow. Behind a MacBook
+  // it kept the phone's shape and stood out above and below the lid.
+  const wrong: string[] = [];
+  let seen = 0;
+  const shadowed = (el: ArtboardElement) => el.type === 'image' && el.name === 'paper shadow';
+  for (const [format, shot] of [['mac', MAC_SHOT], ['ipad-pro-13', IPAD_SHOT]] as const) {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const design = withOwnShots(await bundledBoard('scrappi-journal', n), format, shot);
+      const out = onDevice(design, format);
+      // The same artboard with the pictures no longer called shadows, so nothing fits them.
+      const unnamed = {
+        ...design,
+        elements: design.elements.map((el) => (shadowed(el) ? { ...el, name: 'soft', imageSrc: '/soft.png' } : el)) as ArtboardElement[],
+      };
+      const plain = onDevice(unnamed, format);
+      for (const [i, el] of out.elements.entries()) {
+        if (shadowed(el)) continue;
+        assert.deepEqual(el, plain.elements[i], `b${n} ${format}: ${el.id} moved with a shadow`);
+      }
+      // Each shadow is drawn with the device turned as it is.
+      const share = (board: ArtboardState, shadow: ArtboardElement) => {
+        const device = board.elements.find((el) => el.type === 'device' && (el.rotation || 0) === (shadow.rotation || 0))!;
+        const [w, h] = [device.size.width * (device.scale || 1), device.size.height * (device.scale || 1)];
+        const [sw, sh] = [shadow.size.width * (shadow.scale || 1), shadow.size.height * (shadow.scale || 1)];
+        return [sw / w, sh / h, (shadow.position.x + sw / 2 - device.position.x - w / 2) / w];
+      };
+      for (const shadow of design.elements.filter(shadowed)) {
+        seen += 1;
+        const was = share(design, shadow);
+        const now = share(out, out.elements.find((el) => el.id === shadow.id)!);
+        if (Math.abs(now[0] - was[0]) > 0.01 || Math.abs(now[1] - was[1]) > 0.01 || Math.abs(now[2] - was[2]) > 0.05)
+          wrong.push(`b${n} ${format} ${shadow.id}: ${now.map((v) => v.toFixed(2))}, was ${was.map((v) => v.toFixed(2))}`);
+      }
+    }
+  }
+  assert.equal(seen, 16, 'Scrappi has 8 shadow pictures');
+  assert.deepEqual(wrong, []);
+});
+
 test('cards on a phone that becomes a MacBook wider than the artboard stay on it, each in one piece', async () => {
   // A MacBook in the phone's place is wider than the artboard. Each layer on
   // the phone kept its own share of the frame, so Calora's calorie card and
@@ -2086,6 +2126,44 @@ test('a device asks for its own screenshot where its frame does not fit the one 
   for (const format of ['ios-large', 'android'] as const) {
     assert.equal(framesOnDevice(phoneDesign, deviceSetTarget(format)!)[0].wrongShape, false, format);
   }
+});
+
+test('a phone of the other system takes a screenshot of its own, and the same system asks for none', async () => {
+  const { framesOnDevice } = await import('@/lib/deviceSets/sets');
+  const design = headlineAndPhone([], { deviceType: 'iphone-17-pro-max', naturalScreenshotWidth: 1206, naturalScreenshotHeight: 2622 });
+  const on = (format: DeviceFormat) => framesOnDevice(design, deviceSetTarget(format)!)[0];
+  assert.equal(on('android').otherSystem, true, 'an iPhone screenshot shows an iPhone status bar');
+  assert.equal(on('android').wrongShape, false, 'and still fits');
+  assert.equal(on('ios-large').otherSystem, false);
+  assert.equal(on('ipad-pro-13').otherSystem, false);
+  // An iPad on an iPhone is another shape, which is asked for already.
+  const ipad = headlineAndPhone([], { deviceType: 'ipad-pro-13', naturalScreenshotWidth: 2064, naturalScreenshotHeight: 2752 });
+  assert.equal(framesOnDevice(ipad, deviceSetTarget('ios')!)[0].otherSystem, false);
+});
+
+test('a banner beside the screenshots keeps its size and is left out of every device', async () => {
+  const { bannersIn, boardsTakingPart, ownFormatOf, projectForDevice } = await import('@/lib/deviceSets/sets');
+  const banner = { ...board([text('t', 'Out now', 100, 100, 800, 200)], { width: 1600, height: 900 }), id: 'banner' };
+  const project = [headlineAndPhone(), banner];
+  assert.deepEqual([...bannersIn(project)], ['banner']);
+  assert.deepEqual(boardsTakingPart(project).map(({ id }) => id), ['b1']);
+  assert.equal(ownFormatOf(project), 'ios', 'the screenshots still say what the project is');
+  for (const format of ['ios-large', 'ipad-pro-13', 'android', 'mac'] as const) {
+    const [shot, kept] = boardsOnDevice(project, project, format, null, { measure: fakeMeasure });
+    assert.notDeepEqual(shot.size, project[0].size);
+    assert.equal(kept, banner, format);
+    assert.deepEqual(sizeOnDevice(banner, format, project), { width: 1600, height: 900 });
+    assert.deepEqual(projectForDevice(project, format, fakeMeasure)[1].elements, banner.elements);
+  }
+  // On its own, or among screenshots of its own size, it is the design.
+  assert.equal(bannersIn([banner]).size, 0);
+  assert.equal(bannersIn([banner, { ...banner, id: 'other' }]).size, 0);
+  // A landscape screenshot in a size a store takes is a screenshot.
+  for (const size of [{ width: 2560, height: 1600 }, { width: 2208, height: 1242 }, { width: 1920, height: 1080 }, { width: 2752, height: 2064 }]) {
+    assert.equal(bannersIn([headlineAndPhone(), { ...banner, size }]).size, 0, `${size.width}x${size.height}`);
+  }
+  // Screenshots of two sizes do not say which one the project is.
+  assert.equal(bannersIn([headlineAndPhone(), { ...headlineAndPhone(), id: 'b2', size: { width: 2064, height: 2752 } }, banner]).size, 0);
 });
 
 test("the project's own device is read from its size, not its frames", async () => {

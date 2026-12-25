@@ -29,6 +29,9 @@
 //             and past a side edge), kept on the edge it crosses at the new
 //             height, so the two artboards still join where they did; what is
 //             grouped with a device that crosses goes with it
+//   cords     an open line that runs off a side edge with the design's pictures
+//             hung on it (cords.ts). What hangs on it goes with the devices,
+//             and the line is drawn again through them and out to the edges
 //
 // Then one of the layouts places them: `stacked` keeps the design's own order
 // top to bottom, `beside` and `beside-flipped` put the text in a column next
@@ -57,7 +60,14 @@ import type {
   TextElementProps,
 } from '@/types/artboard';
 import { elementVisualBounds, hasCanvasBox, type Bounds } from '@/lib/elementGeometry';
-import { getDeviceDescriptor, layersLeftBehind, scaleElementsToCanvas, swapDeviceInElements } from '@/lib/deviceRegistry';
+import { bend, cordOf, cornersOf, pathOf, pointsOf, type Anchor, type Cord, type Curve, type Point } from './cords';
+import {
+  getDeviceDescriptor,
+  layersLeftBehind,
+  scaleElementsToCanvas,
+  swapDeviceInElements,
+  withShadowsFitted,
+} from '@/lib/deviceRegistry';
 
 export type DeviceLayout = DeviceSetLayout;
 
@@ -83,6 +93,8 @@ export interface ElementPatch {
   borderRadius?: number;
   /** The same for a shape whose corners are set one by one. */
   corners?: Partial<Record<CornerKey, number>>;
+  /** A cord only: its line drawn again for this artboard (placeCords). */
+  path?: { customPath: string; viewBox: string };
 }
 
 const CORNER_KEYS = ['borderRadiusTopLeft', 'borderRadiusTopRight', 'borderRadiusBottomRight', 'borderRadiusBottomLeft'] as const;
@@ -151,6 +163,8 @@ interface Reading {
    * behind them.
    */
   ribbons: Map<string, string[]>;
+  /** The lines the design's pictures hang on (cords.ts), drawn again by placeCords. */
+  cords: Cord[];
 }
 
 const area =(b: Bounds) => Math.max(0, b.width) * Math.max(0, b.height);
@@ -199,6 +213,62 @@ function inOnePiece(boxes: Bounds[], reach: number): boolean {
   }
   return joined.size >= boxes.length;
 }
+
+/** The points of a cord, on the artboard, that a box touches. */
+function touches(cord: Cord, box: Bounds, width: number): Point[] {
+  const reach = width * 0.008;
+  return cord.points.filter(
+    (p) =>
+      p.x >= 0 && p.x <= width &&
+      p.x >= box.x - reach && p.x <= box.x + box.width + reach &&
+      p.y >= box.y - reach && p.y <= box.y + box.height + reach
+  );
+}
+
+/** Whether a box stays inside both side edges, give or take a sliver. */
+const insideSides = (box: Bounds, width: number) => box.x >= -width * 0.03 && box.x + box.width <= width * 1.03;
+
+/**
+ * The cords of a design, by element id: the lines at least two of its pictures
+ * hang on, apart from the devices. A curve drawn over a phone with nothing on
+ * it (Verbivy's progress line) belongs to the phone and moves with it. Boxes
+ * are read off the design as drawn.
+ */
+function cordsOf(elements: ArtboardElement[], size: Size, boxOf: (el: ArtboardElement) => Bounds): Map<string, Cord> {
+  const found = new Map<string, Cord>();
+  const seats = elements.filter((el) => isDevice(el) && !el.hidden).map(boxOf);
+  // Without a device there is nothing for a cord to hold.
+  if (seats.length === 0) return found;
+  const lines = elements.map((el) => cordOf(el, size)).filter((cord): cord is Cord => !!cord);
+  if (lines.length === 0) return found;
+  const ids = new Set(lines.map((cord) => cord.el.id));
+  const pictures = elements
+    .filter((el) => !ids.has(el.id) && !isDevice(el) && el.type !== 'text' && !el.hidden && hasCanvasBox(el))
+    .map(boxOf)
+    .filter((box) => hangs(box, size) && seats.every((seat) => coveredBy(box, seat) < 0.5));
+  for (const cord of lines) {
+    if (pictures.filter((box) => touches(cord, box, size.width).length > 0).length >= 2) found.set(cord.el.id, cord);
+  }
+  return found;
+}
+
+/**
+ * True when a language draws a cord of its own: an Arabic design mirrored left
+ * to right, with the pictures on the cord mirrored too. Such a language is laid
+ * out from its own artboard, since the design's places are not where its line
+ * and its pictures are.
+ */
+export function drawsOwnCord(design: ArtboardState, shown: ArtboardState): boolean {
+  if (design === shown) return false;
+  const cords = cordsOf(design.elements, design.size, elementVisualBounds);
+  return cords.size > 0 && shown.elements.some((el) => {
+    const cord = cords.get(el.id);
+    return !!cord && (el as ShapeElementProps).customPath !== cord.el.customPath;
+  });
+}
+
+/** Small enough to hang on a cord, and inside both side edges. */
+const hangs = (box: Bounds, size: Size) => area(box) <= size.width * size.height * 0.3 && insideSides(box, size.width);
 
 /** True when two boxes share at least `share` of the shorter one's height. */
 function sameLine(a: Bounds, b: Bounds, share = 0.5): boolean {
@@ -473,7 +543,14 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
   const deviceGroups = new Set(devices.map((item) => item.el.groupId).filter((id): id is string => !!id));
   const heldWithDevice = (el: ArtboardElement) =>
     (el.type === 'image' || el.type === 'video') && !!el.groupId && deviceGroups.has(el.groupId);
+  const cordById =
+    devices.length > 0
+      ? cordsOf(board.elements, board.size, (el) => swap?.drawn.get(el.id) ?? elementVisualBounds(el))
+      : new Map<string, Cord>();
+  const cords = [...cordById.values()];
+  const cordItems = new Set(rest.filter((item) => cordById.has(item.el.id)));
   for (const item of rest) {
+    if (cordItems.has(item)) continue;
     const { el, box } = item;
     if (heldWithDevice(el) || fittedToFrame?.has(el.id)) {
       loose.push(item);
@@ -489,7 +566,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     else loose.push(item);
   }
   const placedElsewhere = (item: Item) =>
-    backdrops.includes(item) || bands.includes(item) || crossing.includes(item) || offstage.includes(item);
+    backdrops.includes(item) || bands.includes(item) || crossing.includes(item) || offstage.includes(item) || cordItems.has(item);
 
   // Groups.
   const byGroup = new Map<string, Item[]>();
@@ -567,6 +644,27 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     }
     for (const item of items) {
       if (item.el.type === 'gesture') hero.add(item);
+    }
+    // What hangs on a cord goes with the devices on it, and so does a caption
+    // right under it: Longcord's main phone, at the cord's far end, and its
+    // name. Read off the design as drawn, before a swap moved anything.
+    if (cords.length > 0) {
+      const wasAt = (item: Item) => swap?.drawn.get(item.el.id) ?? item.box;
+      const hung = loose.filter((item) => {
+        const box = wasAt(item);
+        return hangs(box, board.size) && cords.some((cord) => touches(cord, box, width).length > 0);
+      });
+      for (const item of hung) hero.add(item);
+      for (const text of texts) {
+        const box = wasAt(text);
+        const caption = hung.some((item) => {
+          const over = wasAt(item);
+          const gap = box.y - (over.y + over.height);
+          const aside = Math.abs(box.x + box.width / 2 - (over.x + over.width / 2));
+          return Math.abs(gap) <= height * 0.01 && box.width <= over.width * 1.5 && aside <= over.width * 0.25;
+        });
+        if (caption) hero.add(text);
+      }
     }
     // What the swap carried off the artboard rode on the frame in the design
     // and goes where the frame goes.
@@ -844,7 +942,8 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
       !inKeptRow.has(item) &&
       !backdrops.includes(item) &&
       !bands.includes(item) &&
-      !crossing.includes(item)
+      !crossing.includes(item) &&
+      !cordItems.has(item)
   );
 
   return {
@@ -860,6 +959,7 @@ export function readBoard(board: ArtboardState, fittedToFrame?: ReadonlySet<stri
     riding,
     pillWords: new Set([...wordsOnPills].map((word) => word.el.id)),
     ribbons,
+    cords,
   };
 }
 
@@ -892,6 +992,8 @@ interface Ctx {
   drawn: Map<string, Bounds>;
   /** The hero's cards that every word of the design sat on (panelsOf). */
   panels: Item[];
+  /** What a frame swap fitted to its new frame: a picture on its screen, a rim round it. */
+  fitted: ReadonlySet<string>;
 }
 
 /** The box of an element as written: position and size times scale, no rotation. */
@@ -1111,7 +1213,8 @@ function crossingOverRow(ctx: Ctx, sized: SizedRow, top2: number): 'clear' | 'li
     if (el.rotation % 360 !== 0) continue;
     const design = layoutBox(el);
     const now: Bounds = { ...text.box, y: top2 + text.box.y };
-    const at = el.textAlign === 'right' ? now.x + now.width : el.textAlign === 'center' ? now.x + now.width / 2 : now.x;
+    const flush = flushSide(el);
+    const at = flush === 'right' ? now.x + now.width : flush === 'center' ? now.x + now.width / 2 : now.x;
     // The middle of the first line. Text is centred down its box, so in a box
     // taller than its lines the first one starts lower.
     const lineHeight = el.lineHeight || 1.2;
@@ -1262,6 +1365,57 @@ function fromEdge(ctx: Ctx, distance: number, ft: number): number {
   return distance < ctx.r.width * 0.12 ? distance * Math.min(ctx.sx, ft) : distance * ctx.sx;
 }
 
+/** Letters of the scripts written from right to left. */
+const RTL_LETTER = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u;
+
+/** Whether a text is drawn from right to left: by its first letter, as `dir="auto"` decides it on the canvas. */
+function readsFromRight(el: TextElementProps): boolean {
+  const letter = /\p{L}/u.exec(el.content ?? '')?.[0];
+  return letter !== undefined && RTL_LETTER.test(letter);
+}
+
+/**
+ * The edge of its box a text is set against. `textAlign` names the side the
+ * language starts on, so 'left' is the right edge in Arabic (TextElement).
+ */
+function flushSide(el: TextElementProps): 'left' | 'center' | 'right' {
+  if (el.textAlign === 'right') return readsFromRight(el) ? 'left' : 'right';
+  if (el.textAlign === 'left' || el.textAlign === 'justify') return readsFromRight(el) ? 'right' : 'left';
+  return 'center';
+}
+
+/** Whether an artboard's text is set in a language read from right to left: most of its texts are. */
+function startsAtRight(r: Reading): boolean {
+  const texts = r.rows.flatMap((row) => row.texts.map((item) => item.el as TextElementProps));
+  return texts.filter(readsFromRight).length * 2 > texts.length;
+}
+
+/** The text of a row that holds one text and nothing it has to be kept in place with, else null. */
+function aloneIn(row: Row): TextElementProps | null {
+  return row.texts.length === 1 && !row.rigid ? (row.texts[0].el as TextElementProps) : null;
+}
+
+/**
+ * The side of the artboard a row of several layers keeps to. Two texts on one
+ * line that fill the width (an Urdu headline in two colours) look centred by
+ * their box. They belong to the side every other text of the artboard is set
+ * against, when they reach the margin there. Only on a design with a cord,
+ * whose text keeps to one side of the pictures: a centred headline is also made
+ * of left-aligned boxes (Orlume's "it moves."), and was pulled off its middle.
+ */
+function rowAnchor(r: Reading, row: Row): 'left' | 'center' | 'right' {
+  const anchor = textAnchor(row.box, r.width);
+  if (anchor !== 'center' || row.texts.length < 2 || r.cords.length === 0) return anchor;
+  const sides = new Set(r.rows.map(aloneIn).flatMap((el) => (el ? [flushSide(el)] : [])));
+  const [common] = sides;
+  if (sides.size !== 1 || common === 'center') return anchor;
+  const off =
+    common === 'left'
+      ? row.box.x - Math.min(...r.rows.map((other) => other.box.x))
+      : Math.max(...r.rows.map((other) => other.box.x + other.box.width)) - row.box.x - row.box.width;
+  return off <= r.width * 0.04 ? common : anchor;
+}
+
 /** Where a text box sits across its row: its anchor and how far from it. */
 function textAnchor(box: Bounds, width: number): 'left' | 'center' | 'right' {
   const middle = box.x + box.width / 2;
@@ -1403,7 +1557,7 @@ function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'sourc
     const k = onRibbon ? Math.min(ft, column.width / Math.max(1, row.box.width)) : ft;
     const rowLeft = row.box.x;
     const rowWidth2 = row.box.width * k;
-    const anchor = textAnchor(row.box, r.width);
+    const anchor = rowAnchor(r, row);
     const left2 =
       alignTo === 'column'
         ? column.x + Math.max(0, (column.width - rowWidth2) / 2)
@@ -1462,13 +1616,14 @@ function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'sourc
   }
   width = Math.max(box.width * ft * 0.6, Math.min(width, box.width * ft * MAX_WIDEN, column.width));
   const set = setText(ctx, el, ft, width);
+  const align = flushSide(el);
   const placed =
     anchor === 'column'
       ? onPill && column.block
         ? placeInBlock(column, column.block, box, set.width, ft)
-        : el.textAlign === 'right'
+        : align === 'right'
           ? column.x + column.width - set.width
-          : el.textAlign === 'center'
+          : align === 'center'
             ? column.x + (column.width - set.width) / 2
             : column.x
       : anchor === 'center'
@@ -1483,7 +1638,6 @@ function sizeRow(ctx: Ctx, row: Row, ft: number, column: Column, alignTo: 'sourc
     : placed;
 
   // What follows the text moves with the point its alignment holds still.
-  const align = el.textAlign === 'right' ? 'right' : el.textAlign === 'left' || el.textAlign === 'justify' ? 'left' : 'center';
   const pin = (b: Bounds) => ({
     x: align === 'left' ? b.x : align === 'right' ? b.x + b.width : b.x + b.width / 2,
     y: b.y + b.height / 2,
@@ -1547,6 +1701,210 @@ function commitRow(ctx: Ctx, sized: SizedRow, rowTop: number) {
     });
   }
   for (const follower of sized.attached) ctx.patches.set(follower.item.el.id, follower.patch(rowTop));
+}
+
+/** Where the text column and the devices go when they are side by side. */
+function sideBySide(W2: number, flipped: boolean) {
+  const margin = W2 * 0.06;
+  const gap = W2 * 0.04;
+  const inner = W2 - margin * 2 - gap;
+  const textWidth = inner * 0.44;
+  const heroWidth = inner - textWidth;
+  return {
+    textWidth,
+    heroWidth,
+    textX: flipped ? margin + heroWidth + gap : margin,
+    heroX: flipped ? margin : margin + textWidth + gap,
+    /** The line between the two. */
+    middle: flipped ? margin + heroWidth + gap / 2 : margin + textWidth + gap / 2,
+  };
+}
+
+/**
+ * On an artboard wider for its height, a piece of the picture that hangs on a
+ * cord beside the devices keeps to its side: Longcord's main phone stays under
+ * the start of the headline on an iPad, and the cord between it and the iPhone
+ * gets longer. A piece above or on the devices stays with them.
+ */
+function spreadAlongCord(ctx: Ctx, map: HeroMap) {
+  const { r, W2 } = ctx;
+  if (r.cords.length === 0) return;
+  const reach = r.width * 0.015;
+  const left = r.hero.filter((item) => insideSides(item.box, r.width));
+  const devices = left.filter((item) => isDevice(item.el));
+  if (devices.length === 0) return;
+  const seat = union(devices.map(seatOf));
+  while (left.length > 0) {
+    const piece = [left.pop()!];
+    for (let i = 0; i < piece.length; i += 1) {
+      for (let j = left.length - 1; j >= 0; j -= 1) {
+        if (gapBetween(piece[i].box, left[j].box) <= reach) piece.push(...left.splice(j, 1));
+      }
+    }
+    if (piece.some((item) => isDevice(item.el))) continue;
+    const box = union(piece.map((item) => item.box));
+    const x2 = map.to.x + (box.x - map.from.x) * map.k;
+    let dx = 0;
+    if (box.x + box.width <= seat.x) dx = Math.min(0, box.x * map.k - x2);
+    else if (box.x >= seat.x + seat.width) dx = Math.max(0, W2 - (r.width - box.x) * map.k - x2);
+    if (!dx) continue;
+    for (const { el } of piece) {
+      const patch = ctx.patches.get(el.id)!;
+      ctx.patches.set(el.id, { ...patch, position: { x: patch.position.x + dx, y: patch.position.y } });
+    }
+  }
+}
+
+/**
+ * Draws the cords again, through what hangs on them as the layout placed it and
+ * out to the artboard's side edges. The height at an edge comes from the
+ * design's height there and the size of the artboard alone, so the artboard
+ * beside this one, which crosses the edge at the same height, still joins it.
+ *
+ * Beside the devices the text has a column of its own, and a cord that leaves
+ * on that side runs along the top of it, over the words (cordRoom keeps the
+ * text clear). The other edge is met at the same height, for the join.
+ */
+function placeCords(ctx: Ctx, layout: DeviceLayout) {
+  const { r, W2, H2, sx, sy } = ctx;
+  const beside = layout === 'beside' || layout === 'beside-flipped';
+  const shrunk = Math.min(sx, sy);
+  const edgeHeight = (y: number) =>
+    beside ? H2 * (0.05 + 0.08 * (y / r.height)) : layout === 'scaled' ? H2 / 2 + (y - r.height / 2) * shrunk : y * sy;
+  const byId = new Map(r.hero.map((item) => [item.el.id, item.el]));
+  // How a layer moved: from its box in the design to its box here.
+  const moveOf = (id: string): { k: number; to: Anchor['to'] } | null => {
+    const was = ctx.drawn.get(id);
+    const el = byId.get(id);
+    const patch = ctx.patches.get(id);
+    if (!was || !el || !patch || was.width <= 0) return null;
+    const now = boxAfter(el, patch);
+    const k = now.width / was.width;
+    return {
+      k,
+      to: (p) => ({
+        x: now.x + now.width / 2 + (p.x - was.x - was.width / 2) * k,
+        y: now.y + now.height / 2 + (p.y - was.y - was.height / 2) * k,
+      }),
+    };
+  };
+  for (const cord of r.cords) {
+    // Smallest first: a knot says more exactly where the cord goes than the
+    // thread tied to it. Never the device: a cord that only brushes its corner
+    // on the way past would bend there.
+    const hung = r.hero
+      .filter((item) => item.el.type !== 'text' && !isDevice(item.el) && ctx.drawn.has(item.el.id))
+      .sort((a, b) => area(ctx.drawn.get(a.el.id)!) - area(ctx.drawn.get(b.el.id)!));
+    const corners = cornersOf(cord.curves);
+    const anchors: Anchor[] = [];
+    let k = 0;
+    for (const item of hung) {
+      const box = ctx.drawn.get(item.el.id)!;
+      if (!insideSides(box, r.width)) continue;
+      const at = touches(cord, box, r.width);
+      const move = at.length > 0 ? moveOf(item.el.id) : null;
+      if (!move) continue;
+      // A picture that holds the cord at a corner keeps the corner in its hand.
+      const corner = corners
+        .filter((point) => at.some((p) => Math.hypot(p.x - point.x, p.y - point.y) < 0.5))
+        .sort((a, b) => b.turn - a.turn)[0];
+      const x = corner ? corner.x : at.reduce((sum, p) => sum + p.x, 0) / at.length;
+      if (anchors.some((other) => Math.abs(other.x - x) < r.width * 0.01)) continue;
+      anchors.push({ x, to: move.to });
+      k ||= move.k;
+    }
+    if (anchors.length === 0) {
+      // Nothing hangs on it: it keeps its place by the device.
+      const device = r.hero.find((item) => isDevice(item.el));
+      const move = device ? moveOf(device.el.id) : null;
+      if (!move) continue;
+      anchors.push({ x: r.width / 2, to: move.to });
+      k = move.k;
+    }
+    anchors.sort((a, b) => a.x - b.x);
+    const textOn = layout === 'beside' ? 'left' : layout === 'beside-flipped' ? 'right' : null;
+    const edge = (x: number, y: number): Anchor => ({
+      x,
+      to: (p) => ({ x: (x > 0 ? W2 : 0) + (p.x - x) * k, y: edgeHeight(y) + (p.y - y) * k }),
+    });
+    const first = anchors[0].x;
+    const last = anchors[anchors.length - 1].x;
+    if (cord.left !== null && textOn !== 'left') anchors.unshift(edge(0, cord.left));
+    if (cord.right !== null && textOn !== 'right') anchors.push(edge(r.width, cord.right));
+    let line = bend(cord.curves, anchors);
+    // Over the text column: off the edge, straight along the top of the column,
+    // then down to the first thing that hangs on the cord.
+    const middle = beside ? sideBySide(W2, layout === 'beside-flipped').middle : 0;
+    const over = (y: number, outside: number, from: Curve, back: boolean): Curve[] => {
+      const [end, control] = back ? [from[3], from[2]] : [from[0], from[1]];
+      const start: Point = { x: middle, y };
+      const reach = Math.hypot(end.x - start.x, end.y - start.y);
+      const lean = Math.hypot(control.x - end.x, control.y - end.y) || 1;
+      // Leaves its first picture the way the design's line does.
+      const pull: Point = { x: end.x + ((end.x - control.x) / lean) * reach * 0.3, y: end.y + ((end.y - control.y) / lean) * reach * 0.3 };
+      const edgePoint: Point = { x: outside, y };
+      const third = (outside - middle) / 3;
+      const flat: Curve = [edgePoint, { x: outside - third, y }, { x: middle + third, y }, start];
+      const down: Curve = [start, { x: start.x + (end.x - start.x) * 0.5, y }, pull, end];
+      return back ? [flip(down), flip(flat)] : [flat, down];
+    };
+    // The same pieces where the design has them, to find the anchors in.
+    const drawnPieces = bend(cord.curves, anchors.map(({ x }) => ({ x, to: (p) => p })));
+    if (textOn === 'left' && cord.left !== null) {
+      const from = drawnPieces.findIndex((piece) => piece[0].x >= first - 0.01);
+      if (from >= 0) line = [...over(edgeHeight(cord.left), -W2 * 0.02, line[from], false), ...line.slice(from)];
+    } else if (textOn === 'right' && cord.right !== null) {
+      const upTo = drawnPieces.findLastIndex((piece) => piece[3].x <= last + 0.01);
+      if (upTo >= 0) line = [...line.slice(0, upTo + 1), ...over(edgeHeight(cord.right), W2 * 1.02, line[upTo], true)];
+    }
+    // The stroke is drawn in the element's own units, so it keeps its weight
+    // beside what hangs on it: the box is written at their scale.
+    const scale = (cord.el.scale || 1) * k;
+    const pad = ((cord.el.strokeWidth || 0) * scale) / 2;
+    const points = pointsOf(line);
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const x = Math.min(...xs) - pad;
+    const y = Math.min(...ys) - pad;
+    const width = Math.max(1, Math.max(...xs) + pad - x);
+    const height = Math.max(1, Math.max(...ys) + pad - y);
+    const n = (value: number) => String(Math.round(value * 10) / 10);
+    ctx.patches.set(cord.el.id, {
+      position: { x, y },
+      size: { width: width / scale, height: height / scale },
+      scale,
+      path: { customPath: pathOf(line), viewBox: [x, y, width, height].map(n).join(' ') },
+    });
+  }
+}
+
+/** A curve drawn from its other end. */
+const flip = ([a, b, c, d]: Curve): Curve => [d, c, b, a];
+
+/**
+ * The pictures across the artboard that a cord runs over (Longcord's torn
+ * paper). Stretched to a Mac's width, one covers the text. Beside the devices it
+ * is as wide as their side, out to the edge, and stays at the cord. `y` is how
+ * far down the design the cord meets it, and `now` the same place once a frame
+ * that changed shape moved the cord with it (followOnCord).
+ */
+function picturesOnCords(ctx: Ctx, flipped: boolean) {
+  const { r, W2 } = ctx;
+  const { middle } = sideBySide(W2, flipped);
+  const knot = r.hero.find((item) => {
+    const was = ctx.drawn.get(item.el.id);
+    return !isDevice(item.el) && !!was && r.cords.some((cord) => touches(cord, was, r.width).length > 0);
+  });
+  const moved = knot ? knot.box.y - ctx.drawn.get(knot.el.id)!.y : 0;
+  return r.bands.flatMap((item) => {
+    const { el, box } = item;
+    if (stretchesCleanly(el) || (el.type !== 'image' && el.type !== 'video')) return [];
+    const at = r.cords.flatMap((cord) => touches(cord, box, r.width));
+    if (at.length === 0) return [];
+    const shown = intersect(box, { x: 0, y: 0, width: r.width, height: r.height });
+    const y = at.reduce((sum, p) => sum + p.y, 0) / at.length;
+    return [{ el, y, now: y + moved, left: shown.x, right: shown.x + shown.width, x2: flipped ? 0 : middle, k: (flipped ? middle : W2 - middle) / shown.width, above: y - shown.y }];
+  });
 }
 
 function placeHero(ctx: Ctx, map: HeroMap) {
@@ -1737,12 +2095,295 @@ function layoutStacked(ctx: Ctx, ft0: number): boolean {
 
     sizedAbove.forEach((sized, i) => commitRow(ctx, sized, aboveTops[i]));
     sizedBelow.forEach((sized, i) => commitRow(ctx, sized, belowTops[i]));
-    if (heroMap) placeHero(ctx, heroMap);
+    if (heroMap) {
+      placeHero(ctx, heroMap);
+      spreadAlongCord(ctx, heroMap);
+    }
     placeBands(ctx, heroMap);
+    // A picture a cord runs over grows with the width, and the text less than
+    // that, so on a wide artboard it comes up over the words (Longcord's torn
+    // paper). It is made smaller until it is clear of them, still at the cord
+    // and out to the edge the text does not start from: the paper is torn on the
+    // text's side and cut straight on the other. In Arabic the design is
+    // mirrored, and kept to the right edge the paper showed its cut end.
+    const edge = startsAtRight(r) ? { from: 0, to: 0 } : { from: r.width, to: W2 };
+    for (const picture of heroMap ? picturesOnCords(ctx, false) : []) {
+      const patch = ctx.patches.get(picture.el.id);
+      if (!patch || above.length === 0) continue;
+      const lastText = above[above.length - 1].box;
+      // What the design let the two boxes share, the paper's top being empty.
+      const overlap = Math.max(0, lastText.y + lastText.height - (picture.y - picture.above));
+      const lowest = y - (W2 > H2 ? 0 : overlap * ft);
+      const at = mapY(heroMap!, picture.now);
+      if (at - picture.above * sx >= lowest) continue;
+      const k = Math.min(sx, Math.max(sx * 0.2, (at - lowest) / Math.max(1, picture.above)));
+      ctx.patches.set(picture.el.id, uniformPatch(picture.el, k, { x: edge.from, y: picture.y }, { x: edge.to, y: at }));
+    }
     placeDecor(ctx, r.decor, ft);
     return true;
   }
   return false;
+}
+
+/** How wide the longest line of a text is drawn, at `fontScale` times its size. Its box when it cannot be measured. */
+function inkWidth(ctx: Ctx, el: TextElementProps, width: number, fontScale: number): number {
+  const at = (w: number) =>
+    measured(ctx, {
+      ...el,
+      scale: 1,
+      size: { width: w, height: el.size.height * fontScale },
+      fontSize: el.fontSize * fontScale,
+      ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * fontScale } : null),
+      ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * fontScale } : null),
+    });
+  const whole = at(width);
+  if (!whole) return width;
+  let [low, high] = [0, width];
+  for (let i = 0; i < 8; i += 1) {
+    const mid = (low + high) / 2;
+    if (at(mid) > whole + 1) low = mid;
+    else high = mid;
+  }
+  return high;
+}
+
+/**
+ * `stacked` for a design whose phone hangs on a cord and is a tablet or a
+ * computer here. That frame is far wider for its height than the phone. Sized as
+ * one piece with what hangs beside it, Longcord's MacBook came out a quarter of
+ * the artboard wide. So the pieces are placed one by one, and the cord, which
+ * placeCords draws again through them, takes up the difference:
+ *
+ *   the device   as tall as the phone was, a computer a little less, against the
+ *                side margin away from what hangs beside it, else in the middle
+ *   over it      knots, threads and what sits between them, at their share of
+ *                the device's width and their distance from its top edge
+ *   beside it    what hangs at one side, in the middle of the room left there,
+ *                under the text where the two would meet
+ *   the text     from the top, keeping to its own side margin
+ *
+ * Nothing here depends on how much an artboard has on it, so the devices and the
+ * type come out the same size across a set. False for a design it does not fit:
+ * more than one device, or text under or beside it.
+ */
+function layoutOnCord(ctx: Ctx): boolean {
+  const { r, W2, H2, sy } = ctx;
+  const devices = r.hero.filter((item) => isDevice(item.el));
+  if (r.cords.length === 0 || !ctx.framesBefore || devices.length !== 1) return false;
+  if (r.rows.length === 0 || r.rows.some((row) => row.place !== 'above')) return false;
+  const device = devices[0];
+  const was = ctx.drawn.get(device.el.id);
+  if (!was || (device.el.rotation || 0) % 360 !== 0) return false;
+  const wide = W2 / H2 >= 1.15;
+  const margin = W2 * 0.058;
+
+  // Sizes: of what hangs on the cord, and of the type to start from.
+  const kPiece = sy * (wide ? 1.25 : 0.92);
+  let ft = sy * (wide ? 1.3 : 1.12);
+
+  // The device. A computer starts lower, for the text and the cord over it, and
+  // stands clear of the bottom edge.
+  const top = wide ? H2 * 0.52 : was.y * sy;
+  const tall = wide ? H2 * 0.455 : was.height * sy;
+  const kDevice = Math.min(tall / device.box.height, (W2 * 0.6) / device.box.width);
+  const seat = { width: device.box.width * kDevice, height: device.box.height * kDevice };
+
+  // Everything else of the picture, by where it was round the phone.
+  // Layers that touch are one piece. Tags on a cord hang close together and are
+  // a piece each, so the reach between layers is short.
+  const reach = r.width * 0.004;
+  const boxOf = (item: Item) => ctx.drawn.get(item.el.id) ?? item.box;
+  const loose = r.hero.filter((item) => item !== device);
+  // A thread down to the device leans, so its box covers more than the thread
+  // does. Only what sits on it, its knot, goes with it, not a tag beside it.
+  const isThread = (box: Bounds) => gapBetween(box, was) <= 1 && box.width < box.height && box.width <= was.width * 0.12;
+  const sitsOn = (box: Bounds, thread: Bounds) =>
+    !isThread(thread) || (box.x + box.width / 2 >= thread.x && box.x + box.width / 2 <= thread.x + thread.width);
+  const together = (a: Bounds, b: Bounds) => gapBetween(a, b) <= reach && sitsOn(a, b) && sitsOn(b, a);
+  const onIt = loose.filter((item) => coveredBy(boxOf(item), was) >= 0.5);
+  const left = loose.filter((item) => !onIt.includes(item));
+  const pieces: Item[][] = [];
+  while (left.length > 0) {
+    const piece = [left.pop()!];
+    for (let i = 0; i < piece.length; i += 1) {
+      for (let j = left.length - 1; j >= 0; j -= 1) {
+        if (together(boxOf(piece[i]), boxOf(left[j]))) piece.push(...left.splice(j, 1));
+      }
+    }
+    pieces.push(piece);
+  }
+  const over: Item[][] = [];
+  const beside: Record<'left' | 'right', Item[]> = { left: [], right: [] };
+  for (const piece of pieces) {
+    const box = union(piece.map(boxOf));
+    const middle = box.x + box.width / 2;
+    if (middle < was.x) beside.left.push(...piece);
+    else if (middle > was.x + was.width) beside.right.push(...piece);
+    else over.push(piece);
+  }
+  const x2 =
+    beside.left.length > 0 && beside.right.length === 0
+      ? W2 - margin - seat.width
+      : beside.right.length > 0 && beside.left.length === 0
+        ? margin
+        : (W2 - seat.width) / 2;
+  const map: HeroMap = { k: kDevice, from: { x: device.box.x, y: device.box.y }, to: { x: x2, y: top } };
+
+  // The part of the frame that stands where the phone's body was. A MacBook's
+  // base reaches past its lid at both sides, by what its screen is inset there
+  // more than at the top.
+  const inset2 = getDeviceDescriptor((device.el as DeviceFrameElementProps).deviceType).screen?.paddingPercent;
+  const past = inset2 ? (Math.max(0, inset2.left - inset2.top) / 100) * seat.width : 0;
+  const body = { x: x2 + past, width: seat.width - past * 2 };
+
+  // A layer sized `kPiece` times the design's, its middle at (cx, cy). A
+  // computer brought onto the artboard may have made it smaller already.
+  const boxes2: Bounds[] = [];
+  const place = (item: Item, cx: number, cy: number) => {
+    const box = boxOf(item);
+    const now = item.box;
+    const k = kPiece * (now.width > 0 ? box.width / now.width : 1);
+    ctx.patches.set(item.el.id, uniformPatch(item.el, k, { x: now.x + now.width / 2, y: now.y + now.height / 2 }, { x: cx, y: cy }));
+    boxes2.push({ x: cx - (box.width * kPiece) / 2, y: cy - (box.height * kPiece) / 2, width: box.width * kPiece, height: box.height * kPiece });
+  };
+  ctx.patches.set(device.el.id, uniformPatch(device.el, kDevice, map.from, map.to));
+  for (const item of onIt) {
+    const box = boxOf(item);
+    const u = (box.x + box.width / 2 - was.x) / was.width;
+    const v = (box.y + box.height / 2 - was.y) / was.height;
+    if (!ctx.drawn.has(item.el.id) || ctx.fitted.has(item.el.id)) {
+      // Fitted to the screen or the rim by the frame swap: it is the device's.
+      ctx.patches.set(item.el.id, uniformPatch(item.el, kDevice, map.from, map.to));
+      continue;
+    }
+    // Near a corner it keeps its distance from that corner (the rings of a call).
+    const cornerX = u < 0.25 ? 0 : u > 0.75 ? 1 : null;
+    const cornerY = v < 0.25 ? 0 : v > 0.75 ? 1 : null;
+    const byCorner = cornerX !== null && cornerY !== null;
+    place(
+      item,
+      byCorner ? body.x + cornerX * body.width + (u - cornerX) * was.width * kPiece : body.x + u * body.width,
+      byCorner ? top + cornerY * seat.height + (v - cornerY) * was.height * kPiece : top + v * seat.height
+    );
+  }
+  for (const piece of over) {
+    // Placed by the thread that ties it to the device, where it has one. What
+    // only hangs between two such threads closes up a little toward the middle,
+    // clear of them.
+    const tied = piece.filter((item) => gapBetween(boxOf(item), was) <= 1);
+    const box = union((tied.length > 0 ? tied : piece).map(boxOf));
+    const middle = box.x + box.width / 2;
+    const share = (middle - was.x) / was.width;
+    const middle2 = body.x + (tied.length > 0 ? share : 0.5 + (share - 0.5) * 0.72) * body.width;
+    for (const item of piece) {
+      const at = boxOf(item);
+      place(item, middle2 + (at.x + at.width / 2 - middle) * kPiece, top + (at.y + at.height / 2 - was.y) * kPiece);
+    }
+  }
+  const overIt = [...boxes2];
+
+  // The text, from the top, at the same size on every artboard unless it would
+  // run into what is over the device.
+  const lefts = Math.min(...r.rows.map((row) => row.box.x));
+  const rights = Math.max(...r.rows.map((row) => row.box.x + row.box.width));
+  const rows = [...r.rows].sort((a, b) => a.box.y - b.box.y);
+  const column: Column = { x: 0, width: W2, sourceX: 0, sourceWidth: r.width };
+  // The side a row is set against.
+  const sideOf = (row: Row) => {
+    const alone = aloneIn(row);
+    return alone ? flushSide(alone) : rowAnchor(r, row);
+  };
+  let words: Bounds[] = [];
+  for (let attempt = 0; ; attempt += 1) {
+    words = [];
+    const commits: Array<() => void> = [];
+    let bottom = 0;
+    let bottomBefore = 0;
+    for (const row of rows) {
+      const sized = sizeRow(ctx, row, ft, column, 'source');
+      const y = Math.max(row.box.y * ft, bottom + Math.min(0, row.box.y - bottomBefore) * ft);
+      const text = aloneIn(row);
+      const side = sideOf(row);
+      const first = sized.texts[0];
+      const start = first
+        ? first.box.x - (layoutBox(first.item.el).x - row.box.x) * first.fontScale
+        : sized.attached[0].patch(0).position.x - (layoutBox(sized.attached[0].item.el).x - row.box.x) * ft;
+      const width = text ? first.box.width : row.box.width * (first?.fontScale ?? ft);
+      const dx =
+        side === 'left'
+          ? margin + (row.box.x - lefts) * ft - start
+          : side === 'right'
+            ? W2 - margin - (rights - row.box.x - row.box.width) * ft - width - start
+            : 0;
+      const moved: SizedRow = {
+        ...sized,
+        texts: sized.texts.map((item) => ({ ...item, box: { ...item.box, x: item.box.x + dx } })),
+        attached: sized.attached.map((follower) => ({
+          item: follower.item,
+          patch: (rowTop: number) => {
+            const patch = follower.patch(rowTop);
+            return { ...patch, position: { x: patch.position.x + dx, y: patch.position.y } };
+          },
+        })),
+      };
+      commits.push(() => commitRow(ctx, moved, y));
+      const ink = text ? inkWidth(ctx, text, width, first.fontScale) : width;
+      const inkX = side === 'left' ? start + dx : side === 'right' ? start + dx + width - ink : start + dx + (width - ink) / 2;
+      words.push({ x: inkX, y, width: ink, height: sized.height });
+      bottom = y + sized.height;
+      bottomBefore = row.box.y + row.box.height;
+    }
+    const meets = words.some((word) => overIt.some((box) => area(intersect(word, box)) > 0)) || bottom > top;
+    if (meets && attempt < 6) {
+      ft *= 0.94;
+      continue;
+    }
+    if (bottom > top) return false;
+    for (const commit of commits) commit();
+    break;
+  }
+  const textBottom = Math.max(...words.map((word) => word.y + word.height));
+
+  // What hangs at a side, in the room between that edge and the device.
+  for (const side of ['left', 'right'] as const) {
+    const group = beside[side];
+    if (group.length === 0) continue;
+    const box = union(group.map(boxOf));
+    const size = { width: box.width * kPiece, height: box.height * kPiece };
+    const room = side === 'left' ? x2 : W2 - x2 - seat.width;
+    const inset = Math.max(W2 * 0.02, (room - size.width) / 2);
+    const gx = side === 'left' ? inset : W2 - inset - size.width;
+    const low = H2 * 0.945 - size.height;
+    let gy = Math.min(top + (box.y - was.y) * kPiece, low);
+    const under = words.some((word) => word.x < gx + size.width && word.x + word.width > gx);
+    if (under && gy < textBottom + H2 * 0.02) gy = Math.min(low, Math.max(textBottom + H2 * 0.02, wide ? (textBottom + H2 * 0.945 - size.height) / 2 : 0));
+    for (const item of group) {
+      const at = boxOf(item);
+      place(item, gx + (at.x + at.width / 2 - box.x) * kPiece, gy + (at.y + at.height / 2 - box.y) * kPiece);
+    }
+  }
+
+  placeBands(ctx, map);
+  // A picture across the design that the cord runs over (Longcord's torn paper)
+  // stays at the cord and out to the edge it is not read from: under the text on
+  // a tall artboard, beside it on a wide one.
+  const rtl = words.reduce((sum, word) => sum + word.x + word.width / 2 - W2 / 2, 0) > 0;
+  for (const picture of picturesOnCords(ctx, false)) {
+    const shown = { x: picture.left, width: Math.min(r.width, picture.right) - picture.left };
+    const at = top + (picture.y - was.y) * kPiece;
+    const lastText = rows[rows.length - 1].box;
+    const overlap = Math.max(0, lastText.y + lastText.height - (picture.y - picture.above));
+    const ceiling = wide ? H2 * 0.04 : textBottom - overlap * ft;
+    const widest = wide
+      ? (rtl ? Math.min(...words.map((word) => word.x)) : W2 - Math.max(...words.map((word) => word.x + word.width))) - W2 * 0.02
+      : W2;
+    const k = Math.min((at - ceiling) / Math.max(1, picture.above), widest / shown.width);
+    if (k <= 0) return false;
+    const edge = rtl ? shown.x : shown.x + shown.width;
+    ctx.patches.set(picture.el.id, uniformPatch(picture.el, k, { x: edge, y: picture.y }, { x: rtl ? 0 : W2, y: at }));
+  }
+  placeDecor(ctx, r.decor, ft);
+  return true;
 }
 
 /**
@@ -1754,13 +2395,9 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
   const hero = r.heroBox;
   if (!hero || r.rows.length === 0) return false;
   const rows = [...r.rows].sort((a, b) => a.box.y - b.box.y);
-  const margin = W2 * 0.06;
-  const gap = W2 * 0.04;
-  const inner = W2 - margin * 2 - gap;
-  const textWidth = inner * 0.44;
-  const heroWidth = inner - textWidth;
-  const textX = flipped ? margin + heroWidth + gap : margin;
-  const heroX = flipped ? margin : margin + textWidth + gap;
+  const { textWidth, heroWidth, textX, heroX } = sideBySide(W2, flipped);
+  // A cord runs along the top of the text's column (placeCords).
+  const cordRoom = r.cords.length > 0 ? 0.68 : 0.84;
   const column: Column = { x: textX, width: textWidth, sourceX: 0, sourceWidth: r.width, block: union(rows.map((row) => row.box)) };
 
   let ft = ft0;
@@ -1771,7 +2408,28 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
       i === 0 ? 0 : Math.min(gapAfterScaling(ctx, Math.max(0, value), ft), H2 * 0.05)
     );
     const stack = sized.reduce((sum, row, i) => sum + gaps[i] + row.height, 0);
-    if (stack > H2 * 0.84 && attempt < 5) {
+    // Under a cord the column is short, so smaller type goes before another
+    // line: "Use your number" stays on one, as in the design.
+    const wrapped =
+      r.cords.length > 0 &&
+      sized.some(({ texts }) => {
+        const text = texts.length === 1 ? texts[0] : null;
+        if (!text) return false;
+        const el = text.item.el as TextElementProps;
+        const k = text.fontScale;
+        return (
+          fitsItsLines(ctx, el) &&
+          !fitsItsLines(ctx, {
+            ...el,
+            scale: 1,
+            size: { width: text.box.width, height: text.box.height },
+            fontSize: el.fontSize * k,
+            ...(typeof el.letterSpacing === 'number' ? { letterSpacing: el.letterSpacing * k } : null),
+            ...(typeof el.outlineWidth === 'number' ? { outlineWidth: el.outlineWidth * k } : null),
+          })
+        );
+      });
+    if ((stack > H2 * cordRoom || wrapped) && attempt < 5) {
       ft *= 0.88;
       continue;
     }
@@ -1798,9 +2456,22 @@ function layoutBeside(ctx: Ctx, ft0: number, flipped: boolean): boolean {
     if (hangs.bottom) y2 = H2 + (hero.y + hero.height - r.height) * k - height2;
     else if (hangs.top) y2 = hero.y * k;
     else y2 = (H2 - height2) / 2;
-    const heroMap: HeroMap = { k, from: { x: hero.x, y: hero.y }, to: { x: x2, y: y2 } };
+    let heroMap: HeroMap = { k, from: { x: hero.x, y: hero.y }, to: { x: x2, y: y2 } };
+    // The devices come down, smaller if they have to, until the picture behind
+    // them shows whole above the cord.
+    const pictures = picturesOnCords(ctx, flipped);
+    for (const picture of pictures) {
+      const top = picture.above * picture.k;
+      if (mapY(heroMap, picture.now) >= top) continue;
+      const k3 = Math.min(heroMap.k, (H2 * 0.98 - top) / Math.max(1, hero.y + hero.height - picture.now));
+      if (k3 < heroMap.k * 0.6) continue;
+      heroMap = { k: k3, from: heroMap.from, to: { x: heroX + (heroWidth - hero.width * k3) / 2, y: top - (picture.now - hero.y) * k3 } };
+    }
     placeHero(ctx, heroMap);
     placeBands(ctx, heroMap);
+    for (const { el, k: size, left, y: at, now, x2: to } of pictures) {
+      ctx.patches.set(el.id, uniformPatch(el, size, { x: left, y: at }, { x: to, y: mapY(heroMap, now) }));
+    }
     placeDecor(ctx, r.decor, Math.min(ft, sy * 1.2));
     return true;
   }
@@ -1918,7 +2589,8 @@ function ridersOf(
   frame: ArtboardElement,
   refitted: Set<string>,
   rows: ReadonlySet<string>,
-  size: Size
+  size: Size,
+  cords: ReadonlySet<string>
 ): Set<string> {
   const seat = elementVisualBounds(frame);
   const artboard: Bounds = { x: 0, y: 0, width: size.width, height: size.height };
@@ -1946,6 +2618,8 @@ function ridersOf(
     strips.some((strip) => strip.id !== el.id && strip.groupId === el.groupId && coveredBy(box, elementVisualBounds(strip)) >= 0.5);
   for (const el of elements) {
     if (el.id === frame.id || refitted.has(el.id) || rows.has(el.id) || !hasCanvasBox(el) || isDevice(el)) continue;
+    // A cord is drawn again through what hangs on it (placeCords).
+    if (cords.has(el.id)) continue;
     const box = elementVisualBounds(el);
     const under = coveredBy(seat, box) >= 0.9 && area(intersect(box, artboard)) < area(artboard) * 0.8;
     if (under && wordsOff.some((word) => coveredBy(elementVisualBounds(word), box) >= 0.9)) continue;
@@ -2094,6 +2768,41 @@ function followFrame(
     if (!riders.has(el.id)) return el;
     const d = shareShift(from, to, pieceOf.get(el.id) ?? elementVisualBounds(el));
     return { ...el, position: { x: el.position.x + d.x, y: el.position.y + d.y } };
+  });
+}
+
+/**
+ * On an artboard with a cord, the picture round a frame that changed shape goes
+ * with it as one: `picture` is every layer of it, `frame` the device as
+ * drawn. Up and down, all of it keeps its distance from the frame's top edge, so
+ * the cord hangs as the design has it. Across, what is over the frame keeps its
+ * share of the width (the knots spread with a wider frame), and what is beside
+ * it keeps its distance from that side. Moved layer by layer (followFrame), the
+ * knots followed the frame, the mascot on the same cord did not, and the cord
+ * zigzagged between them.
+ */
+function followOnCord(
+  elements: ArtboardElement[],
+  frame: ArtboardElement,
+  picture: ReadonlyMap<string, ArtboardElement>
+): ArtboardElement[] {
+  const after = elements.find((el) => el.id === frame.id);
+  if (!after) return elements;
+  const from = elementVisualBounds(frame);
+  const to = elementVisualBounds(after);
+  if (from.width <= 0 || from.height <= 0) return elements;
+  return elements.map((el) => {
+    const was = picture.get(el.id);
+    if (!was) return el;
+    const box = elementVisualBounds(was);
+    const cx = box.x + box.width / 2;
+    const dx =
+      cx < from.x
+        ? to.x - from.x
+        : cx > from.x + from.width
+          ? to.x + to.width - (from.x + from.width)
+          : to.x + ((cx - from.x) / from.width) * to.width - cx;
+    return { ...el, position: { x: was.position.x + dx, y: was.position.y + to.y - from.y } };
   });
 }
 
@@ -2337,9 +3046,20 @@ function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | unde
   let reshaped = false;
   const carried = new Map<string, Set<string>>();
   const grounded = new Set<string>();
+  const cords = new Set(wanted?.size ? cordsOf(board.elements, board.size, elementVisualBounds).keys() : []);
+  // The picture round the one device a cord holds. Off its screen: what is on
+  // the screen follows the frame like anything else.
+  const onCord = new Map<string, ArtboardElement>();
+  const only = board.elements.filter((el) => isDevice(el) && !el.hidden);
+  if (cords.size > 0 && only.length === 1) {
+    const seat = elementVisualBounds(only[0]);
+    for (const { el, box } of readBoard(board).hero) {
+      if (el.id !== only[0].id && coveredBy(box, seat) < 0.5) onCord.set(el.id, el);
+    }
+  }
   for (const [id, deviceType] of wanted ?? []) {
     const before = elements.find((el) => el.id === id);
-    const swapped = swapDeviceInElements(elements, id, deviceType);
+    const swapped = swapDeviceInElements(elements, id, deviceType, { shadowPictures: false });
     if (!before || !swapped) continue;
     const after = swapped.find((el) => el.id === id);
     if (after && (after.size.width !== before.size.width || after.size.height !== before.size.height)) reshaped = true;
@@ -2374,10 +3094,17 @@ function swapFrames(board: ArtboardState, wanted: Map<string, DeviceType> | unde
       if (Object.keys(corners).length > 0) overlayCorners.set(el.id, corners);
     });
     rows ??= textRowsOf(board);
-    const riders = ridersOf(swapped, before, refitted, rows, board.size);
+    const riders = ridersOf(swapped, before, refitted, rows, board.size, cords);
     carried.set(id, new Set([...riders, ...refitted]));
     if (standsOnGround(elements, before, board.size)) grounded.add(id);
     elements = followFrame(keepEdges(swapped, before, refitted, board.size), before, riders, board.size);
+    if (reshaped && onCord.size > 0) {
+      const picture = new Map([...onCord].filter(([member]) => !refitted.has(member)));
+      elements = followOnCord(elements, before, picture);
+      // Moved with the frame, so the frame's wherever that takes it: a MacBook
+      // is wider than the artboard and pushes the main phone past its side.
+      for (const member of picture.keys()) carried.get(id)!.add(member);
+    }
     frames.set(id, deviceType);
   }
   // What was made for the phone and cannot be made to fit what it became (the
@@ -2507,6 +3234,7 @@ export function planBoard(
     patches: new Map(),
     drawn,
     panels: panelsOf(board, reading, drawn),
+    fitted: fittedToFrame,
   };
 
   // A layout someone picked is tried alone. The automatic one is the best
@@ -2529,19 +3257,30 @@ export function planBoard(
       break;
     }
     if ((attempt === 'beside' || attempt === 'beside-flipped') && !canSide) continue;
-    ctx.patches = new Map();
-    const placed =
-      attempt === 'stacked' ? layoutStacked(ctx, ft) : layoutBeside(ctx, ft, attempt === 'beside-flipped');
-    if (!placed) continue;
-    placeBackdrops(ctx);
-    placeCrossing(ctx);
-    wrapPanels(ctx);
-    if (looksRight(asRead, pickFrom, ctx)) {
+    const ways =
+      attempt === 'stacked'
+        ? [() => layoutOnCord(ctx), () => layoutStacked(ctx, ft)]
+        : [() => layoutBeside(ctx, ft, attempt === 'beside-flipped')];
+    const fits = ways.some((way) => {
+      ctx.patches = new Map();
+      if (!way()) return false;
+      placeBackdrops(ctx);
+      placeCrossing(ctx);
+      placeCords(ctx, attempt);
+      wrapPanels(ctx);
+      return looksRight(asRead, pickFrom, ctx);
+    });
+    if (fits) {
       used = attempt;
       break;
     }
   }
-  if (used === 'scaled') ctx.patches = layoutScaled(swappedBoard, target);
+  if (used === 'scaled') {
+    ctx.patches = layoutScaled(swappedBoard, target);
+    // An artboard of another shape has room left beside the design, a few
+    // pixels of it between two iPhones.
+    placeCords(ctx, 'scaled');
+  }
 
   // The frame and its fitted overlays go into the patches too.
   for (const [id, deviceType] of frames) {
@@ -2659,9 +3398,13 @@ export function applyPlan(board: ArtboardState, plan: BoardPlan, measure?: TextM
     if (patch.deviceType && el.type === 'device') next.deviceType = patch.deviceType;
     if (patch.borderRadius !== undefined && (el.type === 'image' || el.type === 'shape')) next.borderRadius = patch.borderRadius;
     if (patch.corners && el.type === 'shape') Object.assign(next, patch.corners);
+    if (patch.path && el.type === 'shape') {
+      next.customPath = patch.path.customPath;
+      next.specialProps = { ...(el as ShapeElementProps).specialProps, viewBox: patch.path.viewBox };
+    }
     return next as unknown as ArtboardElement;
   });
-  return { ...board, size: { ...plan.size }, elements };
+  return { ...board, size: { ...plan.size }, elements: withShadowsFitted(board.elements, elements, plan.frames.keys()) };
 }
 
 /** Brings a text's size down, in steps, until it fits its box. Never below 60%. */

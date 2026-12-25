@@ -22,6 +22,7 @@ import type {
   DeviceSetShot,
   DeviceType,
   ElementLocaleOverride,
+  ShapeElementProps,
 } from '@/types/artboard';
 import {
   convertArtboardsToFormat,
@@ -33,11 +34,11 @@ import {
 import { isScreenshotBoard } from '@/lib/creative/specs';
 import { appleDeviceKind } from '@/lib/publish/storeTargets';
 import { isStoreVideoBoard, storeRecording } from '@/lib/storePreview/posterFrame';
-import { withLanguageMedia, withoutLanguageMedia } from '@/lib/i18n/project';
+import { projectArtboards, withLanguageMedia, withoutLanguageMedia } from '@/lib/i18n/project';
 import { getLocalization } from '@/lib/i18n/localization';
 import { DEFAULT_BASE_LOCALE } from '@/lib/i18n/locales';
 import { deviceSetTarget, type DeviceSetTarget } from './targets';
-import { applyPlan, isSwappableDevice, planBoard, type BoardPlan, type DeviceLayout, type TextMeasure } from './layout';
+import { applyPlan, drawsOwnCord, isSwappableDevice, planBoard, type BoardPlan, type DeviceLayout, type TextMeasure } from './layout';
 
 export type { BoardDeviceSet, DeviceSetScreen } from '@/types/artboard';
 
@@ -64,6 +65,37 @@ export function takesPart(board: ArtboardState): boolean {
     return false;
   }
   return true;
+}
+
+/** The store size an artboard has, standing or turned on its side. */
+const presetOfSize = ({ width, height }: { width: number; height: number }) =>
+  DEVICE_FORMAT_PRESETS.find(
+    ({ artboard }) => (artboard.width === width && artboard.height === height) || (artboard.width === height && artboard.height === width)
+  );
+
+/**
+ * Banners kept in the same project as the screenshots: wide artboards in a
+ * size no store takes, where every other artboard is a screenshot of one
+ * upright store size (Longcord's 1600 x 900 launch banner beside its iPhone
+ * set). A banner is no store screenshot, so like header art it keeps its size
+ * on every device, asks for no screenshots and is exported once. By artboard id.
+ */
+export function bannersIn(boards: ArtboardState[]): Set<string> {
+  const shots = boards.filter(takesPart);
+  const isBanner = ({ size }: ArtboardState) =>
+    size.width > size.height && !presetOfSize(size) && appleDeviceKind(size.width, size.height, true) === null;
+  const banners = shots.filter(isBanner);
+  const rest = shots.filter((board) => !isBanner(board));
+  if (banners.length === 0 || rest.length === 0) return new Set();
+  const { width, height } = rest[0].size;
+  const oneUprightSize = height > width && !!presetOfSize(rest[0].size) && rest.every(({ size }) => size.width === width && size.height === height);
+  return new Set(oneUprightSize ? banners.map((board) => board.id) : []);
+}
+
+/** The artboards that are laid out again for each device, in canvas order. */
+export function boardsTakingPart(boards: ArtboardState[]): ArtboardState[] {
+  const banners = bannersIn(boards);
+  return boards.filter((board) => takesPart(board) && !banners.has(board.id));
 }
 
 /** The choices kept for one artboard on one device. */
@@ -159,11 +191,11 @@ export function framesOn(board: ArtboardState, target: DeviceSetTarget): Map<str
  * The device the project is designed at: the store size its screenshot
  * artboards all have, exactly. Read from the size, not the frames, because a
  * set made for the iPad can keep phone frames. Android phones and 7-inch
- * tablets share 1080×1920, so there the frames decide. Null for a size no
- * store size matches.
+ * tablets share 1080×1920, so there the frames decide. A banner beside the
+ * screenshots says nothing about it. Null for a size no store size matches.
  */
 export function ownFormatOf(boards: ArtboardState[]): DeviceFormat | null {
-  const shots = boards.filter(takesPart);
+  const shots = boardsTakingPart(boards);
   if (shots.length === 0) return null;
   const { width, height } = shots[0].size;
   if (shots.some((board) => board.size.width !== width || board.size.height !== height)) return null;
@@ -214,7 +246,9 @@ export function planFor(
 /**
  * The artboard as it shows on the device. `shown` is the same artboard in the
  * language being drawn (the base one for the main language); the plan comes
- * from the base artboard, so every language gets the same layout.
+ * from the base artboard, so every language gets the same layout. A language
+ * that draws a cord its own way (drawsOwnCord) gets that layout too, worked out
+ * on its own artboard.
  */
 export function boardOnDevice(
   shown: ArtboardState,
@@ -224,7 +258,11 @@ export function boardOnDevice(
   locale: string | null,
   measure?: TextMeasure | null
 ): ArtboardState {
-  const placed = applyPlan(shown, plan, measure);
+  const own =
+    plan.layout !== 'template' && drawsOwnCord(base, shown)
+      ? planBoard(shown, plan.size, plan.layout, { measure, frames: plan.frames })
+      : plan;
+  const placed = applyPlan(shown, own, measure);
   const screens = boardSetOf(base, format).screens;
   if (!screens) return placed;
   let changed = false;
@@ -307,17 +345,18 @@ function presetFacing(board: ArtboardState, preset: FormatPreset): FormatPreset 
 /**
  * The size an artboard goes up at on the device: the device's size, or its
  * landscape size for a landscape screenshot. Header and search art keeps its
- * own. The same rule boardsOnDevice lays the artboard out by.
+ * own, and so does a banner, which `boards` (the whole project) tells apart.
+ * The same rule boardsOnDevice lays the artboard out by.
  */
-export function sizeOnDevice(board: ArtboardState, format: DeviceFormat): { width: number; height: number } {
+export function sizeOnDevice(board: ArtboardState, format: DeviceFormat, boards: ArtboardState[] = [board]): { width: number; height: number } {
   const preset = DEVICE_FORMAT_PRESETS.find((entry) => entry.id === format);
-  if (!preset || !isScreenshotBoard(board)) return board.size;
+  if (!preset || !isScreenshotBoard(board) || bannersIn(boards).has(board.id)) return board.size;
   return presetFacing(board, preset).artboard;
 }
 
 /**
  * Every artboard of the project on the device, in one language. Header and
- * search art comes back as it is. Artboards outside the device's layouts (a
+ * search art and banners (bannersIn) come back as they are. Artboards outside the device's layouts (a
  * Watch artboard, a landscape screenshot) are scaled to the size by
  * convertArtboardsToFormat, one factor and centred, a landscape one to the
  * device's landscape size.
@@ -335,8 +374,9 @@ export function boardsOnDevice(
   const preset = DEVICE_FORMAT_PRESETS.find((entry) => entry.id === format);
   if (!preset) return shown;
   const byId = new Map(bases.map((board) => [board.id, board]));
+  const banners = bannersIn(bases);
   return shown.map((board) => {
-    if (!isScreenshotBoard(board)) return board;
+    if (!isScreenshotBoard(board) || banners.has(board.id)) return board;
     const base = byId.get(board.id) ?? board;
     const facing = presetFacing(base, preset);
     if (!takesPart(base) || facing !== preset) return convertArtboardsToFormat([board], facing).artboards[0];
@@ -448,6 +488,12 @@ export interface FrameOnDevice {
    * iPhone, or in a 10-inch Android tablet.
    */
   wrongShape: boolean;
+  /**
+   * The frame is a phone of the other system, an iPhone turned into a Pixel or
+   * the reverse. A screenshot of the design fits it and still shows the other
+   * phone's status bar, so the view offers to add one from this phone.
+   */
+  otherSystem: boolean;
 }
 
 /** How much filling a screen cuts off a picture of another shape: 1 when the shapes match. */
@@ -472,6 +518,7 @@ export function framesOnDevice(base: ArtboardState, target: DeviceSetTarget): Fr
       hasOwnScreen,
       showsPhoneShot: target.kind !== 'phone' && getDeviceDescriptor(deviceType).category === 'phone',
       wrongShape: !hasOwnScreen && cutHere > cutInDesign * MORE_CUT_OFF,
+      otherSystem: target.kind === 'phone' && deviceType !== el.deviceType && getDeviceDescriptor(el.deviceType).category === 'phone',
     };
   });
 }
@@ -494,6 +541,15 @@ export function projectForDevice(
   options: { keepChoices?: boolean } = {}
 ): ArtboardState[] {
   const laidOut = boardsOnDevice(bases, bases, format, null, { measure });
+  const banners = bannersIn(bases);
+  // A language with a cord of its own keeps its own places, as laid out for
+  // the device: following the main language's, its line would miss its pictures.
+  const ownPlaces = new Map<string, ArtboardState[]>();
+  for (const { code } of getLocalization(bases)?.locales ?? []) {
+    const shown = projectArtboards(bases, code);
+    if (!shown.some((board, i) => drawsOwnCord(bases[i], board))) continue;
+    ownPlaces.set(code, boardsOnDevice(bases, shown, format, code, { measure }).map((board, i) => (drawsOwnCord(bases[i], shown[i]) ? board : laidOut[i])));
+  }
   return laidOut.map((board, index) => {
     const base = bases[index];
     const { deviceSets: sets, deviceSetFormats: formats, ...rest } = board;
@@ -506,24 +562,47 @@ export function projectForDevice(
       if (Object.keys(otherSets).length > 0) kept.deviceSets = otherSets;
       if (formats) kept.deviceSetFormats = formats.filter((id) => id !== format);
     }
-    // Header art keeps its size, and a Watch artboard or a feature graphic is
-    // only scaled, so their languages' own places still hold.
-    if (!takesPart(base)) return { ...rest, ...kept } as ArtboardState;
+    // Header art and a banner keep their size, and a Watch artboard or a feature
+    // graphic is only scaled, so their languages' own places still hold.
+    if (!takesPart(base) || banners.has(base.id)) return { ...rest, ...kept } as ArtboardState;
     const localized: Record<string, Record<string, ElementLocaleOverride>> = {};
     // A picture this device does without (the hand that held a phone, where
     // the frame is now an iPad) takes what the languages kept for it along.
     const onDevice = new Set(board.elements.map((el) => el.id));
+    // A cord drawn again for the device (placeCords in layout.ts) is drawn so
+    // in every language: the line a language kept was the design's.
+    const pathOf = (list: ArtboardState) =>
+      new Map(list.elements.map((el) => [el.id, el.type === 'shape' ? (el as ShapeElementProps).customPath : undefined]));
+    const [paths, designPaths] = [pathOf(board), pathOf(base)];
     for (const [code, rows] of Object.entries(base.localized ?? {})) {
       for (const [elementId, override] of Object.entries(rows ?? {})) {
         if (!override || !onDevice.has(elementId)) continue;
         const kept: ElementLocaleOverride = { ...override };
-        for (const key of KEPT_GEOMETRY) delete kept[key];
+        const dropped: readonly string[] =
+          paths.get(elementId) === designPaths.get(elementId) ? KEPT_GEOMETRY : [...KEPT_GEOMETRY, 'customPath', 'specialProps'];
+        for (const key of dropped) delete (kept as Record<string, unknown>)[key];
         if (kept.detached) {
-          const detached = kept.detached.filter((key) => !(KEPT_GEOMETRY as readonly string[]).includes(key));
+          const detached = kept.detached.filter((key) => !dropped.includes(key));
           if (detached.length > 0) kept.detached = detached;
           else delete kept.detached;
         }
         (localized[code] ??= {})[elementId] = kept;
+      }
+    }
+    for (const [code, boards] of ownPlaces) {
+      const shared = new Map(board.elements.map((el) => [el.id, el as unknown as Record<string, unknown>]));
+      for (const el of boards[index] === board ? [] : boards[index].elements) {
+        const now = el as unknown as Record<string, unknown>;
+        const main = shared.get(el.id);
+        const keys = [...KEPT_GEOMETRY, 'customPath', 'specialProps'].filter(
+          (key) => now[key] !== undefined && JSON.stringify(now[key]) !== JSON.stringify(main?.[key])
+        );
+        if (!main || keys.length === 0) continue;
+        const rows = (localized[code] ??= {});
+        const next = { ...rows[el.id] } as Record<string, unknown>;
+        for (const key of keys) next[key] = now[key];
+        next.detached = [...new Set([...((next.detached as string[] | undefined) ?? []), ...keys])];
+        rows[el.id] = next as ElementLocaleOverride;
       }
     }
     // A frame with a screenshot for this device shows it in every language,
